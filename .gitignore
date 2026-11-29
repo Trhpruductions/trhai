@@ -29,3 +29,6 @@ ascend-ai-export.zip
 # License signing keys and the record of issued keys never belong in the repo.
 *.pem
 issued-licenses.jsonl
+
+# verification harness output (models hard-linked, logs, test data)
+scripts/verify/out/

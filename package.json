@@ -30,6 +30,10 @@
     "smoke:web-stack": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/smoke-web-stack.ps1",
     "smoke:video": "tsx scripts/smoke-video.ts",
     "doctor": "tsx scripts/doctor.ts",
+    "gpu-eval": "node scripts/verify/gpu-eval.mjs",
+    "release:check": "node scripts/verify/release-check.mjs",
+    "live": "node scripts/verify/live-stack.mjs",
+    "verify:window": "node scripts/verify/cdp-read.mjs",
     "setup:engine": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup-engine.ps1",
     "package:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/package-win.ps1"
   }

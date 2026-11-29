@@ -51,17 +51,16 @@ a model or test server running afterwards; each test stack isolated (`TRHAI_DATA
 `ASCEND_WORKSPACE`, `TRHAI_RUNTIME_DIR` with hard-linked models, own ports, and
 `TRHAI_MACHINE_ACCESS=off`, or a made file lands in the real Documents folder - it has).
 
-The battery used for 0.1.11 and 0.1.12 lives in the session scratchpad as `gpu-eval.mjs`: 21
+The battery used for 0.1.11 and 0.1.12 is `scripts/verify/gpu-eval.mjs` (`npm run gpu-eval -- <label> <model id> [one]`): 21
 requests to one model alone (API 4410, engine 4141), each judged by what really happened (the task
 in the store, the file on disk, the schedule saved), not by what the reply says. Results are in
-`docs/21-handoff.md`. It should move into the repo (`scripts/`) with a runner; that is a task.
+`docs/21-handoff.md` and under `scripts/verify/out/`.
 
 ## The installed program
 
-The CI build is not byte-identical to a local build; verify the published file (`release-check.mjs`
-in the scratchpad: assets present, sha512 against latest.yml, sha256 in SHA256SUMS.txt, the
+The CI build is not byte-identical to a local build; verify the published file (`npm run release:check -- vX.Y.Z`: assets present, sha512 against latest.yml, sha256 in SHA256SUMS.txt, the
 required-update line). Then start the installed app with `--remote-debugging-port=9333` and read its
-window over DevTools (scratchpad `launch-app-isolated.mjs`, `cdp-eval.mjs`): the one check that would
+window over DevTools (`scripts/verify/launch-app-isolated.mjs`, `cdp-eval.mjs`, `npm run verify:window`): the one check that would
 have caught 0.1.10-0.1.11, where the window could not reach the API and every log looked healthy.
 Refused requests are now logged once (`[origin] refused ...`).
 
@@ -70,7 +69,7 @@ first (`D:\TRHAI-Backups\<date>`).
 
 ## Live view
 
-`scratchpad/live-stack.mjs` + the `trhai-live` launch entry: the worktree's API on 4410 with the one
+`npm run live` (`scripts/verify/live-stack.mjs`): the worktree's API on 4410 with the one
 4B model and the web app on 3211 (`NEXT_PUBLIC_API_BASE_URL=http://localhost:4410`,
 `CORS_ORIGIN=http://localhost:3211,http://127.0.0.1:3211`) in the browser pane, so a change is
 seen working, not only reported. The pane allows `localhost`, not `127.0.0.1`, for a second port.
