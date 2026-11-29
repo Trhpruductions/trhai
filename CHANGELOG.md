@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Steps** (`workPlan.ts`): a request that asks for several things in order is done as steps, each
+  checked, the plan stopped at the first that did not happen (the rest resumes with "continue"), and the
+  reply is the report of each step. Phase 2 of the 2026-11-27 directive, first cut.
+
 - **#163** The right model for the task: each request is read as a kind of task (pictures, code,
   actions, research, creative, reasoning, quick, general) and goes to the installed model that suits
   it; a chosen model stays first; a loaded model is kept for a task any model does well; the credit

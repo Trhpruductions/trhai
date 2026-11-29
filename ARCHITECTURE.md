@@ -87,6 +87,10 @@ needs, once per bundle generation).
 6. `runAssistantOrchestrator` (`orchestrator.ts`) with callbacks for memory, documents, to-do, calendar,
    schedules, apps, the app author, text generation and images.
 7. A "yes" consumes a pending confirmation and reruns the held tool once; "continue" resumes a task.
+7a. Several things asked for in order ("remember X, then add Y to my list, then what's on it?") become
+    steps (`workPlan.ts`): each step is its own turn through everything below, with the earlier steps
+    in its conversation; a step that did not happen stops the plan, the rest becomes the resumable
+    task, and the reply is the report of each step. Strategy `steps`.
 8. Deterministic resolvers answer without a model where the answer is certain: images to the vision
    model, a message to send, forget/delete/pin, listing memories or schedules or apps, unit conversion,
    arithmetic, weekday and clock maths, save or open a page, summarise, search documents, machine

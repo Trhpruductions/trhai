@@ -24,6 +24,7 @@ import { asksForAPlan, detectTaskType } from "./taskPlanning.js";
 import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
+import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
   approvesTheSend,
@@ -175,6 +176,8 @@ export type OrchestratorInput = {
    * model's, and the ones the tools make - a summary, app authoring.
    */
   cancel?: AbortSignal;
+  /** This turn is one step of a plan (workPlan.ts), so it is not split into steps again. */
+  partOfPlan?: boolean;
 };
 
 export type OrchestratorResult = {
@@ -248,6 +251,14 @@ export async function runAssistantOrchestrator(
 
   if (resuming && input.sessionId) {
     updateTask(input.sessionId, { status: "executing" });
+  }
+
+  // Several things asked for in order are done as steps, each its own turn through everything
+  // below, each checked, and reported together; see workPlan.ts. Not while answering a yes (that
+  // is one held action), and not inside a step.
+  if (!approving && !input.partOfPlan) {
+    const steps = planSteps(effectiveMessage);
+    if (steps.length >= 2) return runPlan(input, steps);
   }
 
   // A text or an email the user has just approved, or turned down.
@@ -2318,3 +2329,64 @@ async function answerWithLocalModel(
   };
 }
 
+
+/**
+ * A request asked for as several steps, done one after another.
+ *
+ * Each step is its own turn through runAssistantOrchestrator, with the steps already done in its
+ * conversation, so the tools, the composer, the confirmations and the model see nothing new. A step
+ * that did not happen (a failure, a stop, a reply that says it was not done) ends the plan there,
+ * and the steps left are recorded as the session's resumable task, so "continue" carries on. A step
+ * held for a yes ends the plan the same way: the yes answers that step, and "continue" does the rest.
+ * The reply is the report: each step, done or not, and how to carry on. Nothing is claimed for a
+ * step that did not answer.
+ */
+async function runPlan(input: OrchestratorInput, steps: string[]): Promise<OrchestratorResult> {
+  const outcomes: StepOutcome[] = [];
+  const history = [...(input.history ?? [])];
+  const toolsUsed: ToolOutcome[] = [];
+  let lastModel = "local";
+  let routing: Routing | undefined;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let pendingConfirmation: OrchestratorResult["pendingConfirmation"];
+  let stoppedAt = steps.length;
+
+  input.onToken?.(`Doing this in ${steps.length} steps.\n`);
+  for (let index = 0; index < steps.length; index += 1) {
+    const step = steps[index];
+    if (input.cancel?.aborted) { stoppedAt = index; break; }
+    const result = await runAssistantOrchestrator({ ...input, userMessage: step, history, partOfPlan: true, onToken: undefined });
+    const done = stepSucceeded(result);
+    const said = firstLine(result.assistantMessage);
+    outcomes.push({ step, done, said });
+    history.push({ role: "user", content: step }, { role: "assistant", content: result.assistantMessage });
+    toolsUsed.push(...(result.toolsUsed ?? []));
+    lastModel = result.model || lastModel;
+    routing = result.routing ?? routing;
+    inputTokens += result.inputTokens;
+    outputTokens += result.outputTokens;
+    input.onToken?.(`${index + 1}. ${step} — ${done ? "done" : "not done"}. ${said}\n`);
+    if (result.pendingConfirmation) pendingConfirmation = result.pendingConfirmation;
+    if (!done) { stoppedAt = index + 1; break; }
+  }
+
+  const remaining = steps.slice(stoppedAt);
+  if (remaining.length > 0 && input.sessionId) {
+    // What is left is the task "continue" resumes; its words are the steps, joined the way they split.
+    recordTask(input.sessionId, { request: remaining.join(", then "), taskType: "plan", status: "blocked" });
+  }
+  const text = planReport(outcomes, remaining, Boolean(pendingConfirmation));
+  return {
+    model: lastModel,
+    assistantMessage: text,
+    inputTokens,
+    outputTokens,
+    strategy: "steps",
+    toolsUsed,
+    ...(pendingConfirmation ? { pendingConfirmation } : {}),
+    ...(routing ? { routing } : {}),
+    groundedOn: [],
+    groundedOnHistory: 0
+  };
+}

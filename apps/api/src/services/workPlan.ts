@@ -1,0 +1,123 @@
+import { wantsToSendAMessage } from "./actionIntent.js";
+import { analyzeRequest } from "./requestAnalysis.js";
+import { notDoneReply } from "./requiredAction.js";
+
+// A request that asks for several things in order is done as steps.
+//
+// "Remember that the client is Northwind, then add 'send the invoice' to my list, then what's on my
+// list?" used to go to the model as one turn: it did the first thing it noticed and talked about
+// the rest. The owner's directive of 2026-11-27 asks for the opposite: understand the whole
+// request, do each part, check each part, and report what was done and what was not.
+//
+// The split is deliberate and conservative. A step is taken only at a plain sequencing word
+// ("then", "after that", "next", a semicolon, a numbered list) or at an "and" between two things
+// that each read as a command or a question on their own. Words that carry the content of a
+// message, a reminder or a note are not split on a bare "then": "remind me to buy milk then call
+// mum" is one reminder. Each step then runs as its own turn through the ordinary path, with the
+// steps before it in the conversation, so nothing new has to be learnt by the tools or the model.
+
+export const maxPlanSteps = 6;
+
+const strongSeparator = /\s*(?:;|\bafter that\b|\band then\b|\bafterwards\b|\bthen finally\b|\bfinally\b|\blastly\b)\s*,?\s*/i;
+const softSeparator = /\s*(?:,\s*then\b|\.\s*then\b|\bthen\b|,\s*next\b|\bnext,\s*)\s*/i;
+/** A later step that leans on the one before it: "save it", "run that", "put the text in a file". */
+const refersBack = /^\S+\s+(?:it|that|this|them|those|its|the (?:text|result|results|page|file|output|answer|same))\b/i;
+const numbered = /(?:^|\s)(\d{1,2})[.)]\s+(?=\S)/g;
+const leadingJoiner = /^(?:and|then|also|next|after that|afterwards|finally|lastly|please)\b[\s,:-]*/i;
+/** Requests whose words after "then" are their own content, not another step. */
+const carriesContent = /^(?:remember|remind|note|text|email|send|message|tell\s+\w+\s+that|write\s+(?:a|an|the)\s+(?:message|email|text|note)|say)\b/i;
+
+function tidy(piece: string): string {
+  return piece.replace(leadingJoiner, "").replace(/^[\s,.;:-]+|[\s,;:-]+$/g, "").trim();
+}
+
+/** A piece that is something to do or to ask on its own, not a fragment. */
+function standsAlone(piece: string): boolean {
+  if (piece.length < 4 || !/[a-z]/i.test(piece)) return false;
+  const shape = analyzeRequest(piece).shape;
+  return shape === "command" || shape === "question";
+}
+
+/**
+ * The steps a request asks for, in order; empty when it is one thing (the ordinary path takes it).
+ * Never more than maxPlanSteps: a longer list is one request to be talked through, not a plan.
+ */
+export function planSteps(request: string): string[] {
+  const text = (request ?? "").trim();
+  if (!text || text.length > 2000) return [];
+  // Quoted words, code and a message's words are content; a split would cut them.
+  if (/```|["“”]/.test(text) || wantsToSendAMessage(text)) return [];
+
+  // A request that opens with a note, a reminder or a message carries its own content, and the
+  // composer already does a trailing request after a "remember" in the same turn: left whole.
+  if (carriesContent.test(text)) return [];
+
+  let pieces: string[];
+  let plainly = false;
+  const numbers = [...text.matchAll(numbered)].map((match) => Number(match[1]));
+  if (numbers.length >= 2 && numbers[0] === 1 && numbers.every((n, i) => n === i + 1)) {
+    pieces = text.split(numbered).filter((_piece, index) => index % 2 === 0).map(tidy).filter(Boolean);
+    plainly = true;
+  } else if (strongSeparator.test(text)) {
+    pieces = text.split(strongSeparator).map(tidy).filter(Boolean);
+    plainly = true;
+  } else {
+    pieces = text.split(softSeparator).map(tidy).filter(Boolean);
+    // "list my files and read notes.txt": an "and" between two things that each stand alone.
+    pieces = pieces.flatMap((piece) => {
+      const halves = piece.split(/\s*,?\s+and\s+(?=[a-z])/i).map(tidy).filter(Boolean);
+      return halves.length === 2 && halves.every(standsAlone) ? halves : [piece];
+    });
+  }
+
+  if (pieces.length < 2 || pieces.length > maxPlanSteps) return [];
+  if (!pieces.every(standsAlone)) return [];
+  if (!plainly) {
+    // Read off a "then" or an "and" alone, a split has to be sure: every step is something to do
+    // (a question may only come last, as a check), and no step leans on the one before it with
+    // "it", "that" or "the text" - "fetch the page and save it" is one thing, which the fetch path
+    // does whole, not a fetch and then a save of nothing.
+    if (!pieces.slice(0, -1).every((piece) => analyzeRequest(piece).shape === "command")) return [];
+    if (pieces.slice(1).some((piece) => refersBack.test(piece))) return [];
+  }
+  return pieces;
+}
+
+export type StepOutcome = {
+  step: string;
+  done: boolean;
+  /** The first line of what the step answered, shortened. */
+  said: string;
+};
+
+/** Whether a step's reply means the step happened. The strategies are the orchestrator's. */
+export function stepSucceeded(result: { strategy?: string; assistantMessage: string; pendingConfirmation?: unknown }): boolean {
+  if (result.pendingConfirmation) return false;
+  if (result.strategy === "failed" || result.strategy === "stopped" || result.strategy === "error" || result.strategy === "cannot") return false;
+  const text = result.assistantMessage.trim();
+  if (text === notDoneReply || /^That did not get done\b/.test(text)) return false;
+  if (/^I (?:couldn't|could not|can't|cannot) (?:answer|complete|run|do) that\b/i.test(text)) return false;
+  return true;
+}
+
+export function firstLine(text: string, limit = 160): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > limit ? `${line.slice(0, limit - 1)}…` : line;
+}
+
+/** The report under a plan: each step, done or not, and how to carry on. */
+export function planReport(outcomes: StepOutcome[], remaining: string[], waitingForYes: boolean): string {
+  const done = outcomes.filter((outcome) => outcome.done).length;
+  const total = outcomes.length + remaining.length;
+  const lines = [`${done === total ? "Done" : `Done ${done} of ${total}`}${done === total ? `, all ${total} steps.` : " steps."}`];
+  outcomes.forEach((outcome, index) => {
+    lines.push(`${index + 1}. ${outcome.step} — ${outcome.done ? "done" : "not done"}${outcome.said ? `. ${outcome.said}` : "."}`);
+  });
+  remaining.forEach((step, index) => lines.push(`${outcomes.length + index + 1}. ${step} — not started.`));
+  if (remaining.length > 0) {
+    lines.push(waitingForYes
+      ? `Step ${outcomes.length} is waiting for your yes; after that, say "continue" to carry on from step ${outcomes.length + 1}.`
+      : `Stopped at step ${outcomes.length}. Say "continue" to carry on from step ${outcomes.length + 1}, or ask again another way.`);
+  }
+  return lines.join("\n");
+}
