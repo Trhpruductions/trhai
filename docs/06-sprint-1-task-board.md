@@ -1,3 +1,5 @@
+> **August 2026 plan, not the product.** This describes the "Ascend AI" vision of August 2026 (hybrid cloud, billing, multi-tenant, a team). TRH AI as built is local-only, free and single-user by default: see `ARCHITECTURE.md`, `PROJECT_STATUS.md` and `DECISIONS.md` at the repository root. Kept for history.
+
 # Project Ascend AI / TRH AI
 ## Sprint 1 Task Board (Weeks 1-2)
 
