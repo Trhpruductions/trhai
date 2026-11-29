@@ -1,0 +1,108 @@
+# Tool inventory
+
+Every tool the assistant can call, read from the code on 2026-11-29 (`apps/api/src/services/agentTools.ts`:
+definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels in `toolPermissions.ts`). **54 tools**,
+not the 39 of the older list: all 39 are still here at the same levels, and 15 came after (calendar, to-do,
+documents, spreadsheets, presentations, audio files, transcripts, media conversion, music video).
+`tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
+
+Permission levels: **1 safe** (25) read and report; **2 development** (22) create and change in the workspace;
+**3 destructive** (5) ask the person first; **4 external** (2) ask the person first and leave the PC.
+A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
+destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
+(`commandsArmed()`), and is refused outright on a scheduled (unattended) run.
+
+Gating: `availableTools(armed, options)` offers everything unless an option is `false`; "always" tools are never
+withheld. Only `run_command` needs machine access ("armed"). `requiredAction.ts` narrows the offer to one family
+when a request plainly asks for it.
+
+| # | Tool | Level | Confirm | Offered by | Handler delegates to | Arg validation | Tests mentioning it | Leaves the PC |
+|---|---|---|---|---|---|---|---|---|
+| 1 | search_memory | 1 | no | always | memoryRelevance.ts | yes | 9 | no |
+| 2 | search_documents | 1 | no | always | memoryRelevance.ts (knowledge) | yes | 3 | no |
+| 3 | search_conversation | 1 | no | always | memoryRelevance.ts (conversation) | yes | 1 | no |
+| 4 | list_memories | 1 | no | always | context.memories | n/a | 1 | no |
+| 5 | list_documents | 1 | no | always | context.documents | n/a | 1 | no |
+| 6 | read_document | 1 | no | always (not when `readers` false) | findDocument, contextBudget.ts | yes | 2 | no |
+| 7 | list_files | 1 | no | always | workspace.ts | yes | 6 | no |
+| 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 22 | no |
+| 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 1 | no |
+| 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 7 | no |
+| 11 | current_datetime | 1 | no | time | context.now | n/a | 13 | no |
+| 12 | days_between | 1 | no | dates | dateMath.ts | yes | 2 | no |
+| 13 | shift_date | 1 | no | dates | dateMath.ts | yes | 2 | no |
+| 14 | shift_time | 1 | no | clock | clockMath.ts | yes | 1 | no |
+| 15 | plan_app | 1 | no | scaffolding | @ascend/shared planProject | yes | 4 | no |
+| 16 | fetch_url | 1 | no | web | webFetch.ts (pinned fetch) | yes | 7 | **yes** |
+| 17 | web_search | 1 | no | web | webSearch.ts (DuckDuckGo html) | yes | 2 | **yes** |
+| 18 | list_schedules | 1 | no | always | scheduleStore.ts | n/a | 2 | no |
+| 19 | list_tasks | 1 | no | tasks | todoTools.ts, taskListStore.ts | partial | 3 | no |
+| 20 | list_events | 1 | no | calendar | calendarTools.ts, calendarStore.ts | partial | 2 | no |
+| 21 | system_status | 1 | no | status | systemTelemetry.ts | **no** (optional drive unchecked) | 2 | no |
+| 22 | summarize_document | 1 | no | summaries | summarize.ts (local model) | yes | 2 | no |
+| 23 | look_at_image | 1 | no | images | vision.ts (local picture model) | yes | 3 | no |
+| 24 | stop_app | 1 | no | always | appRunner.ts | yes | 2 | no |
+| 25 | music_video_status | 1 | no | musicVideo | musicVideoJob.ts | n/a | 1 | no |
+| 26 | remember | 2 | no | memory, writes | context.saveMemory | yes | 5 | no |
+| 27 | pin_memory | 2 | no | writes | context.pinMemory | yes | 1 | no |
+| 28 | write_document | 2 | no | documents, writes | context.saveDocument | yes | 7 | no |
+| 29 | update_document | 2 | no | documents, writes | context.updateDocument | yes | 4 | no |
+| 30 | make_document | 2 | no | fileMaking, changes, writes | documentMaker.ts | yes | 6 | no |
+| 31 | make_spreadsheet | 2 | no | spreadsheets, changes, writes | spreadsheetMaker.ts | yes | 1 | no |
+| 32 | make_presentation | 2 | no | presentations, changes, writes | presentationMaker.ts | yes | 1 | no |
+| 33 | convert_media | 2 | no | media, changes, writes | mediaConverter.ts (ffmpeg) | yes | 3 | no |
+| 34 | speak_to_file | 2 | no | speech, changes, writes | speechFileMaker.ts (Piper) | yes | 2 | no |
+| 35 | transcribe_file | 2 | no | transcripts, changes, writes | fileTranscriber.ts (whisper) | yes | 2 | no |
+| 36 | add_event | 2 | no | calendar, writes | calendarTools.ts, calendarStore.ts | yes | 2 | no |
+| 37 | add_task | 2 | no | tasks, writes | todoTools.ts, taskListStore.ts | yes | 3 | no |
+| 38 | complete_task | 2 | no | tasks, writes | shares remove_task's body | yes | 3 | no |
+| 39 | add_schedule | 2 | no | schedules, writes | scheduleStore.ts, onceTime.ts, dayWords.ts | yes | 7 | no |
+| 40 | write_file | 2 | no | files, changes, writes | workspace.ts | yes | 20 | no |
+| 41 | edit_file | 2 | no | files, changes, writes | fileEdit.ts | yes | 12 | no |
+| 42 | build_app | 2 | no | scaffolding, changes, writes | appAuthor.ts, buildVerification.ts | yes | 15 | no |
+| 43 | change_app | 2 | no | changes, writes | amendProject, buildVerification.ts | yes | 1 | no |
+| 44 | run_app | 2 | no | launch, changes | appRunner.ts | yes | 2 | no |
+| 45 | make_video | 2 | no | video, changes, writes (not when a music video is wanted) | videoRender.ts | yes | 6 | no |
+| 46 | make_music_video | 2 | no | musicVideo, changes, writes | musicVideoJob.ts | yes | 2 | no |
+| 47 | render_mockup | 2 | no | render | renderMockup.ts | yes | 3 | no |
+| 48 | forget | 3 | **yes** | writes | context.forgetMemory | yes | 8 | no |
+| 49 | delete_document | 3 | **yes** | documents, writes | context.deleteDocument | yes | 3 | no |
+| 50 | remove_task | 3 | **yes** | tasks, writes | todoTools.ts | yes | 4 | no |
+| 51 | remove_event | 3 | **yes** | calendar, writes | calendarTools.ts | yes | 3 | no |
+| 52 | run_command | 3 | yes, skipped while machine access is on | **armed only**, changes | commandRunner.ts | yes | 10 | possible (any command) |
+| 53 | send_text | 4 | **yes** | messaging | messaging.ts | yes (messageProblem) | 4 | **yes** |
+| 54 | send_email | 4 | **yes** | messaging | messaging.ts (SMTP, nodemailer) | yes (messageProblem) | 4 | **yes** |
+
+"Tests mentioning it" counts files under `apps/api/tests` that name the tool; it says the tool is exercised, not
+that every branch is. Three tools reach the internet by design (`fetch_url`, `web_search`, the two senders through
+the person's own SMTP/text account); the model downloads in Settings do too. Everything else stays on the PC.
+
+## Rules the loop applies on top
+
+- **Once per turn** (`agentLoop.ts` `oncePerTurn`): add_schedule, build_app, change_app, make_video,
+  make_music_video, render_mockup.
+- **Counted as a change** (`mutatingTools`, used to catch a reply that claims work it did not do): every level-2
+  and level-3 tool except `edit_file` (left out on purpose; see `toolPermissions.ts` ~177) and `run_command`.
+- **One family when plainly asked** (`requiredAction.ts`): tasks, calendar, schedules, transcripts, audio files,
+  media conversion, made files; the general writers are withheld for that turn; a reply with none run is not
+  allowed to say it was done; a plain list question is read for the model (`readInstead`).
+- **Confirmation flow**: the gate in `runToolUncounted` refuses a level-3/4 call with `needsConfirmation`; the
+  orchestrator holds it as `pendingConfirmation`; the next "yes" in that session runs it once (`confirmedActions`).
+
+## Found while auditing (tracked in KNOWN_ISSUES.md)
+
+- `machineChangingTools` names `run_script`, which is not a tool (harmless, stale).
+- `toolPermissions.ts`'s header comment names only forget and delete_document as unrecoverable; four tools are
+  level 3 now besides run_command.
+- `system_status` does not validate its optional `drive` argument; `list_events` and `list_tasks` validate only
+  partially (they refuse when there is no store).
+- `complete_task` has no body of its own and falls through into `remove_task`'s (intended, one handler for both).
+- Thin test coverage: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory,
+  music_video_status, list_memories, list_documents, search_conversation are each named by one test file.
+
+## Not tools (asked for, absent)
+
+Git/GitHub, databases, deployment and health checks, project management, test generation, dependency auditing,
+code-quality analysis, image generation, per-model statistics: none exists as a tool. `run_command` can run
+`git`, `npm test` and the like when machine access is on, which is how such work happens today, without the
+structure, verification or audit a dedicated tool would give. See ROADMAP.md.

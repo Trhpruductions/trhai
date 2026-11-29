@@ -1,0 +1,63 @@
+# Changelog
+
+What changed, by release. The text people see on a release page is generated from
+`packages/shared/src/releaseNotes.ts` (one entry per version; `required: true` marks a release every
+copy installs by itself) - that file is the source for the released sections below, and the app's
+"What's new" reads it too. Unreleased work is listed here first, by pull request, newest at the top.
+Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
+
+## Unreleased (on master, after v0.1.12)
+
+- **#163** The right model for the task: each request is read as a kind of task (pictures, code,
+  actions, research, creative, reasoning, quick, general) and goes to the installed model that suits
+  it; a chosen model stays first; a loaded model is kept for a task any model does well; the credit
+  line says why. Not yet run on the graphics card with several models installed.
+
+## v0.1.12 - 2026-11-24 (required)
+
+- The installed app reaches its own service again: since 0.1.10 the window (127.0.0.1:3210) calling
+  the API at localhost:4000 was refused as cross-site, so every installed copy sat on "Checking local
+  service". A request with an Origin is now judged by that Origin alone; the window uses the API's
+  spelling of this PC; refusals are logged once.
+- The main process takes a required update by itself when the window cannot ask for it.
+- Copies on 0.1.10 or 0.1.11 install this one by hand from the release page.
+
+## v0.1.11 - 2026-11-16 (required; most copies never got to run it)
+
+- When a request plainly asks for an action it gets done, or the person is told it did not.
+- Reminders and appointments land on the day said ("tomorrow at 3 pm" is once, tomorrow).
+- Calendar and to-do questions are read from the list, not recited from the conversation.
+- One model by default for new copies: Qwen3 VL 4B talks and reads pictures (about 3 GB instead of
+  7.6 GB); the 8B picture model only for a 12 GB card; a copy that already has a picture model is
+  asked for no model.
+- TRH AI keeps its own name in replies; a bare file name is read from the workspace.
+
+## v0.1.10 - 2026-11-05
+
+- Free for everyone: no trial, no key. Replies without medical/legal/financial caveats.
+- A calendar, reminders at a date and time, the to-do list from the chat, recordings written out,
+  text read into audio files, media conversion, a song attached opens the Music video screen.
+- Models load only when needed on a PC with a card. Legal and Privacy sections in Settings; logs
+  keep less; the service refuses requests from other websites (the rule 0.1.12 corrects for the
+  app's own window); keyboard and screen-reader work; People and access for multi-person copies.
+
+## v0.1.9 - 2026-10-27
+
+- Open a website or a music service by asking; a straight answer when no model can reply; a
+  required update restarts the app by itself once.
+
+## v0.1.8 - 2026-10-26
+
+- Five voices including Jarvis; models that answer what you ask (no refusals); the post-update
+  install that finishes itself; required updates possible from this version on.
+
+## v0.1.7 and earlier
+
+See `packages/shared/src/releaseNotes.ts` (0.1.5 - 0.1.7: the installer, the music video maker,
+documents, spreadsheets and presentations) and `docs/23-install-story.md`.
+
+## Keeping this file
+
+Add a line under *Unreleased* when a pull request merges; move the block under the version when it
+ships and give the release note (`releaseNotes.ts`) the same facts in plain words. A fix nobody
+would notice does not need a line; a change in behaviour always does.
