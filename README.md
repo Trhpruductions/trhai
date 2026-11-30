@@ -1,19 +1,25 @@
-# Vexora AI
+# TRH AI
 
-A local-first AI workspace: a desktop/web shell that builds working software from a
-description, remembers what you tell it, answers from documents you add, and runs
-automation flows.
+A local-first AI assistant: a desktop/web shell that builds working software from a
+description, remembers what you tell it, answers from documents you add, keeps your
+to-do list and calendar, makes documents, audio and video, and runs automation flows.
+
+**Working on it?** The shared truth is the set of root documents: `PROJECT_STATUS.md`
+(what works, what is partial, what is broken), `TASKS.md`, `ARCHITECTURE.md`,
+`TOOL_INVENTORY.md`, `TESTING.md`, `KNOWN_ISSUES.md`, `DECISIONS.md`, `ROADMAP.md`,
+`CHANGELOG.md`. Read `PROJECT_STATUS.md` first. (The product was called Vexora and
+Ascend AI earlier; some package names and scripts still say so.)
 
 ## Read this first
 
-**Vexora runs entirely on your own machine, and costs nothing to run.** No account,
+**TRH AI runs entirely on your own machine, and costs nothing to run.** No account,
 no API key, no third-party service. That is a deliberate constraint, and it is
 enforced by tests: the build fails if anyone adds a hosted provider key, a hosted
 provider SDK, or a non-loopback URL to the model client.
 
 Answers come from a local model when one is installed. The app runs it in its own
 model engine — [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server, which
-it starts and stops itself — so opening Vexora is the only thing you have to do,
+it starts and stops itself — so opening TRH AI is the only thing you have to do,
 and there is no second application to install or keep running. The first time
 it runs on a PC without them, it offers to download the engine and a model suited
 to that PC, each checked against the fingerprint its makers published (Settings,
@@ -61,21 +67,20 @@ a document, or written by the model — and with which tools ran.
 | **Automation** | Block canvas — IF / ELSE / WAIT / RUN SCRIPT and more. Dry run performs nothing; a live run executes control flow and scripts, and skips anything needing credentials with the reason stated. |
 | **Agents** | Ten agents - programmer, designer, researcher and more - chosen in the settings rail. The active one shapes how the model answers, not what it can do. The doctor, lawyer and financial-advisor agents add a professional-advice caveat to every reply, the same way the matching personalities do. |
 | **Machine readings** | Asked how the computer is doing, the assistant answers from the same readings as the dashboard - processor, memory and the programs using it, graphics card and its temperature margin, disk, network, uptime - and never estimates one. |
-| **Personalities** | Ten profiles that change tone and suggestions. The medical, legal and cyber-security profiles always append a professional-advice disclaimer — enforced in the response path, not left to the wording. |
+| **Personalities** | Ten profiles that change tone and suggestions. Since 0.1.10 none appends a professional-advice note: the owner chose replies without caveats. |
 | **Widgets** | Draggable, resizable dashboard widgets. Widgets with no real data source say so instead of showing a plausible number. |
 | **Calendar** | Local events with live relative times. No connected account needed. |
 | **Projects / Files / Terminal** | Real host inventory and command execution, through the desktop shell. |
 
+| **Doing things by asking** | "add buy milk to my list", "remind me tomorrow at 3 pm", "put the dentist on my calendar Friday at 2", "make a Word document / spreadsheet / presentation", "read this into an audio file", "transcribe meeting.mp3", "convert song.wav to mp3", "make a music video from this song". Each really happens or the reply says it did not. |
+| **Email and texts** | Through your own email account (Settings) and Windows Phone Link. Nothing is sent without your yes. |
+
 ## What does not work, and why
 
-Three destinations are visible but disclosed as planned, because each needs a
-capability this build does not have:
-
-- **Browser** — needs an embedded browsing engine with its own permission gate.
-- **Email** — needs a connected mail account.
-- **Plugins** — needs the Plugin SDK.
-
-They explain themselves in the UI rather than presenting a dead link.
+`PROJECT_STATUS.md` keeps the current list. In short: picture *generation* has no local engine
+yet (reading pictures works); git, database, deployment and project-management tools do not exist
+as tools (the assistant can run such commands when machine access is on); plugins need a Plugin
+SDK that is not built. Each explains itself in the UI rather than presenting a dead link.
 
 ## Quick start
 
@@ -132,7 +137,8 @@ cd apps/api && node --test --import tsx --import ./tests/setup/isolate-state.ts 
   nothing starts it.
 - `apps/desktop` — Electron shell providing host telemetry, file and command access.
 - `packages/shared` — project planner and generator; the code that writes code.
-- `docs` — architecture, roadmap, PRD, backlog, contracts, product vision.
+- `docs` — feature notes (13-15, 22-29) are current; 01-12 are the August 2026 plan, marked as
+  history at the top of each. The root documents listed at the top are the current truth.
 - `generated-projects` — output of the build engine, deliberately outside the workspaces.
 
 ## Configuration

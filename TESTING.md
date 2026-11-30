@@ -1,0 +1,80 @@
+# Testing TRH AI
+
+How to prove a change, from the smallest check to the installed program. Everything here is what CI
+runs or what this project has actually used; nothing is aspirational. The verification notes in
+`docs/21-handoff.md` ("How to verify anything you change") are the long form.
+
+## The four checks (what CI runs, in this order)
+
+```
+npm run build        # all workspaces; packages/shared compiles to dist/, trhai-web generates .next/types
+npm run lint         # eslint, trhai-web only: expect 0 problems
+npm run typecheck    # all workspaces, tests included: expect 0 errors
+npm test             # all workspaces
+```
+
+Run all four before a pull request. Build first: typecheck needs `packages/shared/dist` and Next's
+generated types, and a clean checkout fails without them (CI caught exactly that once). CI
+(`.github/workflows/ci.yml`) runs on Windows because the app is a Windows Electron app and the desktop
+tests spawn and kill processes. A pull request merges only when `verify` is green.
+
+Counts on 2026-11-29, master: api 2,737 pass (2 skipped), trhai-web 347, desktop 71, shared 320;
+typecheck 0 errors.
+
+## Per workspace
+
+| Workspace | Command | Notes |
+|---|---|---|
+| `apps/api` | `npm test` (in apps/api) | `node --test --import tsx --import ./tests/setup/isolate-state.ts tests/**/*.test.ts`. **Never** run a bare `--test` on one file: the isolation that keeps tests off the real machine-access grant rides on that `--import`. One file: `node --test --import tsx --import ./tests/setup/isolate-state.ts tests/x.test.ts` from apps/api. |
+| `apps/trhai-web` | `npm test` | `node --test --import tsx tests/**/*.test.ts`; pure functions, no browser. |
+| `apps/desktop` | `npm test` | `tsx --test tests/*.test.ts`; some spawn real processes. |
+| `packages/shared` | `npm test` | Legal texts, release notes, licensing; rebuild (`npm run build --workspace @ascend/shared`) after changing it, the API imports `dist/`. |
+
+Under load (a model running, a game) the API suite has shown two flaky failures that pass alone:
+the `build_app` self-check in `agent-loop.test.ts` and ffmpeg's x264 in `music-video-render`. Re-run
+the file on its own before chasing them.
+
+## What the tests use instead of the real thing
+
+- `apps/api/tests/helpers/fakeEngine.js` stands in for llama.cpp: scripted replies, records every
+  chat request (`engine.chats`) so a test can assert what the model was offered and asked.
+- `tests/setup/isolate-state.ts` points every store at a temporary folder.
+- A test that wants a real tool (ffmpeg, Piper, whisper) checks for it and skips when absent.
+
+So a green suite proves the request path and the replies, not that a real model obeys. That takes
+the next two levels.
+
+## A real model, on the graphics card
+
+Rules: ask the owner before each run on the card; nothing while OBS or a game is open; never leave
+a model or test server running afterwards; each test stack isolated (`TRHAI_DATA_DIR`,
+`ASCEND_WORKSPACE`, `TRHAI_RUNTIME_DIR` with hard-linked models, own ports, and
+`TRHAI_MACHINE_ACCESS=off`, or a made file lands in the real Documents folder - it has).
+
+The battery used for 0.1.11 and 0.1.12 is `scripts/verify/gpu-eval.mjs` (`npm run gpu-eval -- <label> <model id> [one]`): 21
+requests to one model alone (API 4410, engine 4141), each judged by what really happened (the task
+in the store, the file on disk, the schedule saved), not by what the reply says. Results are in
+`docs/21-handoff.md` and under `scripts/verify/out/`.
+
+## The installed program
+
+The CI build is not byte-identical to a local build; verify the published file (`npm run release:check -- vX.Y.Z`: assets present, sha512 against latest.yml, sha256 in SHA256SUMS.txt, the
+required-update line). Then start the installed app with `--remote-debugging-port=9333` and read its
+window over DevTools (`scripts/verify/launch-app-isolated.mjs`, `cdp-eval.mjs`, `npm run verify:window`): the one check that would
+have caught 0.1.10-0.1.11, where the window could not reach the API and every log looked healthy.
+Refused requests are now logged once (`[origin] refused ...`).
+
+For an update test, back up `%APPDATA%\TRH AI\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
+first (`D:\TRHAI-Backups\<date>`).
+
+## Live view
+
+`npm run live` (`scripts/verify/live-stack.mjs`): the worktree's API on 4410 with the one
+4B model and the web app on 3211 (`NEXT_PUBLIC_API_BASE_URL=http://localhost:4410`,
+`CORS_ORIGIN=http://localhost:3211,http://127.0.0.1:3211`) in the browser pane, so a change is
+seen working, not only reported. The pane allows `localhost`, not `127.0.0.1`, for a second port.
+
+## Smoke scripts in the repo
+
+`npm run doctor` (offline check of everything the app needs), `npm run smoke:web-stack`,
+`npm run smoke:video`; `GET /v1/system/operations` is the live version.

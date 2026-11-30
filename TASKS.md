@@ -1,0 +1,74 @@
+# Tasks
+
+The actionable list, with status. Statuses: NOT STARTED, IN PROGRESS, BLOCKED, NEEDS REVIEW, TESTING,
+COMPLETED, FAILED. Every task has an acceptance test; a task without one is not ready to start. Phases are
+ROADMAP.md's. Who: **Claude** plans, audits and reviews; **VS Code** implements and tests; **Owner** decides.
+Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the record).
+
+## Phase 1 - audit and shared truth
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P1-1 | Audit all tools, architecture, gaps; write the nine shared documents | IN PROGRESS | Nine files at the repo root, each true to the code on the day; PROJECT_STATUS names what is operational, partial, broken, unfinished | Claude |
+| P1-2 | Fix the stale README (name, caveat line, "not built" list) | NOT STARTED | README says TRH AI; its tables match TOOL_INVENTORY and PROJECT_STATUS | VS Code |
+| P1-3 | Mark docs/01-12 as the August 2026 vision (a one-line banner each) so nobody builds from them | NOT STARTED | Banner at the top of each; ARCHITECTURE.md is the current reference | VS Code |
+| P1-4 | Move the graphics-card battery, the release check and the installed-window reader into `scripts/` | NOT STARTED | `npm run gpu-eval -- <model>`, `npm run release:check -- vX`, documented in TESTING.md; nothing writes outside its own folders (TRHAI_MACHINE_ACCESS=off) | VS Code |
+
+## Phase 2 - central orchestration (what exists first, then what is missing)
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P2-1 | Document the request path as it is (deterministic composer, intents, agent loop, requiredAction, routing) in ARCHITECTURE.md | IN PROGRESS | A reader can follow POST /v1/assist to a reply in 15 steps | Claude |
+| P2-2 | Multi-step plans: a request that needs several tools in order ("build X, then run it, then write the docs") gets a plan the loop follows, with each step verified before the next and a report of done/not done | NOT STARTED | Fake-engine tests for a three-step request; a real run on the card with the 4B model | Claude plans, VS Code builds |
+| P2-3 | Per-model statistics (answers, failures, tokens/s, loads) exported with the existing metrics and shown in Settings | NOT STARTED | `/v1/metrics` carries a model label; Settings shows the table; tests | VS Code |
+| P2-4 | Routing proven on the card with several models installed; then 0.1.13 | BLOCKED (owner's go; OBS closed) | 21-request battery per model, numbers in docs/21; release note | Claude |
+
+## Phase 3 - memory and context
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P3-1 | Memory categories and project tags (personal, business, TRH Development, Retreats Community, Nexus Forge, TRH AI, Free City RP, Ruin Gate Studios, active projects, technical configuration, decisions) with a filter in the Memory view | NOT STARTED | A memory carries a category; search can be narrowed; migration keeps old memories | VS Code |
+| P3-2 | Proposed memories: the assistant proposes what to keep from a conversation; the person accepts or declines | NOT STARTED | Nothing is saved without a yes; test | VS Code |
+| P3-3 | Conflicting or outdated memories flagged when a new one contradicts an old one | NOT STARTED | The newer one asks which to keep; test | VS Code |
+
+## Phase 4 - development workflows
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P4-1 | Git tools: `git_status`, `git_log`, `git_diff` (safe), `git_commit`, `git_branch` (development), nothing that force-pushes or resets without confirmation | NOT STARTED | Tools in TOOL_INVENTORY with levels; refuse outside a repository; tests with a temp repo | VS Code |
+| P4-2 | `run_tests` tool that runs a project's own test command and reports pass/fail counts, not exit codes alone | NOT STARTED | Works for npm, node --test, pytest when present; test | VS Code |
+| P4-3 | Backups before an edit outside the workspace: `edit_file`/`write_file` keep a `.bak` or a git stash note when the target is not under version control | NOT STARTED | Test proves the backup exists and the original is restorable | VS Code |
+| P4-4 | Database tools (SQLite/MariaDB discovery, schema read, read-only query; writes level 3) | NOT STARTED | Design first; owner approves the scope | Claude |
+
+## Phase 5 - automation
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | NOT STARTED | Last five runs with status visible; test | VS Code |
+| P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | NOT STARTED | Tools and tests | VS Code |
+
+## Phase 6 - security
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P6-1 | Owner decides: machine access default on, or off with a one-click grant | BLOCKED (owner) | DECISIONS.md updated; code follows | Owner |
+| P6-2 | Engine key off the command line and out of the pid file | NOT STARTED | Key passed through environment or a file with tight permissions; test | VS Code |
+| P6-3 | Audit log view: a page that lists tool runs, confirmations and refusals with time, from the existing records | NOT STARTED | Settings shows it; no secrets in it; test | VS Code |
+| P6-4 | A postpone on the required-update countdown (once, 30 minutes) | NOT STARTED | Test in the web suite | VS Code |
+
+## Phase 7 - testing
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P7-1 | A linter for the API, desktop and shared workspaces (the same eslint config as trhai-web) | NOT STARTED | `npm run lint` covers all; CI green | VS Code |
+| P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | NOT STARTED | The 0.1.10 lock-out would be caught | VS Code |
+| P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | NOT STARTED | Each named by at least two test files, one of them through the agent loop | VS Code |
+
+## Phase 8 - release and owner decisions
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P8-1 | Write the answered legal facts into `legalFacts.ts` (age 18, business use allowed, copies allowed); lawyer review still owed | NOT STARTED | Texts regenerated; shared tests pass | VS Code |
+| P8-2 | Picture making: choose an engine (stable-diffusion.cpp or similar) and a model within the download budget; owner approved "for everyone" | BLOCKED (design + owner on size) | A plan with sizes and speed on an 8 GB card | Claude |
+| P8-3 | Voice licences (Ryan, Alan, Jarvis), who already paid, LICENSE and notices files, code signing | BLOCKED (owner) | Decisions recorded | Owner |
+| P8-4 | Decide the fate of `apps/web`, `localCalendar.ts`, the unused import helpers | BLOCKED (owner) | Removed or wired in | Owner |
