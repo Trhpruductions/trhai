@@ -53,8 +53,9 @@ release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the windo
 - **The 7B coder as the talking model**: answers in words instead of calling a tool in about a third of
   action requests; the honest "not done" reply shows. The 4B picture model is the default for new copies
   for this reason; existing copies keep the coder unless they change it.
-- **Multi-step work**: the loop chains up to four tool rounds and verifies builds, but there is no plan
-  object for "do A, then B, then C" with per-step verification and a final done/not-done report. Phase 2.
+- **Multi-step work**: a request that asks for several things in order is now done as steps, each
+  checked and reported (`workPlan.ts`, unreleased, fake-engine tests only). Per-step verification is
+  the step's own reply; checking the world (a file exists, an app answers) per step is still to do.
 - **Memory organisation**: no categories, project tags, proposed-memory review or contradiction flags.
   Phase 3.
 - **Automation operations**: schedules run, but there is no history/error view or chat-side edit/pause.

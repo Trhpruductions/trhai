@@ -64,6 +64,37 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | NOT STARTED | The 0.1.10 lock-out would be caught | VS Code |
 | P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | NOT STARTED | Each named by at least two test files, one of them through the agent loop | VS Code |
 
+## Briefs for VS Code (next three, in order)
+
+**VS-1 (P2-3) Per-model statistics.**
+*Objective:* every reply records which model answered, how long it took, tokens per second if the
+engine reports it, and whether it failed or fell back; Settings shows a table per model.
+*Current problem:* `metrics.ts` and `toolUsage.ts` count per tool and stage only; nothing is labelled
+by model, so routing (`modelRouting.ts`) cannot be judged.
+*Files:* `apps/api/src/services/metrics.ts`, `orchestrator.ts` (`answerWithLocalModel`, where `candidates`
+are tried and `result.model` is known), a new `modelStats.ts` (encrypted JSON store like `toolUsage.ts`),
+a route `GET /v1/models/stats` in `server.ts`, a panel in `apps/trhai-web/src/os/views` Settings (Engine
+and models). *Requirements:* no secrets, no request text; counts and timings only; survives restart.
+*Acceptance:* a fake-engine test that answers twice records 2 answers for that model with durations;
+the route returns them; the panel renders them; `npm test`, typecheck, build green. *Risks:* none to
+behaviour; keep the store small (cap rows).
+
+**VS-2 (P7-3) Tests for the thinly covered tools.**
+*Objective:* change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory,
+music_video_status, list_memories, list_documents, search_conversation each exercised through the
+agent loop with the fake engine (a scripted tool call, then the real handler) and asserted by effect.
+*Files:* `apps/api/tests/*.test.ts` (new files per tool or one `thin-tools.test.ts`), helpers in
+`tests/helpers`. *Acceptance:* each tool named by at least two test files; the suite stays green.
+*Risks:* make_* tools need their makers' fixtures; follow `make-document-tool.test.ts`.
+
+**VS-3 (P5-1) Schedule history on the Tasks screen.**
+*Objective:* each schedule shows its last five runs (time, status, what it said) and its last error;
+a failed run is visible without opening logs. *Current problem:* `scheduleStore.ts` records runs
+(`recordRun`, `listScheduleRuns`) but the screen does not show them. *Files:* `apps/api/src/server.ts`
+(`GET /v1/schedules` or a `/v1/schedules/:id/runs` route), `apps/trhai-web/src/os/views` (the Tasks
+screen's schedule list). *Acceptance:* an API test for the route; a web test for the rendering helper;
+a run recorded by `tick()` in a test appears in the route's answer. *Risks:* none; read-only.
+
 ## Phase 8 - release and owner decisions
 
 | ID | Task | Status | Acceptance | Who |
