@@ -64,6 +64,14 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | NOT STARTED | The 0.1.10 lock-out would be caught | VS Code |
 | P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | NOT STARTED | Each named by at least two test files, one of them through the agent loop | VS Code |
 
+## Phase 8a - the rename to AETHQORIN (DECISIONS #17)
+
+| ID | Task | Status | Acceptance | Who |
+|---|---|---|---|---|
+| P8-5 | Sweep the visible name: prompts ("You are TRH AI" in `agentLoop.ts`/`localModel.ts`, `inOwnName`), the window title, Settings and screens still saying TRH AI, release notes going forward, the nine root documents, docs/13-29 headings, the legal texts' product name (`legalFacts`/`legal/*`) - all from `PUBLIC_BRAND.name`, never a second hard-coded string | NOT STARTED | `grep -rn "TRH AI" apps packages --include=*.ts --include=*.tsx` finds only the installer identity and history; tests updated; the installed app shows AETHQORIN on every screen | VS Code |
+| P8-6 | Installer identity: decide and test the move of productName/appId/file names, with a real update from a 0.1.12 copy on this PC, before any release carries it | BLOCKED (owner + update test) | An installed TRH AI 0.1.12 updates to the renamed build and keeps its data | Claude plans, owner decides |
+| P8-7 | Brand assets: the transparent logo for `/brand/aethqorin-logo.svg` (slot reserved in `publicBrand.ts`), icon, loading shell, installer graphics | BLOCKED (owner supplies the logo) | Assets in `apps/trhai-web/public/brand` and the desktop icon; no stretched or inferred logo | owner + VS Code |
+
 ## Briefs for VS Code (next three, in order)
 
 **VS-1 (P2-3) Per-model statistics.**

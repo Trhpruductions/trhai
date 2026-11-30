@@ -54,6 +54,13 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 28 | OPEN | The graphics-card battery (`gpu-eval.mjs`), the release check and the installed-window reader live in a session scratchpad, not in the repo. | TESTING.md |
 | 29 | OPEN | The main checkout `D:\trhai` is on a commit from 2026-10-06; its Desktop shortcut "VEXORA" starts that old stack on ports 4000/3210/4040 and clashes with the installed app. Work happens in the worktree. | this audit |
 
+## The rename (2026-11-29)
+
+| # | Status | Issue | Source |
+|---|---|---|---|
+| 33 | INCOMPLETE | The product is AETHQORIN (DECISIONS #17) but most text still says TRH AI: the prompts, the window title, several screens, the legal texts, the release notes and these documents. Until P8-5 the app shows both names. | TASKS P8-5 |
+| 34 | OPEN | The installer, its folder (`Programs\trh-ai`), the appId and the release file names keep the TRH AI identity on purpose until an update from a 0.1.12 copy to the renamed build has been tested (P8-6). | DECISIONS #17 |
+
 ## Not issues (checked)
 
 - No TODO/FIXME/XXX/HACK markers in `apps/` or `packages/` source.

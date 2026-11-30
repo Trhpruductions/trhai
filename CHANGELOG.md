@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **AETHQORIN**: the product's name (DECISIONS #17), a silver/platinum theme, `PUBLIC_BRAND` in the
+  shared package; the installer identity stays TRH AI until a planned release. Brought up to date from
+  the work of 27-28 November in the main checkout, together with: a change journal with **Undo** in the
+  Files view, screen share, the messaging panel, a linter for the API, and the files routes and tests.
+
 - **Steps** (`workPlan.ts`): a request that asks for several things in order is done as steps, each
   checked, the plan stopped at the first that did not happen (the rest resumes with "continue"), and the
   reply is the report of each step. Phase 2 of the 2026-11-27 directive, first cut.
