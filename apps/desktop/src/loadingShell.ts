@@ -11,6 +11,8 @@
 // it can reference nothing over the network, and nothing here may depend on
 // the services it is waiting for.
 
+import { PUBLIC_BRAND } from "@ascend/shared";
+
 /** Text, safe to place in HTML. The reasons are ours, but an URL can carry anything. */
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -23,18 +25,18 @@ export function loadingShellHtml(reason: string, details?: string): string {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TRH AI</title>
+<title>${PUBLIC_BRAND.name}</title>
 <style>
-  :root { --cyan: #38d0ff; --cyan-bright: #8be9ff; --ink: #eaf6ff; --mut: #8aa5bd; --faint: #5f7d94; }
+  :root { --cyan: #AEB7C2; --cyan-bright: #E8EAED; --ink: #E8EAED; --mut: #AEB7C2; --faint: #414852; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
     display: grid; place-items: center; overflow: hidden;
     color: var(--ink); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     background:
-      radial-gradient(42% 46% at 50% 42%, rgba(56, 208, 255, 0.22), rgba(56, 208, 255, 0.04) 55%, transparent 72%),
-      radial-gradient(circle at 1px 1px, rgba(120, 190, 255, 0.16) 1px, transparent 1.6px) 0 0 / 34px 34px,
-      radial-gradient(90% 80% at 50% 40%, #0b2448 0%, #061226 48%, #03060c 100%);
+      radial-gradient(42% 46% at 50% 42%, rgba(174, 183, 194, 0.16), rgba(174, 183, 194, 0.03) 55%, transparent 72%),
+      radial-gradient(circle at 1px 1px, rgba(232, 234, 237, 0.12) 1px, transparent 1.6px) 0 0 / 34px 34px,
+      radial-gradient(90% 80% at 50% 40%, #20252D 0%, #090B0F 58%, #090B0F 100%);
   }
   main { display: flex; flex-direction: column; align-items: center; text-align: center; animation: rise 700ms cubic-bezier(.2,.8,.2,1) both; }
   .core { position: relative; width: 200px; height: 200px; display: grid; place-items: center; }
@@ -79,10 +81,10 @@ export function loadingShellHtml(reason: string, details?: string): string {
         <circle class="r3" cx="50" cy="50" r="38"/>
       </svg>
       <div class="heart"></div>
-      <div class="mark"><b>TRH</b><i>AI</i></div>
+      <div class="mark"><b>${PUBLIC_BRAND.name.slice(0, 4)}</b><i>${PUBLIC_BRAND.name.slice(4)}</i></div>
     </div>
-    <h1>TRH AI</h1>
-    <p class="tag">LIVING INTELLIGENCE SYSTEM</p>
+    <h1>${PUBLIC_BRAND.name}</h1>
+    <p class="tag">${PUBLIC_BRAND.descriptor}</p>
     <div class="bar" aria-hidden="true"></div>
     <p class="status"><span class="spinner" aria-hidden="true"></span>${escapeHtml(reason)}</p>
     ${details ? `<p class="details">${escapeHtml(details)}</p>` : ""}

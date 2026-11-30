@@ -27,6 +27,7 @@ import {
   listProjectFiles,
   readProjectFile
 } from "./connectedProject.js";
+import { PUBLIC_BRAND } from "@ascend/shared";
 
 // Per-user, not per-working-directory. The module's own default is relative
 // to process.cwd(), which for a desktop app depends entirely on how it was
@@ -1060,7 +1061,7 @@ function scheduleWebRetry() {
       navigationAttemptCount += 1;
       if (navigationAttemptCount > 15) {
         clearWebRetryTimer();
-        await renderInlineShell("The interface has not started.", `Try opening ${desktopStartUrl} in a browser, or close TRH AI and open it again.`);
+        await renderInlineShell("The interface has not started.", `Try opening ${desktopStartUrl} in a browser, or close AETHQORIN and open it again.`);
         return;
       }
 
@@ -1110,7 +1111,7 @@ async function loadDesktopContent() {
       }
       console.log(`[desktop] Desktop shell targeting ${desktopStartUrl}; port ready=${portReady}`);
     } else {
-      await renderInlineShell("Starting TRH AI", `Waiting for the interface at ${desktopStartUrl}. The first launch after an update can take up to a minute.`);
+      await renderInlineShell("Starting AETHQORIN", `Waiting for the interface at ${desktopStartUrl}. The first launch after an update can take up to a minute.`);
     }
   } catch (error) {
     if (isNavigationAbort(error)) {
@@ -1147,7 +1148,7 @@ function createWindow() {
     // one. Verified at 1240x770: nothing overflows and nothing is clipped.
     minWidth: 1240,
     minHeight: 770,
-    title: "Vexora AI",
+    title: PUBLIC_BRAND.name,
     autoHideMenuBar: true,
     show: false,
     backgroundColor: "#07111f",

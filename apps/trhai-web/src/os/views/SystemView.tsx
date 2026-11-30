@@ -192,8 +192,8 @@ export function SystemView() {
             </div>
           </section>
 
-          <section className="os-panel" aria-label="TRH AI's service">
-            <header className="os-panel-head"><h3 className="os-panel-title">TRH AI&rsquo;s service</h3></header>
+          <section className="os-panel" aria-label="AETHQORIN's service">
+            <header className="os-panel-head"><h3 className="os-panel-title">AETHQORIN&rsquo;s service</h3></header>
             <div className="os-panel-body os-stack">
               {runtime === null ? <p className="os-faint">Reading…</p> : (
                 <>

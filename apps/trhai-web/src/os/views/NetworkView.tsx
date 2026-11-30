@@ -128,8 +128,8 @@ export function NetworkView() {
             </div>
           </section>
 
-          <section className="os-panel" aria-label="TRH AI on the network">
-            <header className="os-panel-head"><h3 className="os-panel-title">TRH AI on the network</h3></header>
+          <section className="os-panel" aria-label="AETHQORIN on the network">
+            <header className="os-panel-head"><h3 className="os-panel-title">AETHQORIN on the network</h3></header>
             <div className="os-panel-body os-stack">
               <p className={`os-small ${reach.fromNetwork ? "os-warn-text" : "os-faint"}`}>{reach.text}</p>
               {info?.access ? <AccessNote access={info.access} /> : null}

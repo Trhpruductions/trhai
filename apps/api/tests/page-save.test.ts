@@ -202,7 +202,8 @@ test("the same stand-in for the web is what fetch_url reads inside a model's tur
     });
     assert.deepEqual(site.asked, ["https://example.com"], "the page came from the stand-in, not from the web");
     const shown = engine.chats.at(-1)?.messages?.find((message) => message.role === "tool")?.content;
-    assert.match(String(shown), /^From "Example Domain" \(https:\/\/example\.com\/\):\n/, "as fetch_url gives a page to a model");
+    assert.match(String(shown), /^UNTRUSTED CONTENT from fetch_url/);
+    assert.match(String(shown), /From "Example Domain" \(https:\/\/example\.com\/\):\n/, "as fetch_url gives a page to a model");
     assert.match(String(shown), /This domain is for use in illustrative examples in documents\./);
     assert.equal(result.strategy, "generated");
   } finally {

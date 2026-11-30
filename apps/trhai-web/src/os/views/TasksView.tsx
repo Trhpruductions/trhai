@@ -98,7 +98,7 @@ function RunningNow({ task, events, schedules, now, onOpenChat }: {
         {!task && schedules.length === 0 ? (
           <div className="os-empty">
             <strong>Nothing running</strong>
-            <p>Ask TRH AI to build, fix or look into something and it shows here while it works, step by step.</p>
+            <p>Ask AETHQORIN to build, fix or look into something and it shows here while it works, step by step.</p>
           </div>
         ) : null}
         {task ? (

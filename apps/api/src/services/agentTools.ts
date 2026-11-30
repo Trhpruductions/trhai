@@ -2171,7 +2171,6 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
   // only place it can be enforced without relying on someone remembering to
   // add a check to a new tool — and permissionLevelOf treats an unclassified
   // tool as destructive, so forgetting fails closed.
-  //
   // Refused before the handler runs, not after: a check that happens once the
   // work is done is not a permission system, it is a log.
   // Only registered tools are gated. A name that is not a tool at all is not
@@ -2195,10 +2194,6 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
   // is visible on the front screen while it is on, and every command that
   // runs is recorded with its output. Other level-3 tools are unaffected —
   // forget and delete_document still ask.
-  // Refused before the confirmation gate, and for a different reason. Falling
-  // through to "ask the user to confirm" would be nonsense on a scheduled run
-  // — there is nobody there to ask — and worse, it implies a confirmation
-  // would let it through, which nothing can.
   if (call.name === "run_command" && context.unattended) {
     return {
       ok: false,
@@ -2342,7 +2337,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const summary = await summarizeLongText(text, { title: name, focus, generate: context.generateText, cancel: context.cancel });
       if (!summary.ok) return { ok: false, content: summary.reason };
       const coverage = summary.read < summary.sections
-        ? `the first ${summary.read} of its ${summary.sections} parts - it is longer than one summary reads, so say that the rest was not covered`
+        ? `the first ${summary.read} of ${summary.sections} parts - it is longer than one summary reads, so say that the rest was not covered`
         : `all ${summary.sections} of its parts`;
       return {
         ok: true,
@@ -2551,7 +2546,6 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           + "The user can build this from the Build screen."
       };
     }
-
     case "update_document": {
       const title = requireString(call.arguments.title);
       if (!title) return { ok: false, content: "update_document needs the document's title." };
@@ -3048,7 +3042,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       if (!asked) {
         return {
           ok: false,
-          content: "run_app needs to know which app: none has been built or worked on this session. Pass project with its folder name."
+          content: "run_app needs to know which app: none has been built or worked on in this session. Pass project with its folder name."
         };
       }
       if (!context.launchApp) {
@@ -3252,7 +3246,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       // looks complete is how "that file does not exist" gets said about a
       // file that does.
       const note = files.length > shown.length
-        ? `\n\n[showing ${shown.length} of ${files.length} files, newest first]`
+        ? `\n\n[showing the first ${shown.length} of ${files.length} files, newest first]`
         : !deep && entries.length > chosen.length
           ? "\n\n[top level only; pass recursive: true to list inside the folders]"
           : "";
@@ -3338,49 +3332,49 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           start: lineArgument(call.arguments.start_line),
           end: lineArgument(call.arguments.end_line)
         }, true);
-      }
+      } else {
+        let result = readFileAt(verdict.path, maxOpenedBytes);
 
-      let result = readFileAt(verdict.path, maxOpenedBytes);
-
-      // A bare filename means the project this session is working in.
-      //
-      // "read the smoke test" right after reading calculator/server.js came
-      // through as a name with no directory. The prompt says which project is
-      // current and the model does not reliably use it, so the resolution
-      // happens here instead of being asked for again.
-      if (!result.ok) {
-        const inProject = withinActiveProject(context.sessionId, target);
-        if (inProject) {
-          const retry = resolveForAccess(inProject, {
-            granted: commandsArmed() && !context.unattended,
-            intent: "read",
-            insideWorkspace: resolveInWorkspace
-          });
-          if (retry.ok) {
-            const second = readFileAt(retry.path, maxOpenedBytes);
-            if (second.ok) result = second;
+        // A bare filename means the project this session is working in.
+        //
+        // "read the smoke test" right after reading calculator/server.js came
+        // through as a name with no directory. The prompt says which project is
+        // current and the model does not reliably use it, so the resolution
+        // happens here instead of being asked for again.
+        if (!result.ok) {
+          const inProject = withinActiveProject(context.sessionId, target);
+          if (inProject) {
+            const retry = resolveForAccess(inProject, {
+              granted: commandsArmed() && !context.unattended,
+              intent: "read",
+              insideWorkspace: resolveInWorkspace
+            });
+            if (retry.ok) {
+              const second = readFileAt(retry.path, maxOpenedBytes);
+              if (second.ok) result = second;
+            }
           }
         }
-      }
 
-      if (result.ok) {
-        noteProjectTouched(context.sessionId, target);
-        noteFileTouched(context.sessionId, target);
-      }
-      // A miss that names what does exist. "There is no file at
-      // calculator/public/server.js" is true and a dead end: the model guessed
-      // a subdirectory, was told no, said it would try the main directory, and
-      // then stopped. Naming the real path turns that into a recovery.
-      if (!result.ok) return { ok: false, content: explainMiss(result.reason, target) };
+        if (result.ok) {
+          noteProjectTouched(context.sessionId, target);
+          noteFileTouched(context.sessionId, target);
+        }
+        // A miss that names what does exist. "There is no file at
+        // calculator/public/server.js" is true and a dead end: the model guessed
+        // a subdirectory, was told no, said it would try the main directory, and
+        // then stopped. Naming the real path turns that into a recovery.
+        if (!result.ok) return { ok: false, content: explainMiss(result.reason, target) };
 
-      // A partial view says so, and which lines it left out. Answering about
-      // a file it has only partly seen, with no way for the reader to know, is
-      // the failure to avoid - and a long file shown whole pushed the rules out
-      // of the model's window instead (see contextBudget).
-      return fileView(result.content, {
-        start: lineArgument(call.arguments.start_line),
-        end: lineArgument(call.arguments.end_line)
-      }, !result.truncated);
+        // A partial view says so, and which lines it left out. Answering about
+        // a file it has only partly seen, with no way for the reader to know, is
+        // the failure to avoid - and a long file shown whole pushed the rules out
+        // of the model's window instead (see contextBudget).
+        return fileView(result.content, {
+          start: lineArgument(call.arguments.start_line),
+          end: lineArgument(call.arguments.end_line)
+        }, !result.truncated);
+      }
     }
 
     case "write_file": {
@@ -4057,7 +4051,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       if (!url) return { ok: false, content: "fetch_url needs a url." };
       // A path on this machine is not a web address. "read C:/.../notes.txt"
       // arrived here and was refused as "not http" - true, and useless.
-      if (/^(?:[a-z]:[\\/]|\\\\|\/(?!\/)|~[\\/]|\.{1,2}[\\/])/i.test(url) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
+      if (/^(?:[a-z]:[\\/]|\\\\|\/|file:)/i.test(url)) {
         return { ok: false, content: `"${url}" is a file path on this machine, not a web address. Use read_file for it.` };
       }
 

@@ -5,11 +5,15 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   statSync,
+  unlinkSync,
   writeFileSync
 } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { homedir, tmpdir } from "node:os";
+import { readChangeJournal, recordChange, removeChangeRecord, type ChangeRecord } from "./changeJournal.js";
 // One implementation of the containment check, not two. This file had its own
 // copy, identical down to the reasoning; see machinePaths.ts.
 import { isInsidePath } from "./machinePaths.js";
@@ -326,7 +330,18 @@ export function readWorkspaceFile(relativePath: string): ReadResult {
   }
 }
 
-export type WriteResult = { ok: true; path: string } | { ok: false; reason: string };
+export type WriteResult = { ok: true; path: string } | { ok: false, reason: string };
+
+function textHash(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function atomicWrite(absolutePath: string, content: string): void {
+  mkdirSync(path.dirname(absolutePath), { recursive: true });
+  const temp = `${absolutePath}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(temp, content, "utf8");
+  renameSync(temp, absolutePath);
+}
 
 export function writeWorkspaceFile(relativePath: string, content: string): WriteResult {
   const target = resolveInWorkspace(relativePath);
@@ -339,8 +354,17 @@ export function writeWorkspaceFile(relativePath: string, content: string): Write
 
   try {
     ensureRoot();
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, content, "utf8");
+    const beforeText = existsSync(target) ? readFileSync(target, "utf8") : null;
+    atomicWrite(target, content);
+    const afterText = readFileSync(target, "utf8");
+    recordChange({
+      kind: "write",
+      path: target,
+      beforeHash: beforeText === null ? null : textHash(beforeText),
+      afterHash: textHash(afterText),
+      beforeText,
+      afterText
+    });
 
     const root = path.resolve(workspaceRoot());
     return { ok: true, path: path.relative(root, target).split(path.sep).join("/") };
@@ -390,11 +414,105 @@ export function writeFileAt(absolutePath: string, content: string): WriteResult 
 
   try {
     mkdirSync(path.dirname(absolutePath), { recursive: true });
-    writeFileSync(absolutePath, content, "utf8");
+    const beforeText = existsSync(absolutePath) ? readFileSync(absolutePath, "utf8") : null;
+    atomicWrite(absolutePath, content);
+    const afterText = readFileSync(absolutePath, "utf8");
+    recordChange({
+      kind: "write",
+      path: absolutePath,
+      beforeHash: beforeText === null ? null : textHash(beforeText),
+      afterHash: textHash(afterText),
+      beforeText,
+      afterText
+    });
     return { ok: true, path: absolutePath };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, reason: `Could not write ${absolutePath}: ${reason}` };
+  }
+}
+
+export type WorkspaceUndoCandidate = { id: string; path: string; created: boolean };
+export type WorkspaceUndoResult =
+  | { ok: true; path: string; action: "deleted" | "restored" }
+  | { ok: false; status: 400 | 404 | 409 | 500; reason: string };
+
+function relativePathForChange(record: ChangeRecord): string | null {
+  if (typeof record.path !== "string" || !path.isAbsolute(record.path)) return null;
+  const root = path.resolve(workspaceRoot());
+  const absolute = path.resolve(record.path);
+  const relative = path.relative(root, absolute);
+  if (!relative || relative === "." || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    return null;
+  }
+  const portable = relative.split(path.sep).join("/");
+  const resolved = resolveInWorkspace(portable);
+  if (!resolved || path.resolve(resolved) !== absolute) return null;
+  return portable;
+}
+
+/** The newest journal entry that is still lexically and physically in this workspace. */
+export function latestWorkspaceUndo(): WorkspaceUndoCandidate | null {
+  const records = readChangeJournal();
+  for (const record of [...records].reverse()) {
+    const relative = relativePathForChange(record);
+    if (!relative || typeof record.id !== "string" || typeof record.afterHash !== "string") continue;
+    return { id: record.id, path: relative, created: record.beforeHash === null };
+  }
+  return null;
+}
+
+/** Undo one explicit workspace journal entry, refusing stale or out-of-scope paths. */
+export function undoWorkspaceChange(id: unknown): WorkspaceUndoResult {
+  if (typeof id !== "string" || !id.trim()) {
+    return { ok: false, status: 400, reason: "A change id is required." };
+  }
+
+  const record = readChangeJournal().find((entry) => entry.id === id);
+  if (!record) return { ok: false, status: 404, reason: "That change is no longer available to undo." };
+
+  const relative = relativePathForChange(record);
+  if (!relative) return { ok: false, status: 404, reason: "That change is outside this workspace." };
+  const target = resolveInWorkspace(relative);
+  if (!target || !existsSync(target)) {
+    return { ok: false, status: 409, reason: `"${relative}" is missing or no longer inside the workspace. Nothing was undone.` };
+  }
+
+  let currentText: string;
+  try {
+    if (statSync(target).isDirectory()) {
+      return { ok: false, status: 409, reason: `"${relative}" is not a file. Nothing was undone.` };
+    }
+    currentText = readFileSync(target, "utf8");
+  } catch {
+    return { ok: false, status: 409, reason: `"${relative}" could not be verified. Nothing was undone.` };
+  }
+
+  if (textHash(currentText) !== record.afterHash) {
+    return { ok: false, status: 409, reason: `"${relative}" changed after this action. Nothing was undone.` };
+  }
+
+  const created = record.beforeHash === null;
+  if (created ? record.beforeText !== null : typeof record.beforeText !== "string" || textHash(record.beforeText) !== record.beforeHash) {
+    return { ok: false, status: 409, reason: `The saved history for "${relative}" is incomplete. Nothing was undone.` };
+  }
+
+  let changed = false;
+  try {
+    if (created) unlinkSync(target);
+    else atomicWrite(target, record.beforeText as string);
+    changed = true;
+    if (!removeChangeRecord(record.id)) throw new Error("The history entry was already removed.");
+    return { ok: true, path: relative, action: created ? "deleted" : "restored" };
+  } catch {
+    if (changed) {
+      try {
+        atomicWrite(target, currentText);
+      } catch {
+        // The failure response below is still truthful if rollback also fails.
+      }
+    }
+    return { ok: false, status: 500, reason: `Could not safely finish undoing "${relative}".` };
   }
 }
 

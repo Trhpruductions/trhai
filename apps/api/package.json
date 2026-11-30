@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "tsx src/index.ts",
     "test": "node --test --import tsx --import ./tests/setup/isolate-state.ts tests/**/*.test.ts",
-    "lint": "echo \"No linter configured yet\"",
+    "lint": "eslint --config ../../apps/trhai-web/eslint.config.mjs --rule \"@next/next/no-html-link-for-pages: off\" --rule \"@typescript-eslint/no-require-imports: off\" src",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "bundle": "node scripts/bundle.mjs"
   },

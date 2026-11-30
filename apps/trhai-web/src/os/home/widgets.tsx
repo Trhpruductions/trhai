@@ -157,7 +157,7 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
         <ul className="os-todo-peek">
           {open.slice(0, expanded ? 8 : 3).map((task) => <li key={task.id}><span className="os-dot accent" aria-hidden="true" />{task.title}</li>)}
         </ul>
-      ) : <p className="os-faint os-small">Nothing open. Ask TRH AI to add a task, or add one in Tasks.</p>}
+      ) : <p className="os-faint os-small">Nothing open. Ask AETHQORIN to add a task, or add one in Tasks.</p>}
       <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => go("tasks")}>Open Tasks<Icon name="chevronRight" size={14} /></button>
     </div>
   );

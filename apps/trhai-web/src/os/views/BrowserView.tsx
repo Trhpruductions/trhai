@@ -122,7 +122,7 @@ export function BrowserView() {
   const paragraphs = useMemo(() => (page ? paragraphsOf(page.text) : []), [page]);
 
   return (
-    <ViewFrame id="browser" actions={<span className="os-chip" title="Searches go to DuckDuckGo through TRH AI's service">Search: DuckDuckGo</span>}>
+    <ViewFrame id="browser" actions={<span className="os-chip" title="Searches go to DuckDuckGo through AETHQORIN's service">Search: DuckDuckGo</span>}>
       <div className="os-tasks-layout">
         <div className="os-tasks-main">
           <form className="os-panel os-browser-bar" onSubmit={submit} role="search">
@@ -194,7 +194,7 @@ export function BrowserView() {
                 <span className="os-mono os-faint os-small os-reader-url">{page.url}</span>
                 <div className="os-reader-actions">
                   <button type="button" className="os-btn os-btn-sm os-btn-primary" onClick={() => { void send(`Read ${page.url} and tell me what it says.`); go("chat"); }}>
-                    <Icon name="message" size={14} />Ask TRH AI about this page
+                    <Icon name="message" size={14} />Ask AETHQORIN about this page
                   </button>
                   <a className="os-btn os-btn-sm" href={page.url} target="_blank" rel="noreferrer"><Icon name="external" size={14} />Open in your browser</a>
                   <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => void copy(page.url)}><Icon name="copy" size={14} />Copy link</button>

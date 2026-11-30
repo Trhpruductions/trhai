@@ -2,7 +2,7 @@
   "name": "@ascend/desktop",
   "productName": "TRH AI",
   "version": "0.1.12",
-  "description": "Vexora AI desktop shell",
+  "description": "AETHQORIN Artificial Intelligence Platform desktop shell",
   "author": "TRH",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "dist:win": "npm run build && electron-builder --win nsis portable",
     "dist:dir": "npm run build && electron-builder --dir",
     "start": "electron dist/main.js",
-    "lint": "echo \"No linter configured yet\"",
+    "lint": "eslint --config ../../apps/trhai-web/eslint.config.mjs --rule \"@next/next/no-html-link-for-pages: off\" src renderer",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test tests/*.test.ts"
   },
@@ -25,6 +25,7 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
+    "@ascend/shared": "*",
     "electron-updater": "6.8.10"
   }
 }

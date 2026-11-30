@@ -12,7 +12,7 @@ test("a large image is sent at most maxSide on its long side, proportions kept",
 test("only images the vision model reads are attached", () => {
   assert.equal(refuseImage({ name: "shot.png", type: "image/png", size: 1000 }), null);
   assert.equal(refuseImage({ name: "photo.jpg", type: "image/jpeg", size: 1000 }), null);
-  assert.match(refuseImage({ name: "icon.svg", type: "image/svg+xml", size: 1000 }) ?? "", /not an image TRH AI can look at/);
+  assert.match(refuseImage({ name: "icon.svg", type: "image/svg+xml", size: 1000 }) ?? "", /not an image AETHQORIN can look at/);
   assert.match(refuseImage({ name: "notes.txt", type: "text/plain", size: 10 }) ?? "", /not an image/);
   assert.match(refuseImage({ name: "empty.png", type: "image/png", size: 0 }) ?? "", /empty/);
   assert.match(refuseImage({ name: "huge.png", type: "image/png", size: maxImageFileBytes + 1 }) ?? "", /larger than 20 MB/);

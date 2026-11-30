@@ -65,7 +65,7 @@ export function NotificationCenter() {
       {notices.length === 0 ? (
         <div className="os-empty">
           <strong>Nothing yet</strong>
-          <p>Reminders, finished replies and changes in TRH AI&apos;s services appear here as they happen.</p>
+          <p>Reminders, finished replies and changes in AETHQORIN&apos;s services appear here as they happen.</p>
         </div>
       ) : (
         <ul>
@@ -74,7 +74,7 @@ export function NotificationCenter() {
               <Icon name={levelIcon[notice.level]} size={16} className="os-toast-icon" />
               <div>
                 <div className="os-notice-meta">
-                  <span className="os-label">{notice.source ?? "TRH AI"}</span>
+                  <span className="os-label">{notice.source ?? "AETHQORIN"}</span>
                   <span className="os-mono os-faint">{timeOf(notice.at)}</span>
                 </div>
                 <strong>{notice.title}</strong>

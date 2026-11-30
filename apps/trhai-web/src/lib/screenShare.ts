@@ -24,7 +24,7 @@ type DesktopBridge = {
  */
 export const maxScreenSide = 2560;
 
-export type ScreenShare = { ok: true; shots: Attachment[] } | { ok: false; reason: string };
+export type ScreenShare = { ok: true; shots: Attachment[] } | { ok: false, reason: string };
 
 export const screenNotShared = "The screen wasn't shared, so there was nothing to look at. Press SCREEN to pick what to share, then ask again.";
 
@@ -51,7 +51,7 @@ export async function shareScreen(): Promise<ScreenShare> {
   }
 
   if (!navigator.mediaDevices?.getDisplayMedia) {
-    return { ok: false, reason: "This browser can't share the screen. Use the TRH AI app, or attach a screenshot with VISION." };
+    return { ok: false, reason: "This browser can't share the screen. Use the AETHQORIN app, or attach a screenshot with VISION." };
   }
   let stream: MediaStream;
   try {

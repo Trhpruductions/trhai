@@ -199,7 +199,7 @@ export function ChatView() {
         className="os-chat"
         title={fresh ? "New conversation" : title}
         blurb={fresh
-          ? "Talk to TRH AI - every reply is written on this PC."
+          ? "Talk to AETHQORIN - every reply is written on this PC."
           : `${messages.length} message${messages.length === 1 ? "" : "s"}${listed?.pinned ? " · pinned" : ""}${listed?.archived ? " · archived" : ""}`}
         actions={(
           <>

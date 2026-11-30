@@ -133,9 +133,11 @@ import {
   looksBinary,
   maxDirectoryEntries,
   maxListedFiles,
+  latestWorkspaceUndo,
   newestChange,
   readWorkspaceFile,
   resolveInWorkspace,
+  undoWorkspaceChange,
   workspaceMedia,
   workspaceRelative,
   workspaceRoot
@@ -1896,6 +1898,23 @@ export function createApp(options: AppOptions = {}) {
   // paths directly: a browser can send "../../.ssh/id_rsa" exactly as easily
   // as a model can, and there is no reason for a second, weaker check to
   // exist alongside the one that already refuses it.
+  app.get("/v1/files/undo", (_req, res) => {
+    res.json({ data: { change: latestWorkspaceUndo() }, traceId: "trace-local" });
+  });
+
+  app.post("/v1/files/undo", (req, res) => {
+    const result = undoWorkspaceChange(req.body?.id);
+    if (!result.ok) {
+      res.status(result.status).json({
+        code: result.status === 409 ? "CONFLICT" : "INVALID_REQUEST",
+        message: result.reason,
+        traceId: "trace-local"
+      });
+      return;
+    }
+    res.json({ data: { path: result.path, action: result.action }, traceId: "trace-local" });
+  });
+
   app.get("/v1/files", (req, res) => {
     const requested = typeof req.query.path === "string" && req.query.path.trim() ? req.query.path : ".";
     const entries = listWorkspace(requested);

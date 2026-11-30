@@ -17,7 +17,7 @@ export function SystemAlert({ title, detail, onRetry, retryLabel = "Retry", extr
     <section className="os-alert" role="alert">
       <span className="os-alert-icon" aria-hidden="true"><Icon name="alert" size={22} /></span>
       <div className="os-alert-text">
-        <span className="os-label">TRH AI system alert</span>
+        <span className="os-label">AETHQORIN system alert</span>
         <h3>{title}</h3>
         <p>{detail}</p>
         <div className="os-view-actions">
@@ -48,7 +48,7 @@ export class ViewBoundary extends Component<{ children: ReactNode; name: string 
         <div className="os-view">
           <SystemAlert
             title={`${this.props.name} stopped working`}
-            detail="This workspace hit an error and was stopped so the rest of TRH AI keeps running. Retrying usually clears it; if it does not, the details are in the developer console."
+            detail="This workspace hit an error and was stopped so the rest of AETHQORIN keeps running. Retrying usually clears it; if it does not, the details are in the developer console."
             onRetry={() => this.setState({ failed: null })}
           />
         </div>

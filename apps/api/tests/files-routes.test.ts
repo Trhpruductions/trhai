@@ -45,6 +45,8 @@ type Payload = {
     truncated: boolean;
     limit: number;
     binary: boolean;
+    change?: { id: string; path: string; created: boolean } | null;
+    action?: "deleted" | "restored";
   };
 };
 
@@ -68,6 +70,16 @@ async function getRefusal(pathAndQuery: string) {
   assert.ok(status >= 400, `expected ${pathAndQuery} to be refused, got ${status}`);
   assert.ok(payload.message, "a refusal must say why");
   return { status, message: payload.message, body: JSON.stringify(payload) };
+}
+
+async function post(pathname: string, body: unknown) {
+  const response = await fetch(`${baseUrl}${pathname}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const payload = (await response.json().catch(() => ({}))) as Payload;
+  return { status: response.status, payload };
 }
 
 test("the workspace lists over http, with its root named", async () => {
@@ -223,4 +235,36 @@ test("reading a directory says so rather than returning something odd", async ()
   const refusal = await getRefusal("/v1/files/content?path=notes");
   assert.equal(refusal.status, 400);
   assert.match(refusal.message, /is a directory/);
+});
+
+test("undo routes expose only workspace changes and restore the requested version", async () => {
+  const { writeFileAt, writeWorkspaceFile } = await import("../src/services/workspace.js");
+  writeWorkspaceFile("undo-route.txt", "before");
+  writeWorkspaceFile("undo-route.txt", "after");
+  writeFileAt(path.join(outside, "machine-only.txt"), "not part of Files");
+
+  const preview = await getData("/v1/files/undo");
+  assert.equal(preview.change?.path, "undo-route.txt");
+  assert.equal(preview.change?.created, false);
+  assert.ok(preview.change?.id);
+
+  const undone = await post("/v1/files/undo", { id: preview.change.id });
+  assert.equal(undone.status, 200);
+  assert.equal(undone.payload.data?.path, "undo-route.txt");
+  assert.equal(undone.payload.data?.action, "restored");
+  assert.equal((await getData("/v1/files/content?path=undo-route.txt")).content, "before");
+});
+
+test("undo route refuses a file changed after the preview", async () => {
+  const { writeWorkspaceFile } = await import("../src/services/workspace.js");
+  writeWorkspaceFile("undo-conflict.txt", "app version");
+  const preview = await getData("/v1/files/undo");
+  assert.equal(preview.change?.path, "undo-conflict.txt");
+  assert.ok(preview.change?.id);
+  writeFileSync(path.join(root, "undo-conflict.txt"), "user version", "utf8");
+
+  const undone = await post("/v1/files/undo", { id: preview.change.id });
+  assert.equal(undone.status, 409);
+  assert.match(undone.payload.message ?? "", /changed after this action/);
+  assert.equal((await getData("/v1/files/content?path=undo-conflict.txt")).content, "user version");
 });

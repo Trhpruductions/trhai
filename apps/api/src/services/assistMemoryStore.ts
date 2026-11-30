@@ -67,7 +67,7 @@ const memoryFilePath = process.env.ASSIST_MEMORY_FILE
 
 let loaded = false;
 /** Disabled in tests that assert in-memory behaviour without touching disk. */
-let persistenceEnabled = process.env.ASSIST_MEMORY_PERSIST !== "off";
+const persistenceEnabled = process.env.ASSIST_MEMORY_PERSIST !== "off";
 
 type PersistedShape = {
   version: 1;

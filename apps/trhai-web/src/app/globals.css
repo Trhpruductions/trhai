@@ -3,29 +3,28 @@
 /*
  * TRHAI design tokens.
  *
- * The identity is a near-black HUD with a cyan/blue signal colour — the
- * direction chosen for this rewrite, distinct from the violet accent the
- * previous build settled on. One accent, used for the thing that matters on
- * a screen; glow is reserved for live state, never sprayed on every border.
+ * AETHQORIN identity: obsidian surfaces, graphite panels, metallic silver
+ * lines, and platinum type. Keep live meaning in the existing status colours;
+ * never turn decoration into an additional accent system.
  */
 
 :root {
-  --bg-0: #05070a;
-  --bg-1: #0a0f16;
-  --bg-2: #101825;
-  --bg-3: #16233a;
+  --bg-0: #090B0F;
+  --bg-1: #20252D;
+  --bg-2: #414852;
+  --bg-3: #20252D;
 
-  --line-subtle: rgba(120, 200, 255, 0.16);
-  --line: rgba(120, 200, 255, 0.28);
-  --line-strong: rgba(90, 200, 255, 0.45);
+  --line-subtle: rgba(174, 183, 194, 0.14);
+  --line: rgba(174, 183, 194, 0.24);
+  --line-strong: rgba(232, 234, 237, 0.38);
 
-  --text: #eaf6ff;
-  --text-muted: #92aec2;
-  --text-faint: #93b0c4;
+  --text: #E8EAED;
+  --text-muted: #AEB7C2;
+  --text-faint: #414852;
 
-  --accent: #35c7ff;
-  --accent-strong: #7fe3ff;
-  --accent-quiet: rgba(53, 199, 255, 0.14);
+  --accent: #AEB7C2;
+  --accent-strong: #E8EAED;
+  --accent-quiet: rgba(174, 183, 194, 0.14);
 
   --ok: #4be3a8;
   --warn: #ffc266;
@@ -34,8 +33,8 @@
   --warn-quiet: rgba(255, 194, 102, 0.12);
   --danger-quiet: rgba(255, 122, 122, 0.12);
 
-  --glow: 0 0 22px rgba(53, 199, 255, 0.4);
-  --glow-soft: 0 0 12px rgba(53, 199, 255, 0.22);
+  --glow: 0 0 22px rgba(232, 234, 237, 0.22);
+  --glow-soft: 0 0 12px rgba(174, 183, 194, 0.16);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
 

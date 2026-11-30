@@ -36,7 +36,7 @@ export function scaledSize(width: number, height: number, max = maxSide): { widt
 /** Why a file is not attached, or null when it can be. */
 export function refuseImage(file: { name: string; type: string; size: number }): string | null {
   if (!acceptedImageTypes.split(",").includes(file.type)) {
-    return `"${file.name || "That file"}" is not an image TRH AI can look at (PNG, JPEG, GIF, WebP or BMP).`;
+    return `"${file.name || "That file"}" is not an image AETHQORIN can look at (PNG, JPEG, GIF, WebP or BMP).`;
   }
   if (file.size === 0) return `"${file.name}" is empty.`;
   if (file.size > maxImageFileBytes) return `"${file.name}" is larger than ${maxImageFileBytes / 1024 / 1024} MB.`;
