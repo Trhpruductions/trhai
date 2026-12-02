@@ -344,10 +344,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       // only on the Voice screen, and nothing else would answer the press.
       const refused = whyNotListen({ available: current.mic.transcriptionAvailable, reason: current.mic.transcriptionReason });
       if (refused) {
-        notify({ level: "warning", title: "TRH AI cannot hear you yet", body: refused, source: "VOICE" });
+        notify({ level: "warning", title: "AETHQORIN cannot hear you yet", body: refused, source: "VOICE" });
         return;
       }
-      // Stop any reply being read, or the microphone transcribes TRH AI's own voice.
+      // Stop any reply being read, or the microphone transcribes AETHQORIN's own voice.
       current.speech.stop();
       current.cues.play("listen");
       await current.mic.start();
@@ -365,7 +365,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [notify]);
 
   // The hands-free loop: decides where each utterance ends from the
-  // microphone's own level, and never listens while TRH AI talks or works.
+  // microphone's own level, and never listens while AETHQORIN talks or works.
   useEffect(() => {
     if (!handsFree || !mic.listening) return;
     if (speech.speaking || busy || mic.transcribing) return;

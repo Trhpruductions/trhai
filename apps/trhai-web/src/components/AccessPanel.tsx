@@ -7,7 +7,7 @@ import { useAccount } from "./AppGate";
 import "./access.css";
 
 // What the person may use, in settings: their role, their plan, and each part of
-// TRH AI marked open or shut with the reason. Read from the same rules the API
+// AETHQORIN marked open or shut with the reason. Read from the same rules the API
 // applies to every request, so the list cannot say something the app would not
 // do. Owners and administrators see everything open, and are told why.
 

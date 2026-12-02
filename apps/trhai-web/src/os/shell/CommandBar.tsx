@@ -10,7 +10,7 @@ import { views } from "../views";
 
 // One command bar for the whole system: ask a question, give an order, speak,
 // attach a picture or share the screen - from any workspace. Typing "/" turns
-// it into a command line for TRH AI itself.
+// it into a command line for AETHQORIN itself.
 
 type SlashCommand = { id: string; label: string; hint: string; icon?: IconName; iconPath?: string; run: () => void };
 
@@ -213,7 +213,7 @@ function MicButton() {
   const ring = mic.listening ? Math.min(1, micAmplitude * 2.2) : 0;
   const title = !mic.supported
     ? "This browser exposes no microphone"
-    : mic.transcriptionAvailable === false ? "Speech-to-text is not installed, so TRH AI cannot hear you yet"
+    : mic.transcriptionAvailable === false ? "Speech-to-text is not installed, so AETHQORIN cannot hear you yet"
     : mic.transcribing ? "Transcribing on this PC…"
       : mic.listening ? (handsFree ? "Hands-free: listening for your next request" : "Stop and send what you said")
         : "Speak your request - transcribed on this PC, never uploaded";

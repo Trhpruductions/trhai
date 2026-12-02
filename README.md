@@ -5,7 +5,7 @@
 A local-first AI assistant: a desktop/web shell that builds working software from a
 description, remembers what you tell it, answers from documents you add, keeps your
 to-do list and calendar, makes documents, audio and video, and runs automation flows.
-Known as TRH AI until November 2026; the installed program, its folders and the release
+Known as AETHQORIN until November 2026; the installed program, its folders and the release
 files keep that identity until the rename ships (see DECISIONS.md #17).
 
 **Working on it?** The shared truth is the set of root documents: `PROJECT_STATUS.md`
@@ -16,14 +16,14 @@ Ascend AI earlier; some package names and scripts still say so.)
 
 ## Read this first
 
-**TRH AI runs entirely on your own machine, and costs nothing to run.** No account,
+**AETHQORIN runs entirely on your own machine, and costs nothing to run.** No account,
 no API key, no third-party service. That is a deliberate constraint, and it is
 enforced by tests: the build fails if anyone adds a hosted provider key, a hosted
 provider SDK, or a non-loopback URL to the model client.
 
 Answers come from a local model when one is installed. The app runs it in its own
 model engine — [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server, which
-it starts and stops itself — so opening TRH AI is the only thing you have to do,
+it starts and stops itself — so opening AETHQORIN is the only thing you have to do,
 and there is no second application to install or keep running. The first time
 it runs on a PC without them, it offers to download the engine and a model suited
 to that PC, each checked against the fingerprint its makers published (Settings,

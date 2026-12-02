@@ -20,11 +20,11 @@ import {
  * A fact the owner supplies changes the words too, and so is the same kind of change.
  */
 const fingerprints: Record<string, string> = {
-  "privacy@2026-11-05": "9459bd183d4f414e",
-  "terms@2026-11-05": "2b04e7d31fb00bd2",
-  "refunds@2026-11-05": "87a80f6f084661e0",
-  "storage@2026-11-02": "7271483490607e74",
-  "ai@2026-11-01": "3704b3d9ee920e55"
+  "privacy@2026-11-29": "f889594495d05f79",
+  "terms@2026-11-29": "e7bbe75403806851",
+  "refunds@2026-11-29": "9dc6656ecf53d07f",
+  "storage@2026-11-29": "bc31b8ad090e361c",
+  "ai@2026-11-29": "22584669611c4cc1"
 };
 
 const fingerprint = (id: LegalDocId) => createHash("sha256").update(canonicalTextOf(legalDocument(id))).digest("hex").slice(0, 16);
@@ -66,7 +66,8 @@ test("every link between texts points at a text that exists, and every text has 
 test("the open items are exactly the facts the owner has not supplied, and supplying them all closes the list", () => {
   const open = openLegalItems();
   assert.ok(open.length > 0, "the facts are not all supplied yet");
-  assert.ok(open.includes("minimum age"));
+  assert.ok(!open.includes("minimum age"), "the owner set 18 on 2026-11-16");
+  assert.equal(legalFacts.minimumAge, 18);
   assert.ok(open.includes("legal entity name"));
   assert.ok(open.includes("the law that governs these terms"));
   assert.equal(legalTextsReady(), false);
@@ -96,7 +97,7 @@ test("the open items are exactly the facts the owner has not supplied, and suppl
   assert.match(JSON.stringify(legalDocument("refunds", supplied)), /help@example.com/);
 });
 
-test("the texts say TRH AI is free, and none still describes buying it", () => {
+test("the texts say AETHQORIN is free, and none still describes buying it", () => {
   // The owner's decision of 2026-11-05. If the paywall comes back (paidEdition in the API's
   // licenseConfig.ts), this fails until the texts have been written for it again.
   for (const doc of legalDocuments()) {
@@ -105,9 +106,13 @@ test("the texts say TRH AI is free, and none still describes buying it", () => {
       assert.doesNotMatch(words, sold, doc.id);
     }
   }
-  assert.match(canonicalTextOf(legalDocument("terms")), /TRH AI is free\.\*\* There is no trial that ends, no license to buy and nothing to pay/);
+  assert.match(canonicalTextOf(legalDocument("terms")), /AETHQORIN is free\.\*\* There is no trial that ends, no license to buy and nothing to pay/);
   assert.match(canonicalTextOf(legalDocument("refunds")), /so there is nothing to refund/);
-  assert.match(canonicalTextOf(legalDocument("business")), /TRH AI is free: TRH Development charges nothing for it/);
+  // The owner's answers of 2026-11-16: business use and passing copies on are allowed.
+  assert.match(canonicalTextOf(legalDocument("terms")), /You may use it in a business./);
+  assert.match(canonicalTextOf(legalDocument("terms")), /You may pass copies on./);
+  assert.doesNotMatch(canonicalTextOf(legalDocument("terms")), /Whether it may also be used in a business/);
+  assert.match(canonicalTextOf(legalDocument("business")), /AETHQORIN is free: TRH Development charges nothing for it/);
   // And the owner is no longer asked for facts about selling it.
   assert.deepEqual(openLegalItems().filter((item) => /payment|refund|provider/i.test(item)), []);
 });

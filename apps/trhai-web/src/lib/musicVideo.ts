@@ -9,7 +9,7 @@ export type Palette = { id: string; label: string; top: string; bottom: string }
 
 export type Ready = {
   ffmpeg: boolean;
-  /** Whether TRH AI can listen to a song, to time lyrics to the singing. */
+  /** Whether AETHQORIN can listen to a song, to time lyrics to the singing. */
   listening: boolean;
   palettes: Palette[];
   extensions: string[];
@@ -119,12 +119,12 @@ export function lyricsNote(ready: Pick<Ready, "listening">, hasLyrics: boolean, 
   if (noWords) return "No words will be put on the video.";
   if (hasLyrics) {
     return ready.listening
-      ? "TRH AI will listen to the song and light each word as it is sung."
+      ? "AETHQORIN will listen to the song and light each word as it is sung."
       : "Listening is not installed, so these lines will be spread evenly over the song. Install Listening (Settings, Engine and models) to have them follow the singing.";
   }
   return ready.listening
-    ? "Leave this empty and TRH AI will listen for the words. Singing over a band is hard to hear, so pasting the real lyrics is better."
-    : "Paste the lyrics to put them on the video. Without them there will be no words: TRH AI cannot listen to the song until Listening is installed (Settings, Engine and models).";
+    ? "Leave this empty and AETHQORIN will listen for the words. Singing over a band is hard to hear, so pasting the real lyrics is better."
+    : "Paste the lyrics to put them on the video. Without them there will be no words: AETHQORIN cannot listen to the song until Listening is installed (Settings, Engine and models).";
 }
 
 export type Form = { uploading: boolean; song: boolean; busy: boolean };

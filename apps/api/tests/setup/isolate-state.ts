@@ -1,3 +1,4 @@
+import { legalFacts } from "@ascend/shared";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -37,7 +38,7 @@ process.env.TRHAI_ARM_FILE = path.join(
 process.env.LOCALAPPDATA = mkdtempSync(path.join(tmpdir(), "trhai-test-localappdata-"));
 
 // And the same for the model engine. With nothing set, a model request goes to
-// TRH AI's own engine on this PC, which is running whenever the app is: a test
+// AETHQORIN's own engine on this PC, which is running whenever the app is: a test
 // without a stand-in would be answered by the real model, and would load it
 // onto the graphics card of the PC the suite runs on. A port nothing listens
 // on makes "no model" the answer wherever a test has not supplied one - what
@@ -50,3 +51,8 @@ process.env.TRHAI_ENGINE_URL = "http://127.0.0.1:9";
 // launcher refuses, says so, and opens nothing; the launcher's own tests give it a stand-in
 // process and an environment of their own.
 process.env.TRHAI_OPEN_BROWSER = "off";
+
+// The product's minimum age is 18 (legalFacts). The tests register accounts without an age
+// confirmation, and the age path has its own tests which set 18 and put null back, so the
+// tests start from no minimum age.
+legalFacts.minimumAge = null;

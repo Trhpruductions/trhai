@@ -861,7 +861,7 @@ async function resolveSendMessage(
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "
-  + "In the TRH AI app, ask again or press **SCREEN** and it's shared for that one question - looked at on this PC, "
+  + "In the AETHQORIN app, ask again or press **SCREEN** and it's shared for that one question - looked at on this PC, "
   + "never saved. You can also attach a screenshot with **VISION**.";
 
 /**
@@ -955,7 +955,7 @@ function resolveCreateReminder(
     id: randomUUID(), name: reminder.text.slice(0, 60), action: { kind: "remind", text: reminder.text }, cadence: reminder.cadence
   });
   if (!saved) return reply("That reminder could not be saved, so nothing was scheduled.", "failed");
-  return reply(`Scheduled "${saved.name}": ${describeCadence(saved.cadence)}. TRH AI shows the reminder when it's due, while it's running.`);
+  return reply(`Scheduled "${saved.name}": ${describeCadence(saved.cadence)}. AETHQORIN shows the reminder when it's due, while it's running.`);
 }
 
 /** The saved document a request names - its title in the words, the longest such title winning. */

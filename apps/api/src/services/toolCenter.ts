@@ -12,7 +12,7 @@ import { toolUsage, type ToolUsage } from "./toolUsage.js";
 import { findVisionModel, visionModelName } from "./vision.js";
 import { whisperStatus } from "./whisperTranscribe.js";
 
-// Every tool TRH AI has, described for the person using it: what it does in
+// Every tool AETHQORIN has, described for the person using it: what it does in
 // plain words, how much it is allowed to do, whether it can run on this PC
 // right now and why not, and how often it has run.
 //
@@ -53,8 +53,8 @@ export type ToolEntry = {
 type CatalogueEntry = { title: string; summary: string; area: ToolArea };
 
 export const toolCatalogue: Record<string, CatalogueEntry> = {
-  search_memory: { area: "Memory", title: "Search memory", summary: "Looks through what you have asked TRH AI to remember." },
-  list_memories: { area: "Memory", title: "List memories", summary: "Lists everything TRH AI remembers about you." },
+  search_memory: { area: "Memory", title: "Search memory", summary: "Looks through what you have asked AETHQORIN to remember." },
+  list_memories: { area: "Memory", title: "List memories", summary: "Lists everything AETHQORIN remembers about you." },
   remember: { area: "Memory", title: "Remember", summary: "Saves something you said, so it is there in later conversations." },
   pin_memory: { area: "Memory", title: "Pin a memory", summary: "Marks a memory as important, so it is used first." },
   forget: { area: "Memory", title: "Forget", summary: "Deletes a memory you no longer want kept." },
@@ -79,8 +79,8 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   edit_file: { area: "Files", title: "Edit a file", summary: "Changes part of a file and leaves the rest as it was." },
   plan_app: { area: "Apps", title: "Plan an app", summary: "Sketches what an app would hold - its records, fields and screens - without building it." },
   build_app: { area: "Apps", title: "Build an app", summary: "Builds a small working app from a description, starts it and runs its own tests." },
-  change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app TRH AI built." },
-  run_app: { area: "Apps", title: "Run an app", summary: "Starts an app TRH AI built and gives you its address." },
+  change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app AETHQORIN built." },
+  run_app: { area: "Apps", title: "Run an app", summary: "Starts an app AETHQORIN built and gives you its address." },
   stop_app: { area: "Apps", title: "Stop an app", summary: "Stops an app that is running." },
   web_search: { area: "Web", title: "Search the web", summary: "Searches the web and brings back real result pages." },
   fetch_url: { area: "Web", title: "Read a web page", summary: "Reads the text of a web page." },
@@ -123,7 +123,7 @@ export type ToolProbe = {
   phone?: "iphone" | "android" | null;
   /** The address an email account is set up with, if one is. */
   emailAccount: string | null;
-  /** Whether TRH AI's own window, which prints PDFs, can be started; optional for older callers. */
+  /** Whether AETHQORIN's own window, which prints PDFs, can be started; optional for older callers. */
   pdfPrinter?: boolean;
 };
 
@@ -134,7 +134,7 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   if (name === "run_command") {
     return probe.machineAccess.armed
       ? ready("Machine access is on, which is the permission: commands run without asking while it lasts.")
-      : { state: "off", note: "Machine access is off. Switch it on below to let TRH AI run commands." };
+      : { state: "off", note: "Machine access is off. Switch it on below to let AETHQORIN run commands." };
   }
   if (fileTools.has(name)) {
     return ready(probe.machineAccess.armed
@@ -144,7 +144,7 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   if (name === "look_at_image") {
     return probe.visionModel
       ? ready(`Uses ${probe.visionModel}, on this PC.`)
-      : { state: "needs-setup", note: `Needs a vision model in TRH AI's models folder, such as ${visionModelName()}.` };
+      : { state: "needs-setup", note: `Needs a vision model in AETHQORIN's models folder, such as ${visionModelName()}.` };
   }
   if (name === "make_video") {
     if (!probe.ffmpeg) return { state: "needs-setup", note: "Needs ffmpeg installed - it encodes the video." };
@@ -158,7 +158,7 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   if (name === "transcribe_file") {
     if (!probe.whisper) return { state: "needs-setup", note: "Needs Listening installed - it does the hearing." };
     if (!probe.ffmpeg) return { state: "needs-setup", note: "Needs ffmpeg installed - it reads the recording." };
-    return ready("Heard with whisper.cpp on this PC's processor, with no account, and nothing leaves the PC. The model installed with TRH AI hears English.");
+    return ready("Heard with whisper.cpp on this PC's processor, with no account, and nothing leaves the PC. The model installed with AETHQORIN hears English.");
   }
   if (name === "speak_to_file") {
     if (!probe.piper) return { state: "needs-setup", note: "Needs a Piper voice installed - it does the speaking." };
@@ -174,14 +174,14 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   if (name === "make_document") {
     // Word, web page, Markdown and text files are written directly; only a PDF needs the window that prints it.
     return probe.pdfPrinter === false
-      ? ready("Makes Word, web page, Markdown and text files. PDFs need TRH AI's own window to print them, and it is not here.")
+      ? ready("Makes Word, web page, Markdown and text files. PDFs need AETHQORIN's own window to print them, and it is not here.")
       : ready("Makes Word, PDF, web page, Markdown and text files on this PC, with no account.");
   }
   if (name === "make_spreadsheet") return ready("Makes Excel and CSV files on this PC, with no account; formulas are worked out and written beside their answers.");
   if (name === "make_presentation") {
     // The PowerPoint file is written directly; only the PDF of its slides needs the window that prints it.
     return probe.pdfPrinter === false
-      ? ready("Makes PowerPoint files. A PDF of the slides needs TRH AI's own window to print it, and it is not here.")
+      ? ready("Makes PowerPoint files. A PDF of the slides needs AETHQORIN's own window to print it, and it is not here.")
       : ready("Makes PowerPoint files, and PDFs of their slides, on this PC, with no account.");
   }
   if (name === "send_text") {
@@ -234,7 +234,7 @@ const ffmpegCacheMs = 5 * 60_000;
 
 /**
  * Whether ffmpeg runs, checked the way the video renderer starts it; cached for
- * five minutes. The cache is for one program: once TRH AI has installed its own
+ * five minutes. The cache is for one program: once AETHQORIN has installed its own
  * ffmpeg the program changes, and the answer is asked for again at once.
  */
 function ffmpegPresent(): Promise<boolean> {

@@ -1,4 +1,4 @@
-// How the Memory workspace describes what TRH AI remembers: the kind of each
+// How the Memory workspace describes what AETHQORIN remembers: the kind of each
 // memory, how it came to be remembered (from the rule that captured it), and
 // what each entry in the history means. Pure, so the wording is testable.
 

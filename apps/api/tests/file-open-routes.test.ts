@@ -23,7 +23,7 @@ process.env.ASSIST_KNOWLEDGE_FILE = path.join(dataDir, "knowledge.json");
 process.env.ASCEND_PREFERENCES_FILE = path.join(dataDir, "preferences.json");
 process.env.TRHAI_LICENSE_FILE = path.join(licenseDir, "license.json");
 process.env.TRHAI_TRIAL_MARKER = path.join(licenseDir, "elsewhere", "trial-started");
-// TRH AI is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
+// AETHQORIN is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
 process.env.TRHAI_PAYWALL = "on";
 mkdirSync(path.join(workspace, "documents"), { recursive: true });
 writeFileSync(path.join(workspace, "documents", "Report.docx"), "x");

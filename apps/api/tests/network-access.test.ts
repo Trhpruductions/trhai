@@ -7,7 +7,7 @@ import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 
-// Who can reach TRH AI's service: this PC alone, unless other devices are let
+// Who can reach AETHQORIN's service: this PC alone, unless other devices are let
 // in - and then only with the access key. And the signed-in namespace, which
 // a made-up session id must never reach.
 

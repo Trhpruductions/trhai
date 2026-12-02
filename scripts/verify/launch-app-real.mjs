@@ -1,4 +1,4 @@
-// Starts the installed TRH AI on its REAL data, detached, with a DevTools port and its console written to
+// Starts the installed AETHQORIN on its REAL data, detached, with a DevTools port and its console written to
 // real-app.log beside this script, so the window's own requests can be seen. Nothing else is changed.
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync } from "node:fs";

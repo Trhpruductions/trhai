@@ -131,17 +131,17 @@ export function RequiredUpdate() {
     <div className="paywall-scrim required-update-scrim">
       <section ref={dialog} className="paywall" role="alertdialog" aria-modal="true" aria-labelledby="required-update-title" aria-describedby="required-update-text">
         <span className="os-label">Required update</span>
-        <h2 id="required-update-title">{step.kind === "retry" ? `TRH AI v${release.version} did not finish installing` : `TRH AI v${release.version} is installing`}</h2>
+        <h2 id="required-update-title">{step.kind === "retry" ? `AETHQORIN v${release.version} did not finish installing` : `AETHQORIN v${release.version} is installing`}</h2>
         <p id="required-update-text">
           {step.kind === "restart"
-            ? `v${step.version} is ready. TRH AI restarts to finish updating in ${countdownText(secondsLeft)}; finish what you are doing first.`
+            ? `v${step.version} is ready. AETHQORIN restarts to finish updating in ${countdownText(secondsLeft)}; finish what you are doing first.`
             : step.kind === "retry"
-              ? `TRH AI restarted to install v${step.version}, but this copy is still on v${check?.currentVersion}, so it will not restart by itself again. Try again, or install it from the update card whenever you like. Nothing of yours was touched.`
+              ? `AETHQORIN restarted to install v${step.version}, but this copy is still on v${check?.currentVersion}, so it will not restart by itself again. Try again, or install it from the update card whenever you like. Nothing of yours was touched.`
               : step.kind === "failed"
                 ? step.message
                 : step.kind === "downloading"
-                  ? `Downloading v${release.version}, which every copy of TRH AI needs. Nothing of yours is touched.`
-                  : `TRH AI is getting v${release.version}, which every copy of it needs.`}
+                  ? `Downloading v${release.version}, which every copy of AETHQORIN needs. Nothing of yours is touched.`
+                  : `AETHQORIN is getting v${release.version}, which every copy of it needs.`}
         </p>
         {step.kind === "downloading" ? (
           <div className="required-update-progress">

@@ -3,7 +3,7 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { resolveInWorkspace } from "./workspace.js";
 
-// Opening a file TRH AI made in the program it belongs to - a Word document in
+// Opening a file AETHQORIN made in the program it belongs to - a Word document in
 // Word, a PDF in the reader - and showing where it is on the disk.
 //
 // Only what is in the workspace, and only what cannot run: documents,

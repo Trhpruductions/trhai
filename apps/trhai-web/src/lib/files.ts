@@ -47,9 +47,9 @@ function extensionOf(name: string): string {
 
 /** What kind of file a name is, for how to show it. A name with no extension (README, Dockerfile) is text. */
 /**
- * Whether TRH AI can read this document (the API's documentText.ts reads PDF,
+ * Whether AETHQORIN can read this document (the API's documentText.ts reads PDF,
  * Word .docx, PowerPoint .pptx and Excel .xlsx). Older Office files are
- * documents to the file list, but there is nothing in them TRH AI can read.
+ * documents to the file list, but there is nothing in them AETHQORIN can read.
  */
 export function readableDocument(name: string): boolean {
   return ["pdf", "docx", "pptx", "xlsx"].includes(extensionOf(name));

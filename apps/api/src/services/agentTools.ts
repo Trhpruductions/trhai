@@ -940,7 +940,7 @@ export const toolDefinitions: ToolDefinition[] = [
         + "for subtitles or captions for a video. It hears it with whisper.cpp on this PC, and nothing is sent anywhere; a long "
         + "recording takes minutes. It makes a new file every time and never replaces one, reads it back, and says where the "
         + "file is and how it begins - give the user that. To answer questions about what was said, read_file reads a transcript "
-        + "it made. The model installed with TRH AI hears English. To change the file's format use convert_media; to read text "
+        + "it made. The model installed with AETHQORIN hears English. To change the file's format use convert_media; to read text "
         + "ALOUD into a file use speak_to_file.",
       parameters: {
         type: "object",
@@ -1328,7 +1328,7 @@ export const toolDefinitions: ToolDefinition[] = [
         + "finished, and the Music video screen shows how far it has got. Use this when the user wants a "
         + "music video made from a song; make_video is for narrated presentations, not for songs. If the "
         + "user has not said which file the song is, look for it in the workspace first. Pass the lyrics if "
-        + "the user gave them; without them TRH AI listens for the words.",
+        + "the user gave them; without them AETHQORIN listens for the words.",
       parameters: {
         type: "object",
         properties: {

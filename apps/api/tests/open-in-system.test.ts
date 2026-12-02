@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-// Opening a file TRH AI made, and showing where it is. What is tested: what may be opened and what may not,
+// Opening a file AETHQORIN made, and showing where it is. What is tested: what may be opened and what may not,
 // that nothing outside the workspace is reached however it is asked for, and the exact commands sent to the system.
 // Nothing is really opened: a stand-in takes the place of starting a program.
 

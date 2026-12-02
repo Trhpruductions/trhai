@@ -14,7 +14,7 @@ const { createApp } = await import("../src/server.js");
 
 test("a request from another page is refused by its Origin, and the app's own and a non-browser caller pass", () => {
   const refused = (origin: string, method = "POST") => crossSiteVerdict({ origin }, method, "/v1/commands/arm").refused;
-  assert.equal(refused("http://127.0.0.1:5123"), true, "an app TRH AI built, on its own port");
+  assert.equal(refused("http://127.0.0.1:5123"), true, "an app AETHQORIN built, on its own port");
   assert.equal(refused("https://evil.example"), true);
   assert.equal(refused("http://127.0.0.1.evil.example:3210"), true);
   assert.equal(refused("null"), true, "a sandboxed frame or a file: page");
@@ -36,7 +36,7 @@ test("a subresource placed on a page from another site is refused, and one on th
 
 test("the routes that fetch from the internet answer only a fetch or XHR, never an image or script tag on any page", () => {
   const read = "/v1/web/read";
-  assert.equal(crossSiteVerdict({ secFetchSite: "same-site", secFetchDest: "image" }, "GET", read).refused, true, "an <img> on an app TRH AI built");
+  assert.equal(crossSiteVerdict({ secFetchSite: "same-site", secFetchDest: "image" }, "GET", read).refused, true, "an <img> on an app AETHQORIN built");
   assert.equal(crossSiteVerdict({ secFetchSite: "same-origin", secFetchDest: "script" }, "GET", "/v1/web/search").refused, true);
   assert.equal(crossSiteVerdict({ secFetchSite: "same-site", secFetchDest: "empty" }, "GET", read).refused, false, "the app's own fetch");
   assert.equal(crossSiteVerdict({}, "GET", read).refused, false, "a non-browser caller");

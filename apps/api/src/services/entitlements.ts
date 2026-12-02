@@ -42,7 +42,7 @@ export type FeatureInfo = {
 };
 
 /**
- * The features of TRH AI as it is today, each tied to the routes that do the
+ * The features of AETHQORIN as it is today, each tied to the routes that do the
  * work. Reads are never gated - a locked app still shows what it holds - so a
  * feature is what is needed to make the app DO something.
  */
@@ -116,7 +116,7 @@ export type PlanDefinition = {
 };
 
 /**
- * What each plan includes. These defaults are TRH AI as it was before plans
+ * What each plan includes. These defaults are AETHQORIN as it was before plans
  * could differ: a trial and every paid plan use everything, and once a trial or
  * license has run out the work is locked while the voice, which was never behind
  * the paywall, stays open. The owner can narrow any plan; nothing here is a

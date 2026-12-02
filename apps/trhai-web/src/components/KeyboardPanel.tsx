@@ -8,7 +8,7 @@ import { setSingleKeyShortcut, shortcutsEvent, singleKeyShortcutOn } from "../li
 // AppShell.tsx (the system ones), CommandBar.tsx ("/" and Enter) and the dialogs (Esc).
 
 const shortcuts: Array<{ keys: string[]; does: string }> = [
-  { keys: ["Ctrl", "K"], does: "Open the command palette: search everything TRH AI keeps, or run a command." },
+  { keys: ["Ctrl", "K"], does: "Open the command palette: search everything AETHQORIN keeps, or run a command." },
   { keys: ["Ctrl", "B"], does: "Collapse the sidebar to its icons, or open it again." },
   { keys: ["Alt", "M"], does: "Start or stop listening." },
   { keys: ["Alt", "1"], does: "Go to a workspace, in the sidebar's order: Alt+1 is Home, Alt+0 the tenth." },

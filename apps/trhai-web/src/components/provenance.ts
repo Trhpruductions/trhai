@@ -122,7 +122,7 @@ export function unanswered(strategy: string | undefined): boolean {
  * produced the text. Everything the composer returns carries one of its own
  * strategies instead. That is better than sniffing the model name for a
  * prefix, which would quietly start lying the day the prefix changed - as it
- * did, from "ollama/" to "local/", when the models moved to TRH AI's own
+ * did, from "ollama/" to "local/", when the models moved to AETHQORIN's own
  * engine.
  *
  * Returns null when there is nothing honest to say — no reply yet, or a

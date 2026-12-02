@@ -7,7 +7,7 @@ import { readSetup, requiredNotice, startRequired, stopInstall, type SetupStatus
 import "./setup.css";
 
 // What an update brings that has to be installed too - new models, voices and
-// tools - is downloaded by TRH AI itself, a little after it opens. This is
+// tools - is downloaded by AETHQORIN itself, a little after it opens. This is
 // where that shows: a card over every screen with how far it has got, a Stop,
 // and, when it was stopped or did not finish (no room on the drive, no
 // connection), why, with a button to carry on. It says so once when it is

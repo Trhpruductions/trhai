@@ -66,7 +66,7 @@ test("the window may only sit on the app itself", () => {
   assert.equal(isTrustedAppUrl("http://[::1]:3210/", app), true);
   assert.equal(isTrustedAppUrl("file:///C:/Users/me/AppData/Roaming/TRH%20AI/temp/desktop-shell.html", app), true, "its own loading screen");
 
-  // Another port on this PC: an app TRH AI built and is running, or any other local server.
+  // Another port on this PC: an app AETHQORIN built and is running, or any other local server.
   assert.equal(isTrustedAppUrl("http://127.0.0.1:5173/", app), false);
   assert.equal(isTrustedAppUrl("http://localhost:4000/v1/assist", app), false);
   assert.equal(isTrustedAppUrl("http://127.0.0.1/", app), false);

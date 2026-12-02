@@ -388,7 +388,7 @@ test("a load the engine refuses outright is not asked for again", async () => {
 test("a model the engine does not have, and an engine that does not answer, are each said as that", async () => {
   const engine = oneModel("qwen3-8b", () => loadedWith(9216));
   assert.deepEqual(await loadEngineModel("http://engine", "mistral-7b", { fetchImpl: engine.fetcher }),
-    { ok: false, reason: "mistral-7b is not one of the models in TRH AI's models folder." });
+    { ok: false, reason: "mistral-7b is not one of the models in AETHQORIN's models folder." });
 
   const down = (async () => { throw new TypeError("fetch failed"); }) as unknown as Fetch;
   assert.deepEqual(await loadEngineModel("http://engine", "qwen3-8b", { fetchImpl: down }),

@@ -6,5 +6,5 @@
 /** Why the microphone must not record, or null when it may. Unknown (null) still may: the check is still running. */
 export function whyNotListen(transcription: { available: boolean | null; reason: string | null }): string | null {
   if (transcription.available !== false) return null;
-  return transcription.reason ?? "Local speech-to-text is not installed, so TRH AI cannot hear you yet.";
+  return transcription.reason ?? "Local speech-to-text is not installed, so AETHQORIN cannot hear you yet.";
 }

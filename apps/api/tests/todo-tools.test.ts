@@ -10,7 +10,7 @@ const { runTool } = await import("../src/services/agentTools.js");
 const { resetTasks, listTasks } = await import("../src/services/taskListStore.js");
 const { describeTasks, findTask, todoAccessFor, maxTaskLength } = await import("../src/services/todoTools.js");
 
-// The Home screen says "ask TRH AI to add a task"; until now the assistant had no way to.
+// The Home screen says "ask AETHQORIN to add a task"; until now the assistant had no way to.
 // These are the four things a person does with the Tasks screen's list, through the tools,
 // against the real store (persistence off), scoped to one caller.
 

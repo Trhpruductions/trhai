@@ -1187,7 +1187,7 @@ test("a model the engine does not have is said to be missing, by name", async ()
     const result = await runAgent({ ...configFor(engine.baseUrl), model: "mistral-7b" }, "anything", context);
     assert.equal(result.ok, false);
     if (result.ok) return;
-    assert.equal(result.reason, "mistral-7b is not one of the models in TRH AI's models folder.");
+    assert.equal(result.reason, "mistral-7b is not one of the models in AETHQORIN's models folder.");
     assert.equal(result.modelUnusable, true, "another model may well be there");
     assert.equal(engine.chats.length, 0);
   } finally {

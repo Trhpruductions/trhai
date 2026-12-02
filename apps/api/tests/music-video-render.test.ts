@@ -7,7 +7,7 @@ import path from "node:path";
 
 // These make real videos with the real ffmpeg, so they run only where there is an ffmpeg with everything a
 // music video needs (this PC after "Engine and models", or TRHAI_FFMPEG_PATH naming one). Where there is none
-// they say so and are skipped, as the render itself would refuse. Whisper is kept out: TRH AI's listening is
+// they say so and are skipped, as the render itself would refuse. Whisper is kept out: AETHQORIN's listening is
 // pointed at an empty folder, so nothing here depends on a model or runs one.
 
 const root = mkdtempSync(path.join(tmpdir(), "trhai-mv-render-"));

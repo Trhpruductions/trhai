@@ -43,7 +43,7 @@ export function UpdatesPanel() {
         </button>
       </header>
       <div className="os-panel-body">
-        {failed ? <p className="paywall-note bad">TRH AI&rsquo;s service is not answering, so updates cannot be checked right now.</p> : null}
+        {failed ? <p className="paywall-note bad">AETHQORIN&rsquo;s service is not answering, so updates cannot be checked right now.</p> : null}
         {!check && !failed ? <p className="os-faint">Reading…</p> : null}
         {check ? (
           <>
@@ -71,7 +71,7 @@ export function UpdatesPanel() {
 
             <p className="os-faint os-small">
               {check.checkedAt ? `Last checked ${new Date(check.checkedAt).toLocaleString()}. ` : ""}
-              TRH AI asks its public release page on GitHub for the newest version every few hours. GitHub sees this PC&rsquo;s internet address and TRH AI&rsquo;s version number; nothing about you or your data is sent.
+              AETHQORIN asks its public release page on GitHub for the newest version every few hours. GitHub sees this PC&rsquo;s internet address and AETHQORIN&rsquo;s version number; nothing about you or your data is sent.
             </p>
 
             <h4 className="updates-heading">Release notes</h4>

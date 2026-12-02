@@ -57,7 +57,7 @@ function configFor(baseUrl: string, overrides: Partial<LocalModelConfig> = {}): 
 test("configuration falls back to the usual local defaults", () => {
   const config = readLocalModelConfig({} as NodeJS.ProcessEnv);
 
-  // TRH AI's own engine, on this PC, on its own port.
+  // AETHQORIN's own engine, on this PC, on its own port.
   assert.equal(config.baseUrl, `http://127.0.0.1:${defaultEnginePort}`);
   // The family the assistant was measured with. preferredModels in localModel.ts
   // puts its build with the refusals taken out ahead of it.
@@ -275,7 +275,7 @@ test("a whole reply is asked of the engine's name for the model, however the set
 
     // A model that is not there is said to be missing, by the name asked for, and nothing is sent.
     const missing = await generate(configFor(baseUrl, { model: "mistral:7b" }), { question: "anything", context: [] });
-    assert.deepEqual(missing, { ok: false, reason: "mistral:7b is not one of the models in TRH AI's models folder." });
+    assert.deepEqual(missing, { ok: false, reason: "mistral:7b is not one of the models in AETHQORIN's models folder." });
     assert.equal(asked.length, 3);
   } finally {
     server.close();
@@ -470,7 +470,7 @@ test("nothing installed means nothing to pick", () => {
 test("a bare name matches the tagged form, and an old spelling the new one", () => {
   assert.equal(pickModel("llama3.2", ["llama3.2:latest"]), "llama3.2:latest");
   // "name:size" is how a model was named under Ollama; "name-size" is its
-  // file's name in TRH AI's models folder.
+  // file's name in AETHQORIN's models folder.
   assert.equal(pickModel("qwen2.5-coder:7b", ["qwen3-8b", "qwen2.5-coder-7b"]), "qwen2.5-coder-7b");
   assert.equal(pickModel("QWEN3:8B", ["qwen2.5-coder-7b", "qwen3-8b"]), "qwen3-8b", "whatever its capitals");
 });

@@ -334,7 +334,7 @@ test("a drive without room is told so in numbers, and the failure is kept for th
   assert.equal(setupJob(), null);
 });
 
-test("a job cut short by TRH AI closing starts again by itself, until it has been cut short too often to", () => {
+test("a job cut short by AETHQORIN closing starts again by itself, until it has been cut short too often to", () => {
   const f = fixture();
   writeFileSync(f.markerFile, JSON.stringify({ generation: requiredSetupGeneration, state: "running", attempts: 1, startedAt: "2026-10-25T10:00:00.000Z", finishedAt: null, error: null }));
   assert.equal(requiredStatus(f.deps).state, "waiting", "no job of this process's own is running: the record is of one that was cut short");
@@ -391,7 +391,7 @@ test("the engine is restarted when nobody has been asking it for a few seconds, 
   assert.ok(calls >= 5);
 });
 
-test("an engine that is never quiet is left, and picks the models up whenever TRH AI next opens", async () => {
+test("an engine that is never quiet is left, and picks the models up whenever AETHQORIN next opens", async () => {
   let clock = 0;
   const restarts: number[] = [];
   const outcome = await restartWhenIdle({

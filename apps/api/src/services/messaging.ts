@@ -9,7 +9,7 @@ import { readPreferences, type PhoneKind } from "./preferences.js";
 //
 // No messaging service sits in between, so nothing needs an API key - the
 // rule for this whole app. A text goes out from the user's own phone through
-// Phone Link: TRH AI opens it there addressed and written, and the user presses
+// Phone Link: AETHQORIN opens it there addressed and written, and the user presses
 // Send. An email goes through the user's own email account when one is saved
 // (see emailAccount.ts), and otherwise opens in their mail app ready to send.
 //
@@ -411,7 +411,7 @@ export async function sendEmail(args: Record<string, unknown>, deps: MessagingDe
     return {
       ok: false,
       content: "Nothing was sent - that email is too long to hand to a mail app in one go. Add your email account in "
-        + "**Settings > Texts and email** and TRH AI can send it directly."
+        + "**Settings > Texts and email** and AETHQORIN can send it directly."
     };
   }
   const opened = await (deps.open ?? openWithSystem)(link);
@@ -420,11 +420,11 @@ export async function sendEmail(args: Record<string, unknown>, deps: MessagingDe
       ok: true,
       via: "mail-app",
       content: `Your mail app is open with the email to ${to.join(", ")} written and ready - press **Send** there. `
-        + "To have TRH AI send emails itself, add your email account in **Settings > Texts and email**."
+        + "To have AETHQORIN send emails itself, add your email account in **Settings > Texts and email**."
     }
     : {
       ok: false,
-      content: "Nothing was sent - no mail app opened. Add your email account in **Settings > Texts and email** and TRH AI can send it directly."
+      content: "Nothing was sent - no mail app opened. Add your email account in **Settings > Texts and email** and AETHQORIN can send it directly."
     };
 }
 

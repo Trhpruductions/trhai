@@ -14,7 +14,7 @@ import { useNotify } from "../state/notify";
 import { detailFromHash } from "../views";
 import "./views.css";
 
-// The web, read as text. A search goes to DuckDuckGo through TRH AI's service
+// The web, read as text. A search goes to DuckDuckGo through AETHQORIN's service
 // - the same search the web_search tool runs - and a page is fetched the same
 // way fetch_url fetches one, behind the same checks on where it may go: never
 // this PC or its local network. What comes back is the page's words and its

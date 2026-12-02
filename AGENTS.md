@@ -1,4 +1,4 @@
-# Working on TRH AI as an agent
+# Working on AETHQORIN as an agent
 
 For any coding agent (VS Code's, Copilot, Claude Code) and for people. Read in this order:
 `PROJECT_STATUS.md`, `TASKS.md`, then the file for what you are touching. These nine root documents are
@@ -9,7 +9,7 @@ the shared truth; `docs/13-15` and `docs/22-29` are current feature notes; `docs
 - **Claude** plans, audits, reviews, keeps the roadmap and the decisions.
 - **VS Code's agent** implements: inspects, makes the smallest change, runs the tests, reports what
   actually happened (changes, files, tests run, results, errors, what is left, what needs review).
-- **TRH AI itself** is the product; where it can safely test its own tools, use it.
+- **AETHQORIN itself** is the product; where it can safely test its own tools, use it.
 - The owner decides product rules; bring them a decision only when one is really needed.
 
 Neither agent assumes the other's claim is true: verify independently; read the code, run the test.
@@ -27,6 +27,11 @@ Neither agent assumes the other's claim is true: verify independently; read the 
    without the owner's go; nothing while OBS or a game is open. Test stacks set `TRHAI_MACHINE_ACCESS=off`.
 8. A feature is done only when it is implemented, connected, tested, verified in the app where it can
    be, and documented (`TESTING.md` has the levels). Otherwise mark it INCOMPLETE or UNVERIFIED.
+9. **Installers are built only with `npm run package:win`, from a checkout that contains
+   `origin/master`** (the script refuses otherwise), and never installed on the owner's PC without
+   their go. Start work by pulling: on 2026-12-02 an installer built from a checkout two months behind
+   crashed at start and replaced the working app. Do not change `electron-builder.json`'s appId or
+   productName: that is task P8-6, which needs an update test.
 
 ## The loop for every task
 

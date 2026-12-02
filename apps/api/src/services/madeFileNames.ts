@@ -1,7 +1,7 @@
 import { closeSync, openSync, rmSync } from "node:fs";
 import path from "node:path";
 
-// Names for the files TRH AI makes: taken from the title, acceptable to Windows,
+// Names for the files AETHQORIN makes: taken from the title, acceptable to Windows,
 // macOS and Linux alike, and never one that is already there. Shared by every
 // tool that makes a file (documents, spreadsheets, ...).
 

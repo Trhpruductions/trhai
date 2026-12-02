@@ -9,7 +9,7 @@ import "./legal.css";
 
 // The question asked once, the first time the app opens: may it remember your choices?
 //
-// TRH AI sets no cookies, so this is not a cookie banner in the usual sense; it is about
+// AETHQORIN sets no cookies, so this is not a cookie banner in the usual sense; it is about
 // the few settings kept in the window's storage. It does not stand in the way of anything,
 // the two answers are given the same weight, and until one is given the optional settings
 // are simply not kept (storageConsent.ts). The answer can be changed at any time under
@@ -57,7 +57,7 @@ export function StorageConsentBanner() {
       <div className="storage-consent-text">
         <h2 id="storage-consent-title" className="storage-consent-title">Remember your choices?</h2>
         <p>
-          TRH AI sets no cookies. It can keep a few of your choices in this window&rsquo;s storage - your accent colour, the voice, how
+          AETHQORIN sets no cookies. It can keep a few of your choices in this window&rsquo;s storage - your accent colour, the voice, how
           the screen is arranged. Nothing is sent anywhere. Until you answer, choices last for this session only.{" "}
           <button type="button" className="legal-inline-link" onClick={() => openLegal("storage")}>What is kept</button>
         </p>

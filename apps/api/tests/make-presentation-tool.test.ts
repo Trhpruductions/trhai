@@ -129,7 +129,7 @@ test("what the model is told says what to write, how notes go, and what to say a
   assert.match(entry.readiness.note ?? "", /Makes PowerPoint files, and PDFs of their slides, on this PC, with no account\./);
   const noPrinter = describeTools({ ...probe, pdfPrinter: false } as typeof probe).find((found) => found.name === "make_presentation")!;
   assert.equal(noPrinter.readiness.state, "ready", "the PowerPoint file does not need the printer");
-  assert.match(noPrinter.readiness.note ?? "", /A PDF of the slides needs TRH AI's own window to print it, and it is not here\./);
+  assert.match(noPrinter.readiness.note ?? "", /A PDF of the slides needs AETHQORIN's own window to print it, and it is not here\./);
 });
 
 // ---------------------------------------------------------------- making files

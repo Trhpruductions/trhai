@@ -218,7 +218,7 @@ const piperProgram = windows ? "piper.exe" : "piper";
 const speech: ToolDef = {
   id: "speech",
   label: "Voice (Piper)",
-  summary: "Lets TRH AI read its answers aloud in a natural voice, with five to choose from: Alan, Amy, Cori, Ryan and Jarvis. Installs Piper and all five.",
+  summary: "Lets AETHQORIN read its answers aloud in a natural voice, with five to choose from: Alan, Amy, Cori, Ryan and Jarvis. Installs Piper and all five.",
   needs: "speakers or headphones",
   license: { name: "Piper is MIT; each voice has a licence of its own, listed below", url: "https://github.com/rhasspy/piper/blob/master/LICENSE.md", commercialUse: false },
   included: piperVoices.map(({ label, license }) => ({ label, license })),
@@ -262,7 +262,7 @@ export const whisperModel = huggingFace(
 const listening: ToolDef = {
   id: "listening",
   label: "Listening (Whisper)",
-  summary: "Lets you talk to TRH AI. What you say is turned into text on this PC and never sent anywhere. Installs whisper.cpp and its English base model.",
+  summary: "Lets you talk to AETHQORIN. What you say is turned into text on this PC and never sent anywhere. Installs whisper.cpp and its English base model.",
   needs: "a microphone",
   license: { name: "whisper.cpp and the Whisper model are MIT", url: "https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE", commercialUse: true },
   files: [whisperArchive, whisperModel],
@@ -300,7 +300,7 @@ const ffmpegExe = path.join("bin", windows ? "ffmpeg.exe" : "ffmpeg");
 const video: ToolDef = {
   id: "video",
   label: "Video (ffmpeg)",
-  summary: "Lets TRH AI make short narrated videos on this PC. Installs ffmpeg for TRH AI's own use; nothing else on the PC changes.",
+  summary: "Lets AETHQORIN make short narrated videos on this PC. Installs ffmpeg for AETHQORIN's own use; nothing else on the PC changes.",
   needs: "the voice, for narration",
   license: { name: "ffmpeg, in the GPL 3 Windows build from gyan.dev", url: "https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2", commercialUse: true },
   files: [ffmpegArchive],

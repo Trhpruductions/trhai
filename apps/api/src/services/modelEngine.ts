@@ -6,7 +6,7 @@ import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
 import { setEngineKey } from "./engineKey.js";
 
-// The model engine: llama.cpp's own server, started and stopped by TRH AI.
+// The model engine: llama.cpp's own server, started and stopped by AETHQORIN.
 //
 // Until October 2026 the models ran in Ollama, a separate application the
 // user had to install, keep running and manage: a tray app, a model store
@@ -17,7 +17,7 @@ import { setEngineKey } from "./engineKey.js";
 // llama.cpp is the engine Ollama runs underneath. Its server takes a list of
 // model files and loads the one a request names ("router mode") - one at a
 // time here - each with the largest context window that still leaves every
-// layer on the graphics card (--fit). TRH AI owns the process: the API starts
+// layer on the graphics card (--fit). AETHQORIN owns the process: the API starts
 // it, tells it where the models are, and stops it when the API stops. Nothing
 // else has to be installed or kept running.
 //
@@ -199,7 +199,7 @@ export function presetsText(models: EngineModelFile[], options: { contextTokens?
   const lines = [
     "version = 1",
     "",
-    "; Written by TRH AI at every start, from the models folder. Edits here are lost;",
+    "; Written by AETHQORIN at every start, from the models folder. Edits here are lost;",
     "; add a model by putting its .gguf file in the models folder beside this file.",
     "[*]",
     "fit = on",
@@ -438,7 +438,7 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
         ? { status: "external", url }
         : {
           status: "off", url,
-          reason: `Another copy of TRH AI is running the model engine on port ${enginePort(env)}, and it is not answering.`
+          reason: `Another copy of AETHQORIN is running the model engine on port ${enginePort(env)}, and it is not answering.`
         };
       return state;
     }
@@ -626,7 +626,7 @@ export async function loadEngineModel(
   // engine that stops answering must not hold the turn open.
   const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(allowed)]) : AbortSignal.timeout(allowed);
   const stopped = { ok: false as const, reason: "Stopped before the model was loaded." };
-  const missing = { ok: false as const, reason: `${name} is not one of the models in TRH AI's models folder.` };
+  const missing = { ok: false as const, reason: `${name} is not one of the models in AETHQORIN's models folder.` };
   const outOfTime = { ok: false as const, reason: `${name} was not loaded within ${allowed >= 1000 ? `${Math.round(allowed / 1000)} s` : `${allowed} ms`}.` };
   const find = async () => findEngineModel(await listEngineModels(baseUrl, fetchImpl, signal), name);
   try {

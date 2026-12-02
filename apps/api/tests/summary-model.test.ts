@@ -11,7 +11,7 @@ import { fakeEngine, type ChatBody } from "./helpers/fakeEngine.js";
 //
 // A summary of a saved document does not go through the agent loop: the
 // service asks the model for it directly. That call sent the model's name
-// exactly as the settings had it. With the models in TRH AI's own engine the
+// exactly as the settings had it. With the models in AETHQORIN's own engine the
 // name in an existing .env - "qwen2.5-coder:7b", Ollama's spelling - is not a
 // name the engine answers to, and with nothing set at all the name was one no
 // engine has. Chat turns were unaffected, which is how it went unnoticed: they

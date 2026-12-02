@@ -1,14 +1,14 @@
-// The environment a program TRH AI starts is given.
+// The environment a program AETHQORIN starts is given.
 //
 // A command the assistant runs, or an app it built and starts, gets the environment
 // the service itself runs in - which, when the owner has put the data key or an engine
 // key in `.env`, holds that key. The person could read `.env` themselves, so it is not
 // a secret from them; it is a secret from a program the model wrote, and from a
-// command a page talked the model into. So TRH AI's own secrets are left out of what a
+// command a page talked the model into. So AETHQORIN's own secrets are left out of what a
 // child is given. Everything else stays: PATH, HOME, the proxy settings - what the
 // person's own shell would have.
 
-/** TRH AI's own variables whose value is a key, a secret, a token or a password. */
+/** AETHQORIN's own variables whose value is a key, a secret, a token or a password. */
 const ownSecret = /^(TRHAI|ASSIST|ASCEND|VEXORA)_.*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)/i;
 
 /** Names that are a key however they are spelled. */

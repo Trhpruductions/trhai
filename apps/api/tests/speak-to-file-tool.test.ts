@@ -34,7 +34,7 @@ const names = (tools: Array<{ function: { name: string } }>) => tools.map((entry
 const context = (request = "read this to a wav file", extra: Record<string, unknown> = {}) => ({ memories: [], knowledge: [], request, ...extra }) as never;
 const tool = (args: Record<string, unknown>, request?: string, extra?: Record<string, unknown>) => runTool({ name: "speak_to_file", arguments: args }, context(request, extra));
 const inWorkspace = (...parts: string[]) => path.join(workspace, ...parts);
-const sentence = "Hello from TRH AI. This is a test of the voice, read into a file.";
+const sentence = "Hello from AETHQORIN. This is a test of the voice, read into a file.";
 
 // ---------------------------------------------------------------- when it is offered
 
@@ -121,13 +121,13 @@ test("text is read into a WAV in the documents folder, the reply says where it i
   takeMadeFiles("speak-docs");
   const result = await tool({ text: sentence, format: "wav" }, undefined, { sessionId: "speak-docs" });
   assert.equal(result.ok, true, result.content);
-  assert.equal(result.path, "documents/Hello from TRH AI This is.wav", "named for its first six words");
-  assert.match(result.content, /^Made WAV audio of the text \(\d+ letters, read in the \w+ voice\), read back and checked \(\d+ KB\)\. It is saved here:\n- documents\/Hello from TRH AI This is\.wav \(WAV audio, 0:\d\d\)$/);
-  const wav = parseWav(readFileSync(inWorkspace("documents", "Hello from TRH AI This is.wav")));
+  assert.equal(result.path, "documents/Hello from AETHQORIN This is a.wav", "named for its first six words");
+  assert.match(result.content, /^Made WAV audio of the text \(\d+ letters, read in the \w+ voice\), read back and checked \(\d+ KB\)\. It is saved here:\n- documents\/Hello from AETHQORIN This is a\.wav \(WAV audio, 0:\d\d\)$/);
+  const wav = parseWav(readFileSync(inWorkspace("documents", "Hello from AETHQORIN This is a.wav")));
   assert.ok(wav && secondsOf(wav) > 2 && peakOf(wav) > 1000, "a real WAV with real speech in it");
-  assert.deepEqual(takeMadeFiles("speak-docs"), ["documents/Hello from TRH AI This is.wav"], "the screen is offered it to open");
+  assert.deepEqual(takeMadeFiles("speak-docs"), ["documents/Hello from AETHQORIN This is a.wav"], "the screen is offered it to open");
   const again = await tool({ text: sentence, format: "wav" });
-  assert.equal(again.path, "documents/Hello from TRH AI This is (2).wav", "never the same file twice");
+  assert.equal(again.path, "documents/Hello from AETHQORIN This is a (2).wav", "never the same file twice");
 });
 
 test("a voice, a name, a folder and a speed are what the user said", { skip }, async () => {
@@ -169,8 +169,8 @@ async function run(question: string, replies: ScriptedReply[]) {
 }
 
 test("asked to read text into an audio file, the assistant does, and the user is told where it is, whatever the model goes on to say", { skip }, async () => {
-  const { result } = await run("Read this to a wav file: Hello from TRH AI, this is a loop test.", [
-    { message: { content: "", tool_calls: [{ function: { name: "speak_to_file", arguments: { text: "Hello from TRH AI, this is a loop test.", format: "wav", title: "Loop Test" } } }] } },
+  const { result } = await run("Read this to a wav file: Hello from AETHQORIN, this is a loop test.", [
+    { message: { content: "", tool_calls: [{ function: { name: "speak_to_file", arguments: { text: "Hello from AETHQORIN, this is a loop test.", format: "wav", title: "Loop Test" } } }] } },
     { message: { content: "Done! I saved it on your Desktop as loop.mp3." } }
   ]);
   assert.equal(result.ok, true);

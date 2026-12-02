@@ -401,7 +401,7 @@ test("video: placing ffmpeg makes the app ask again about the same file, not tru
 });
 
 test("after installing, ffmpeg is asked again about starting, not given up on at the first slow start", async () => {
-  // Found 2026-10-24: three installs in a row passed the check, the fourth said "unpacked, but TRH AI
+  // Found 2026-10-24: three installs in a row passed the check, the fourth said "unpacked, but AETHQORIN
   // still cannot use it", and the same file then started in a tenth of a second. Antivirus had it.
   await inFreshPlaces(async ({ runtime }) => {
     const env = { ...process.env, TRHAI_RUNTIME_DIR: runtime } as NodeJS.ProcessEnv;
@@ -546,7 +546,7 @@ test("a file that is not what its makers published stops the tool, and nothing i
   assert.equal(existsSync(path.join(root, "b.bin")), false);
 });
 
-test("an archive that cannot be placed, or that placed something TRH AI cannot use, says so", async () => {
+test("an archive that cannot be placed, or that placed something AETHQORIN cannot use, says so", async () => {
   for (const [options, expected] of [
     [{ placeFails: true }, /had nothing in it/],
     [{ neverUsable: true }, /still cannot use it/]
@@ -587,7 +587,7 @@ test("only tools it knows, and the engine and the tools can be installed in one 
   const env = { TRHAI_RUNTIME_DIR: path.join(base, "runtime") } as NodeJS.ProcessEnv;
   const refused = startSetup({ tools: ["telepathy"] }, { env, hardware: smallPc });
   assert.equal(refused.ok, false);
-  assert.match((refused as { error: string }).error, /Not a tool TRH AI can install: telepathy/);
+  assert.match((refused as { error: string }).error, /Not a tool AETHQORIN can install: telepathy/);
   assert.equal(startSetup({ tools: ["speech"] }, { env, hardware: smallPc, tools: [] }).ok, false, "a tool the catalogue does not hold is refused");
 
   const engineZip = Buffer.from("engine zip");

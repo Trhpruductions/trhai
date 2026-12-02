@@ -13,9 +13,9 @@ import { formatUptime, percent, useSystem, type Reading } from "../state/system"
 import "../home/home.css";
 import "./views.css";
 
-// This machine, measured live, and the parts of TRH AI that run on it: every
+// This machine, measured live, and the parts of AETHQORIN that run on it: every
 // reading is taken when it is shown, and one that cannot be taken says why
-// instead of showing a number. The model TRH AI's engine is holding in memory
+// instead of showing a number. The model AETHQORIN's engine is holding in memory
 // is listed with the window it was given - and can be let go, to give a game
 // or a stream its graphics memory back.
 
@@ -124,9 +124,9 @@ export function SystemView() {
 
       <div className="os-tasks-layout">
         <div className="os-tasks-main">
-          <section className="os-panel" aria-label="Everything TRH AI needs">
+          <section className="os-panel" aria-label="Everything AETHQORIN needs">
             <header className="os-panel-head">
-              <h3 className="os-panel-title">Everything TRH AI needs</h3>
+              <h3 className="os-panel-title">Everything AETHQORIN needs</h3>
               {operations ? (
                 <span className={`os-chip ${operations.summary.failing > 0 ? "danger" : operations.summary.warnings > 0 ? "warn" : "ok"}`}>
                   {operations.summary.ready} of {operations.summary.total} ready
@@ -162,8 +162,8 @@ export function SystemView() {
             </header>
             <div className="os-panel-body os-stack">
               {runtime === null ? <p className="os-faint">Asking the model engine…</p>
-                : !runtime.engine.reachable ? <p className="os-faint os-small">{runtime.engine.reason ?? `Nothing answered at ${runtime.engine.baseUrl}. Start TRH AI again, and it can think again.`}</p>
-                  : runtime.engine.loaded.length === 0 ? <p className="os-faint os-small">None. A model loads when TRH AI next needs one, and is {idleWords(runtime.engine.idleUnloadSeconds)}.</p>
+                : !runtime.engine.reachable ? <p className="os-faint os-small">{runtime.engine.reason ?? `Nothing answered at ${runtime.engine.baseUrl}. Start AETHQORIN again, and it can think again.`}</p>
+                  : runtime.engine.loaded.length === 0 ? <p className="os-faint os-small">None. A model loads when AETHQORIN next needs one, and is {idleWords(runtime.engine.idleUnloadSeconds)}.</p>
                     : (
                       <ul className="os-models">
                         {runtime.engine.loaded.map((model) => (

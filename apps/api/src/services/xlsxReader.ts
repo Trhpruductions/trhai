@@ -8,7 +8,7 @@ import { dateOfSerial } from "./sheetData.js";
 // workbook's own parts - the sheets' names, the table of shared strings, the
 // styles that say which numbers are dates - with no library, as Word and PowerPoint
 // files are read in documentText.ts. Used for the text the assistant is given from
-// a spreadsheet, and to read back a workbook TRH AI has just made.
+// a spreadsheet, and to read back a workbook AETHQORIN has just made.
 
 /** `value` is the number a number, a percentage or a date is stored as; `text` is what is shown. */
 export type ReadCell = { kind: "empty" | "text" | "number" | "date" | "boolean" | "error"; text: string; value?: number; formula?: string };

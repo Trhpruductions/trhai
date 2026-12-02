@@ -47,7 +47,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 21 | STALE | `README.md` is titled "Vexora AI", still describes the professional-advice caveat (removed in #154) and lists Email and Browser as not built (both exist). | README.md |
 | 22 | STALE | docs/01-12 describe the August 2026 "Ascend AI" cloud/investor vision (hybrid compute, billing, multi-tenant, a nine-person team), which contradicts the product's hard constraints. docs/04 withdrew three epics; the rest have no status. | docs/01-12 |
 | 23 | STALE | docs/21 says "expect ~2,429 tests" (about 3,600 `test(` calls today); docs/29 says thirteen business facts are unset (the code has 12); docs/20 predates llama.cpp. | docs/20, 21, 29 |
-| 24 | STALE | Three product names in the tree: Vexora (README, docs/13, Launch-Vexora.bat), TRH AI (product), Ascend (`@ascend/*` package names, installed icon). Root `package.json` is 0.1.3 while the product is 0.1.12. | repo |
+| 24 | STALE | Three product names in the tree: Vexora (README, docs/13, Launch-Vexora.bat), AETHQORIN (product), Ascend (`@ascend/*` package names, installed icon). Root `package.json` is 0.1.3 while the product is 0.1.12. | repo |
 | 25 | STALE | `machineChangingTools` names `run_script`, which is not a tool; `toolPermissions.ts`'s header comment names only forget and delete_document as unrecoverable (five tools are level 3). | agentTools.ts:1435; toolPermissions.ts:32 |
 | 26 | OPEN | Only `apps/trhai-web` has a linter; the API, desktop and shared workspaces echo "No linter configured yet". | package.json scripts |
 | 27 | OPEN | `apps/web` (the superseded Vite client) is still a workspace; `localCalendar.ts` and part of `knowledgeImport.ts` have no consumer. Owner's decision whether they go. | docs/21 Task 3-4 |
@@ -58,8 +58,16 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 
 | # | Status | Issue | Source |
 |---|---|---|---|
-| 33 | INCOMPLETE | The product is AETHQORIN (DECISIONS #17) but most text still says TRH AI: the prompts, the window title, several screens, the legal texts, the release notes and these documents. Until P8-5 the app shows both names. | TASKS P8-5 |
+| 33 | FIXED 2026-11-29 | The product is AETHQORIN (DECISIONS #17); the prompts, screens, legal texts, release notes and these documents now say so (P8-5). docs/13-29 keep the old name as history. The installed program's identity is #34. | TASKS P8-5 |
 | 34 | OPEN | The installer, its folder (`Programs\trh-ai`), the appId and the release file names keep the TRH AI identity on purpose until an update from a 0.1.12 copy to the renamed build has been tested (P8-6). | DECISIONS #17 |
+
+## The stale installer (2026-12-02)
+
+| # | Status | Issue | Source |
+|---|---|---|---|
+| 35 | FIXED 2026-12-02 | An installer named "AETHQORIN 0.1.13" was built in the main checkout, which was 69 commits behind master (October code, Electron 37, its own appId `com.trh.ascend.desktop`). It crashed at start ("Named export 'autoUpdater' not found") and installing it removed the working 0.1.12. The owner's data was untouched. Fixed by installing a build of the current branch (`D:TRHAI-Installerlocal-builds`), moving the main checkout to the current code (its work is on `backup/uncommitted-2026-11-29` and `backup/uncommitted-2026-12-02`), and `package-win.ps1` now refuses a checkout that does not contain origin/master (AGENTS.md rule 9). | this incident |
+| 36 | OPEN | The broken "AETHQORIN 0.1.13" install is still on the owner's PC beside the working one, with its own desktop shortcut that crashes. Removing it is the owner's call. | this incident |
+| 37 | FIXED 2026-12-02 | An installed copy wrote "fatal: not a git repository" to its log five times at every start (build info asks git; stderr was inherited). | `buildInfo.ts` |
 
 ## Not issues (checked)
 

@@ -1,12 +1,12 @@
 # Privacy Policy
 
-*Version 2026-11-05. In effect from 2026-11-05.*
+*Version 2026-11-29. In effect from 2026-11-05.*
 
-What TRH AI stores, what it sends out, how long it keeps things, and how to see or erase your information.
+What AETHQORIN stores, what it sends out, how long it keeps things, and how to see or erase your information.
 
 ## 1. The short version
 
-> **In short:** TRH AI runs on your own PC. The AI that answers you runs there too. What you write, the files it reads and the answers it gives are stored on your PC, encrypted, and are not sent to TRH Development or to any AI company.
+> **In short:** AETHQORIN runs on your own PC. The AI that answers you runs there too. What you write, the files it reads and the answers it gives are stored on your PC, encrypted, and are not sent to TRH Development or to any AI company.
 
 - TRH Development has no server that your conversations, files or account go to, and no tracking, advertising or analytics in the app.
 - A few features contact other companies' services when you use them: a check for new versions, downloads of the engine, models and voices, web searches, web pages you ask it to read, and email you ask it to send. Section 4 lists every one, what it sends and how to stop it.
@@ -15,65 +15,65 @@ What TRH AI stores, what it sends out, how long it keeps things, and how to see 
 
 ## 2. Who is responsible
 
-TRH Development makes TRH AI; see [Business information](business.md) for who that is and how to reach them. For privacy questions and requests: **[TO BE SUPPLIED: privacy contact email address]**.
+TRH Development makes AETHQORIN; see [Business information](business.md) for who that is and how to reach them. For privacy questions and requests: **[TO BE SUPPLIED: privacy contact email address]**.
 
 Information stored on your PC is in your control. TRH Development does not receive it, so it cannot see it, change it or delete it for you; you do that in the app. The information that TRH Development itself holds is described in section 5.
 
-> **For legal review:** Who counts as the data controller for each kind of information (the person using TRH AI for what is on their own PC; TRH Development for its list of issued keys and for support records), and what a business user must do about the people whose information they put into TRH AI, should be confirmed by a lawyer.
+> **For legal review:** Who counts as the data controller for each kind of information (the person using AETHQORIN for what is on their own PC; TRH Development for its list of issued keys and for support records), and what a business user must do about the people whose information they put into AETHQORIN, should be confirmed by a lawyer.
 
 ## 3. What is stored on your PC
 
-All of it is in files on your PC, in TRH AI's data folder. You can see each file, its size and whether it is encrypted under **Settings, Data and privacy**.
+All of it is in files on your PC, in AETHQORIN's data folder. You can see each file, its size and whether it is encrypted under **Settings, Data and privacy**.
 
-**What TRH AI keeps on your PC**
+**What AETHQORIN keeps on your PC**
 
 | Kept | What it holds | How long |
 | --- | --- | --- |
 | Your account | Email address, display name, the date you made the account and last signed in, a salted hash of your password and hashes of your recovery codes (never the password or codes), hashes of your sign-in sessions, and what you agreed to: which text, which version, when. | Until you erase the account. A sign-in session lasts up to 30 days or until you sign out. |
 | Conversations | Every message you send and every answer, with the conversation's title, whether it is pinned or archived, and the model used. | Until you delete them or erase your data. Each conversation keeps its latest 200 messages. |
-| Memory | Facts you ask TRH AI to remember, with a short note of anything you asked it to forget (so it does not bring it back up from the conversation), and a record of changes to your memory. | Until you delete them or erase your data. |
+| Memory | Facts you ask AETHQORIN to remember, with a short note of anything you asked it to forget (so it does not bring it back up from the conversation), and a record of changes to your memory. | Until you delete them or erase your data. |
 | Documents, to-dos, calendar, finished work | Documents you give it to read, your to-do list, your calendar, the job it is working on or last worked on (your request and its result), and the work it has finished, with the steps it took and the commands it ran. | Until you delete them or erase your data. |
 | Schedules and the automation flow | What you have set to run on a timer and the result of each run; the automation flow you saved. | Until you delete them or erase your data. |
 | Preferences | The assistant's personality you chose, and the kind of phone you linked in Phone Link. | Until you change or erase them. |
 | An email account, if you connect one | The address, the mail server, the port and the app password you gave, so the assistant can send email on your behalf when you ask. | Until you remove it or erase your data. |
-| A key, if you entered one | An owner or administrator key, or a license key from before TRH AI became free, which contains the email address it was issued for. A PC that ran an earlier version may also hold the date its free trial began, in the license file and a small marker file; nothing uses it now. | The key until you remove it. The old trial date stays: it holds no personal information. |
+| A key, if you entered one | An owner or administrator key, or a license key from before AETHQORIN became free, which contains the email address it was issued for. A PC that ran an earlier version may also hold the date its free trial began, in the license file and a small marker file; nothing uses it now. | The key until you remove it. The old trial date stays: it holds no personal information. |
 | Settings that protect the PC | Whether machine access is on, and the access key other devices need if you let them in. | Until you change them. |
-| Record of changes to accounts | Only on a copy of TRH AI that other people sign in to: who suspended, reactivated or gave a role to whom, and when. | Kept in order; up to 10,000 entries. When an account is erased its email address is taken out. |
+| Record of changes to accounts | Only on a copy of AETHQORIN that other people sign in to: who suspended, reactivated or gave a role to whom, and when. | Kept in order; up to 10,000 entries. When an account is erased its email address is taken out. |
 | Record of erasures | That an erasure was asked for and carried out: its date, what it covered and a random number. No name and no email. | 24 months. |
 | Log files | The service logs what it did: which routes were asked for and how they answered (never the part of an address that carries a search, a file name or a session id), the program and length of each command it ran (never the command), and errors. | Up to 30 days; a log over 2 MB is moved aside and one earlier copy is kept. |
-| Files TRH AI makes | Documents, apps, videos and other files it makes for you, in the workspace folder you can open. | They are your files: TRH AI does not delete them. |
+| Files AETHQORIN makes | Documents, apps, videos and other files it makes for you, in the workspace folder you can open. | They are your files: AETHQORIN does not delete them. |
 
 Everything the app owns is written encrypted (AES-256-GCM) with a key that is kept on the same PC. That protects a copied or backed-up folder. It does not protect against someone who can sign in to your Windows account, because they can read the key too: the **Data and privacy** screen says so as well.
 
-In your browser or the app's window, a few small settings are kept too - which conversation is open, your accent colour and so on. [Cookies and browser storage](storage.md) lists every one. TRH AI sets no cookies.
+In your browser or the app's window, a few small settings are kept too - which conversation is open, your accent colour and so on. [Cookies and browser storage](storage.md) lists every one. AETHQORIN sets no cookies.
 
 ## 4. What leaves your PC
 
-TRH AI sends nothing about you to TRH Development. These are the only requests it makes to anything outside your PC. [Services TRH AI can contact](services.md) gives the details and the other companies' own privacy policies.
+AETHQORIN sends nothing about you to TRH Development. These are the only requests it makes to anything outside your PC. [Services AETHQORIN can contact](services.md) gives the details and the other companies' own privacy policies.
 
-**Everything TRH AI can send outside your PC**
+**Everything AETHQORIN can send outside your PC**
 
 | What | When | What the other side gets | How to stop it |
 | --- | --- | --- | --- |
-| A check for a newer version (GitHub) | When TRH AI is open: at most once every 6 hours, and when you press Check now. | Your internet address, and `TRH-AI/` with the version you run. Nothing about you or your data. | Set the environment variable `TRHAI_UPDATE_CHECK` to `off`. |
+| A check for a newer version (GitHub) | When AETHQORIN is open: at most once every 6 hours, and when you press Check now. | Your internet address, and `TRH-AI/` with the version you run. Nothing about you or your data. | Set the environment variable `TRHAI_UPDATE_CHECK` to `off`. |
 | Downloading an update (GitHub) | When you choose to install an update; or, for an update marked required, automatically. | Your internet address and the file asked for. | Do not choose to update. A required update installs by itself. |
-| Downloading the engine, models, voices and tools (GitHub, Hugging Face and similar sites) | When you install them in **Settings, Engine and models**, and for the parts TRH AI needs to start working. | Your internet address and the file asked for. No conversation is sent. | Do not install them; remove them there. |
-| A web search (DuckDuckGo) | When you ask TRH AI to search the web. | The words searched, your internet address and a browser-like identifier. | Do not ask it to search the web. |
-| Reading a web page | When you ask TRH AI to read a page, or use the Browser screen. | The address you asked for is requested from that site, which sees your internet address. | Do not ask it to. |
+| Downloading the engine, models, voices and tools (GitHub, Hugging Face and similar sites) | When you install them in **Settings, Engine and models**, and for the parts AETHQORIN needs to start working. | Your internet address and the file asked for. No conversation is sent. | Do not install them; remove them there. |
+| A web search (DuckDuckGo) | When you ask AETHQORIN to search the web. | The words searched, your internet address and a browser-like identifier. | Do not ask it to search the web. |
+| Reading a web page | When you ask AETHQORIN to read a page, or use the Browser screen. | The address you asked for is requested from that site, which sees your internet address. | Do not ask it to. |
 | Checking the internet connection (DuckDuckGo) | Only when you press Check now on the Network screen. | Your internet address. | Do not press it. |
 | Email | When you ask it to send one, if you connected an email account. | The message goes through your mail provider's server, with the account details you gave it. | Do not connect an email account, or remove it. |
 
-TRH AI does not use advertising, analytics, crash reporting or tracking services, and does not load fonts, scripts or images from other companies.
+AETHQORIN does not use advertising, analytics, crash reporting or tracking services, and does not load fonts, scripts or images from other companies.
 
 ## 5. What TRH Development holds
 
 The app tells TRH Development nothing. TRH Development holds only what a person gives it in order to get a key, or to ask for help:
 
-- **When a key is issued:** the email address it is for, the date and a key number, written to a list kept on the owner's own PC. TRH AI is free, so nobody is asked to pay and no card or bank details are involved.
+- **When a key is issued:** the email address it is for, the date and a key number, written to a list kept on the owner's own PC. AETHQORIN is free, so nobody is asked to pay and no card or bank details are involved.
 - **When you write for help or about privacy:** your message and your email address.
 - **Kept for:** the list of issued keys for **[TO BE SUPPLIED: how many years the business keeps its list of the keys it issued]** years; messages for as long as it takes to deal with them.
 
-> **For legal review:** How long these records should be kept, and the legal basis for holding each of them, depend on the country the business is established in and must be settled with a lawyer. If any license was sold before TRH AI became free, records of those sales may have to be kept for tax and accounts.
+> **For legal review:** How long these records should be kept, and the legal basis for holding each of them, depend on the country the business is established in and must be settled with a lawyer. If any license was sold before AETHQORIN became free, records of those sales may have to be kept for tax and accounts.
 
 ## 6. Why information is used
 
@@ -88,24 +88,24 @@ Information is never used to train or improve any AI model: it does not leave yo
 
 ## 7. How the AI uses your information
 
-The model reads what it needs to answer you - your message, earlier parts of the conversation, the memories and documents that match what you asked, and files you point it to - and writes an answer. That all happens on your PC. See [How TRH AI uses AI](ai.md).
+The model reads what it needs to answer you - your message, earlier parts of the conversation, the memories and documents that match what you asked, and files you point it to - and writes an answer. That all happens on your PC. See [How AETHQORIN uses AI](ai.md).
 
 A model is a fixed file: it does not remember you between questions. What looks like memory is the conversation and memory kept on your PC, which are given to the model again each time.
 
 ## 8. How information is protected
 
-- **Encrypted storage.** The files TRH AI owns are encrypted (AES-256-GCM) with a key on your PC. See section 3 for what that does and does not protect against.
+- **Encrypted storage.** The files AETHQORIN owns are encrypted (AES-256-GCM) with a key on your PC. See section 3 for what that does and does not protect against.
 - **Passwords.** Only a salted scrypt hash of your password is kept, and hashes of recovery codes and sign-in sessions. They cannot be turned back into the originals.
 - **Only your PC can reach it.** The service and the app listen on your PC's own address. Other devices cannot connect unless you turn on network access, and then each needs a key.
 - **Limits on guessing.** Signing in, recovering an account and changing a password are rate-limited.
-- **Safety switches.** Machine access and network access are switches you control. Machine access is on by default in this version; see [How TRH AI uses AI](ai.md).
+- **Safety switches.** Machine access and network access are switches you control. Machine access is on by default in this version; see [How AETHQORIN uses AI](ai.md).
 - **The window.** The app's window is sandboxed: a web page shown in it cannot run programs on your PC, and only the app's own pages may use the microphone.
 
-None of this makes any system perfectly secure. Anyone who can sign in to your Windows account, or who can run programs as you, can read what TRH AI can read. Use a Windows password, and lock your PC.
+None of this makes any system perfectly secure. Anyone who can sign in to your Windows account, or who can run programs as you, can read what AETHQORIN can read. Use a Windows password, and lock your PC.
 
 ## 9. How long information is kept
 
-The table in section 3 gives each period. In short: your information stays on your PC until you remove it. When you erase it, it is deleted from the files and from the one copy of the accounts file that TRH AI makes when it upgrades that file; it is not hidden or marked. Backups you made yourself, such as a copy of the folder, are yours to delete.
+The table in section 3 gives each period. In short: your information stays on your PC until you remove it. When you erase it, it is deleted from the files and from the one copy of the accounts file that AETHQORIN makes when it upgrades that file; it is not hidden or marked. Backups you made yourself, such as a copy of the folder, are yours to delete.
 
 > **For legal review:** The retention periods above (30 days for logs, 24 months for records of erasure) are working values chosen by the developer, not decided by the business with a lawyer. Confirm or change them.
 
@@ -120,11 +120,11 @@ The table in section 3 gives each period. In short: your information stays on yo
 
 Where the law gives you more - for example to object to processing, to ask for your information to be restricted, or to complain to a data protection authority - those rights are yours too.
 
-> **For legal review:** The specific rights, response deadlines (for example one month under the GDPR, 45 days in some US states) and the authority to complain to depend on where people using TRH AI live. A lawyer must list them.
+> **For legal review:** The specific rights, response deadlines (for example one month under the GDPR, 45 days in some US states) and the authority to complain to depend on where people using AETHQORIN live. A lawyer must list them.
 
 ## 11. Children
 
-TRH AI is not made for children, and you must be at least **[TO BE SUPPLIED: minimum age]** to use it or make an account. TRH Development does not receive information from the app, so it does not knowingly collect children's information. If a child's information has been put into a copy of TRH AI, a parent or guardian can erase it under **Settings, Privacy and consent**; to ask TRH Development to delete a child's information it holds, write to **[TO BE SUPPLIED: privacy contact email address]**.
+AETHQORIN is not made for children, and you must be at least 18 to use it or make an account. TRH Development does not receive information from the app, so it does not knowingly collect children's information. If a child's information has been put into a copy of AETHQORIN, a parent or guardian can erase it under **Settings, Privacy and consent**; to ask TRH Development to delete a child's information it holds, write to **[TO BE SUPPLIED: privacy contact email address]**.
 
 > **For legal review:** Asking people to confirm their age is not, by itself, compliance with children's privacy laws such as COPPA. The age limit, and what to do if a child's information is held, must be settled with a lawyer. Nothing here claims compliance.
 
@@ -132,11 +132,11 @@ TRH AI is not made for children, and you must be at least **[TO BE SUPPLIED: min
 
 Information on your PC stays in the country the PC is in. The services in section 4 are run by companies in other countries (mostly the United States), and the request goes there when you use them. Where TRH Development holds its list of issued keys, it is kept in **[TO BE SUPPLIED: country where the business keeps its records]**.
 
-> **For legal review:** Whether transfers to those services need safeguards (for example standard contractual clauses) depends on where people using TRH AI live.
+> **For legal review:** Whether transfers to those services need safeguards (for example standard contractual clauses) depends on where people using AETHQORIN live.
 
 ## 13. Changes to this policy
 
-This policy has a date (this version is 2026-11-05). When it changes in a way that matters, the release notes say so and, if you have an account, you are asked to read it again in **Settings, Privacy and consent**. Earlier versions are kept in the project's history.
+This policy has a date (this version is 2026-11-29). When it changes in a way that matters, the release notes say so and, if you have an account, you are asked to read it again in **Settings, Privacy and consent**. Earlier versions are kept in the project's history.
 
 ## 14. Contact
 

@@ -170,7 +170,7 @@ export const modelCatalog: CatalogModel[] = [
   {
     id: "qwen2.5-coder-7b-abliterated",
     label: "Qwen2.5 Coder 7B (no refusals)",
-    summary: "TRH AI's own model with its refusals taken out: it answers what it is asked, and still uses TRH AI's tools.",
+    summary: "AETHQORIN's own model with its refusals taken out: it answers what it is asked, and still uses AETHQORIN's tools.",
     needs: "16 GB of memory, or a graphics card with 8 GB",
     license: apache,
     vision: false,
@@ -212,7 +212,7 @@ export const modelCatalog: CatalogModel[] = [
   {
     id: "qwen3-4b-instruct-2507",
     label: "Qwen3 4B Instruct",
-    summary: "The everyday model for a PC without a graphics card: quick to answer, good with TRH AI's tools.",
+    summary: "The everyday model for a PC without a graphics card: quick to answer, good with AETHQORIN's tools.",
     needs: "8 GB of memory",
     license: apache,
     vision: false,
@@ -221,7 +221,7 @@ export const modelCatalog: CatalogModel[] = [
   {
     id: "qwen2.5-coder-7b",
     label: "Qwen2.5 Coder 7B",
-    summary: "The model TRH AI was tuned with: the best at using its tools and at writing code.",
+    summary: "The model AETHQORIN was tuned with: the best at using its tools and at writing code.",
     needs: "16 GB of memory, or a graphics card with 8 GB",
     license: apache,
     vision: false,
@@ -657,10 +657,10 @@ export function planSetup(request: SetupRequest, deps: SetupDeps = {}): { ok: tr
   const lookup = (id: string) => catalog.find((model) => model.id === id);
 
   const unknown = (request.models ?? []).filter((id) => !lookup(id));
-  if (unknown.length) return { ok: false, error: `Not a model TRH AI can install: ${unknown.join(", ")}.` };
+  if (unknown.length) return { ok: false, error: `Not a model AETHQORIN can install: ${unknown.join(", ")}.` };
   const tools = deps.tools ?? toolCatalogue;
   const unknownTools = (request.tools ?? []).filter((id) => !catalogueTool(id, tools));
-  if (unknownTools.length) return { ok: false, error: `Not a tool TRH AI can install: ${unknownTools.join(", ")}.` };
+  if (unknownTools.length) return { ok: false, error: `Not a tool AETHQORIN can install: ${unknownTools.join(", ")}.` };
   if ((request.tools ?? []).length > 0 && !deps.tools && process.platform !== "win32") {
     return { ok: false, error: "The voice, listening and video tools are built for Windows." };
   }
@@ -670,7 +670,7 @@ export function planSetup(request: SetupRequest, deps: SetupDeps = {}): { ok: tr
   const variant: EngineVariant | null = request.engine === true ? engineVariantFor(hardware)
     : typeof request.engine === "string" && request.engine in archives ? request.engine
       : null;
-  if (request.engine && !variant) return { ok: false, error: `Not an engine build TRH AI can install: ${String(request.engine)}.` };
+  if (request.engine && !variant) return { ok: false, error: `Not an engine build AETHQORIN can install: ${String(request.engine)}.` };
   if (variant && !paths.exe) {
     steps.push({
       kind: "engine", id: variant, label: `Model engine (llama.cpp ${engineBuild}, ${variant === "cpu" ? "for this PC's processor" : "for the NVIDIA card"})`,
@@ -763,7 +763,7 @@ async function runJob(current: SetupJob, signal: AbortSignal, variant: EngineVar
         tool.place(staging, env, unpack);
         // The check that matters is the app's own: can it find and use what was just put there.
         const usable = tool.usable ? await tool.usable(env) : tool.installed(env);
-        if (!usable) throw new Error(`${tool.label} was unpacked, but TRH AI still cannot use it.`);
+        if (!usable) throw new Error(`${tool.label} was unpacked, but AETHQORIN still cannot use it.`);
         rmSync(staging, { recursive: true, force: true });
       } else {
         const model = (deps.catalog ?? modelCatalog).find((entry) => entry.id === step.id) as CatalogModel;

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { detailFromHash, hashFor, viewFromHash, viewTitle, type ViewId } from "../views";
 import { optionalStorage } from "../../lib/storageConsent";
 
-// Where the user is in TRH AI, and the shell's own open/closed state.
+// Where the user is in AETHQORIN, and the shell's own open/closed state.
 //
 // The workspace is kept in the address (#chat, #memory), so reloading stays
 // where you were and the back button goes back - in the browser and in the

@@ -367,7 +367,7 @@ export function useAssistant() {
         // The trial or license has run out; apiFetch has already put the
         // paywall up. The reply says so in the API's own words.
         const refused = await response.json().catch(() => null) as { message?: unknown } | null;
-        throw new Error(typeof refused?.message === "string" ? refused.message : "TRH AI needs a license key to keep going.");
+        throw new Error(typeof refused?.message === "string" ? refused.message : "AETHQORIN needs a license key to keep going.");
       }
       if (!response.ok) throw new Error(`The assistant service answered ${response.status}.`);
       if (!response.body) throw new Error("The assistant service sent no reply.");

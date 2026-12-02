@@ -22,7 +22,7 @@
 // the Financial advisor described themselves as "not a substitute" for one and
 // added a caveat to every reply; the owner decided the assistant answers what
 // it is asked. That answers are not professional advice is said where it
-// binds, in the Terms of Service and in "How TRH AI uses AI".
+// binds, in the Terms of Service and in "How AETHQORIN uses AI".
 
 export type AgentVersion = {
   version: string;

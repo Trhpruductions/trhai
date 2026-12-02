@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { childEnvironment, isOwnSecretVariable } from "../src/services/childEnv.js";
 
-// A program TRH AI starts - a command, an app the model wrote - gets the person's
+// A program AETHQORIN starts - a command, an app the model wrote - gets the person's
 // environment, not the service's secrets.
 
 test("the service's own keys are left out of a child's environment, and everything else is kept", () => {

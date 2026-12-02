@@ -3,7 +3,7 @@ import { fact, type LegalDocument } from "./model.js";
 
 // The Terms of Service.
 //
-// Written from how TRH AI actually works - a free program on the person's own PC - rather
+// Written from how AETHQORIN actually works - a free program on the person's own PC - rather
 // than from a template for a website. Where a term is a choice only the owner can make, or
 // the kind of wording a lawyer must settle (liability, governing law), it is marked, and
 // the facts are the owner's to supply in legalFacts.ts.
@@ -29,7 +29,7 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
       },
       {
         id: "what",
-        heading: "2. What TRH AI is",
+        heading: "2. What AETHQORIN is",
         blocks: [
           { kind: "p", text: `${product} is a program you install on a Windows PC. It starts an AI model on that PC, lets you talk to it, and lets it do things on your behalf when you ask: read and write files in a workspace folder, run programs you have allowed, make documents, set schedules, and so on.` },
           { kind: "p", text: `${operator} makes and operates ${product}. Who that is, and how to reach them, is on the [Business information](#legal-business) page.` }
@@ -39,13 +39,15 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         id: "license",
         heading: "3. Your license",
         blocks: [
-          { kind: "p", text: `${operator} gives you a personal, non-exclusive, non-transferable license to install and use ${product} on PCs you control.` },
+          { kind: "p", text: `${operator} gives you a free, non-exclusive license to install and use ${product} on PCs you control, at home or at work.` },
           { kind: "list", items: [
             `**${product} is free.** There is no trial that ends, no license to buy and nothing to pay, and no part of it is locked behind a payment.`,
             "An owner or administrator key, if you were given one, is checked on your PC without the internet. It lets the account with that email look after the other accounts on a copy; nobody needs one to use the software.",
-            "You may not sell or sub-license the software."
+            `**You may use it in a business.** Work done with ${product} is yours, as far as the licenses of the models you chose allow (see section 8 and [Services ${product} can contact](#legal-services)).`,
+            `**You may pass copies on.** Give the installer to other people free of charge and unchanged, with these terms. A copy from anywhere but the address on the [Business information](#legal-business) page is not one ${operator} has checked.`,
+            "You may not sell or sub-license the software, or charge for copies of it."
           ] },
-          { kind: "note", tone: "review", text: `Free means free of charge. Whether it may also be used in a business, and whether copies may be passed on to other people, has not been decided: ${operator} must decide, and this section must say. The word "personal" above comes from when licenses were sold, and should be looked at with that.` }
+          { kind: "note", tone: "review", text: `${operator} decided on 2026-11-16 that business use and passing copies on are allowed. A lawyer should read how this section says it, in particular what "unchanged" and "with these terms" require of the person passing a copy on.` }
         ]
       },
       {
@@ -63,24 +65,24 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
       },
       {
         id: "age",
-        heading: "5. Who may use TRH AI",
+        heading: "5. Who may use AETHQORIN",
         blocks: [
           { kind: "p", text: `You must be at least ${fact(facts.minimumAge, "minimum age")} years old to use ${product} or make an account. ${product} is not made for children and does not knowingly collect information from them; see the [Privacy Policy](#legal-privacy) for what to do if a child's information has been entered.` },
-          { kind: "note", tone: "review", text: "The minimum age is a decision for the owner with a lawyer: it depends on the countries where TRH AI is offered (for example, 13 under the US children's privacy law COPPA, and between 13 and 16 under the GDPR, depending on the country). The models TRH AI recommends have had their refusals taken out, which is a reason to choose an older age such as 18. The age box on the sign-up form appears only when a minimum age has been set." }
+          { kind: "note", tone: "review", text: "The minimum age is a decision for the owner with a lawyer: it depends on the countries where AETHQORIN is offered (for example, 13 under the US children's privacy law COPPA, and between 13 and 16 under the GDPR, depending on the country). The models AETHQORIN recommends have had their refusals taken out, which is a reason to choose an older age such as 18. The age box on the sign-up form appears only when a minimum age has been set." }
         ]
       },
       {
         id: "use",
-        heading: "6. Using TRH AI properly",
+        heading: "6. Using AETHQORIN properly",
         blocks: [
-          { kind: "p", text: "You agree to use TRH AI lawfully and with respect for other people. You must not use it to:" },
+          { kind: "p", text: "You agree to use AETHQORIN lawfully and with respect for other people. You must not use it to:" },
           { kind: "list", items: [
             "break the law, or help anyone else to;",
             "make or spread malware, or attack, probe or interfere with systems or accounts you do not own or have no permission to test;",
             "harass, threaten, defraud or deceive anyone, or make sexual content involving children;",
             "infringe other people's copyright, trademarks, privacy or other rights;",
             "get around the limits and safety switches built into the app (such as the machine-access switch);",
-            "let other devices or people reach your copy of TRH AI, or the files it can read, in a way that puts other people's data at risk."
+            "let other devices or people reach your copy of AETHQORIN, or the files it can read, in a way that puts other people's data at risk."
           ] },
           { kind: "p", text: `${operator} cannot see what you do with ${product} on your PC, and does not monitor it. You alone are responsible for how you use it and for what you ask it to do.` }
         ]
@@ -89,13 +91,13 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         id: "ai",
         heading: "7. What the AI makes",
         blocks: [
-          { kind: "p", text: "The AI in TRH AI is a language model. It predicts likely words; it does not know whether they are true. Its answers can be wrong, out of date, incomplete or invented, and the same question can get different answers." },
+          { kind: "p", text: "The AI in AETHQORIN is a language model. It predicts likely words; it does not know whether they are true. Its answers can be wrong, out of date, incomplete or invented, and the same question can get different answers." },
           { kind: "list", items: [
             "Check anything that matters before you rely on it, publish it or act on it.",
             "Answers are **not professional advice**. Do not treat anything it says as medical, legal, financial, tax or safety advice; ask a qualified person.",
             "When the assistant changes files or runs commands for you, those changes are real. Machine access, which lets it work across your whole PC and run commands, is on by default in this version and can be switched off in Tools. Check what it does, and keep copies of anything you cannot afford to lose."
           ] },
-          { kind: "p", text: "Read [How TRH AI uses AI](#legal-ai) for more." }
+          { kind: "p", text: "Read [How AETHQORIN uses AI](#legal-ai) for more." }
         ]
       },
       {
@@ -103,7 +105,7 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         heading: "8. Your content",
         blocks: [
           { kind: "p", text: `What you type, import or make with ${product} is yours, and you are responsible for it - for having the right to use it, and for what you do with what comes back. As far as the law allows, you own the files and text the assistant makes for you.` },
-          { kind: "p", text: `${operator} does not receive your content: it stays on your PC. So ${operator} does not ask for any right to use, copy or publish it. The only things that leave your PC are the ones listed in the [Privacy Policy](#legal-privacy) and [Services TRH AI can contact](#legal-services), and only when you do something that needs them.` },
+          { kind: "p", text: `${operator} does not receive your content: it stays on your PC. So ${operator} does not ask for any right to use, copy or publish it. The only things that leave your PC are the ones listed in the [Privacy Policy](#legal-privacy) and [Services AETHQORIN can contact](#legal-services), and only when you do something that needs them.` },
           { kind: "note", tone: "review", text: "Ownership of AI-generated output varies by country and by the licenses of the models used. This section promises only what TRH Development can: it asks for no rights. A lawyer should confirm the wording." }
         ]
       },
@@ -112,7 +114,7 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         heading: "9. What belongs to us, and to others",
         blocks: [
           { kind: "p", text: `${product}, its code, name, logo and look belong to ${operator} or its licensors, and are protected by law. This license does not give you ownership of them.` },
-          { kind: "p", text: `${product} uses software and models made by others, each under its own license: the engine that runs the model (llama.cpp), the models themselves, the voices (Piper), speech recognition (whisper.cpp), video tools (ffmpeg) and open-source libraries. They remain the property of their authors. [Services TRH AI can contact](#legal-services) lists them, and **Settings, Engine and models** shows the license of each model and voice. Some are not licensed for commercial use: using them within their licenses is your responsibility.` }
+          { kind: "p", text: `${product} uses software and models made by others, each under its own license: the engine that runs the model (llama.cpp), the models themselves, the voices (Piper), speech recognition (whisper.cpp), video tools (ffmpeg) and open-source libraries. They remain the property of their authors. [Services AETHQORIN can contact](#legal-services) lists them, and **Settings, Engine and models** shows the license of each model and voice. Some are not licensed for commercial use: using them within their licenses is your responsibility.` }
         ]
       },
       {
@@ -130,7 +132,7 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
           { kind: "list", items: [
             "The app checks for new versions and offers them. Some updates are marked **required**; those are downloaded and installed automatically, and the app restarts to finish.",
             `${operator} may change, add or remove features. Where a change would remove something you rely on, it will say so in the release notes.`,
-            `${product} is early software and some features are still experimental; see [How TRH AI uses AI](#legal-ai).`
+            `${product} is early software and some features are still experimental; see [How AETHQORIN uses AI](#legal-ai).`
           ] }
         ]
       },
@@ -147,9 +149,9 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         heading: "13. Stopping, suspending and ending",
         blocks: [
           { kind: "list", items: [
-            "You can stop using TRH AI at any time. Erase your data first if you want it gone (**Settings, Privacy and consent**), then uninstall.",
+            "You can stop using AETHQORIN at any time. Erase your data first if you want it gone (**Settings, Privacy and consent**), then uninstall.",
             `${operator} can end your license if you seriously or repeatedly break these terms. Because ${product} runs on your PC, ${operator} cannot switch it off from outside; ending your license means you agree to stop using the software.`,
-            "On a copy of TRH AI that other people sign in to, the person who runs that copy can suspend an account. That is between them and you."
+            "On a copy of AETHQORIN that other people sign in to, the person who runs that copy can suspend an account. That is between them and you."
           ] }
         ]
       },
@@ -158,7 +160,7 @@ export function termsDocument(facts: LegalFacts): LegalDocument {
         heading: "14. No warranty",
         blocks: [
           { kind: "p", text: `${product} is provided as it is and as available. As far as the law allows, ${operator} gives no promise that it will be error-free, uninterrupted, accurate or fit for a particular purpose, or that the AI's answers are correct.` },
-          { kind: "note", tone: "review", text: "Disclaimers of warranty are limited by consumer law in many countries (for example, statutory guarantees that cannot be excluded). A lawyer must adapt this section for the places where TRH AI is sold." }
+          { kind: "note", tone: "review", text: "Disclaimers of warranty are limited by consumer law in many countries (for example, statutory guarantees that cannot be excluded). A lawyer must adapt this section for the places where AETHQORIN is sold." }
         ]
       },
       {

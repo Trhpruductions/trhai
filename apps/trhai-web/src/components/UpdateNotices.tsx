@@ -96,7 +96,7 @@ export function UpdateNotices() {
     <aside className="update-card" role="status" aria-live="polite" aria-label={required ? "Required update" : "Update available"}>
       <span className="update-card-icon" aria-hidden="true"><Icon name="down" size={18} /></span>
       <div className="update-card-text">
-        <strong>TRH AI v{notice.latest.version} {required ? "is required" : "is out"}</strong>
+        <strong>AETHQORIN v{notice.latest.version} {required ? "is required" : "is out"}</strong>
         <span>You have v{check?.currentVersion}. Install it over this one; your data stays where it is.</span>
         <div className="os-view-actions">
           <DesktopUpdateButton version={notice.latest.version} downloadUrl={notice.latest.downloadUrl} releaseUrl={notice.latest.url} small />

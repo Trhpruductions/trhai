@@ -1,4 +1,4 @@
-// Starts the INSTALLED TRH AI as a separate instance: its own Electron profile, data folder and workspace, no engine
+// Starts the INSTALLED AETHQORIN as a separate instance: its own Electron profile, data folder and workspace, no engine
 // (so no model and nothing on the graphics card), with a DevTools port so its screen can be read. The updater is the
 // real one, against the real GitHub release, so a required update really downloads and installs the real program.
 // Its console goes to upd/app.log.

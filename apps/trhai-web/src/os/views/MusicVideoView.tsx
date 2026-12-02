@@ -11,7 +11,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useNav } from "../state/nav";
 import "./views.css";
 
-// A song in, a finished music video out. The song is loaded into TRH AI's
+// A song in, a finished music video out. The song is loaded into AETHQORIN's
 // workspace, the video is drawn on this PC's processor (no graphics card, no
 // account, nothing sent anywhere), and the result is played here and kept in
 // the workspace's music-videos folder. While one is being made the screen only
@@ -359,7 +359,7 @@ export function MusicVideoView() {
         </div>
         <div className="os-panel-body">
           {library.length === 0 ? (
-            <div className="os-empty"><strong>Nothing yet</strong><p>The videos you make are kept here, in the music-videos folder of TRH AI&apos;s workspace, with the song, so that any of them can be made again with the lyrics fixed.</p></div>
+            <div className="os-empty"><strong>Nothing yet</strong><p>The videos you make are kept here, in the music-videos folder of AETHQORIN&apos;s workspace, with the song, so that any of them can be made again with the lyrics fixed.</p></div>
           ) : (
             <ul className="os-mv-cards">
               {library.map((entry) => (
@@ -399,7 +399,7 @@ function Progress({ job }: { job: Extract<Job, { status: "running" }> }) {
       </div>
       <div className="os-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.fraction * 100)}><span style={{ width: `${Math.max(2, Math.round(job.fraction * 100))}%` }} /></div>
       <p className="os-mv-note">{job.message}</p>
-      <p className="os-mv-note os-faint">&ldquo;{job.title}&rdquo; is being drawn on this PC&apos;s processor, at low priority, so TRH AI and everything else stay usable. You can leave this screen: it carries on, and you will be told when it is done.</p>
+      <p className="os-mv-note os-faint">&ldquo;{job.title}&rdquo; is being drawn on this PC&apos;s processor, at low priority, so AETHQORIN and everything else stay usable. You can leave this screen: it carries on, and you will be told when it is done.</p>
     </div>
   );
 }

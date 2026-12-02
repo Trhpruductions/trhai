@@ -662,7 +662,7 @@ test("the capability reply states which backend is actually answering", () => {
   // would be as wrong as promising one that was never installed.
   const withoutModel = buildCapabilityReply();
   assert.match(withoutModel, /no language model behind me/i);
-  assert.match(withoutModel, /Put a model file in TRH AI's models folder/);
+  assert.match(withoutModel, /Put a model file in AETHQORIN's models folder/);
 
   const withModel = buildCapabilityReply("local/llama3.2:latest");
   assert.match(withModel, /local\/llama3\.2:latest/);

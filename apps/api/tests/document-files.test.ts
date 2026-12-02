@@ -10,7 +10,7 @@ const when = new Date(Date.UTC(2026, 9, 25, 12, 0, 0));
 
 const sample = [
   "# Quarterly Report",
-  "Prepared for the **board** by *TRH AI*",
+  "Prepared for the **board** by *AETHQORIN*",
   "",
   "## Summary",
   "Sales rose 12% & margins held. See [the dashboard](https://example.com/q3?a=1&b=2) or write to <mailto:ops@example.com>.",
@@ -149,7 +149,7 @@ test("the document's own words come back out of it, in order, by the reader used
   assert.ok(read.ok, JSON.stringify(read));
   if (!read.ok) return;
   assert.equal(read.kind, "docx");
-  const order = ["Quarterly Report", "Prepared for the board by TRH AI", "Summary", "Sales rose 12% & margins held. See the dashboard or write to ops@example.com.", "Highlights", "Launched the music video maker", "Fixed 3 bugs", "one in lyrics", "one in the \"preview\"", "Hired two people", "Plan", "Build", "Ship", "Region", "Sales", "North", "1,200", "South & East", "Measure twice, cut once.", "const total = a < b && b > c;", "Appendix", "Last words."];
+  const order = ["Quarterly Report", "Prepared for the board by AETHQORIN", "Summary", "Sales rose 12% & margins held. See the dashboard or write to ops@example.com.", "Highlights", "Launched the music video maker", "Fixed 3 bugs", "one in lyrics", "one in the \"preview\"", "Hired two people", "Plan", "Build", "Ship", "Region", "Sales", "North", "1,200", "South & East", "Measure twice, cut once.", "const total = a < b && b > c;", "Appendix", "Last words."];
   let from = 0;
   for (const words of order) {
     const at = read.text.indexOf(words, from);

@@ -158,8 +158,8 @@ test("a plain question about the list that the model will not act on is read for
 
 test("the assistant keeps its own name, whatever a model calls itself", async () => {
   const { inOwnName } = await import("../src/services/requiredAction.js");
-  assert.match(inOwnName("Hello! I'm Claude, an AI assistant designed to help."), /^Hello! I'm TRH AI designed to help\.$/);
-  assert.equal(inOwnName("I am ChatGPT, an AI model developed by OpenAI."), "I am TRH AI.");
-  assert.equal(inOwnName("My name is Gemini."), "My name is TRH AI.");
-  assert.equal(inOwnName("Claude Monet painted water lilies; I'm TRH AI."), "Claude Monet painted water lilies; I'm TRH AI.", "a name that is not the assistant's is left alone");
+  assert.match(inOwnName("Hello! I'm Claude, an AI assistant designed to help."), /^Hello! I'm AETHQORIN designed to help\.$/);
+  assert.equal(inOwnName("I am ChatGPT, an AI model developed by OpenAI."), "I am AETHQORIN.");
+  assert.equal(inOwnName("My name is Gemini."), "My name is AETHQORIN.");
+  assert.equal(inOwnName("Claude Monet painted water lilies; I'm AETHQORIN."), "Claude Monet painted water lilies; I'm AETHQORIN.", "a name that is not the assistant's is left alone");
 });

@@ -185,7 +185,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
   };
 
   const codesText = () => [
-    "TRH AI - recovery codes",
+    "AETHQORIN - recovery codes",
     `Account: ${madeAccount?.account.email ?? email}`,
     `Created: ${new Date().toLocaleString()}`,
     "",
@@ -278,10 +278,10 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
             globe; spread across the whole screen, that globe landed between
             the two columns, half under the card and beside a second core in
             the hero. Framed here, it is this screen's only core. */}
-        <section className="gate-visual" aria-label="TRH AI">
+        <section className="gate-visual" aria-label="AETHQORIN">
           <ParticleField state={coreState} className="gate-particles" />
           <div className="gate-brand">
-            <p className="gate-wordmark">TRH AI</p>
+            <p className="gate-wordmark">AETHQORIN</p>
             <p className="gate-tagline">LIVING INTELLIGENCE SYSTEM</p>
           </div>
           <div className="gate-visual-copy">
@@ -342,7 +342,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
               </label>
               <button type="button" className="gate-primary" disabled={!savedCodes || !madeAccount}
                 onClick={() => madeAccount && finish(madeAccount)}>
-                ENTER TRH AI <Icon name="arrow" />
+                ENTER AETHQORIN <Icon name="arrow" />
               </button>
             </div>
           ) : (
@@ -353,7 +353,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
                   id={`${ids}-name`}
                   type="text"
                   value={name}
-                  placeholder="What should TRH AI call you?"
+                  placeholder="What should AETHQORIN call you?"
                   autoComplete="name"
                   maxLength={80}
                   disabled={busy}
@@ -466,7 +466,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
           <nav className="gate-legal" aria-label="Legal texts">
             <button type="button" className="gate-link" onClick={() => openLegal("terms")}>Terms of Service</button>
             <button type="button" className="gate-link" onClick={() => openLegal("privacy")}>Privacy Policy</button>
-            <button type="button" className="gate-link" onClick={() => openLegal("ai")}>How TRH AI uses AI</button>
+            <button type="button" className="gate-link" onClick={() => openLegal("ai")}>How AETHQORIN uses AI</button>
             <button type="button" className="gate-link" onClick={() => openLegal("business")}>Who makes it</button>
           </nav>
           <p className="gate-fine">{PUBLIC_BRAND.attribution}</p>

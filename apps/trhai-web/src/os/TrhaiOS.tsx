@@ -10,7 +10,7 @@ import "./shell/shell.css";
 import "./legacy.css";
 
 /**
- * TRH AI's operating environment: the shared state, then the shell.
+ * AETHQORIN's operating environment: the shared state, then the shell.
  *
  * Mounted only once the sign-in gate opens (see AppGate), so every request it
  * makes already carries the signed-in account.

@@ -11,7 +11,7 @@ import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import "./views.css";
 
-// The apps TRH AI has built and the commands it has run. Each app with what
+// The apps AETHQORIN has built and the commands it has run. Each app with what
 // it was asked to be and the changes since; start it, see it running right
 // here with what its server is printing, open it in the browser, read its
 // code, ask for a change, or delete it. Beside them, every command run while

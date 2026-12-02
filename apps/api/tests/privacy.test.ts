@@ -29,7 +29,7 @@ process.env.ASSIST_FLOW_FILE = path.join(dir, "flow.json");
 process.env.ASCEND_PREFERENCES_FILE = path.join(dir, "preferences.json");
 process.env.TRHAI_LICENSE_FILE = path.join(dir, "license.json");
 process.env.TRHAI_TRIAL_MARKER = path.join(dir, "elsewhere", "trial-started");
-// TRH AI is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
+// AETHQORIN is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
 process.env.TRHAI_PAYWALL = "on";
 delete process.env.TRHAI_AUTHORITY;
 
@@ -254,7 +254,7 @@ test("the copy never holds a password, a hash, a salt, a session token or a reco
   assert.ok(!("password" in reply.body.thisCopy.emailAccount));
 });
 
-test("a person with no account takes the copy of their session, and the whole copy of TRH AI on their own PC comes with it", async () => {
+test("a person with no account takes the copy of their session, and the whole copy of AETHQORIN on their own PC comes with it", async () => {
   reset();
   fillKey("guest-session-1", "GUEST");
   fillKey("guest-session-2", "OTHER");

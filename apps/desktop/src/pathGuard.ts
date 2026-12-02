@@ -127,7 +127,7 @@ const thisPc = new Set(["127.0.0.1", "localhost", "[::1]"]);
  *
  * This was any http page on 127.0.0.1 or localhost, on any port, and any
  * file: URL at all. The bridge behind it reads project files, captures the
- * screens and runs workspace checks, and this PC also serves the apps TRH AI
+ * screens and runs workspace checks, and this PC also serves the apps AETHQORIN
  * builds, on ports of their own - so a generated app, or any other local
  * server, that the window was ever navigated to would have had all of it.
  * Now: this PC's addresses on the app's own port, and the shell's own files.

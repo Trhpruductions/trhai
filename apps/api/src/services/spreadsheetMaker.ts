@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { systemLocale } from "./documentMaker.js";
@@ -312,7 +313,7 @@ export async function makeSpreadsheet(
     const file = claimed.files.get(format)!;
     try {
       if (format === "xlsx") {
-        const bytes = (options.writeXlsx ?? xlsxFile)(worked.sheets, { title, author: "TRH AI", date: options.now });
+        const bytes = (options.writeXlsx ?? xlsxFile)(worked.sheets, { title, author: PUBLIC_BRAND.name, date: options.now });
         writeFileSync(file, bytes);
         const different = firstDifference(worked.sheets, names, readFileSync(file));
         if (different) { problems.push(`The Excel workbook ${path.basename(file)}: ${different}; open it and look before relying on it.`); }

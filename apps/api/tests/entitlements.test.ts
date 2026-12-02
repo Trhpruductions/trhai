@@ -85,7 +85,7 @@ test("the voice was never behind the paywall, and stays open on the free plan", 
   assert.equal(decide(guest, facts("free", "trial_ended"), "voice_speech").allowed, true);
 });
 
-test("the default plans keep TRH AI exactly as it was: a trial and every paid plan use everything", () => {
+test("the default plans keep AETHQORIN exactly as it was: a trial and every paid plan use everything", () => {
   for (const plan of ["trial", "personal", "pro", "team"] as const) {
     assert.deepEqual([...defaultPlans[plan].features].sort(), [...featureIds].sort(), plan);
   }

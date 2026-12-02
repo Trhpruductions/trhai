@@ -3,9 +3,9 @@
 // The API prints documents as PDFs and draws video frames with a window of
 // Electron's (apps/api/src/services/frameRenderer.ts). Checked out, that is the
 // `electron` package's own binary and the script it is handed. Installed, the
-// only Electron there is TRH AI's own, and a packaged Electron runs its own app
+// only Electron there is AETHQORIN's own, and a packaged Electron runs its own app
 // whatever script it is handed (`onlyLoadAppFromAsar`): started that way it
-// would have opened a second TRH AI. So the API says what it wants through the
+// would have opened a second AETHQORIN. So the API says what it wants through the
 // environment, and the entry point (entry.ts) runs the renderer instead of the
 // app. Kept free of Electron so it can be tested without it.
 

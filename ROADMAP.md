@@ -1,6 +1,6 @@
 # Roadmap
 
-Where TRH AI is going, in the order the work can actually be done. Written from the audit of 2026-11-29;
+Where AETHQORIN is going, in the order the work can actually be done. Written from the audit of 2026-11-29;
 the owner's directive of 2026-11-27 set the aim: one assistant that takes a request in plain words,
 decides the tools, does the work, checks it, and reports what is true. TASKS.md holds the pieces with
 acceptance tests; this file holds the shape and the reasons.

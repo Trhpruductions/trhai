@@ -7,7 +7,7 @@ import { useAssistantState, useLevels, useVoice } from "../state/assistant";
 import { useSystem } from "../state/system";
 import "./views.css";
 
-// Talking to TRH AI. Everything here is the real voice pipeline: the
+// Talking to AETHQORIN. Everything here is the real voice pipeline: the
 // microphone's own level, local transcription (whisper.cpp), local speech
 // (Piper or the browser's voice), and the hands-free loop that decides where
 // a sentence ends.

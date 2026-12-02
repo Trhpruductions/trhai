@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "./publicBrand.js";
 // What the legal texts depend on: the version of each text, and the facts about
 // the business that only its owner can supply.
 //
@@ -22,11 +23,11 @@ export type Fact<T> = T | null;
  * words moved and the version did not.
  */
 export const legalVersions = {
-  terms: "2026-11-05",
-  privacy: "2026-11-05",
-  refunds: "2026-11-05",
-  storage: "2026-11-02",
-  ai: "2026-11-01"
+  terms: "2026-11-29",
+  privacy: "2026-11-29",
+  refunds: "2026-11-29",
+  storage: "2026-11-29",
+  ai: "2026-11-29"
 } as const;
 
 export type LegalVersionKey = keyof typeof legalVersions;
@@ -42,7 +43,7 @@ export type LegalStatus =
 
 export type LegalFacts = {
   productName: string;
-  /** The name the owner gave for the business that makes and operates TRH AI. */
+  /** The name the owner gave for the business that makes and operates AETHQORIN. */
   operatorName: string;
   status: LegalStatus;
   /** When the current texts took effect (YYYY-MM-DD). */
@@ -65,7 +66,7 @@ export type LegalFacts = {
   governingLaw: Fact<string>;
   disputeVenue: Fact<string>;
 
-  /** The youngest a person may be to use TRH AI or make an account. A decision for the owner and a lawyer. */
+  /** The youngest a person may be to use AETHQORIN or make an account. A decision for the owner and a lawyer. */
   minimumAge: Fact<number>;
 
   /** How long the business keeps its list of the keys it issued (the email, the date, a key number). */
@@ -77,7 +78,7 @@ export type LegalFacts = {
  * shows up on the pages as an open item.
  */
 export const legalFacts: LegalFacts = {
-  productName: "TRH AI",
+  productName: PUBLIC_BRAND.name,
   operatorName: "TRH Development",
   status: "draft",
   effectiveDate: "2026-11-05",
@@ -95,7 +96,7 @@ export const legalFacts: LegalFacts = {
   governingLaw: null,
   disputeVenue: null,
 
-  minimumAge: null,
+  minimumAge: 18, // the owner's decision of 2026-11-16: the recommended models have no refusals
 
   keyRecordRetentionYears: null
 };

@@ -1,12 +1,12 @@
-# Services TRH AI can contact, and the software it is made of
+# Services AETHQORIN can contact, and the software it is made of
 
 *In effect from 2026-11-05.*
 
-Every outside service TRH AI can send a request to, and every program, model and voice it uses, with their licences.
+Every outside service AETHQORIN can send a request to, and every program, model and voice it uses, with their licences.
 
 ## 1. Services it can contact
 
-TRH AI has no server of its own. These are the only companies' services it sends requests to, and each one's own privacy policy says what that company does with a request. The [Privacy Policy](privacy.md) says exactly what each request carries and how to stop it.
+AETHQORIN has no server of its own. These are the only companies' services it sends requests to, and each one's own privacy policy says what that company does with a request. The [Privacy Policy](privacy.md) says exactly what each request carries and how to stop it.
 
 **Outside services**
 
@@ -18,11 +18,11 @@ TRH AI has no server of its own. These are the only companies' services it sends
 | Any website you ask it to read | Reading a page as text when you give its address. | That site's own. |
 | Your email provider | Sending an email you asked for, through the account you connected. | Your provider's own. |
 
-TRH AI does not use any advertising, analytics, crash-reporting or tracking service, and loads no fonts, scripts or images from other companies' servers.
+AETHQORIN does not use any advertising, analytics, crash-reporting or tracking service, and loads no fonts, scripts or images from other companies' servers.
 
 > **For legal review:** The app's window is built on Chromium (through Electron). Chromium has built-in features of its own, such as spell-check dictionaries, that can contact Google's servers; the project has not yet measured whether this build does. Confirm by watching the app's network traffic, and switch the feature off or list it here.
 
-## 2. Software that ships with TRH AI
+## 2. Software that ships with AETHQORIN
 
 The installer contains the app and the open-source libraries it is built with. Their licence texts are inside the installed program, and the most important are:
 
@@ -36,14 +36,14 @@ The installer contains the app and the open-source libraries it is built with. T
 | Nodemailer | Sends email through the account you connect. | MIT-0 |
 | unpdf | Reads the text of PDF files. | MIT |
 | Next.js, React | The screens. | MIT |
-| sharp (image library used by Next.js) | Present in the installed files; TRH AI does not use it to process your images. | Apache 2.0; its Windows binary also carries LGPL 3.0 parts |
+| sharp (image library used by Next.js) | Present in the installed files; AETHQORIN does not use it to process your images. | Apache 2.0; its Windows binary also carries LGPL 3.0 parts |
 | Geist, Geist Mono, Orbitron and Oxanium fonts | The app's lettering, stored with the app. | SIL Open Font License 1.1 |
 
 > **For legal review:** A single third-party notices file for the installer (every library with its licence text) does not exist yet and should be added before public release; the LGPL parts of sharp and the project's own LICENSE file (the repository has none) need a lawyer's word.
 
 ## 3. Software it downloads
 
-These are fetched from GitHub and Hugging Face when you install them in **Settings, Engine and models**, or by TRH AI itself for the parts it needs to start working. Each file is checked against a fixed size and checksum before it is used. They run on your PC and are not part of the installer.
+These are fetched from GitHub and Hugging Face when you install them in **Settings, Engine and models**, or by AETHQORIN itself for the parts it needs to start working. Each file is checked against a fixed size and checksum before it is used. They run on your PC and are not part of the installer.
 
 **Downloaded programs**
 
@@ -71,7 +71,7 @@ Each voice is a separate file with its own licence, as its makers state it. The 
 | Ryan (en_US-ryan-high) | CC BY-NC-SA 4.0 (non-commercial) | No |
 | Amy (en_US-amy-medium) | No licence stated (Mimic 3 collection) | Not cleared |
 
-> **For legal review:** Only Cori is plainly free for any use. The owner chose on 2026-10-25 to install all five, with Alan as the default voice. Free of charge is not the same as non-commercial: whether TRH AI may ship Alan, Jarvis, Ryan and Amy is still a decision for the owner with a lawyer; dropping a voice is one line in the install records.
+> **For legal review:** Only Cori is plainly free for any use. The owner chose on 2026-10-25 to install all five, with Alan as the default voice. Free of charge is not the same as non-commercial: whether AETHQORIN may ship Alan, Jarvis, Ryan and Amy is still a decision for the owner with a lawyer; dropping a voice is one line in the install records.
 
 ## 5. AI models
 
@@ -92,12 +92,12 @@ The models are made by Alibaba's Qwen team and, for the no-refusals versions, by
 | Qwen2.5 3B | Qwen Research License (non-commercial) | No |
 | Qwen2.5 VL 3B (pictures) | Qwen Research License (non-commercial) | No |
 
-A model's licence is the model's, not TRH AI's. If you use TRH AI for work, use a model whose licence allows it; the two research-licence models are offered for personal use only and say so on the install screen.
+A model's licence is the model's, not AETHQORIN's. If you use AETHQORIN for work, use a model whose licence allows it; the two research-licence models are offered for personal use only and say so on the install screen.
 
 > **For legal review:** The no-refusals models are third parties' edits of Qwen's models, offered as the recommended defaults. Their publishers' repositories state Apache 2.0; one source repository could not be reached when checked. A lawyer should confirm that recommending them is acceptable.
 
-## 6. TRH AI's own name and pictures
+## 6. AETHQORIN's own name and pictures
 
-The name TRH AI, its lettering and its screens belong to TRH Development. The background picture and the app's icon were made with an image-generating AI, and the icon still shows the product's earlier name, Ascend AI.
+The name AETHQORIN, its lettering and its screens belong to TRH Development. The background picture and the app's icon were made with an image-generating AI, and the icon still shows the product's earlier name, Ascend AI.
 
-> **For legal review:** The two brand images carry metadata naming OpenAI's image model as their maker. Who owns an AI-generated picture, and whether it can be a trademark, varies by country; the owner should decide whether to keep them, and should replace the icon so that it names TRH AI.
+> **For legal review:** The two brand images carry metadata naming OpenAI's image model as their maker. Who owns an AI-generated picture, and whether it can be a trademark, varies by country; the owner should decide whether to keep them, and should replace the icon so that it names AETHQORIN.

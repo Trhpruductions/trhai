@@ -294,7 +294,7 @@ async function findLyrics(
   });
 
   const status = whisperStatus();
-  if (!status.available) return plan(null, "TRH AI cannot listen to the song until Listening is installed (Settings, Engine and models).");
+  if (!status.available) return plan(null, "AETHQORIN cannot listen to the song until Listening is installed (Settings, Engine and models).");
 
   const message = pasted.length ? "Listening to the singing to time your lyrics" : "Listening for the words";
   progress(0, message);

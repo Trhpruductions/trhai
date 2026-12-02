@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-// TRH AI is free (the owner's decision of 2026-11-05): no trial, no key, nothing locked,
+// AETHQORIN is free (the owner's decision of 2026-11-05): no trial, no key, nothing locked,
 // for anyone. These are the promises that makes, through a real server, on the build's own
 // default: TRHAI_PAYWALL is not set here, which is what every installed copy runs with.
 //
@@ -92,7 +92,7 @@ test.after(() => {
 });
 
 test("this build is free: the switch it is built with says so", () => {
-  // A guard on the decision itself. Selling TRH AI again is one line in licenseConfig.ts,
+  // A guard on the decision itself. Selling AETHQORIN again is one line in licenseConfig.ts,
   // and the legal texts say it is free, so turning it back on has to come with changing them.
   assert.equal(paidEdition, false);
 });
@@ -130,7 +130,7 @@ test("however far off the clock runs, nothing ever locks", () => {
   for (const feature of featureIds) assert.equal(mayUse(guest, feature, later).allowed, true, feature);
 });
 
-test("every part of TRH AI is open to anyone, with no account, and the screens are told it is free", () => {
+test("every part of AETHQORIN is open to anyone, with no account, and the screens are told it is free", () => {
   newPc();
   for (const feature of featureIds) {
     assert.deepEqual(mayUse(guest, feature), { allowed: true, via: "paywall_off", plan: "free" }, feature);

@@ -2,7 +2,7 @@
 //
 // The window opens before the web app is listening - the API, the model
 // server and the interface are all started alongside it - so this is the
-// first thing anyone sees when TRH AI opens. It was a plain grey box headed
+// first thing anyone sees when AETHQORIN opens. It was a plain grey box headed
 // "Vexora AI" with a sentence of status, from an earlier version of the app;
 // it now matches the loading screen the interface itself shows next, so
 // opening the app reads as one continuous start rather than two products.

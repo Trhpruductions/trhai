@@ -7,7 +7,7 @@ import { SetupPanel } from "./SetupPanel";
 import "./paywall.css";
 import "./setup.css";
 
-// The first thing a new PC sees once the app is open: TRH AI cannot answer
+// The first thing a new PC sees once the app is open: AETHQORIN cannot answer
 // until it has its engine and a model, so it says so and offers to fetch them,
 // with the voice, listening and video tools ticked beside them.
 //
@@ -15,7 +15,7 @@ import "./setup.css";
 // has not been offered them: a copy installed before they existed never was.
 //
 // "Not now" hides it for this session; Settings > Engine and models is always
-// there. It also stays up after setup finishes, until "Start using TRH AI", so
+// there. It also stays up after setup finishes, until "Start using AETHQORIN", so
 // the last step's result is seen rather than vanishing mid-read.
 
 const dismissedKey = "trhai.setup.dismissed.v1";
@@ -74,9 +74,9 @@ export function SetupScreen() {
         {reason === "first-run" ? (
           <>
             <span className="os-label">First run</span>
-            <h2 id="setup-title">Set up TRH AI on this PC</h2>
+            <h2 id="setup-title">Set up AETHQORIN on this PC</h2>
             <p>
-              TRH AI runs entirely on this PC, so it needs two things here before it can answer: the engine that runs AI models,
+              AETHQORIN runs entirely on this PC, so it needs two things here before it can answer: the engine that runs AI models,
               and at least one model. The two recommended below suit this PC: one to talk with and one that reads pictures, both
               answering what they are asked. The voice, listening and video tools are ticked too, so that everything works from
               the first minute; untick any you do not want.
@@ -87,14 +87,14 @@ export function SetupScreen() {
             <span className="os-label">New in this version</span>
             <h2 id="setup-title">Add voice, listening and video</h2>
             <p>
-              TRH AI can now install three optional tools for you: a natural voice that reads its answers aloud, listening so that you
+              AETHQORIN can now install three optional tools for you: a natural voice that reads its answers aloud, listening so that you
               can talk to it, and video so that it can make short narrated videos. All of it runs on this PC. They are ticked below;
-              untick any you do not want, or just start using TRH AI. They stay in Settings, Engine and models, for whenever you do.
+              untick any you do not want, or just start using AETHQORIN. They stay in Settings, Engine and models, for whenever you do.
             </p>
           </>
         )}
         <SetupPanel mode="first-run" focus={reason === "tools" ? "tools" : "everything"} onDone={() => setReason(null)} />
-        {/* The panel has its own way out once this PC can answer ("Start using TRH AI"), which is the case for the tools offer. */}
+        {/* The panel has its own way out once this PC can answer ("Start using AETHQORIN"), which is the case for the tools offer. */}
         {reason === "first-run" ? (
           <div className="os-view-actions">
             <button type="button" className="os-btn os-btn-ghost" onClick={close}>Not now</button>

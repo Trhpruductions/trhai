@@ -48,7 +48,7 @@ export function sortGiven<T extends Named>(files: readonly T[]): { images: T[]; 
 /** What to tell someone about a file that is neither a picture nor a song, or null when there is none. */
 export function strayNote(other: readonly Pick<Named, "name">[]): string | null {
   const stray = other[0];
-  return stray ? `"${stray.name || "That file"}" is not a picture or a song TRH AI can use here.` : null;
+  return stray ? `"${stray.name || "That file"}" is not a picture or a song AETHQORIN can use here.` : null;
 }
 
 // ------------------------------------------------------------ the hand-over

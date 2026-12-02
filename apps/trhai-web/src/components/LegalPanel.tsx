@@ -9,7 +9,7 @@ import { useNotify } from "../os/state/notify";
 import { LegalDocumentView } from "./LegalDocumentView";
 import "./legal.css";
 
-// Settings > Legal: every text TRH AI publishes, read in place.
+// Settings > Legal: every text AETHQORIN publishes, read in place.
 //
 // The list and the texts come from one registry (@ascend/shared), the same one the sign-in
 // screen's links, the paywall and the website export read, so this screen can never show

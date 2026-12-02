@@ -6,6 +6,9 @@ import { describeErasure, registrationConsentBody, registrationTicks, tickWordin
 // The rules the sign-up form and the privacy screen share: which boxes there are, what a
 // registration agrees to, and how an erasure is described before it is confirmed.
 
+// The product's minimum age is 18; these tests start from none set and set their own.
+legalFacts.minimumAge = null;
+
 test("a registration form has a box for the Terms and one for the Privacy Policy, and one for the age once a minimum is set", () => {
   assert.deepEqual(registrationTicks(), ["terms", "privacy"]);
   legalFacts.minimumAge = 16;

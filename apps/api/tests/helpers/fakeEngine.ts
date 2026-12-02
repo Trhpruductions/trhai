@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-// A stand-in for TRH AI's model engine - llama.cpp's server in router mode -
+// A stand-in for AETHQORIN's model engine - llama.cpp's server in router mode -
 // for tests. Everything but the inference is real: a socket, HTTP, JSON, an
 // event stream. It answers the routes the app uses, in the shapes the real
 // engine was recorded answering them with (build b11366):

@@ -5,7 +5,7 @@ import {
   discoverModels, engineOffReason, enginePaths, idleUnloadSeconds, listEngineModels, unloadEngineModel
 } from "./modelEngine.js";
 
-// TRH AI's own service, the local model runtime it depends on, and this PC's
+// AETHQORIN's own service, the local model runtime it depends on, and this PC's
 // network, as they are right now - for the System and Network workspaces.
 //
 // Every figure here is read when asked for. The listen addresses in particular
