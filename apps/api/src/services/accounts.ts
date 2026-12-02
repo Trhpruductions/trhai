@@ -465,14 +465,29 @@ export function accountForToken(token: unknown): Account | null {
   const record = tokens.get(hashToken(token));
   if (!record) return null;
 
-  if (Date.parse(record.expiresAt) <= Date.now()) {
+  const now = Date.now();
+  if (Date.parse(record.expiresAt) <= now) {
     tokens.delete(hashToken(token));
     saveToDisk();
     return null;
   }
 
   const account = accountsById.get(record.userId);
-  return account ? publicView(account) : null;
+  if (!account) return null;
+
+  // "Keep me signed in" lasts while the app is used: a session past half its
+  // life is given a fresh 30 days. One left unused for 30 days still ends.
+  if (Date.parse(record.expiresAt) - now < tokenLifetimeMs / 2) {
+    record.expiresAt = new Date(now + tokenLifetimeMs).toISOString();
+    saveToDisk();
+  }
+  return publicView(account);
+}
+
+/** When a session ends, after any renewal; null for a token that is not a live session. */
+export function sessionExpiry(token: unknown): string | null {
+  if (!accountForToken(token)) return null;
+  return tokens.get(hashToken(token as string))?.expiresAt ?? null;
 }
 
 /**

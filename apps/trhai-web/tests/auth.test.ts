@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   authHeaderFor, authRequest, authStorageKey, chooseGuest, clearGuest, clearStoredAuth, guestStorageKey,
-  isGuestThisSession, looksLikeEmail, passwordStrength, readStoredAuth, writeStoredAuth, type StoredAuth
+  isGuestThisSession, looksLikeEmail, passwordStrength, readStoredAuth, renewStoredAuth, writeStoredAuth, type StoredAuth
 } from "../src/lib/auth.js";
 
 function memoryStorage(): Storage {
@@ -143,4 +143,19 @@ test("a refusal says what the API said, and a lockout says how long to wait", as
     assert.equal(down.unreachable, true);
     assert.match(down.message, /not answering/);
   }
+});
+
+test("a session the service renewed is kept with its new end, in the same place", () => {
+  const local = memoryStorage();
+  const session = memoryStorage();
+  writeStoredAuth(local, session, auth(true));
+  const later = new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+  assert.equal(renewStoredAuth(local, session, later)?.expiresAt, later);
+  assert.equal(readStoredAuth(local, session)?.expiresAt, later, "read back from storage");
+  assert.equal(readStoredAuth(local, session)?.remember, true, "still kept across launches");
+  assert.equal(session.getItem(authStorageKey), null, "never in both");
+
+  assert.equal(renewStoredAuth(memoryStorage(), memoryStorage(), later), null, "nothing stored, nothing written");
+  assert.equal(renewStoredAuth(local, session, "not a date")?.expiresAt, later, "a bad date changes nothing");
 });

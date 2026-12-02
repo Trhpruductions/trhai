@@ -5,7 +5,7 @@ import { BootScreen, type BootResult } from "./BootScreen";
 import { SignInScreen } from "./SignInScreen";
 import { apiBaseUrl } from "../lib/api";
 import {
-  browserStores, chooseGuest, clearGuest, clearStoredAuth, isGuestThisSession, readStoredAuth, signOutRequest,
+  browserStores, chooseGuest, clearGuest, clearStoredAuth, isGuestThisSession, readStoredAuth, renewStoredAuth, signOutRequest,
   writeStoredAuth, type SignedInAccount, type StoredAuth
 } from "../lib/auth";
 import "./gate.css";
@@ -54,6 +54,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   const booted = useCallback((result: BootResult) => {
     const { local, session } = browserStores();
     if (result.sessionExpired) clearStoredAuth(local, session);
+    if (result.account && result.sessionExpiresAt) renewStoredAuth(local, session, result.sessionExpiresAt);
     if (result.account) {
       enter(result.account);
       return;

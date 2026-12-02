@@ -37,7 +37,8 @@ import {
   login,
   logout,
   recoverWithCode,
-  registerAccount
+  registerAccount,
+  sessionExpiry
 } from "./services/accounts.js";
 import {
   checkRateLimit,
@@ -1034,14 +1035,16 @@ export function createApp(options: AppOptions = {}) {
   });
 
   app.get("/v1/auth/me", (req, res) => {
-    const account = accountForToken(bearerToken(req.headers.authorization));
+    const token = bearerToken(req.headers.authorization);
+    const account = accountForToken(token);
     if (!account) {
       res.status(401).json({ code: "UNAUTHORIZED", message: "Not signed in", traceId: "trace-local" });
       return;
     }
     // The role comes from the server's own records, so a screen can decide what
     // to show - but only the routes themselves decide what is allowed.
-    res.json({ data: { account, role: effectiveRole(account) }, traceId: "trace-local" });
+    // expiresAt is after any renewal, so the window can keep its copy in step.
+    res.json({ data: { account, role: effectiveRole(account), expiresAt: sessionExpiry(token) }, traceId: "trace-local" });
   });
 
   // E4-S2 memory controls. Scoped to the signed-in account when there is one,
