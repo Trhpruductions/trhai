@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Keep me signed in lasts while the app is used**: a session past half of its 30 days is given a
+  fresh 30 days when it is used, and the window saves the new date; one left unused for 30 days still
+  ends.
+
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.

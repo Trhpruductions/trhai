@@ -30,7 +30,9 @@ const {
   minPasswordLength,
   registerAccount,
   reloadAccountsFromDisk,
-  resetAccounts
+  resetAccounts,
+  sessionExpiry,
+  tokenLifetimeMs
 } = await import("../src/services/accounts.js");
 const { createApp } = await import("../src/server.js");
 const { resetRateLimits } = await import("../src/services/rateLimit.js");
@@ -109,6 +111,36 @@ test("resolves a token to its account and rejects an unknown one", () => {
   assert.equal(accountForToken(created.token)?.email, "token@example.com");
   assert.equal(accountForToken("not-a-real-token"), null);
   assert.equal(accountForToken(undefined), null);
+});
+
+test("keep me signed in lasts while the app is used: a session past half its life gets 30 more days", () => {
+  resetAccounts();
+  const created = registerAccount({ email: "stays@example.com", password: "correct horse battery" });
+  assert.ok(created.ok);
+  if (!created.ok) return;
+  const day = 24 * 60 * 60 * 1000;
+
+  // Fresh: used today, nothing to renew.
+  const first = sessionExpiry(created.token);
+  assert.ok(first && Math.abs(Date.parse(first) - (Date.now() + tokenLifetimeMs)) < 5000);
+
+  // Twenty days on (ten left): the next use gives it a fresh 30 days, and that survives a restart.
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 20 * day;
+    assert.equal(accountForToken(created.token)?.email, "stays@example.com");
+    const renewed = sessionExpiry(created.token);
+    assert.ok(renewed && Math.abs(Date.parse(renewed) - (Date.now() + tokenLifetimeMs)) < 5000, "renewed from the day of use");
+    reloadAccountsFromDisk();
+    assert.equal(sessionExpiry(created.token), renewed, "the renewal is saved");
+
+    // Left unused past its end, it still ends.
+    Date.now = () => realNow() + 20 * day + tokenLifetimeMs + day;
+    assert.equal(accountForToken(created.token), null);
+    assert.equal(sessionExpiry(created.token), null);
+  } finally {
+    Date.now = realNow;
+  }
 });
 
 test("logout revokes the token immediately", () => {

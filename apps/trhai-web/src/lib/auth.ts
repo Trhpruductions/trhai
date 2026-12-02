@@ -74,6 +74,18 @@ export function readStoredAuth(local: Store | undefined, session: Store | undefi
   return found;
 }
 
+/**
+ * The service renews a session that is in use; this keeps the window's copy in
+ * step, in the same place ("keep me signed in" or not). Nothing stored, nothing done.
+ */
+export function renewStoredAuth(local: Store | undefined, session: Store | undefined, expiresAt: string, now = Date.now()): StoredAuth | null {
+  const found = readStoredAuth(local, session, now);
+  if (!found || !Number.isFinite(Date.parse(expiresAt)) || expiresAt === found.expiresAt) return found;
+  const renewed = { ...found, expiresAt };
+  writeStoredAuth(local, session, renewed);
+  return renewed;
+}
+
 /** Keeps the session where "keep me signed in" says, and nowhere else. */
 export function writeStoredAuth(local: Store | undefined, session: Store | undefined, auth: StoredAuth): void {
   const value = JSON.stringify({ token: auth.token, account: auth.account, expiresAt: auth.expiresAt });

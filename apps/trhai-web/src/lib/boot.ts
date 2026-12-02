@@ -25,6 +25,8 @@ export type BootFindings = {
   account: SignedInAccount | null;
   /** True when a stored session was refused and should be forgotten. */
   sessionExpired: boolean;
+  /** When the stored session now ends: the service renews one that is in use. */
+  sessionExpiresAt?: string | null;
 };
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
@@ -94,9 +96,10 @@ export async function checkTheRest(
     }
     onStep({ id: "account", state: "running", detail: "" });
     const result = await readJson(fetcher, `${baseUrl}/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-    const data = dataOf<{ account?: SignedInAccount }>(result?.body);
+    const data = dataOf<{ account?: SignedInAccount; expiresAt?: string | null }>(result?.body);
     if (result?.status === 200 && data?.account) {
       findings.account = data.account;
+      if (typeof data.expiresAt === "string") findings.sessionExpiresAt = data.expiresAt;
       onStep({ id: "account", state: "ok", detail: `Signed in as ${data.account.displayName}` });
     } else if (result?.status === 401) {
       findings.sessionExpired = true;

@@ -22,7 +22,7 @@ const serviceRetryMs = 1000;
 const slowServiceMs = 10000;
 const exitMs = 480;
 
-export type BootResult = { account: SignedInAccount | null; sessionExpired: boolean };
+export type BootResult = { account: SignedInAccount | null; sessionExpired: boolean; sessionExpiresAt?: string | null };
 
 function StepIcon({ state }: { state: BootState }) {
   if (state === "running") return <span className="gate-icon" aria-hidden="true"><span className="gate-spinner" /></span>;
@@ -87,7 +87,7 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
       finished.current = true;
       setLeaving(true);
       await pause(exitMs);
-      if (!cancelled) ready.current({ account: findings.account, sessionExpired: findings.sessionExpired });
+      if (!cancelled) ready.current({ account: findings.account, sessionExpired: findings.sessionExpired, sessionExpiresAt: findings.sessionExpiresAt });
     })();
 
     return () => { cancelled = true; };

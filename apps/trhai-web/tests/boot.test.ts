@@ -70,12 +70,13 @@ test("a stored session is confirmed with the API, and one it refuses is marked t
   const account = { id: "u1", email: "ada@example.com", displayName: "Ada", createdAt: "2026-10-01T00:00:00.000Z" };
   const good = fakeApi({ ...healthy, "/v1/auth/me": (init) =>
     (init?.headers as Record<string, string>)?.Authorization === "Bearer tok-1"
-      ? { status: 200, body: { data: { account } } }
+      ? { status: 200, body: { data: { account, expiresAt: "2027-01-01T00:00:00.000Z" } } }
       : { status: 401, body: {} } });
   const signedIn = collect();
   const found = await checkTheRest("http://api", good.fetcher, "tok-1", signedIn.onStep);
   assert.deepEqual(found.account, account);
   assert.equal(found.sessionExpired, false);
+  assert.equal(found.sessionExpiresAt, "2027-01-01T00:00:00.000Z", "the renewed end is passed on");
   assert.equal(signedIn.steps.find((step) => step.id === "account")?.detail, "Signed in as Ada");
 
   const expired = collect();
