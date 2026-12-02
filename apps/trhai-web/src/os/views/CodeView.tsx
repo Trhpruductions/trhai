@@ -222,7 +222,7 @@ export function CodeView() {
             </section>
           ) : null}
 
-          <section className="os-panel" aria-label="Apps TRH AI has built">
+          <section className="os-panel" aria-label="Apps AETHQORIN has built">
             <header className="os-panel-head">
               <h3 className="os-panel-title">Built apps</h3>
               <div className="os-panel-tools">
@@ -239,7 +239,7 @@ export function CodeView() {
                 : listed.length === 0 ? (
                   <div className="os-empty">
                     <strong>{apps.length === 0 ? "Nothing built yet" : "No app matches"}</strong>
-                    <p>{apps.length === 0 ? "Ask TRH AI to build something - \"build me a plant tracker with a calendar\" - and it shows here, ready to run." : runningOnly ? "Nothing is running." : "Try fewer words."}</p>
+                    <p>{apps.length === 0 ? "Ask AETHQORIN to build something - \"build me a plant tracker with a calendar\" - and it shows here, ready to run." : runningOnly ? "Nothing is running." : "Try fewer words."}</p>
                   </div>
                 ) : (
                   <ul className="os-app-list">
@@ -254,7 +254,7 @@ export function CodeView() {
         </div>
 
         <aside className="os-tasks-side">
-          <section className="os-panel" aria-label="Commands TRH AI has run">
+          <section className="os-panel" aria-label="Commands AETHQORIN has run">
             <header className="os-panel-head">
               <h3 className="os-panel-title">Terminal</h3>
               {commands ? <span className={`os-chip ${commands.armed ? "warn" : ""}`}>{commands.armed ? "Machine access on" : "Machine access off"}</span> : null}
@@ -264,8 +264,8 @@ export function CodeView() {
                 : commands.history.length === 0 ? (
                   <p className="os-faint os-small">
                     {commands.armed
-                      ? "No commands since TRH AI's service last started. Commands it runs show here with their real output."
-                      : "No commands have run. TRH AI can only run them while machine access is on - switch it on in Tools."}
+                      ? "No commands since AETHQORIN's service last started. Commands it runs show here with their real output."
+                      : "No commands have run. AETHQORIN can only run them while machine access is on - switch it on in Tools."}
                   </p>
                 ) : (
                   <ol className="os-cmd-list">
@@ -273,7 +273,7 @@ export function CodeView() {
                     {commands.history.map((run, index) => <CommandItem key={`${run.startedAt}-${index}`} run={run} now={now} />)}
                   </ol>
                 )}
-              {commands && commands.history.length ? <p className="os-faint os-small">Since TRH AI&rsquo;s service last started; newest first.</p> : null}
+              {commands && commands.history.length ? <p className="os-faint os-small">Since AETHQORIN&rsquo;s service last started; newest first.</p> : null}
             </div>
           </section>
         </aside>

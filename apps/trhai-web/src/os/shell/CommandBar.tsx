@@ -166,8 +166,8 @@ export function CommandBar() {
             className="os-commandbar-field"
             rows={1}
             value={draft}
-            placeholder={busy ? "TRH AI is working… (Esc to stop)" : agent ? `Ask ${agent.name} (${agent.role.toLowerCase()})…` : "Ask TRH AI, or type / for commands…"}
-            aria-label="Ask TRH AI"
+            placeholder={busy ? "AETHQORIN is working… (Esc to stop)" : agent ? `Ask ${agent.name} (${agent.role.toLowerCase()})…` : "Ask AETHQORIN, or type / for commands…"}
+            aria-label="Ask AETHQORIN"
             onChange={(event) => { setDraft(event.target.value); setSelected(0); }}
             onKeyDown={onKeyDown}
             onFocus={() => assistant.setAttentive(true)}

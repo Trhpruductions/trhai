@@ -9,6 +9,7 @@ import {
 } from "../lib/auth";
 import { registrationConsentBody, registrationTicks, tickWording, type ConsentTick } from "../lib/privacy";
 import { useLegal } from "./LegalDialog";
+import { PUBLIC_BRAND } from "@ascend/shared";
 
 // Signing in, for real, against the accounts the API already keeps.
 //
@@ -468,6 +469,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
             <button type="button" className="gate-link" onClick={() => openLegal("ai")}>How TRH AI uses AI</button>
             <button type="button" className="gate-link" onClick={() => openLegal("business")}>Who makes it</button>
           </nav>
+          <p className="gate-fine">{PUBLIC_BRAND.attribution}</p>
         </section>
         </div>
         </div>

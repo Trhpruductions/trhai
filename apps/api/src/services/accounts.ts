@@ -118,7 +118,7 @@ export const tokenLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 const accountsFilePath = process.env.ASSIST_ACCOUNTS_FILE
   ?? dataFile("accounts.json");
 
-let persistenceEnabled = process.env.ASSIST_ACCOUNTS_PERSIST !== "off";
+const persistenceEnabled = process.env.ASSIST_ACCOUNTS_PERSIST !== "off";
 let loaded = false;
 
 const accountsById = new Map<string, StoredAccount>();

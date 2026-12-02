@@ -202,7 +202,7 @@ export function MessagingPanel() {
               <div className="messaging-row">
                 <span className="messaging-dot off" aria-hidden="true" />
                 <p className="persona-summary">
-                  Emails open in your mail app, ready to send. Add your email account and TRH AI can send them itself.
+                  Emails open in your mail app, ready to send. Add your email account and AETHQORIN can send them itself.
                 </p>
               </div>
               <div className="account-actions">

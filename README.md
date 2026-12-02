@@ -1,8 +1,12 @@
-# TRH AI
+# AETHQORIN
+
+**Artificial Intelligence Platform** · *Intelligence, Engineered to Create.* · Powered by TRH Development.
 
 A local-first AI assistant: a desktop/web shell that builds working software from a
 description, remembers what you tell it, answers from documents you add, keeps your
 to-do list and calendar, makes documents, audio and video, and runs automation flows.
+Known as TRH AI until November 2026; the installed program, its folders and the release
+files keep that identity until the rename ships (see DECISIONS.md #17).
 
 **Working on it?** The shared truth is the set of root documents: `PROJECT_STATUS.md`
 (what works, what is partial, what is broken), `TASKS.md`, `ARCHITECTURE.md`,

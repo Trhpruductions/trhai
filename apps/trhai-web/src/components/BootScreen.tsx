@@ -8,6 +8,7 @@ import { useElementWidth } from "../hooks/useElementWidth";
 import { apiBaseUrl } from "../lib/api";
 import { browserStores, readStoredAuth, type SignedInAccount } from "../lib/auth";
 import { bootProgress, checkService, checkTheRest, initialSteps, type BootState, type BootStep } from "../lib/boot";
+import { PUBLIC_BRAND } from "@ascend/shared";
 
 // The first thing the app shows: the core, coming up, and what it is checking.
 //
@@ -98,20 +99,20 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
   const current = steps.find((step) => step.state === "running");
 
   return (
-    <div className={`gate gate-booting${leaving ? " leaving" : ""}`} role="status" aria-live="polite" aria-label="TRH AI is starting">
+    <div className={`gate gate-booting${leaving ? " leaving" : ""}`} role="status" aria-live="polite" aria-label={`${PUBLIC_BRAND.name} is starting`}>
       <ParticleField state={core} className="gate-particles" />
       {/* Standing exactly on the key art's own globe (gate.css), at its size,
           so the start-up screen shows one globe rather than two. */}
       <div className="gate-core" ref={coreBox}>
         <CoreGL state={core} size={coreWidth ?? 420} />
         <div className="gate-core-mark" aria-hidden="true">
-          <span>TRH</span>
-          <em>AI</em>
+          <span>{PUBLIC_BRAND.name.slice(0, 4)}</span>
+          <em>{PUBLIC_BRAND.name.slice(4)}</em>
         </div>
       </div>
       <div className="gate-boot">
-        <h1 className="gate-wordmark">TRH AI</h1>
-        <p className="gate-tagline">LIVING INTELLIGENCE SYSTEM</p>
+        <h1 className="gate-wordmark">{PUBLIC_BRAND.name}</h1>
+        <p className="gate-tagline">{PUBLIC_BRAND.descriptor}</p>
 
         <div className={`gate-progress${done ? " done" : ""}`}>
           <div
@@ -144,7 +145,7 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
           <p className="gate-slow" role="alert">
             <strong>The local service has not answered yet.</strong> It starts with the app, and the first launch
             after an update can take up to a minute. This keeps checking on its own - if it never comes up, close
-            TRH AI and open it again.
+            {PUBLIC_BRAND.name} and open it again.
           </p>
         ) : null}
 

@@ -9,6 +9,7 @@ import { useAssistantState } from "../state/assistant";
 import { useHealth } from "../state/health";
 import { viewGroups, views, type ViewId } from "../views";
 import { coreWords } from "../core/coreWords";
+import { PUBLIC_BRAND } from "@ascend/shared";
 
 // The navigation: grouped like an operating system's, collapsible to icons,
 // and every badge on it is a count or a state something real produced.
@@ -58,13 +59,13 @@ export function Sidebar() {
 
   return (
     <>
-      <nav className="os-sidebar" aria-label="TRH AI">
+      <nav className="os-sidebar" aria-label={PUBLIC_BRAND.name}>
         <div className="os-brand">
           <span className="os-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32"><path d="M16 3 3.5 25h25L16 3Z" /><path d="M16 11.5 9.8 22.5h12.4L16 11.5Z" /><path d="M16 17.5v5" /></svg>
           </span>
           <span className="os-brand-text">
-            <span className="os-brand-name">TRH AI</span>
+            <span className="os-brand-name">{PUBLIC_BRAND.name}</span>
             <span className={`os-brand-status ${online ? "ok" : online === false ? "danger" : ""}`}>
               <span className={`os-dot ${online ? "ok" : online === false ? "danger" : "warn"}`} aria-hidden="true" />
               {online === null ? "Connecting" : online ? "System online" : "System offline"}

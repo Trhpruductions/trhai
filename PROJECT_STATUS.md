@@ -5,7 +5,9 @@ shared truth for everyone working on TRH AI (people, Claude, VS Code): read this
 
 ## In one paragraph
 
-TRH AI is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
+**The product is now named AETHQORIN** (owner's decision of 2026-11-29, DECISIONS #17); the text below
+and the installed program still say TRH AI until the rename sweep (TASKS P8-5) and the installer
+identity change (P8-6) land. TRH AI / AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
 engine, 54 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
 Everything merged after it (task-to-model routing, #163) is unreleased and unproven on the graphics
 card. Development stage: **Phase 1 of the 2026-11-27 directive (audit and shared truth), finishing;

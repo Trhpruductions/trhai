@@ -147,7 +147,7 @@ export function CommandPalette() {
     const words = typed ? [
       // Whatever was typed, straight to TRH AI - or to the web.
       ...(assistant.busy ? [] : [{
-        id: "act-ask", group: "Ask" as const, title: `Ask TRH AI: “${typed}”`, icon: "message" as IconName, always: true,
+        id: "act-ask", group: "Ask" as const, title: `Ask AETHQORIN: “${typed}”`, icon: "message" as IconName, always: true,
         run: close(() => { void assistant.send(typed); go("chat"); })
       }]),
       { id: "act-web", group: "Ask" as const, title: `Search the web for “${typed}”`, iconPath: iconOf("browser"), always: true, run: open("browser", typed) }
@@ -233,7 +233,7 @@ export function CommandPalette() {
       })),
       ...assistant.messages.filter((message) => message.text.trim()).map((message) => ({
         id: `msg-${message.id}`, group: "Conversation" as const, title: message.text.replace(/\s+/g, " ").slice(0, 110),
-        detail: message.role === "user" ? "You said" : "TRH AI said", iconPath: iconOf("chat"),
+        detail: message.role === "user" ? "You said" : "AETHQORIN said", iconPath: iconOf("chat"),
         run: open("chat")
       }))
     ];
@@ -282,7 +282,7 @@ export function CommandPalette() {
             value={query}
             onChange={(event) => { setQuery(event.target.value); setSelected(0); }}
             onKeyDown={onKeyDown}
-            placeholder="Search everything TRH AI keeps - or ask it, or run a command"
+            placeholder="Search everything AETHQORIN keeps - or ask it, or run a command"
             aria-label="Search or run a command"
             role="combobox"
             aria-expanded="true"

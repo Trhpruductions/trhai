@@ -432,11 +432,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     if (status.state === "executing") record("TOOL EXECUTOR", `Running ${status.tool.replace(/_/g, " ")}`, "accent");
     if (status.state === "success") {
       cues.play("done");
-      record("TRH AI", "Response generated", "ok");
+      record("AETHQORIN", "Response generated", "ok");
       if (viewRef.current !== "chat" && viewRef.current !== "home") {
         const newest = messages[messages.length - 1];
         notify({
-          level: "success", title: "TRH AI replied", source: "TRH AI",
+          level: "success", title: "AETHQORIN replied", source: "AETHQORIN",
           body: newest?.role === "assistant" ? speakableText(newest.text).slice(0, 140) : undefined,
           action: { label: "Open chat", run: () => go("chat") }
         });
@@ -445,7 +445,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     if (status.state === "error") {
       cues.play("error");
       record("AI CORE", status.detail, "danger");
-      notify({ level: "error", title: "TRH AI could not answer", body: status.detail, source: "AI CORE" });
+      notify({ level: "error", title: "AETHQORIN could not answer", body: status.detail, source: "AI CORE" });
     }
   }, [status, cues, record, notify, go, messages]);
 

@@ -21,7 +21,7 @@ const flowFilePath = process.env.ASSIST_FLOW_FILE
 
 let flow: Flow | null = null;
 let loaded = false;
-let persistenceEnabled = process.env.ASSIST_FLOW_PERSIST !== "off";
+const persistenceEnabled = process.env.ASSIST_FLOW_PERSIST !== "off";
 
 function loadFromDisk(): void {
   if (loaded) return;

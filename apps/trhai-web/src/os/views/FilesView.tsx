@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Markdown } from "../../components/Markdown";
-import { apiBaseUrl, apiGet } from "../../lib/api";
+import { apiBaseUrl, apiGet, apiPost } from "../../lib/api";
 import { whenUsed } from "../../lib/conversationGroups";
 import {
   absolutePath, crumbs, fileKind, formatBytes, languageOf, parentOf, readableDocument, sheetsFromText, sortEntries,
@@ -28,6 +28,7 @@ type Found = { query: string; names: FileEntry[]; lines: Array<{ path: string; l
 type Opened = { path: string; content: string; binary: boolean; truncated: boolean; bytes?: number; modifiedAt?: number };
 /** The words in a PDF, Word or PowerPoint file, as the API read them. */
 type DocumentWords = { path: string; kind: "pdf" | "docx" | "pptx" | "xlsx" | "text"; pages?: number; text: string; truncated: boolean; characters: number };
+type UndoChange = { id: string; path: string; created: boolean };
 /** A file to preview. Size and date only when they came from the disk - a search hit has neither until it is read. */
 type PreviewTarget = { name: string; path: string; bytes?: number; modifiedAt?: number };
 
@@ -171,7 +172,7 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
               onClick={() => onAsk(kind === "document"
                 ? `Summarise the document ${entry.path} in my workspace.`
                 : `Look at ${entry.path} in the workspace and tell me what it is for.`)}>
-              <Icon name="message" size={14} />{kind === "document" ? "Ask TRH AI to summarise it" : "Ask TRH AI about it"}
+              <Icon name="message" size={14} />{kind === "document" ? "Ask AETHQORIN to summarise it" : "Ask AETHQORIN about it"}
             </button>
           ) : null}
         </div>
@@ -199,7 +200,7 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
               ) : kind === "document" ? (
                 <div className="os-empty">
                   <strong>No preview for this kind of file</strong>
-                  <p>TRH AI reads PDF, Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) files. Open this one in the program it belongs to.</p>
+                  <p>AETHQORIN reads PDF, Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) files. Open this one in the program it belongs to.</p>
                 </div>
               ) : failed ? <p className="os-task-alert"><Icon name="alert" size={14} />{failed}</p>
                 : !opened ? <p className="os-faint">Reading…</p>
@@ -221,6 +222,7 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
 export function FilesView() {
   const { send } = useAssistantState();
   const { go } = useNav();
+  const { notify } = useNotify();
   const [path, setPath] = useState(".");
   const [listing, setListing] = useState<Listing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -230,6 +232,10 @@ export function FilesView() {
   const [selected, setSelected] = useState<PreviewTarget | null>(null);
   const [recent, setRecent] = useState<FileEntry[] | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [undoChange, setUndoChange] = useState<UndoChange | null>(null);
+  const [unavailableUndoId, setUnavailableUndoId] = useState<string | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // The folder is whatever the address says, kept in step as it changes.
   useEffect(() => {
@@ -257,7 +263,7 @@ export function FilesView() {
       setListing(result.data);
     });
     return () => { current = false; };
-  }, [path]);
+  }, [path, refreshKey]);
 
   // What changed most recently anywhere in the workspace, for the empty preview.
   useEffect(() => {
@@ -266,7 +272,15 @@ export function FilesView() {
       setRecent(result.data.entries.filter((entry) => !entry.directory).slice(0, 12)
         .map((entry) => ({ ...entry, name: entry.path.split("/").pop() ?? entry.path })));
     });
-  }, []);
+  }, [refreshKey]);
+
+  useEffect(() => {
+    let current = true;
+    void apiGet<{ change: UndoChange | null }>("/v1/files/undo").then((result) => {
+      if (current && result.ok) setUndoChange(result.data.change);
+    });
+    return () => { current = false; };
+  }, [refreshKey]);
 
   // Search a moment after typing stops, under the folder that is open.
   useEffect(() => {
@@ -300,6 +314,31 @@ export function FilesView() {
     go("chat");
   };
 
+  const undoLatest = async () => {
+    if (!undoChange || undoBusy) return;
+    const operation = undoChange.created ? "delete the created file" : "restore the previous file version";
+    if (!window.confirm(`Undo the latest change to "${undoChange.path}" and ${operation}?`)) return;
+
+    setUndoBusy(true);
+    const result = await apiPost<{ path: string; action: "deleted" | "restored" }>("/v1/files/undo", { id: undoChange.id });
+    setUndoBusy(false);
+    if (!result.ok) {
+      setUnavailableUndoId(undoChange.id);
+      notify({ level: "error", title: "Undo blocked", body: result.reason, source: "FILES" });
+      return;
+    }
+
+    setUnavailableUndoId(null);
+    if (selected?.path === result.data.path) setSelected(null);
+    notify({
+      level: "success",
+      title: result.data.action === "deleted" ? "Created file removed" : "Previous version restored",
+      body: result.data.path,
+      source: "FILES"
+    });
+    setRefreshKey((current) => current + 1);
+  };
+
   const entries = useMemo(() => sortEntries(listing?.entries ?? [], sort), [listing, sort]);
   const root = listing?.root ?? "";
   const pick = (entry: FileEntry) => (entry.directory ? open(entry.path) : setSelected(entry));
@@ -311,6 +350,14 @@ export function FilesView() {
         <>
           <span className="os-chip os-mono os-chip-path" title="The workspace folder on this PC">{root}</span>
           <FileActions path={path} folder />
+          {undoChange && undoChange.id !== unavailableUndoId ? (
+            <>
+              <span className="os-chip os-mono" title="Latest recorded change">{undoChange.path}</span>
+              <button type="button" className="os-btn os-btn-sm" disabled={undoBusy} onClick={() => void undoLatest()}>
+                {undoBusy ? "Undoing…" : "Undo"}
+              </button>
+            </>
+          ) : null}
         </>
       ) : null}
     >

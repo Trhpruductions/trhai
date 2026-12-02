@@ -310,3 +310,47 @@ test("a truncated listing keeps the newest files, not the first ones walked", as
     );
   }
 });
+
+test("undo restores an overwritten file only while its after-version is unchanged", async () => {
+  const { latestWorkspaceUndo, undoWorkspaceChange } = await import("../src/services/workspace.js");
+  writeWorkspaceFile("rollback/sample.txt", "before");
+  writeWorkspaceFile("rollback/sample.txt", "after");
+
+  const latest = latestWorkspaceUndo();
+  assert.deepEqual(latest, { id: latest?.id, path: "rollback/sample.txt", created: false });
+  assert.ok(latest);
+
+  const undone = undoWorkspaceChange(latest.id);
+  assert.deepEqual(undone, { ok: true, path: "rollback/sample.txt", action: "restored" });
+  const restored = readWorkspaceFile("rollback/sample.txt");
+  assert.equal(restored.ok, true);
+  if (restored.ok) assert.equal(restored.content, "before");
+});
+
+test("undo deletes a newly created file when it still matches the journal", async () => {
+  const { latestWorkspaceUndo, undoWorkspaceChange } = await import("../src/services/workspace.js");
+  writeWorkspaceFile("rollback/created.txt", "created by the app");
+  const latest = latestWorkspaceUndo();
+  assert.ok(latest);
+  assert.equal(latest.path, "rollback/created.txt");
+  assert.equal(latest.created, true);
+
+  const undone = undoWorkspaceChange(latest.id);
+  assert.deepEqual(undone, { ok: true, path: "rollback/created.txt", action: "deleted" });
+  assert.equal(readWorkspaceFile("rollback/created.txt").ok, false);
+});
+
+test("undo refuses a file changed after the recorded write and keeps it intact", async () => {
+  const { latestWorkspaceUndo, undoWorkspaceChange } = await import("../src/services/workspace.js");
+  const target = path.join(root, "rollback", "changed-later.txt");
+  writeWorkspaceFile("rollback/changed-later.txt", "app version");
+  const latest = latestWorkspaceUndo();
+  assert.ok(latest);
+  writeFileSync(target, "user version", "utf8");
+
+  const undone = undoWorkspaceChange(latest.id);
+  assert.equal(undone.ok, false);
+  if (!undone.ok) assert.equal(undone.status, 409);
+  const unchanged = readWorkspaceFile("rollback/changed-later.txt");
+  assert.deepEqual(unchanged, { ok: true, content: "user version", truncated: false });
+});

@@ -1,20 +1,18 @@
-/* TRH AI — Living Intelligence System.
-   The three-column HUD from the reference: header, a nav rail with two data
-   columns around a central core, and a status footer. Every value on it is
-   bound to a real reading in page.tsx; this file is only how it looks. */
+/* AETHQORIN — Artificial Intelligence Platform.
+   A restrained obsidian-and-silver desktop-native interface. */
 
 .trh {
-  --c-bg: #04060b;
-  --c-bg-2: #070c15;
-  --c-panel: rgba(10, 18, 32, 0.72);
-  --c-panel-2: rgba(8, 14, 26, 0.9);
-  --c-line: rgba(70, 160, 230, 0.28);
-  --c-line-soft: rgba(70, 160, 230, 0.16);
-  --c-cyan: #38d0ff;
-  --c-cyan-bright: #8be9ff;
-  --c-ink: #eaf6ff;
-  --c-mut: #7f9bb3;
-  --c-faint: #59788f;
+  --c-bg: #090B0F;
+  --c-bg-2: #20252D;
+  --c-panel: rgba(32, 37, 45, 0.78);
+  --c-panel-2: rgba(9, 11, 15, 0.92);
+  --c-line: rgba(174, 183, 194, 0.28);
+  --c-line-soft: rgba(174, 183, 194, 0.16);
+  --c-cyan: #AEB7C2;
+  --c-cyan-bright: #E8EAED;
+  --c-ink: #E8EAED;
+  --c-mut: #AEB7C2;
+  --c-faint: #414852;
   --c-ok: #46e0a0;
   --c-warn: #ffb454;
   --c-danger: #ff6b6b;

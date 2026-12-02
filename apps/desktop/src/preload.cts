@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("ascendDesktop", {
-  appName: "Vexora AI",
+  appName: "AETHQORIN",
   version: "0.1.4",
   createWorkspaceScaffold: (payload: unknown) => ipcRenderer.invoke("ascend:create-scaffold", payload),
   getBuildInfo: () => ipcRenderer.invoke("ascend:get-build-info"),

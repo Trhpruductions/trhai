@@ -41,7 +41,7 @@ export function refuseBeforeSending(file: { name: string; size: number }): strin
   }
   const extension = /\.[^.]+$/.exec(file.name.toLowerCase())?.[0] ?? "";
   if (!acceptedDocumentTypes.split(",").includes(extension)) {
-    return `"${file.name}" is not a kind of document TRH AI can read. It reads PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and plain-text files.`;
+    return `"${file.name}" is not a kind of document AETHQORIN can read. It reads PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and plain-text files.`;
   }
   return null;
 }

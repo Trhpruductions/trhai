@@ -77,7 +77,7 @@ export function VoiceView() {
             <p className="os-dim">
               {!mic.supported ? "This browser exposes no microphone."
                 : mic.error ? mic.error
-                  : handsFree ? "Hands-free is on: just talk. TRH AI sends each sentence when you pause, and never listens while it speaks."
+                  : handsFree ? "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and never listens while it speaks."
                     : mic.listening ? "Speak, then press the button again - or pause - to send."
                       : "Press the button and speak. Your voice is transcribed on this PC and never uploaded."}
             </p>

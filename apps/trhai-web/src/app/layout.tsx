@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PUBLIC_BRAND } from "@ascend/shared";
 import { themeBootScript } from "../lib/theme";
 // The fonts, from files in this repo (public/fonts): Geist and Geist Mono for
 // what is read at length, Orbitron and Oxanium - the system's display faces -
@@ -12,8 +13,8 @@ import "./globals.css";
 const preloadedFonts = ["geist-latin", "geist-mono-latin", "orbitron-latin", "oxanium-latin"];
 
 export const metadata: Metadata = {
-  title: "TRH AI",
-  description: "TRH AI - a living intelligence system that runs on this PC."
+  title: `${PUBLIC_BRAND.name} — ${PUBLIC_BRAND.descriptor}`,
+  description: `${PUBLIC_BRAND.name} — ${PUBLIC_BRAND.tagline}`
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

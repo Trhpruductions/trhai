@@ -198,7 +198,7 @@ function AboutPanel() {
   }, []);
   return (
     <section className="os-panel">
-      <header className="os-panel-head"><h3 className="os-panel-title">About TRH AI</h3></header>
+      <header className="os-panel-head"><h3 className="os-panel-title">About AETHQORIN</h3></header>
       <div className="os-panel-body">
         {!build ? <p className="os-faint">Reading…</p> : (
           <dl className="os-kv">

@@ -131,7 +131,7 @@ export function AutomationView() {
       actions={(
         <>
           {draft ? <span className={`os-chip ${unsaved ? "warn" : "ok"}`}>{unsaved ? "Unsaved changes" : saved ? "Saved" : "Not saved yet"}</span> : null}
-          <span className={`os-chip ${bridge ? "accent" : ""}`} title={bridge ? "Checks run through TRH AI's desktop app" : "Open TRH AI's desktop app to run checks"}>
+          <span className={`os-chip ${bridge ? "accent" : ""}`} title={bridge ? "Checks run through AETHQORIN's desktop app" : "Open AETHQORIN's desktop app to run checks"}>
             {bridge ? "Checks: desktop app" : "Checks: desktop app only"}
           </span>
         </>

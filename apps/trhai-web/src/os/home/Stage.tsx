@@ -72,15 +72,15 @@ export function Stage() {
   ];
 
   return (
-    <section className={`os-stage ${words.tone}`} aria-label="TRH AI core">
+    <section className={`os-stage ${words.tone}`} aria-label="AETHQORIN core">
       <div className="os-core-wrap" ref={coreRef}>
         {/* Drawn at the size it is shown, so its hairlines stay sharp. */}
         <CoreCanvas size={width ? Math.round(width) : 420} />
-        <div className="os-core-mark" aria-hidden="true"><span>TRH</span><em>AI</em></div>
+        <div className="os-core-mark" aria-hidden="true"><span>AETH</span><em>QORIN</em></div>
       </div>
 
       <div className="os-status-block" aria-live="polite">
-        <span className="os-label">TRH AI · {online === null ? "Connecting" : online ? "Online" : "Offline"} · Living intelligence system</span>
+        <span className="os-label">AETHQORIN · {online === null ? "Connecting" : online ? "Online" : "Offline"} · Artificial Intelligence Platform</span>
         <h1 className={`os-state-word ${words.tone}`}>{words.word}</h1>
         <p className="os-state-detail">{detail}</p>
         <ol className="os-stages" aria-label="Progress">
@@ -96,7 +96,7 @@ export function Stage() {
         <article className="os-panel os-reply" aria-live="polite">
           {lastAsked ? <p className="os-reply-asked"><span className="os-label">You</span>{lastAsked.text}</p> : null}
           <div className="os-reply-body">
-            <span className="os-label">TRH AI</span>
+            <span className="os-label">AETHQORIN</span>
             {replyFromThisRun && lastReply ? <Markdown text={lastReply.text} className="os-markdown" /> : <p className="os-faint">Working…</p>}
           </div>
           {confirming && lastReply?.pendingConfirmation ? (

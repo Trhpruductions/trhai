@@ -82,7 +82,7 @@ const untitled = "New conversation";
 const conversationFilePath = process.env.ASSIST_CONVERSATION_FILE
   ?? dataFile("conversations.json");
 
-let persistenceEnabled = process.env.ASSIST_CONVERSATION_PERSIST !== "off";
+const persistenceEnabled = process.env.ASSIST_CONVERSATION_PERSIST !== "off";
 let loaded = false;
 
 const conversationsByKey = new Map<string, StoredConversation[]>();

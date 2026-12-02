@@ -91,7 +91,7 @@ function MemoryItem({ memory, now, onChanged }: { memory: MemoryRow; now: Date; 
       </footer>
       {confirming ? (
         <div className="os-mem-confirm" role="group" aria-label={`Forget ${memory.title}`}>
-          <span>Forget this? TRH AI will stop using it straight away.</span>
+          <span>Forget this? AETHQORIN will stop using it straight away.</span>
           <button type="button" className="os-btn os-btn-sm os-btn-danger" onClick={() => void forget()}>Forget</button>
           <button type="button" className="os-btn os-btn-sm" onClick={() => setConfirming(false)}>Keep</button>
         </div>
@@ -184,7 +184,7 @@ export function MemoryView() {
       )}
     >
       <div className="os-memory-layout">
-        <section className="os-panel os-memory-main" aria-label="What TRH AI remembers">
+        <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
             <h3 className="os-panel-title">What TRH AI remembers</h3>
             {limit && total !== null ? <span className="os-faint os-small">{total} of {limit} kept · the oldest unpinned make room</span> : null}

@@ -494,3 +494,33 @@ export function describeRun(run: CommandRun): string {
 
   return lines.join("\n");
 }
+
+export type CommandPreview = {
+  risk: "low" | "high";
+  preview: string;
+  reason: string;
+};
+
+export function previewCommand(command: string): CommandPreview {
+  const text = (command ?? "").trim();
+  if (!text) return { risk: "low", preview: "", reason: "No command was supplied." };
+
+  const low = /^(?:node|npm|npx|pnpm|yarn|python|py|where|Get-Command|Get-Process|tasklist|dir|Get-ChildItem|git status|git diff|git log|curl|Invoke-WebRequest|Test-NetConnection)\b/i;
+  const high = /(?:\brm\s+-|\bRemove-Item\b.*(?:-Recurse|-Force)|\bFormat-Volume\b|\bStop-Computer\b|\bRestart-Computer\b|\bdiskpart\b|\bsc\.exe\s+delete\b|\bgit\s+(?:reset\s+--hard|clean\s+-fd|push\s+.*--force)|\bDROP\s+(?:DATABASE|TABLE)\b|\bTRUNCATE\s+TABLE\b|\bshutdown\b|\btaskkill\b|\bnet\s+(?:stop|sh)\b|\bSet-ExecutionPolicy\b|\breg\s+(?:add|delete)\b)/i;
+
+  if (high.test(text)) {
+    return {
+      risk: "high",
+      preview: text,
+      reason: "This command may delete data, stop services, change security settings, or affect production systems."
+    };
+  }
+
+  return {
+    risk: low.test(text) ? "low" : "high",
+    preview: text,
+    reason: low.test(text)
+      ? "A read/build/test command; it is still shown exactly as it will run."
+      : "This command is not from a recognized low-risk command family, so it requires explicit confirmation."
+  };
+}
