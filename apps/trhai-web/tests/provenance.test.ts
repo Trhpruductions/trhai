@@ -85,7 +85,7 @@ test("an unrecognised tool credits nothing rather than guessing", () => {
 // Who actually answered.
 
 test("a real model is named", () => {
-  // As the API labels one now that the models run in TRH AI's own engine.
+  // As the API labels one now that the models run in AETHQORIN's own engine.
   assert.equal(answerCredit("generated", "local/qwen2.5-coder-7b"), "Answered by qwen2.5-coder-7b");
   // And as a reply stored while the models were Ollama's still carries it.
   assert.equal(

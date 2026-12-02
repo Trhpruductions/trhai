@@ -448,7 +448,7 @@ export function login(input: { email?: unknown; password?: unknown }): AuthResul
   // Said only to someone who knew the password, so it tells nobody else which
   // addresses have accounts.
   if (account.status === "suspended") {
-    return { ok: false, suspended: true, error: "This account is suspended. Ask whoever runs this copy of TRH AI." };
+    return { ok: false, suspended: true, error: "This account is suspended. Ask whoever runs this copy of AETHQORIN." };
   }
 
   account.lastLoginAt = new Date().toISOString();

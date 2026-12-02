@@ -680,8 +680,8 @@ export function createApp(options: AppOptions = {}) {
     }
     const result = await sendWithAccount(account, {
       to: [account.address],
-      subject: "TRH AI can send email",
-      body: "This is a test from TRH AI on your PC. If it arrived, TRH AI can send email from this account."
+      subject: "AETHQORIN can send email",
+      body: "This is a test from AETHQORIN on your PC. If it arrived, AETHQORIN can send email from this account."
     });
     res.json({
       data: { ok: result.ok, message: result.ok ? `Sent a test email to ${account.address} - check your inbox.` : result.content },
@@ -1516,10 +1516,10 @@ export function createApp(options: AppOptions = {}) {
     res.json({ data: { flow: saved }, traceId: "trace-local" });
   });
 
-  // TRH AI's own service and the model engine under it: the process, what it
+  // AETHQORIN's own service and the model engine under it: the process, what it
   // listens on, the model the engine has in memory now and the window it gave
   // it, and any store that cannot be saved or read. For the System workspace.
-  // Everything TRH AI needs in order to run, each checked now, with what to do
+  // Everything AETHQORIN needs in order to run, each checked now, with what to do
   // about any that is not right. See services/operations.ts.
   app.get("/v1/system/operations", async (_req, res, next) => {
     try {
@@ -1529,7 +1529,7 @@ export function createApp(options: AppOptions = {}) {
     }
   });
 
-  // The agents' world: who is where, from what TRH AI is really doing, across
+  // The agents' world: who is where, from what AETHQORIN is really doing, across
   // every session. Read by the separate World app. See services/worldState.ts.
   app.get("/v1/world", (_req, res) => {
     res.json({ data: readWorld(), traceId: "trace-local" });
@@ -1547,7 +1547,7 @@ export function createApp(options: AppOptions = {}) {
     });
   });
 
-  // What TRH AI keeps on this PC, file by file, and whether each is really
+  // What AETHQORIN keeps on this PC, file by file, and whether each is really
   // encrypted - for Settings > Data & privacy. Names, sizes and dates only;
   // nothing inside a store is read out.
   app.get("/v1/system/data", (_req, res) => {
@@ -1570,9 +1570,9 @@ export function createApp(options: AppOptions = {}) {
     res.json({ data: { unloaded: name }, traceId: "trace-local" });
   });
 
-  // This PC's network as TRH AI sees it: its addresses, what the service
+  // This PC's network as AETHQORIN sees it: its addresses, what the service
   // listens on and whether that reaches beyond this PC, whether other devices
-  // are let in, the model runtime's address, and the apps TRH AI has running
+  // are let in, the model runtime's address, and the apps AETHQORIN has running
   // with their ports.
   app.get("/v1/network", async (req, res) => {
     const config = readLocalModelConfig();
@@ -1773,7 +1773,7 @@ export function createApp(options: AppOptions = {}) {
     res.json({ data: { stopped: stopApp(project) }, traceId: "trace-local" });
   });
 
-  // Every app TRH AI has built, for the Code workspace: what it was asked to
+  // Every app AETHQORIN has built, for the Code workspace: what it was asked to
   // be, the changes made to it since, when its files last changed, and whether
   // it is running - with the server's own recent output when it is. Read from
   // disk each time, so an app built in another session is still listed.

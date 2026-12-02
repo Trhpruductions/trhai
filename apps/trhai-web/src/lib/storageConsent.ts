@@ -1,7 +1,7 @@
-// Which of the settings TRH AI keeps in its window may be kept, and where the optional
+// Which of the settings AETHQORIN keeps in its window may be kept, and where the optional
 // ones go when they may not.
 //
-// TRH AI sets no cookies. It keeps a short list of named items in the window's storage:
+// AETHQORIN sets no cookies. It keeps a short list of named items in the window's storage:
 // those the app cannot work, or behave, without (the sign-in, the id that stands for a
 // browser with no account, the guard against a restart loop, the notices a person has put
 // away so they are not shown the same one again, and the answer to this very question),

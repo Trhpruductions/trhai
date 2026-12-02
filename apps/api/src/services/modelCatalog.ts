@@ -2,7 +2,7 @@ import { pickModel, type LocalModelConfig } from "./localModel.js";
 import { discoverModels, enginePaths, listEngineModels, modelsThatTalk, type EngineModel } from "./modelEngine.js";
 import { engineFetch } from "./engineFetch.js";
 
-// The models a conversation can be answered by: what is in TRH AI's models
+// The models a conversation can be answered by: what is in AETHQORIN's models
 // folder, less embedding models (they turn text into numbers and answer nothing)
 // and less the vision model while something else can talk (it is used for images
 // on its own route; see modelsThatTalk).

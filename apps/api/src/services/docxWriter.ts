@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import type { Block, Inline, ListItem } from "./markdown.js";
 import { plainText } from "./markdown.js";
 import { safeHref, type Paper } from "./documentHtml.js";
@@ -7,7 +8,7 @@ import { writeZip } from "./zipWriter.js";
 //
 // A .docx is a zip of XML parts. This writes the few Word needs - the document,
 // its styles, the list numbering, the properties - by hand, with no library, and
-// the tests read the result back with the same reader TRH AI uses on Word files
+// the tests read the result back with the same reader AETHQORIN uses on Word files
 // it is given, and check every part is well-formed XML.
 
 export type DocxOptions = {
@@ -215,9 +216,9 @@ export function docxFile(blocks: Block[], options: DocxOptions): Buffer {
     + [...context.links].map(([href, id]) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXml(href)}" TargetMode="External"/>`).join("")
     + "</Relationships>";
   const core = `${declaration}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
-    + `<dc:title>${escapeXml(options.title)}</dc:title><dc:creator>${escapeXml(options.author ?? "TRH AI")}</dc:creator><cp:lastModifiedBy>TRH AI</cp:lastModifiedBy>`
+    + `<dc:title>${escapeXml(options.title)}</dc:title><dc:creator>${escapeXml(options.author ?? PUBLIC_BRAND.name)}</dc:creator><cp:lastModifiedBy>${PUBLIC_BRAND.name}</cp:lastModifiedBy>`
     + `<dcterms:created xsi:type="dcterms:W3CDTF">${w3cDate(when)}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${w3cDate(when)}</dcterms:modified></cp:coreProperties>`;
-  const app = `${declaration}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>TRH AI</Application></Properties>`;
+  const app = `${declaration}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>${PUBLIC_BRAND.name}</Application></Properties>`;
   return writeZip([
     { name: "[Content_Types].xml", data: contentTypes },
     { name: "_rels/.rels", data: rootRelationships },

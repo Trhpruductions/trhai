@@ -7,7 +7,7 @@ import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonF
 import { recordPersistFailure, recordPersistSuccess } from "./persistenceHealth.js";
 import { getTask, isTaskRunning, markTaskRunning, updateTask, type StoredTask } from "./taskStore.js";
 
-// The work TRH AI has finished, and how each piece went.
+// The work AETHQORIN has finished, and how each piece went.
 //
 // taskStore keeps one task per session - the one "continue" would resume - and
 // every new request replaces it. So the moment a second piece of work began,

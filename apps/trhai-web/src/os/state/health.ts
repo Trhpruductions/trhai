@@ -9,7 +9,7 @@ import { useVoice } from "./assistant";
 // way; "stability" is the share of decided checks that passed, a number that
 // drops when something breaks rather than a dial pinned near 100%.
 
-/** One check of one part of TRH AI: its name, what it found, and whether that is good. */
+/** One check of one part of AETHQORIN: its name, what it found, and whether that is good. */
 export type HealthRow = { label: string; state: string; ok: boolean | null };
 
 export type ModuleState = "online" | "standby" | "offline";

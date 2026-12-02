@@ -8,7 +8,7 @@ test("the app's own origin is allowed, on the web app's port", () => {
   assert.equal(isLocalOrigin("http://[::1]:3210"), true);
 });
 
-test("another port on this PC is not the app: the apps TRH AI builds run on ports of their own", () => {
+test("another port on this PC is not the app: the apps AETHQORIN builds run on ports of their own", () => {
   assert.equal(isLocalOrigin("http://127.0.0.1:5173"), false);
   assert.equal(isLocalOrigin("http://localhost:4173"), false);
   assert.equal(isLocalOrigin("http://localhost"), false);

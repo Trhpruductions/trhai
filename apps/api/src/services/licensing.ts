@@ -1,6 +1,6 @@
 // The paywall: a free trial, then a license key - when there is one.
 //
-// TRH AI is free (the owner's decision of 2026-11-05): paidEdition is false in
+// AETHQORIN is free (the owner's decision of 2026-11-05): paidEdition is false in
 // licenseConfig.ts, so nothing is locked, no trial is started or recorded, and no
 // key is needed. What follows is kept working, and tested, because the owner can
 // bring it back with that one line, and because keys still do one job when it is
@@ -36,7 +36,7 @@ import { runtimeDir } from "./modelEngine.js";
 export type Plan = "personal" | "pro" | "team";
 export const plans: Plan[] = ["personal", "pro", "team"];
 
-/** What a key can make its holder besides licensed: the people who run TRH AI. */
+/** What a key can make its holder besides licensed: the people who run AETHQORIN. */
 export type KeyRole = "owner" | "admin";
 
 export type LicensePayload = {
@@ -80,7 +80,7 @@ export type LicenseStatus = {
   checkoutUrl: string | null;
   /** What it costs, in the owner's words, for the paywall screen. */
   priceText: string | null;
-  /** When set, nothing is ever locked and no trial is kept: TRH AI is free on this copy. */
+  /** When set, nothing is ever locked and no trial is kept: AETHQORIN is free on this copy. */
   paywallDisabled: boolean;
   /** True when the trial record on this PC had been changed by hand, which ends the trial. */
   trialTampered: boolean;
@@ -177,7 +177,7 @@ function isPayload(value: unknown): value is LicensePayload {
 export function parseLicenseKey(raw: unknown): ParsedKey {
   if (typeof raw !== "string") return { ok: false, error: "Paste the license key as text." };
   const key = raw.trim().replace(/\s+/g, "");
-  if (!key.startsWith(keyPrefix)) return { ok: false, error: `A TRH AI license key starts with ${keyPrefix}.` };
+  if (!key.startsWith(keyPrefix)) return { ok: false, error: `A AETHQORIN license key starts with ${keyPrefix}.` };
   const body = key.slice(keyPrefix.length);
   const dot = body.indexOf(".");
   if (dot <= 0 || dot === body.length - 1) return { ok: false, error: "That is not a complete license key." };
@@ -189,7 +189,7 @@ export function parseLicenseKey(raw: unknown): ParsedKey {
   } catch {
     return { ok: false, error: "That is not a complete license key." };
   }
-  if (!isPayload(payload)) return { ok: false, error: "This key is not one TRH AI issued." };
+  if (!isPayload(payload)) return { ok: false, error: "This key is not one AETHQORIN issued." };
   const signed = Buffer.from(JSON.stringify(payload), "utf8");
   const signature = Buffer.from(signatureText, "base64url");
   // Only the exact text that was issued. Base64's last character carries a

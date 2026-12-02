@@ -118,7 +118,7 @@ async function send(method: "POST" | "DELETE", path: string, body?: unknown): Pr
     if (!response.ok || !payload?.data) return { ok: false, reason: payload?.message ?? `The service answered ${response.status}.` };
     return { ok: true, status: payload.data };
   } catch {
-    return { ok: false, reason: "TRH AI's service could not be reached." };
+    return { ok: false, reason: "AETHQORIN's service could not be reached." };
   }
 }
 
@@ -172,7 +172,7 @@ export function initialToolSelection(status: SetupStatus): string[] {
 /**
  * Why the setup screen should open by itself, if it should.
  *
- * "first-run": there is nothing to answer with yet. "tools": TRH AI can answer,
+ * "first-run": there is nothing to answer with yet. "tools": AETHQORIN can answer,
  * but this PC has not been offered the voice, listening and video tools, which a
  * copy installed before they existed never was; the screen offers them once and
  * they stay in Settings after that.
@@ -212,7 +212,7 @@ export function requiredNotice(status: SetupStatus | null): RequiredNotice | nul
       return {
         tone: "working",
         title: "Installing what this update brings",
-        text: `New models, voices and tools are downloading in the background${current ? ` - now ${current.label}` : ""}. TRH AI keeps working while they do.`,
+        text: `New models, voices and tools are downloading in the background${current ? ` - now ${current.label}` : ""}. AETHQORIN keeps working while they do.`,
         percent: job ? jobPercent(job) : null,
         action: { kind: "stop", label: "Stop" }
       };

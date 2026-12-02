@@ -1,18 +1,18 @@
 # Cookies and browser storage
 
-*Version 2026-11-02. In effect from 2026-11-05.*
+*Version 2026-11-29. In effect from 2026-11-05.*
 
-TRH AI sets no cookies. This lists the small settings it keeps in its window, why, and how to change them.
+AETHQORIN sets no cookies. This lists the small settings it keeps in its window, why, and how to change them.
 
 ## 1. The short version
 
-> **In short:** TRH AI sets **no cookies**, and has no advertising, analytics or tracking technology of any kind, from itself or anyone else. It does keep a short list of small named settings in the storage that belongs to its window on your PC. Nothing in that storage is sent anywhere.
+> **In short:** AETHQORIN sets **no cookies**, and has no advertising, analytics or tracking technology of any kind, from itself or anyone else. It does keep a short list of small named settings in the storage that belongs to its window on your PC. Nothing in that storage is sent anywhere.
 
 Some of those settings the app cannot work or behave without. The rest only remember a choice you made, such as an accent colour; they are stored only if you allow it, and you can change your mind at any time in **Settings, Privacy and consent**.
 
 ## 2. What this means
 
-A cookie is a small piece of information that a website asks your browser to keep and send back with later requests. Browsers have a similar place, called local storage and session storage, that a page can use without sending anything back. TRH AI's window is a browser window, so it has that place; it uses it, and not cookies.
+A cookie is a small piece of information that a website asks your browser to keep and send back with later requests. Browsers have a similar place, called local storage and session storage, that a page can use without sending anything back. AETHQORIN's window is a browser window, so it has that place; it uses it, and not cookies.
 
 Local storage stays until it is cleared. Session storage goes when the window closes.
 
@@ -48,12 +48,12 @@ These are kept only if you allow it. If you do not, the app works the same, and 
 
 ## 5. Changing your choice
 
-- The first time you open TRH AI you are asked whether to remember these choices: yes, or only what the app needs. Until you answer, choices are kept for the session only.
+- The first time you open AETHQORIN you are asked whether to remember these choices: yes, or only what the app needs. Until you answer, choices are kept for the session only.
 - **Settings, Privacy and consent, Browser storage** shows your answer and lets you change it at any time. Saying no removes the remembered choices that are already stored.
-- **Settings, Privacy and consent, Erase** removes the data TRH AI keeps for you; clearing the app's storage in Windows (delete the app's data folder) removes everything in the window's storage.
+- **Settings, Privacy and consent, Erase** removes the data AETHQORIN keeps for you; clearing the app's storage in Windows (delete the app's data folder) removes everything in the window's storage.
 
 ## 6. Other companies
 
-TRH AI loads no scripts, fonts, images or other content from other companies' servers when it is open, so none of them can set cookies or keep storage in its window. Its fonts are stored with the app. If you ask the assistant to open a website in your own browser, that is your browser, with its own cookies, and not TRH AI.
+AETHQORIN loads no scripts, fonts, images or other content from other companies' servers when it is open, so none of them can set cookies or keep storage in its window. Its fonts are stored with the app. If you ask the assistant to open a website in your own browser, that is your browser, with its own cookies, and not AETHQORIN.
 
 > **For legal review:** Whether storing the second group of settings needs consent depends on the law where the person lives (some treat settings the person chose, kept on their own device, as not needing it). The consent box is built so either answer works; a lawyer should say whether to keep showing it.

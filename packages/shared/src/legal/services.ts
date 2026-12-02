@@ -1,10 +1,10 @@
 import type { LegalFacts } from "../legalFacts.js";
 import type { LegalDocument } from "./model.js";
 
-// "Services TRH AI can contact, and the software it is made of."
+// "Services AETHQORIN can contact, and the software it is made of."
 //
 // The companion to the Privacy Policy: every outside service a request can go to, with
-// that company's own privacy policy, and every piece of software TRH AI ships or
+// that company's own privacy policy, and every piece of software AETHQORIN ships or
 // downloads, with its licence as the app's own install records state it. The voice and
 // model tables repeat the records in apps/api/src/services/toolCatalog.ts and
 // modelSetup.ts word for word, and a test there (legal-services.test.ts) fails when the
@@ -14,7 +14,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
   const product = facts.productName;
   return {
     id: "services",
-    title: "Services TRH AI can contact, and the software it is made of",
+    title: "Services AETHQORIN can contact, and the software it is made of",
     summary: `Every outside service ${product} can send a request to, and every program, model and voice it uses, with their licences.`,
     version: null,
     effective: facts.effectiveDate,
@@ -42,7 +42,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
       },
       {
         id: "shipped",
-        heading: "2. Software that ships with TRH AI",
+        heading: "2. Software that ships with AETHQORIN",
         blocks: [
           { kind: "p", text: "The installer contains the app and the open-source libraries it is built with. Their licence texts are inside the installed program, and the most important are:" },
           {
@@ -56,7 +56,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
               ["Nodemailer", "Sends email through the account you connect.", "MIT-0"],
               ["unpdf", "Reads the text of PDF files.", "MIT"],
               ["Next.js, React", "The screens.", "MIT"],
-              ["sharp (image library used by Next.js)", "Present in the installed files; TRH AI does not use it to process your images.", "Apache 2.0; its Windows binary also carries LGPL 3.0 parts"],
+              ["sharp (image library used by Next.js)", "Present in the installed files; AETHQORIN does not use it to process your images.", "Apache 2.0; its Windows binary also carries LGPL 3.0 parts"],
               ["Geist, Geist Mono, Orbitron and Oxanium fonts", "The app's lettering, stored with the app.", "SIL Open Font License 1.1"]
             ]
           },
@@ -100,7 +100,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
               ["Amy (en_US-amy-medium)", "No licence stated (Mimic 3 collection)", "Not cleared"]
             ]
           },
-          { kind: "note", tone: "review", text: "Only Cori is plainly free for any use. The owner chose on 2026-10-25 to install all five, with Alan as the default voice. Free of charge is not the same as non-commercial: whether TRH AI may ship Alan, Jarvis, Ryan and Amy is still a decision for the owner with a lawyer; dropping a voice is one line in the install records." }
+          { kind: "note", tone: "review", text: "Only Cori is plainly free for any use. The owner chose on 2026-10-25 to install all five, with Alan as the default voice. Free of charge is not the same as non-commercial: whether AETHQORIN may ship Alan, Jarvis, Ryan and Amy is still a decision for the owner with a lawyer; dropping a voice is one line in the install records." }
         ]
       },
       {
@@ -125,16 +125,16 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
               ["Qwen2.5 VL 3B (pictures)", "Qwen Research License (non-commercial)", "No"]
             ]
           },
-          { kind: "p", text: "A model's licence is the model's, not TRH AI's. If you use TRH AI for work, use a model whose licence allows it; the two research-licence models are offered for personal use only and say so on the install screen." },
+          { kind: "p", text: "A model's licence is the model's, not AETHQORIN's. If you use AETHQORIN for work, use a model whose licence allows it; the two research-licence models are offered for personal use only and say so on the install screen." },
           { kind: "note", tone: "review", text: "The no-refusals models are third parties' edits of Qwen's models, offered as the recommended defaults. Their publishers' repositories state Apache 2.0; one source repository could not be reached when checked. A lawyer should confirm that recommending them is acceptable." }
         ]
       },
       {
         id: "brand",
-        heading: "6. TRH AI's own name and pictures",
+        heading: "6. AETHQORIN's own name and pictures",
         blocks: [
           { kind: "p", text: `The name ${product}, its lettering and its screens belong to ${facts.operatorName}. The background picture and the app's icon were made with an image-generating AI, and the icon still shows the product's earlier name, Ascend AI.` },
-          { kind: "note", tone: "review", text: "The two brand images carry metadata naming OpenAI's image model as their maker. Who owns an AI-generated picture, and whether it can be a trademark, varies by country; the owner should decide whether to keep them, and should replace the icon so that it names TRH AI." }
+          { kind: "note", tone: "review", text: "The two brand images carry metadata naming OpenAI's image model as their maker. Who owns an AI-generated picture, and whether it can be a trademark, varies by country; the owner should decide whether to keep them, and should replace the icon so that it names AETHQORIN." }
         ]
       }
     ]

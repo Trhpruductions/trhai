@@ -1,4 +1,4 @@
-# Working on TRH AI as an agent
+# Working on AETHQORIN as an agent
 
 For any coding agent (VS Code's, Copilot, Claude Code) and for people. Read in this order:
 `PROJECT_STATUS.md`, `TASKS.md`, then the file for what you are touching. These nine root documents are
@@ -9,7 +9,7 @@ the shared truth; `docs/13-15` and `docs/22-29` are current feature notes; `docs
 - **Claude** plans, audits, reviews, keeps the roadmap and the decisions.
 - **VS Code's agent** implements: inspects, makes the smallest change, runs the tests, reports what
   actually happened (changes, files, tests run, results, errors, what is left, what needs review).
-- **TRH AI itself** is the product; where it can safely test its own tools, use it.
+- **AETHQORIN itself** is the product; where it can safely test its own tools, use it.
 - The owner decides product rules; bring them a decision only when one is really needed.
 
 Neither agent assumes the other's claim is true: verify independently; read the code, run the test.

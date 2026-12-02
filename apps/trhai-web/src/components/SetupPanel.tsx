@@ -9,7 +9,7 @@ import {
 import "./setup.css";
 
 // The engine and the models: what this PC has, what to install, and the
-// install itself with its progress. Shown on its own the first time TRH AI
+// install itself with its progress. Shown on its own the first time AETHQORIN
 // runs without them (SetupScreen), and in Settings > Engine and models.
 
 /** Reads the setup status, every second while an install runs and every 15 s otherwise. */
@@ -43,7 +43,7 @@ export function SetupPanel({ mode, focus = "everything", onDone }: { mode: "firs
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (failed && !status) return <p className="setup-note bad">TRH AI&rsquo;s service is not answering, so setup cannot start yet. It usually takes a few seconds after opening.</p>;
+  if (failed && !status) return <p className="setup-note bad">AETHQORIN&rsquo;s service is not answering, so setup cannot start yet. It usually takes a few seconds after opening.</p>;
   if (!status) return <p className="os-faint">Looking at this PC…</p>;
 
   // With the models out of sight none is installed by this screen, whatever would have been ticked.
@@ -173,7 +173,7 @@ export function SetupPanel({ mode, focus = "everything", onDone }: { mode: "firs
         <section className="setup-block" aria-label="Voice, listening and video">
           <header>
             <strong>Voice, listening and video</strong>
-            <span className="os-faint os-small">Optional. Each one switches on a part of TRH AI.</span>
+            <span className="os-faint os-small">Optional. Each one switches on a part of AETHQORIN.</span>
           </header>
           <ul className="setup-models">
             {status.tools.map((tool) => {
@@ -254,7 +254,7 @@ export function SetupPanel({ mode, focus = "everything", onDone }: { mode: "firs
           </button>
         )}
         {mode === "first-run" && !status.needsSetup && onDone ? (
-          <button type="button" className="os-btn os-btn-primary" onClick={onDone}><Icon name="check" size={15} />Start using TRH AI</button>
+          <button type="button" className="os-btn os-btn-primary" onClick={onDone}><Icon name="check" size={15} />Start using AETHQORIN</button>
         ) : null}
       </div>
       <p className="os-faint os-small">

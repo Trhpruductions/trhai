@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "./publicBrand.js";
 // What changed, version by version, in words for the people using the app.
 //
 // This is what the "What's new" popup shows the first time a version runs on
@@ -28,7 +29,7 @@ export type ReleaseNote = {
  * rather than a hidden marker or a guess from the notes' own words, so that
  * what the page says and what the app does cannot drift apart.
  */
-export const requiredUpdateLine = "Required update: TRH AI downloads this one by itself and restarts to install it.";
+export const requiredUpdateLine = `Required update: ${PUBLIC_BRAND.name} downloads this one by itself and restarts to install it.`;
 
 /** Whether the text of a release page marks it as required: the line, on a line of its own. */
 export function isRequiredReleaseText(text: string): boolean {
@@ -44,7 +45,7 @@ export const releaseNotes: ReleaseNote[] = [
     notes: [
       "Since 0.1.10 the installed app could sit on \"Checking local service\" for good. Its window and its local service used two spellings of this PC, 127.0.0.1 and localhost; a browser treats those as two different websites, and the security rule added in 0.1.10 refused the window's requests as coming from another site. The service now accepts its own window whichever spelling it uses, and the window uses the service's spelling to begin with.",
       "Because of that, a copy on 0.1.10 or 0.1.11 cannot see this update by itself: install it once by hand from this page (TRH-AI-Setup-0.1.12.exe keeps your data and settings). From now on the app downloads and installs a required update itself, even when its window cannot ask for it.",
-      "This version carries everything in 0.1.11, which most copies never got to run: what you ask for gets done or you are told it did not, reminders and appointments land on the day you said, your calendar and to-do list are read when you ask, one model both talks and reads pictures, and TRH AI keeps its own name."
+      "This version carries everything in 0.1.11, which most copies never got to run: what you ask for gets done or you are told it did not, reminders and appointments land on the day you said, your calendar and to-do list are read when you ask, one model both talks and reads pictures, and AETHQORIN keeps its own name."
     ]
   },
   {
@@ -53,11 +54,11 @@ export const releaseNotes: ReleaseNote[] = [
     title: "What you ask for gets done, reminders land on the right day, and one model does it all",
     required: true,
     notes: [
-      "When you ask TRH AI to add a task, set a reminder, put something on your calendar, make a document, spreadsheet or presentation, read text into an audio file, write out a recording or convert a file, it now does that thing. Before, it could answer \"Task added\" having added nothing. If the model will not act, TRH AI now says plainly that it did not get done, instead of claiming it did.",
+      "When you ask AETHQORIN to add a task, set a reminder, put something on your calendar, make a document, spreadsheet or presentation, read text into an audio file, write out a recording or convert a file, it now does that thing. Before, it could answer \"Task added\" having added nothing. If the model will not act, AETHQORIN now says plainly that it did not get done, instead of claiming it did.",
       "A reminder or an appointment lands on the day you said: \"remind me tomorrow at 3 pm\" is once, tomorrow, and \"next Friday\" is next Friday. Before, both could be saved as every weekday, or on the wrong day.",
-      "Asked what is on your calendar or your to-do list, TRH AI reads the list, rather than repeating what you said earlier in the conversation.",
+      "Asked what is on your calendar or your to-do list, AETHQORIN reads the list, rather than repeating what you said earlier in the conversation.",
       "New copies install one model that both talks and reads pictures, Qwen3 VL 4B, about 3 GB instead of 7.6 GB for the pair. Tested on a graphics card with 8 GB, it did more of what was asked than the two models did, and faster. A copy that already has both models keeps them. The larger 8B picture model is now offered only to a card with 12 GB, where it runs well.",
-      "TRH AI keeps its own name in its replies, whatever the model behind it was trained to call itself.",
+      "AETHQORIN keeps its own name in its replies, whatever the model behind it was trained to call itself.",
       "A plain file name you give, like notes.txt, is read from your workspace; the assistant no longer invents a folder for it."
     ]
   },
@@ -66,18 +67,18 @@ export const releaseNotes: ReleaseNote[] = [
     date: "2026-11-05",
     title: "Free for everyone, with a calendar, reminders at a time, recordings written out and answers without a caveat",
     notes: [
-      "TRH AI is now free for everyone: no trial, no key, nothing locked. A PC that had been locked opens with this update, and Settings has a Plan section that says so.",
+      "Now free for everyone: no trial, no key, nothing locked. A PC that had been locked opens with this update, and Settings has a Plan section that says so.",
       "Replies no longer end with a note that they are not medical, legal or financial advice, whichever personality or agent you choose, and the Lawyer, Doctor and Financial advisor agents are no longer told to hold back. The Terms of Service still say that answers are not professional advice.",
       "A calendar: ask what you have on, or say \"put the dentist on my calendar on Friday at 3\". It is on the Tasks screen too.",
-      "Ask TRH AI to write out a recording: \"transcribe meeting.mp3\" makes a text file, and it makes subtitles for a video too. It hears it on your PC and nothing is sent anywhere. The model installed with TRH AI hears English, and this needs Listening and Video installed (Settings, Engine and models).",
-      "On a PC with a graphics card, no AI model is loaded when TRH AI opens: one loads when you go to ask something, and is let go when it has sat idle.",
-      "Ask to be reminded once, at a date and time (\"remind me at 3 pm to call the bank\"), and your words show when the time comes. The Tasks screen's schedule form has a Once option too. One due while TRH AI is closed fires when it is next opened, if that is within two hours; later than that it is marked missed.",
-      "Ask TRH AI to add to your to-do list, read it back, tick something off or take it off: \"add buy milk to my list\", \"what's left to do?\", \"tick off the dentist\". It is the list on the Tasks screen, and taking a task off asks first.",
+      "Ask AETHQORIN to write out a recording: \"transcribe meeting.mp3\" makes a text file, and it makes subtitles for a video too. It hears it on your PC and nothing is sent anywhere. The model installed with AETHQORIN hears English, and this needs Listening and Video installed (Settings, Engine and models).",
+      "On a PC with a graphics card, no AI model is loaded when AETHQORIN opens: one loads when you go to ask something, and is let go when it has sat idle.",
+      "Ask to be reminded once, at a date and time (\"remind me at 3 pm to call the bank\"), and your words show when the time comes. The Tasks screen's schedule form has a Once option too. One due while AETHQORIN is closed fires when it is next opened, if that is within two hours; later than that it is marked missed.",
+      "Ask AETHQORIN to add to your to-do list, read it back, tick something off or take it off: \"add buy milk to my list\", \"what's left to do?\", \"tick off the dentist\". It is the list on the Tasks screen, and taking a task off asks first.",
       "Ask for text to be read into an audio file (a voiceover, a narration, an audio version of something written) in one of your installed voices, as MP3, WAV, M4A, FLAC, Ogg or Opus. It needs Voice installed, and Video for anything but WAV (Settings, Engine and models).",
-      "Ask TRH AI to convert a song, a recording or a video to another format, pull the sound out of a video, or cut it down to a part. It saves a new file and leaves the original alone.",
+      "Ask AETHQORIN to convert a song, a recording or a video to another format, pull the sound out of a video, or cut it down to a part. It saves a new file and leaves the original alone.",
       "A song attached to a chat, or dropped on it, opens the Music video screen with the song loaded.",
-      "Settings has a Legal section and a Privacy and consent section, where you can see what you agreed to, save a copy of your data, or erase it. Creating an account asks for your agreement first, TRH AI asks once before keeping optional settings in the browser, and if you already have an account you will be asked to agree to the current Terms and Privacy Policy.",
-      "TRH AI's own logs keep less: no search words, file names or session ids, a command logged as its program and length, and logs deleted after 30 days.",
+      "Settings has a Legal section and a Privacy and consent section, where you can see what you agreed to, save a copy of your data, or erase it. Creating an account asks for your agreement first, the app asks once before keeping optional settings in the browser, and an existing account is asked to agree to the current Terms and Privacy Policy.",
+      "AETHQORIN's own logs keep less: no search words, file names or session ids, a command logged as its program and length, and logs deleted after 30 days.",
       "Security: the local service refuses requests sent by other websites, and a copy shared between several people asks for sign-in before more of what it does.",
       "Keyboard and screen readers: dialogs keep the keyboard inside them, menus and groups of options take the arrow keys, each screen names itself in the window title, faint text is easier to see, Windows contrast themes are followed, and Settings lists every shortcut.",
       "On a copy that keeps accounts for several people, the owner and administrators get a People and access section in Settings: find an account, suspend or reactivate it, sign it out everywhere, and read a record of what was done.",
@@ -89,9 +90,9 @@ export const releaseNotes: ReleaseNote[] = [
     date: "2026-10-26",
     title: "Open a site or some music by asking, and a straight answer when no model can reply",
     notes: [
-      "Ask TRH AI to open a website, or to play something on Spotify, YouTube, SoundCloud, Apple Music or another music site, and it opens the page, or that site's search for what you asked for, in your browser. It cannot press play for you, because it has no way into your accounts: you choose the track and press Play.",
-      "When TRH AI cannot answer because no AI model is running, or none could take the request, it now says so and why, with a Try again button, instead of showing four generic planning steps as if they were an answer.",
-      "A required update restarts TRH AI by itself once. If the installer did not take and the old version comes back, it no longer restarts again every two minutes: it says the install did not finish, and lets you try again or install it by hand."
+      "Ask AETHQORIN to open a website, or to play something on Spotify, YouTube, SoundCloud, Apple Music or another music site, and it opens the page, or that site's search for what you asked for, in your browser. It cannot press play for you, because it has no way into your accounts: you choose the track and press Play.",
+      "When AETHQORIN cannot answer because no AI model is running, or none could take the request, it now says so and why, with a Try again button, instead of showing four generic planning steps as if they were an answer.",
+      "A required update restarts AETHQORIN by itself once. If the installer did not take and the old version comes back, it no longer restarts again every two minutes: it says the install did not finish, and lets you try again or install it by hand."
     ]
   },
   {
@@ -100,11 +101,11 @@ export const releaseNotes: ReleaseNote[] = [
     title: "Five voices, models that answer what you ask, and an update that finishes its own install",
     notes: [
       "Five voices to choose from, all installed for you: Alan, Amy, Cori, Ryan and the Jarvis voice. Settings, Engine and models, lists each one's licence beside it, because they are not all the same: only Cori is free to use in anything.",
-      "New models that answer what they are asked: Qwen2.5 Coder 7B or Qwen3 4B Instruct to talk with, and Qwen3 VL 8B or 4B to read pictures, screenshots and documents, whichever your PC can run. They are the original models with their refusals taken out, and they still use TRH AI's tools. The earlier models stay in Settings, Engine and models, for anyone who wants them.",
-      "TRH AI's own checks before it changes anything on your PC, the machine-access switch and the confirmations, are not part of a model and are unchanged.",
-      "An update now installs what it brings. A little after TRH AI opens following this update, it downloads the new models, voices and tools by itself, shows at the top of every screen how far it has got, and carries on after an interruption. Every file is checked against what its makers published, and the AI engine is restarted only when you are not waiting on a reply. It downloads about 11 GB on a PC that runs the larger models and about 6 GB on a smaller one, and says so if the drive does not have room.",
+      "New models that answer what they are asked: Qwen2.5 Coder 7B or Qwen3 4B Instruct to talk with, and Qwen3 VL 8B or 4B to read pictures, screenshots and documents, whichever your PC can run. They are the original models with their refusals taken out, and they still use AETHQORIN's tools. The earlier models stay in Settings, Engine and models, for anyone who wants them.",
+      "AETHQORIN's own checks before it changes anything on your PC, the machine-access switch and the confirmations, are not part of a model and are unchanged.",
+      "An update now installs what it brings. A little after AETHQORIN opens following this update, it downloads the new models, voices and tools by itself, shows at the top of every screen how far it has got, and carries on after an interruption. Every file is checked against what its makers published, and the AI engine is restarted only when you are not waiting on a reply. It downloads about 11 GB on a PC that runs the larger models and about 6 GB on a smaller one, and says so if the drive does not have room.",
       "A new PC is offered both models and all of the tools, ticked, at the first run.",
-      "From this version on, a release can be marked required: TRH AI then downloads it by itself and restarts into it, instead of only offering it."
+      "From this version on, a release can be marked required: AETHQORIN then downloads it by itself and restarts into it, instead of only offering it."
     ]
   },
   {
@@ -113,9 +114,9 @@ export const releaseNotes: ReleaseNote[] = [
     title: "Make a music video from a song",
     notes: [
       "A new Music video screen turns a song into a finished music video. Drop in an MP3 (or a WAV, M4A or FLAC), paste the lyrics if you have them, and it draws a video the length of the song: a ring of bars that moves with the music, a glow on the beat, the title in the middle (or the song's own cover art), and the lyrics lit word by word as they are sung. Try the first 20 seconds, then make the whole thing in 1080p, or in the quicker 720p.",
-      "It is drawn on your PC's processor, with no graphics card, no account and nothing sent anywhere, and the PC stays usable while it works. Finished videos are kept, with the song and the lyrics, in the music-videos folder of TRH AI's workspace, and any of them can be changed and made again.",
+      "It is drawn on your PC's processor, with no graphics card, no account and nothing sent anywhere, and the PC stays usable while it works. Finished videos are kept, with the song and the lyrics, in the music-videos folder of AETHQORIN's workspace, and any of them can be changed and made again.",
       "The lyrics are timed to the singing by listening to the song, which needs Listening installed (Settings, Engine and models). Without it, pasted lyrics are spread evenly over the song and the video says so. Singing over a band is hard to hear, so pasting the real lyrics works best.",
-      "You can also ask TRH AI in a chat to make a music video from a song, and ask how it is getting on. It says when one has started, not that it is made, and the app tells you when it is done."
+      "You can also ask AETHQORIN in a chat to make a music video from a song, and ask how it is getting on. It says when one has started, not that it is made, and the app tells you when it is done."
     ]
   },
   {
@@ -123,14 +124,14 @@ export const releaseNotes: ReleaseNote[] = [
     date: "2026-10-24",
     title: "Voice, listening and video install themselves",
     notes: [
-      "TRH AI now installs its own voice, listening and video tools. The first-run screen offers them with the engine and a model, a copy that is already set up is offered them once when it opens after this update, and Settings, Engine and models, installs them at any time. Each file is checked against what its makers published before it is used.",
+      "AETHQORIN now installs its own voice, listening and video tools. The first-run screen offers them with the engine and a model, a copy that is already set up is offered them once when it opens after this update, and Settings, Engine and models, installs them at any time. Each file is checked against what its makers published before it is used.",
       "Narrated videos stay in step: each sentence now starts with its own scene, and a video no longer ends early when a scene lasts longer than its sentence.",
-      "The first reply in a conversation comes sooner. TRH AI has its model read its standing instructions ahead of time, so the model is loaded a little earlier than before: when TRH AI starts, and when you click into the chat box. It helps most on a PC without a graphics card.",
+      "The first reply in a conversation comes sooner. AETHQORIN has its model read its standing instructions ahead of time, so the model is loaded a little earlier than before: when AETHQORIN starts, and when you click into the chat box. It helps most on a PC without a graphics card.",
       "The microphone says so when nothing is installed to turn speech into text, instead of recording and dropping what you said.",
-      "Telling TRH AI to forget something now also removes it from the conversation the AI reads, so it is no longer repeated back to you from earlier messages.",
-      "Asking for code in a reply (a function, a one-liner, a script) gets you the code; TRH AI no longer tries to run it as a command.",
+      "Telling AETHQORIN to forget something now also removes it from the conversation the AI reads, so it is no longer repeated back to you from earlier messages.",
+      "Asking for code in a reply (a function, a one-liner, a script) gets you the code; AETHQORIN no longer tries to run it as a command.",
       "Screens now say plainly what leaves your PC (web lookups, update checks, and downloads of models and tools), and Files offers to summarise only PDF, Word (.docx) and PowerPoint (.pptx) files.",
-      "Behind the scenes, TRH AI's local service moved to Express 5."
+      "Behind the scenes, AETHQORIN's local service moved to Express 5."
     ]
   },
   {
@@ -139,13 +140,13 @@ export const releaseNotes: ReleaseNote[] = [
     title: "Trial, license keys, self-updating and a safer app",
     notes: [
       "Sums, today's date and the time are answered at once, without waiting for the AI model.",
-      "Security: TRH AI now runs on Electron 44 with its window sandboxed. Its local services answer only this PC, and its AI engine only TRH AI.",
+      "Security: AETHQORIN now runs on Electron 44 with its window sandboxed. Its local services answer only this PC, and its AI engine only AETHQORIN.",
       "A trial record changed by hand ends the trial, and reinstalling no longer starts a new one.",
-      "TRH AI now starts a 14-day free trial on a new PC. After that it asks for a license key; everything it holds stays readable, and a key unlocks it again.",
+      "AETHQORIN now starts a 14-day free trial on a new PC. After that it asks for a license key; everything it holds stays readable, and a key unlocks it again.",
       "Settings has a Plan and billing section: where to buy, your plan, your key.",
-      "A What's new notice like this one appears the first time a new version runs, and TRH AI tells you when a newer version is out. The installed app downloads it, installs it when you say so and opens again by itself.",
-      "The Windows installer: TRH AI installs like any program, with no Node, npm or source tree needed.",
-      "On a new PC, TRH AI offers to download its engine and a model suited to the PC, checks each against what its makers published, and carries on if the download is interrupted. Settings, Engine and models, adds and removes models later."
+      "A What's new notice like this one appears the first time a new version runs, and AETHQORIN tells you when a newer version is out. The installed app downloads it, installs it when you say so and opens again by itself.",
+      "The Windows installer: AETHQORIN installs like any program, with no Node, npm or source tree needed.",
+      "On a new PC, AETHQORIN offers to download its engine and a model suited to the PC, checks each against what its makers published, and carries on if the download is interrupted. Settings, Engine and models, adds and removes models later."
     ]
   },
   {
@@ -154,7 +155,7 @@ export const releaseNotes: ReleaseNote[] = [
     title: "Faster replies on small PCs and a full operations view",
     notes: [
       "Replies reuse what the model has already read, so a follow-up in the same conversation starts answering sooner.",
-      "The System view shows everything TRH AI needs to run and whether each part is ready.",
+      "The System view shows everything AETHQORIN needs to run and whether each part is ready.",
       "The agents' world moved out into its own app, TRH World."
     ]
   }
@@ -200,7 +201,7 @@ export function releasePageText(version: string, options: { candidate?: boolean 
     ...(note.required && !options.candidate ? [requiredUpdateLine, ""] : []),
     ...note.notes.map((line) => `- ${line}`),
     "",
-    ...(options.candidate ? ["This is a release candidate, published for testing. Installed copies of TRH AI are not offered it.", ""] : []),
+    ...(options.candidate ? ["This is a release candidate, published for testing. Installed copies of AETHQORIN are not offered it.", ""] : []),
     `Windows only. TRH-AI-Setup-${version}.exe installs it; TRH-AI-Portable-${version}.exe runs without installing. SHA256SUMS.txt lists each file's SHA-256 checksum.`,
     // Until the installer is signed (docs/23-install-story.md).
     "The installer is not code-signed yet, so Windows SmartScreen may warn the first time it runs."

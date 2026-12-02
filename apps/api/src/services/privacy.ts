@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { legalFacts, legalVersions } from "@ascend/shared";
+import { legalFacts, legalVersions, PUBLIC_BRAND } from "@ascend/shared";
 import { authorityMode } from "./access.js";
 import {
   accountsBackupCopies, consentsOf, eraseAccountRecord, recordConsents, scrubAccountFromFile,
@@ -34,7 +34,7 @@ import { workspaceRoot } from "./workspace.js";
 //      an acknowledgment of the Privacy Policy (and, once the owner sets a minimum
 //      age, a confirmation of it). Each is kept with the account as the version of
 //      the text that was shown and the moment it was given.
-//   2. A copy of the data. One JSON document with everything TRH AI holds for the
+//   2. A copy of the data. One JSON document with everything AETHQORIN holds for the
 //      person, in words they can read - and a plain list of what it leaves out.
 //   3. Erasure. Not a suspension and not a flag: the records are removed, the
 //      copies the service keeps of them are removed, and what is left is said.
@@ -43,7 +43,7 @@ import { workspaceRoot } from "./workspace.js";
 // documents, to-dos and task history are kept under a key - `user:<account id>`
 // when signed in, the anonymous session id otherwise - so those belong to the
 // person. Schedules, the automation flow, preferences, the saved email account and
-// the license belong to the copy of TRH AI they sit on. On someone's own PC the
+// the license belong to the copy of AETHQORIN they sit on. On someone's own PC the
 // person is that copy's only user, so erasing it is theirs to do; on a copy that
 // other people sign in to, only its owner may.
 
@@ -165,7 +165,7 @@ export function acceptCurrentTexts(
 export type Subject = { key: string; account: Account | null };
 
 /**
- * Whether the person may deal with everything this copy of TRH AI holds that is not
+ * Whether the person may deal with everything this copy of AETHQORIN holds that is not
  * kept under their own key (schedules, the flow, preferences, the saved email account,
  * the license). On their own PC they may: it is theirs and nobody else's. On a copy
  * that other people sign in to, only the owner may.
@@ -195,7 +195,7 @@ export type PersonalDataExport = {
   calendar: ReturnType<typeof listEvents>;
   currentWork: ReturnType<typeof getTask>;
   finishedWork: ReturnType<typeof listFinishedTasks>;
-  /** What the copy of TRH AI holds that is not kept under a person's key; present only where it is theirs to take. */
+  /** What the copy of AETHQORIN holds that is not kept under a person's key; present only where it is theirs to take. */
   thisCopy: null | {
     schedules: ReturnType<typeof listSchedules>;
     automationFlow: ReturnType<typeof getFlow>;
@@ -208,11 +208,11 @@ export type PersonalDataExport = {
 
 /** What an export leaves out, and why - said in the export itself, so nobody has to guess. */
 export const notInExport: string[] = [
-  "Passwords. TRH AI keeps only a one-way hash of your password, which cannot be turned back into it.",
+  "Passwords. AETHQORIN keeps only a one-way hash of your password, which cannot be turned back into it.",
   "Recovery codes and sign-in session tokens, for the same reason: only hashes of them are kept.",
   "The password of a saved email account. The address, server and port are included; the password is never put in a file.",
-  "The key that encrypts TRH AI's files on this PC.",
-  "Your files in the workspace folder. They are your own files, in a folder you can open; TRH AI does not copy or delete them.",
+  "The key that encrypts AETHQORIN's files on this PC.",
+  "Your files in the workspace folder. They are your own files, in a folder you can open; AETHQORIN does not copy or delete them.",
   "The engine, models and voices. They are software that was downloaded, not information about you.",
   "Display choices kept in the browser, such as the accent colour. They are shown under Settings, Privacy and consent, and removed there."
 ];
@@ -231,8 +231,8 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
   return {
     format: "trhai-personal-data/1",
     exportedAt: at.toISOString(),
-    product: "TRH AI",
-    about: "A copy of what this copy of TRH AI holds for you, written when you asked for it. Nothing in it was sent anywhere. "
+    product: PUBLIC_BRAND.name,
+    about: "A copy of what this copy of AETHQORIN holds for you, written when you asked for it. Nothing in it was sent anywhere. "
       + "The last list in this file, notIncluded, says what is left out and why.",
     account: account
       ? { id: account.id, email: account.email, displayName: account.displayName, createdAt: account.createdAt, status: account.status, lastLoginAt: account.lastLoginAt }
@@ -270,7 +270,7 @@ export type HeldCounts = {
   thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean };
 };
 
-/** How much of each kind TRH AI holds for the person, so the screen can say exactly what an erasure would remove. */
+/** How much of each kind AETHQORIN holds for the person, so the screen can say exactly what an erasure would remove. */
 export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldCounts {
   const { key } = subject;
   return {
@@ -474,10 +474,10 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
 /** What an erasure leaves, said every time. */
 function keptAfter(scope: EraseScope, hadAccount: boolean): string[] {
   const kept = [
-    `Your files in the workspace folder (${workspaceRoot()}). They are your own files; TRH AI does not delete them.`,
+    `Your files in the workspace folder (${workspaceRoot()}). They are your own files; AETHQORIN does not delete them.`,
     // Said only where one exists: a copy with no paywall records no trial, though an earlier version may have.
     ...(holdsTrialRecord() ? [licenseStatus().paywallDisabled
-      ? "The date an earlier version of TRH AI recorded as the start of this PC's free trial. Nothing uses it now, and it holds no personal information."
+      ? "The date an earlier version of AETHQORIN recorded as the start of this PC's free trial. Nothing uses it now, and it holds no personal information."
       : "The date this PC's free trial began. It stops the trial being restarted by deleting data, and holds no personal information."] : []),
     "The engine, models and voices that were downloaded. They are software, not information about you.",
     `A short record that this request was made and carried out: its date, what it covered and a random id. It has no name or email, and is deleted after ${requestRecordMonths} months.`

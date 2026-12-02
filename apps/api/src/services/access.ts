@@ -93,7 +93,7 @@ export function accessFacts(principal: Principal, at: Date = new Date()): Access
   const status = licenseStatus(at);
   const paywallOff = status.paywallDisabled;
 
-  // A copy with no paywall - every copy, since TRH AI became free. Nothing has lapsed or can,
+  // A copy with no paywall - every copy, since AETHQORIN became free. Nothing has lapsed or can,
   // for anyone, on a PC of one's own or on a copy other people share: a lock reason here would
   // put the paywall screen in front of a person the gate lets through.
   if (paywallOff) {
@@ -131,10 +131,10 @@ export function mayUse(principal: Principal, feature: FeatureId, at: Date = new 
 // ----------------------------------------------------------------- the answers
 
 const lockMessages: Record<LockReason, string> = {
-  trial_ended: `Your ${trialDays}-day trial of TRH AI has ended. Enter a license key in Settings to keep going.`,
-  license_expired: "Your TRH AI license has expired. Renew it, or enter a new key, in Settings.",
-  subscription_ended: "Your TRH AI subscription has ended. Subscribe again to keep going.",
-  payment_failed: "Your last TRH AI payment did not go through. Update your payment method to keep going."
+  trial_ended: `Your ${trialDays}-day trial of AETHQORIN has ended. Enter a license key in Settings to keep going.`,
+  license_expired: "Your AETHQORIN license has expired. Renew it, or enter a new key, in Settings.",
+  subscription_ended: "Your AETHQORIN subscription has ended. Subscribe again to keep going.",
+  payment_failed: "Your last AETHQORIN payment did not go through. Update your payment method to keep going."
 };
 
 type Refusal = { status: number; body: Record<string, unknown> };
@@ -147,7 +147,7 @@ export function refusalFor(decision: Extract<Decision, { allowed: false }>, feat
     case "suspended":
       return {
         status: 403,
-        body: { code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of TRH AI.", traceId: "trace-local" }
+        body: { code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of AETHQORIN.", traceId: "trace-local" }
       };
     case "not_in_plan":
       return {
@@ -213,7 +213,7 @@ export function requirePermission(permission: Permission) {
       return;
     }
     if (principal.status === "suspended" && principal.role !== "owner") {
-      res.status(403).json({ code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of TRH AI.", traceId: "trace-local" });
+      res.status(403).json({ code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of AETHQORIN.", traceId: "trace-local" });
       return;
     }
     if (!hasPermission(principal.role, permission)) {
@@ -255,7 +255,7 @@ export function entitlementView(principal: Principal, at: Date = new Date()) {
     signedIn: principal.signedIn,
     role: principal.role,
     status: principal.status,
-    /** TRH AI is free on this copy: no trial, no key, nothing to buy. */
+    /** AETHQORIN is free on this copy: no trial, no key, nothing to buy. */
     free: facts.paywallOff,
     plan: facts.plan,
     planLabel: facts.paywallOff ? "Free" : defaultPlans[facts.plan].label,
@@ -297,11 +297,11 @@ export function requireSignInOnSharedCopy() {
     }
     const principal = resolvePrincipal(req);
     if (!principal.signedIn) {
-      res.status(401).json({ code: "UNAUTHORIZED", message: "Sign in to use this copy of TRH AI.", traceId: "trace-local" });
+      res.status(401).json({ code: "UNAUTHORIZED", message: "Sign in to use this copy of AETHQORIN.", traceId: "trace-local" });
       return;
     }
     if (principal.status === "suspended" && principal.role !== "owner") {
-      res.status(403).json({ code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of TRH AI.", traceId: "trace-local" });
+      res.status(403).json({ code: "ACCOUNT_SUSPENDED", message: "This account is suspended. Ask whoever runs this copy of AETHQORIN.", traceId: "trace-local" });
       return;
     }
     res.locals.principal = principal;

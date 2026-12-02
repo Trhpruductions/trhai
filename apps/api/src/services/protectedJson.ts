@@ -42,7 +42,7 @@ function isEnvelope(value: unknown): value is ProtectedJsonEnvelope {
     && typeof envelope.ciphertext === "string";
 }
 
-/** Where the key that encrypts TRH AI's data is kept - the path, never the key. */
+/** Where the key that encrypts AETHQORIN's data is kept - the path, never the key. */
 export function dataKeyLocation(): string {
   return process.env.TRHAI_DATA_KEY_FILE ?? defaultKeyFile();
 }

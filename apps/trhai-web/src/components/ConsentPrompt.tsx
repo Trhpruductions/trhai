@@ -55,7 +55,7 @@ export function ConsentPrompt() {
         <span className="os-label">Please read and agree</span>
         <h2 id="consent-prompt-title">{stale.length === 1 ? `The ${stale[0].label} has changed` : "Some texts have changed"}</h2>
         <p>
-          To keep using TRH AI with your account, please read {stale.length === 1 ? "it" : "them"} and agree. Nothing is agreed to by closing this.
+          To keep using AETHQORIN with your account, please read {stale.length === 1 ? "it" : "them"} and agree. Nothing is agreed to by closing this.
         </p>
         <ul className="paywall-points">
           {stale.map((line) => (

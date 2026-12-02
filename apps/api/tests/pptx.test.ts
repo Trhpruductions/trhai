@@ -407,7 +407,7 @@ test("the document's properties carry its title and author, escaped, and its dat
   assert.match(core, /<dc:creator>Ann &quot;the&quot; Author<\/dc:creator>/);
   assert.match(core, /<dcterms:created xsi:type="dcterms:W3CDTF">2026-10-25T12:00:00Z<\/dcterms:created>/);
   assert.match(parts.get("docProps/app.xml")!, /<Slides>3<\/Slides>/);
-  assert.match(partsOf(pptxFile(slidesOf(plain), { title: "T", date: when })).get("docProps/core.xml")!, /<dc:creator>TRH AI<\/dc:creator>/);
+  assert.match(partsOf(pptxFile(slidesOf(plain), { title: "T", date: when })).get("docProps/core.xml")!, /<dc:creator>AETHQORIN<\/dc:creator>/);
 });
 
 test("a presentation with no slides cannot be written", () => {

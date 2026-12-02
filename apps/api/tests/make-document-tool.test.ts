@@ -123,7 +123,7 @@ test("the tool center says what it makes, and that a PDF needs the window that p
   assert.equal(entry({}).readiness.state, "ready");
   assert.match(entry({ pdfPrinter: true }).readiness.note ?? "", /Word, PDF, web page/);
   assert.equal(entry({ pdfPrinter: false }).readiness.state, "ready", "Word files still work");
-  assert.match(entry({ pdfPrinter: false }).readiness.note ?? "", /PDFs need TRH AI's own window/);
+  assert.match(entry({ pdfPrinter: false }).readiness.note ?? "", /PDFs need AETHQORIN's own window/);
   assert.equal(entry({}).asksFirst, false);
 });
 

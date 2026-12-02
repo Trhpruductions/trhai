@@ -57,7 +57,7 @@ test("an address carries a folder within its view, and survives the round trip",
   assert.equal(detailFromHash("#files/%E0%A4%A"), null, "a broken address is no place, not a crash");
 });
 
-test("summarising is offered only for the documents TRH AI can read", () => {
+test("summarising is offered only for the documents AETHQORIN can read", () => {
   for (const name of ["report.pdf", "notes.DOCX", "deck.pptx", "sheet.xlsx", "Budget.XLSX"]) assert.equal(readableDocument(name), true, name);
   // Documents to the file list, but the API has nothing that reads them.
   for (const name of ["old.doc", "old.ppt", "sheet.xls", "readme.md"]) assert.equal(readableDocument(name), false, name);
@@ -116,13 +116,13 @@ test("the lines the conversion tool writes are read as made files, with the leng
     "- converted/take.flac (FLAC audio, 0:03)",
     "- converted/take.ogg (Ogg audio)",
     "- converted/take.opus (Opus audio, 0:41)",
-    "- documents/Hello from TRH AI This is.wav (WAV audio, 0:04)",
+    "- documents/Hello from AETHQORIN This is.wav (WAV audio, 0:04)",
     "- documents/Read to me.m4a (M4A audio, 12:30)",
     "The original is untouched."
   ].join("\n");
   assert.deepEqual(madeFilesInText(reply), [
     "songs/neon.mp3", "songs/talk.mp4", "converted/take.flac", "converted/take.ogg", "converted/take.opus",
-    "documents/Hello from TRH AI This is.wav", "documents/Read to me.m4a"
+    "documents/Hello from AETHQORIN This is.wav", "documents/Read to me.m4a"
   ]);
   assert.deepEqual(madeFilesInText("- songs/odd.mp3 (MP3 audio, soon)"), [], "a length that is not one");
   assert.deepEqual(madeFilesInText("- songs/odd.mp3 (MP3 audio, 3:7)"), [], "seconds are two digits");

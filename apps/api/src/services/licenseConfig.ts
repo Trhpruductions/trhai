@@ -1,6 +1,6 @@
 // What every installed copy is built with for the paywall. Owner-edited.
 //
-// paidEdition: whether TRH AI asks for a license at all. False since the owner's
+// paidEdition: whether AETHQORIN asks for a license at all. False since the owner's
 // decision of 2026-11-05: it is free, with no trial and no key, for anyone. True
 // brings the 14-day trial and the paywall back for every copy built from then on;
 // nothing else here needs to change for that. TRHAI_PAYWALL=on or =off says

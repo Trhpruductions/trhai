@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The name sweep** (P8-5): every screen, prompt, document the assistant writes (author and
+  application fields), the data export, the legal texts and the release notes say AETHQORIN; the
+  user-facing places read `PUBLIC_BRAND.name`. The legal texts changed, so their versions are
+  2026-11-29 and accounts are asked to read them again. The installer identity stays TRH AI (P8-6).
+  In the same change, the owner's answers of 2026-11-16 are in the texts: the minimum age is 18 (the
+  sign-up form asks for it), business use and passing copies on are allowed (Terms section 3).
+
 - **AETHQORIN**: the product's name (DECISIONS #17), a silver/platinum theme, `PUBLIC_BRAND` in the
   shared package; the installer identity stays TRH AI until a planned release. Brought up to date from
   the work of 27-28 November in the main checkout, together with: a change journal with **Undo** in the
@@ -39,7 +46,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 - One model by default for new copies: Qwen3 VL 4B talks and reads pictures (about 3 GB instead of
   7.6 GB); the 8B picture model only for a 12 GB card; a copy that already has a picture model is
   asked for no model.
-- TRH AI keeps its own name in replies; a bare file name is read from the workspace.
+- The assistant keeps its own name in replies; a bare file name is read from the workspace.
 
 ## v0.1.10 - 2026-11-05
 

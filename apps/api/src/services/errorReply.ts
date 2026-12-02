@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 // What a request that failed inside the service is told.
 //
 // A client error (a malformed body, a bad parameter) is answered with the error's
@@ -9,7 +10,7 @@
 
 export type ErrorReply = { status: number; code: "REQUEST_ERROR" | "INTERNAL_ERROR"; message: string };
 
-export const internalErrorMessage = "Something went wrong inside TRH AI's service. The details are in its log.";
+export const internalErrorMessage = `Something went wrong inside ${PUBLIC_BRAND.name}'s service. The details are in its log.`;
 
 export function errorReply(error: { status?: unknown; statusCode?: unknown; message?: unknown }): ErrorReply {
   // body-parser's errors carry both; Express 5's router marks a malformed URL

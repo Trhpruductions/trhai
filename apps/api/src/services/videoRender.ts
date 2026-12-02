@@ -49,7 +49,7 @@ function runFfmpegDefault(args: string[], timeoutMs: number): Promise<FfmpegResu
   return new Promise((resolve) => {
     let child: ReturnType<typeof spawn>;
     try {
-      // The ffmpeg TRH AI installed, when it did; otherwise the PC's own.
+      // The ffmpeg AETHQORIN installed, when it did; otherwise the PC's own.
       child = spawn(ffmpegProgram(), ["-y", ...args], { shell: false, windowsHide: true });
     } catch (error) {
       resolve({ ok: false, code: null, stderr: error instanceof Error ? error.message : String(error) });

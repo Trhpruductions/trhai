@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { deckHtml } from "./deckHtml.js";
@@ -218,7 +219,7 @@ export async function makePresentation(request: PresentationRequest, directory: 
     const name = path.basename(file);
     try {
       if (format === "pptx") {
-        writeFileSync(file, (options.writePptx ?? pptxFile)(deck.slides, { title, author: "TRH AI", date: options.now }));
+        writeFileSync(file, (options.writePptx ?? pptxFile)(deck.slides, { title, author: PUBLIC_BRAND.name, date: options.now }));
         const written = readBack(file);
         if (!written.ok) { giveUp(format, written.reason); continue; }
         let slidesRead: ReadSlide[];

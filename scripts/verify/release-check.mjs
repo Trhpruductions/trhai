@@ -1,4 +1,4 @@
-// Checks a published TRH AI release: assets present, the Setup file's sha512 matches latest.yml, the page says
+// Checks a published AETHQORIN release: assets present, the Setup file's sha512 matches latest.yml, the page says
 // what the release note says, and whether the required-update line is there. usage: node release-check.mjs v0.1.11 [download folder]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -10,7 +10,7 @@ const repo = "Trhpruductions/trhai";
 const release = JSON.parse(execFileSync("gh", ["release", "view", tag, "--repo", repo, "--json", "name,tagName,isDraft,isPrerelease,body,assets,publishedAt"], { encoding: "utf8" }));
 console.log(`${release.tagName}: draft=${release.isDraft} prerelease=${release.isPrerelease} published=${release.publishedAt}`);
 console.log(`assets: ${release.assets.map((a) => `${a.name} (${a.size})`).join(", ")}`);
-const requiredLine = "Required update: TRH AI downloads this one by itself and restarts to install it.";
+const requiredLine = "Required update: AETHQORIN downloads this one by itself and restarts to install it.";
 console.log(`required line on the page: ${release.body.split(/\r?\n/).some((l) => l.trim() === requiredLine)}`);
 console.log(`page chars: ${release.body.length}`);
 

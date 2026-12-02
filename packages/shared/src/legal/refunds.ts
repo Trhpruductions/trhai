@@ -3,7 +3,7 @@ import { fact, type LegalDocument } from "./model.js";
 
 // The Refund Policy.
 //
-// TRH AI is free (the owner's decision of 2026-11-05), so this says that and what follows
+// AETHQORIN is free (the owner's decision of 2026-11-05), so this says that and what follows
 // from it, and no more. The page stays because the links to it stay, and because someone
 // may have paid for a key before: no promise is made about those here, only where to write.
 
@@ -32,7 +32,7 @@ export function refundsDocument(facts: LegalFacts): LegalDocument {
             `**If you paid for a license before ${product} became free,** write to ${fact(facts.supportEmail, "support email address")} and say what you bought and when.`,
             `**If someone charged you for a copy of ${product},** ${operator} does not sell it, so that was someone else. Official installers are free, at the address on the [Business information](#legal-business) page. Ask whoever charged you, or your bank or card company, about getting your money back.`
           ] },
-          { kind: "note", tone: "review", text: "Whether anything is owed to someone who paid for a license before TRH AI became free has not been decided, and no promise is made here. TRH Development should settle that, with a lawyer if any license was sold." }
+          { kind: "note", tone: "review", text: "Whether anything is owed to someone who paid for a license before AETHQORIN became free has not been decided, and no promise is made here. TRH Development should settle that, with a lawyer if any license was sold." }
         ]
       },
       {

@@ -1,4 +1,4 @@
-// A live TRH AI to watch in the browser pane: the worktree's API on 4410 with only the 4B picture model
+// A live AETHQORIN to watch in the browser pane: the worktree's API on 4410 with only the 4B picture model
 // (one model, machine access off, its own data and workspace), and the web app on 3211 pointed at it.
 // Never beside a game or OBS; ends everything when it is stopped. Nothing here touches the real app's data.
 import { execFileSync, spawn } from "node:child_process";
@@ -49,4 +49,4 @@ process.on("exit", () => end("exit"));
 api.on("exit", (code) => end(`api exited ${code}`));
 web.on("exit", (code) => end(`web exited ${code}`));
 setInterval(() => { try { if (inTheWay()) end("a game or OBS opened"); } catch { /* next time */ } }, 5000);
-console.log(`live TRH AI: web http://localhost:3211 -> api http://127.0.0.1:4410, model ${modelId}, data in ${root}`);
+console.log(`live AETHQORIN: web http://localhost:3211 -> api http://127.0.0.1:4410, model ${modelId}, data in ${root}`);

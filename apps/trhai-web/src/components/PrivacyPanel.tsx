@@ -53,7 +53,7 @@ function ConsentsSection({ summary, signedIn, onChanged }: { summary: PrivacySum
       <div className="os-panel-body os-stack">
         {!signedIn ? (
           <p className="os-small os-dim">
-            You are using TRH AI without an account, so no agreement is recorded on your behalf, and nothing about you is kept
+            You are using AETHQORIN without an account, so no agreement is recorded on your behalf, and nothing about you is kept
             beyond this browser&rsquo;s own random id. The <LegalLink id="terms" /> still apply to using the software, and the{" "}
             <LegalLink id="privacy" /> says what is stored on this PC.
           </p>
@@ -129,7 +129,7 @@ function StorageSection() {
       </header>
       <div className="os-panel-body os-stack">
         <p className="os-small os-dim">
-          TRH AI sets no cookies. It can keep a few of your choices in this window&rsquo;s storage, such as the accent colour and the
+          AETHQORIN sets no cookies. It can keep a few of your choices in this window&rsquo;s storage, such as the accent colour and the
           voice; the <LegalLink id="storage" /> lists every one. Nothing in it is sent anywhere.
         </p>
         <div className="os-choice" role="radiogroup" aria-label="Browser storage">
@@ -169,7 +169,7 @@ function ExportSection({ signedIn }: { signedIn: boolean }) {
       <header className="os-panel-head"><h3 className="os-panel-title">A copy of your data</h3></header>
       <div className="os-panel-body os-stack">
         <p className="os-small os-dim">
-          One file, in plain words, with everything TRH AI holds for {signedIn ? "your account" : "this browser"}: conversations, memories,
+          One file, in plain words, with everything AETHQORIN holds for {signedIn ? "your account" : "this browser"}: conversations, memories,
           documents, to-dos, calendar and finished work{signedIn ? ", your account details and what you agreed to" : ""}. It is written on this PC and
           sent nowhere. The file itself lists what it leaves out, and why.
         </p>

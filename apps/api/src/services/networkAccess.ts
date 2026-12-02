@@ -6,7 +6,7 @@ import type express from "express";
 import { dataFile } from "./dataDirectory.js";
 import { readProtectedJsonFile, sameSecret, writeProtectedJsonFile } from "./protectedJson.js";
 
-// Who can reach TRH AI's service.
+// Who can reach AETHQORIN's service.
 //
 // It listened on every address. Nothing asks a caller who they are - a made-up
 // session id is enough - and with machine access on, run_command runs without
@@ -131,7 +131,7 @@ function keyFile(): string {
 
 /**
  * The key another device must send. Made the first time it is needed and kept
- * encrypted with the rest of TRH AI's data, so it stays the same across
+ * encrypted with the rest of AETHQORIN's data, so it stays the same across
  * restarts and a device set up once keeps working.
  */
 export function accessKey(): string {
@@ -163,7 +163,7 @@ export function guardOtherDevices(key: string | null): express.RequestHandler {
     }
     res.status(401).json({
       code: "ACCESS_KEY_REQUIRED",
-      message: `A request from another device needs TRH AI's access key in the ${accessKeyHeader} header. It is shown on the PC running TRH AI, under Network.`,
+      message: `A request from another device needs AETHQORIN's access key in the ${accessKeyHeader} header. It is shown on the PC running AETHQORIN, under Network.`,
       traceId: "trace-local"
     });
   };

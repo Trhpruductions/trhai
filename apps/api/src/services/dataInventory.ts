@@ -4,7 +4,7 @@ import { dataRoot } from "./dataDirectory.js";
 import { dataKeyLocation, parseProtectedJson, protectedJsonLooksEncrypted, writeProtectedJsonFile } from "./protectedJson.js";
 import { workspaceRoot } from "./workspace.js";
 
-// What TRH AI keeps on this PC, file by file, for Settings > Data & privacy:
+// What AETHQORIN keeps on this PC, file by file, for Settings > Data & privacy:
 // what each store holds, how big it is, when it last changed, and whether it
 // is actually encrypted - read from the file's own first bytes, not assumed
 // from the code that should have written it.
@@ -14,7 +14,7 @@ export type DataFile = { name: string; about: string; bytes: number; modifiedAt:
 const about: Array<[RegExp, string]> = [
   [/backup/i, "A backup copy, kept from before a change to how something is stored"],
   [/^accounts\.json$/, "Accounts - passwords are kept only as salted hashes"],
-  [/^assist-memory\.json$/, "What TRH AI remembers about you"],
+  [/^assist-memory\.json$/, "What AETHQORIN remembers about you"],
   [/^conversations\.json$/, "Your conversations"],
   [/^assist-knowledge\.json$/, "Your documents"],
   [/^assist-schedules\.json$/, "Schedules, and every run of each"],
@@ -29,7 +29,7 @@ const about: Array<[RegExp, string]> = [
 ];
 
 function describe(name: string): string {
-  return about.find(([pattern]) => pattern.test(name))?.[1] ?? "Kept by TRH AI";
+  return about.find(([pattern]) => pattern.test(name))?.[1] ?? "Kept by AETHQORIN";
 }
 
 /** Whether a stored file is the encrypted envelope protectedJson writes, from its own opening bytes. */

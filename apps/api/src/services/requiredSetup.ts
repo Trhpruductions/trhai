@@ -19,7 +19,7 @@
 // bundle ticked; and not where TRHAI_REQUIRED_SETUP=off.
 //
 // What a person's connection and drive allow is theirs: a job that fails, or
-// is stopped, is tried again the next time TRH AI opens (up to three times by
+// is stopped, is tried again the next time AETHQORIN opens (up to three times by
 // itself), and always from Try again on the banner; a drive without room is
 // told so in numbers, and Settings, Engine and models, lets them install less.
 
@@ -164,7 +164,7 @@ export function requiredStatus(options: StatusOptions = {}): RequiredStatus {
   else if (marker?.state === "done" || (planned.ok && remainingBytes === 0)) state = "done";
   else if (marker?.state === "failed") state = "failed";
   else if (marker?.state === "stopped") state = "stopped";
-  // Started, and cut short by TRH AI closing, too many times to start by itself again.
+  // Started, and cut short by AETHQORIN closing, too many times to start by itself again.
   else if (marker && marker.attempts >= maxAutomaticAttempts) state = "stopped";
   else state = "waiting";
 
@@ -196,7 +196,7 @@ export type RequiredStart =
  * setup that has run for half an hour in the background should not end the
  * answer someone is reading. Waits for the engine to have nobody asking for a
  * few seconds; if that does not happen in half an hour, leaves it - the engine
- * reads its models whenever TRH AI next opens.
+ * reads its models whenever AETHQORIN next opens.
  */
 export async function restartWhenIdle(options: {
   quietMs?: number; giveUpMs?: number; pollMs?: number;
@@ -234,7 +234,7 @@ export function startRequiredSetup(options: { manual?: boolean } = {}, deps: Req
   const env = deps.env ?? process.env;
   if (env.TRHAI_REQUIRED_SETUP === "off") return { started: false, reason: "off", message: "Switched off (TRHAI_REQUIRED_SETUP=off)." };
   if (!canAnswer(env)) return { started: false, reason: "new-install", message: "This PC is not set up yet: the first-run screen offers the install." };
-  if (ownEngine(env)) return { started: false, reason: "own-engine", message: "TRH AI is told to use an engine of its own (TRHAI_ENGINE_URL, or TRHAI_ENGINE=off), so no models are installed for it." };
+  if (ownEngine(env)) return { started: false, reason: "own-engine", message: "AETHQORIN is told to use an engine of its own (TRHAI_ENGINE_URL, or TRHAI_ENGINE=off), so no models are installed for it." };
   const hardware = deps.hardware ?? readHardware();
   const marker = readMarker(env);
   if (marker?.state === "done") return { started: false, reason: "done", message: "Everything this version brings is already installed." };

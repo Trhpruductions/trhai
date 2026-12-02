@@ -358,7 +358,7 @@ const skipFfmpeg = real.available && ffmpegAvailable() ? false : "there is no vo
 
 test("the real voice reads a sentence into a WAV that is the right length, audible, and plays through in ffmpeg too", { skip: skipVoice }, async () => {
   const dir = folder();
-  const result = await makeSpeechFile({ text: "Hello from TRH AI. This is a test of the voice, read into a file.", format: "wav" }, dir, { ffmpegIsHere: () => false });
+  const result = await makeSpeechFile({ text: "Hello from AETHQORIN. This is a test of the voice, read into a file.", format: "wav" }, dir, { ffmpegIsHere: () => false });
   assert.ok(result.ok, result.ok ? "" : result.reason);
   assert.equal(result.file.checked, true, result.problems.join(" "));
   assert.ok((result.file.seconds ?? 0) > 2 && (result.file.seconds ?? 0) < 15, `${result.file.seconds} seconds`);

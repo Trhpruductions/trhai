@@ -221,7 +221,7 @@ test("what stops it from looking is said plainly", async () => {
   const none = await lookAtImages([{ name: "a.png", data: png }], "hi", config, { fetcher: standIn(["qwen2.5-coder-7b"]).fetcher });
   assert.equal(none.ok, false);
   if (!none.ok) {
-    assert.match(none.reason, /needs a vision model, and there is none in TRH AI's models folder \(.*models\)\./);
+    assert.match(none.reason, /needs a vision model, and there is none in AETHQORIN's models folder \(.*models\)\./);
     assert.doesNotMatch(none.reason, /ollama/i);
   }
 
@@ -400,7 +400,7 @@ test("a message with images is answered by the vision model, not by a model that
   const blind = await runAssistantOrchestrator({
     mode: "general", sessionId: "vision-2", userMessage: "what is in this picture?",
     images: [{ name: "pasted.png", data: png }],
-    vision: async () => ({ ok: false as const, reason: "Seeing images needs a vision model, and there is none in TRH AI's models folder." })
+    vision: async () => ({ ok: false as const, reason: "Seeing images needs a vision model, and there is none in AETHQORIN's models folder." })
   });
   assert.match(blind.assistantMessage, /needs a vision model/, "said, not guessed");
 });

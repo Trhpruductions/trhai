@@ -8,7 +8,7 @@ import { servicesDocument } from "./services.js";
 import { storageDocument } from "./storage.js";
 import { termsDocument } from "./terms.js";
 
-// The one list of TRH AI's legal texts. Everything that shows, exports or agrees to a
+// The one list of AETHQORIN's legal texts. Everything that shows, exports or agrees to a
 // text goes through here, so there is one Privacy Policy, not a screen's version and a
 // website's version.
 
@@ -50,7 +50,7 @@ export function legalTextsReady(facts: LegalFacts = legalFacts): boolean {
 }
 
 /** The sentence shown above a text while it is a draft. */
-export const draftNotice = "This text was written from what TRH AI does and has not yet been reviewed by a lawyer. Items marked to be supplied are facts the business has still to fill in. Nothing here is made up to fill a gap.";
+export const draftNotice = "This text was written from what AETHQORIN does and has not yet been reviewed by a lawyer. Items marked to be supplied are facts the business has still to fill in. Nothing here is made up to fill a gap.";
 
 export { legalVersions };
 

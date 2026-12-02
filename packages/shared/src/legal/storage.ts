@@ -3,7 +3,7 @@ import type { LegalDocument } from "./model.js";
 
 // "Cookies and browser storage": the cookie policy.
 //
-// TRH AI sets no cookies at all (nothing in the service, the interface or the desktop shell
+// AETHQORIN sets no cookies at all (nothing in the service, the interface or the desktop shell
 // sets or reads one), so a cookie policy that listed some would be inventing them. What it
 // does keep in the window's storage is a short list of named items, and every one is here,
 // split into those the app cannot work or behave without and those that only remember a
@@ -32,7 +32,7 @@ export function storageDocument(facts: LegalFacts): LegalDocument {
         id: "what",
         heading: "2. What this means",
         blocks: [
-          { kind: "p", text: "A cookie is a small piece of information that a website asks your browser to keep and send back with later requests. Browsers have a similar place, called local storage and session storage, that a page can use without sending anything back. TRH AI's window is a browser window, so it has that place; it uses it, and not cookies." },
+          { kind: "p", text: "A cookie is a small piece of information that a website asks your browser to keep and send back with later requests. Browsers have a similar place, called local storage and session storage, that a page can use without sending anything back. AETHQORIN's window is a browser window, so it has that place; it uses it, and not cookies." },
           { kind: "p", text: "Local storage stays until it is cleared. Session storage goes when the window closes." }
         ]
       },
@@ -81,9 +81,9 @@ export function storageDocument(facts: LegalFacts): LegalDocument {
         heading: "5. Changing your choice",
         blocks: [
           { kind: "list", items: [
-            "The first time you open TRH AI you are asked whether to remember these choices: yes, or only what the app needs. Until you answer, choices are kept for the session only.",
+            "The first time you open AETHQORIN you are asked whether to remember these choices: yes, or only what the app needs. Until you answer, choices are kept for the session only.",
             "**Settings, Privacy and consent, Browser storage** shows your answer and lets you change it at any time. Saying no removes the remembered choices that are already stored.",
-            "**Settings, Privacy and consent, Erase** removes the data TRH AI keeps for you; clearing the app's storage in Windows (delete the app's data folder) removes everything in the window's storage."
+            "**Settings, Privacy and consent, Erase** removes the data AETHQORIN keeps for you; clearing the app's storage in Windows (delete the app's data folder) removes everything in the window's storage."
           ] }
         ]
       },
@@ -91,7 +91,7 @@ export function storageDocument(facts: LegalFacts): LegalDocument {
         id: "others",
         heading: "6. Other companies",
         blocks: [
-          { kind: "p", text: `${product} loads no scripts, fonts, images or other content from other companies' servers when it is open, so none of them can set cookies or keep storage in its window. Its fonts are stored with the app. If you ask the assistant to open a website in your own browser, that is your browser, with its own cookies, and not TRH AI.` },
+          { kind: "p", text: `${product} loads no scripts, fonts, images or other content from other companies' servers when it is open, so none of them can set cookies or keep storage in its window. Its fonts are stored with the app. If you ask the assistant to open a website in your own browser, that is your browser, with its own cookies, and not AETHQORIN.` },
           { kind: "note", tone: "review", text: "Whether storing the second group of settings needs consent depends on the law where the person lives (some treat settings the person chose, kept on their own device, as not needing it). The consent box is built so either answer works; a lawyer should say whether to keep showing it." }
         ]
       }

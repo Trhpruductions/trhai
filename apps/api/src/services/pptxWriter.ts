@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import type { Slide, SlideContent } from "./deckData.js";
 import { escapeXml } from "./docxWriter.js";
 import { safeHref } from "./documentHtml.js";
@@ -241,11 +242,11 @@ const contentLayoutXml = `${declaration}<p:sldLayout ${namespaces} type="obj" pr
   + '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Content Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr lvl="0"/><a:r><a:rPr lang="en-US"/><a:t>Click to edit Master text styles</a:t></a:r></a:p></p:txBody></p:sp>'
   + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
 
-const themeXml = `${declaration}<a:theme xmlns:a="${ns.a}" name="TRH AI"><a:themeElements>`
-  + `<a:clrScheme name="TRH AI"><a:dk1><a:srgbClr val="${colors.ink}"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="${colors.navy}"/></a:dk2><a:lt2><a:srgbClr val="${colors.mist}"/></a:lt2>`
+const themeXml = `${declaration}<a:theme xmlns:a="${ns.a}" name="${PUBLIC_BRAND.name}"><a:themeElements>`
+  + `<a:clrScheme name="${PUBLIC_BRAND.name}"><a:dk1><a:srgbClr val="${colors.ink}"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="${colors.navy}"/></a:dk2><a:lt2><a:srgbClr val="${colors.mist}"/></a:lt2>`
   + `<a:accent1><a:srgbClr val="${colors.accent}"/></a:accent1><a:accent2><a:srgbClr val="2E8B6E"/></a:accent2><a:accent3><a:srgbClr val="D98E1F"/></a:accent3><a:accent4><a:srgbClr val="8F80FF"/></a:accent4><a:accent5><a:srgbClr val="C9485B"/></a:accent5><a:accent6><a:srgbClr val="${colors.glow}"/></a:accent6>`
   + `<a:hlink><a:srgbClr val="${colors.accent}"/></a:hlink><a:folHlink><a:srgbClr val="6B4FA0"/></a:folHlink></a:clrScheme>`
-  + '<a:fontScheme name="TRH AI"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'
+  + '<a:fontScheme name="${PUBLIC_BRAND.name}"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'
   + '<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
   + '<a:lnStyleLst><a:ln w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/><a:miter lim="800000"/></a:ln><a:ln w="12700" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/><a:miter lim="800000"/></a:ln><a:ln w="19050" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/><a:miter lim="800000"/></a:ln></a:lnStyleLst>'
   + '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
@@ -355,9 +356,9 @@ export function pptxFile(slides: Slide[], options: DeckFileOptions): Buffer {
     ["rId3", relType("extended-properties"), "docProps/app.xml"]
   ]);
   const core = `${declaration}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
-    + `<dc:title>${escapeXml(options.title)}</dc:title><dc:creator>${escapeXml(options.author ?? "TRH AI")}</dc:creator><cp:lastModifiedBy>TRH AI</cp:lastModifiedBy>`
+    + `<dc:title>${escapeXml(options.title)}</dc:title><dc:creator>${escapeXml(options.author ?? PUBLIC_BRAND.name)}</dc:creator><cp:lastModifiedBy>${PUBLIC_BRAND.name}</cp:lastModifiedBy>`
     + `<dcterms:created xsi:type="dcterms:W3CDTF">${w3cDate(when)}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${w3cDate(when)}</dcterms:modified></cp:coreProperties>`;
-  const app = `${declaration}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>TRH AI</Application><Slides>${slides.length}</Slides>${withNotes > 0 ? `<Notes>${withNotes}</Notes>` : ""}</Properties>`;
+  const app = `${declaration}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>${PUBLIC_BRAND.name}</Application><Slides>${slides.length}</Slides>${withNotes > 0 ? `<Notes>${withNotes}</Notes>` : ""}</Properties>`;
   const viewProps = `${declaration}<p:viewPr ${namespaces}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:slideViewPr><p:cSldViewPr><p:cViewPr varScale="1"><p:scale><a:sx n="100" d="100"/><a:sy n="100" d="100"/></p:scale><p:origin x="0" y="0"/></p:cViewPr></p:cSldViewPr></p:slideViewPr><p:notesTextViewPr><p:cViewPr><p:scale><a:sx n="1" d="1"/><a:sy n="1" d="1"/></p:scale><p:origin x="0" y="0"/></p:cViewPr></p:notesTextViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`;
   const masterRels = rels([["rId1", relType("slideLayout"), "../slideLayouts/slideLayout1.xml"], ["rId2", relType("slideLayout"), "../slideLayouts/slideLayout2.xml"], ["rId3", relType("theme"), "../theme/theme1.xml"]]);
   const layoutRels = rels([["rId1", relType("slideMaster"), "../slideMasters/slideMaster1.xml"]]);

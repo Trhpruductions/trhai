@@ -36,7 +36,7 @@ test("with nothing running, nobody is working", () => {
   assert.ok(all.every((resident) => resident.state === "idle" && resident.doing === null));
 });
 
-test("with no agent chosen, TRH AI itself is the one that works", () => {
+test("with no agent chosen, AETHQORIN itself is the one that works", () => {
   const all = residents(allAgents(), null, [step("1", "read", "running", "Reading notes.txt")]);
   const working = all.filter((resident) => resident.state === "working");
   assert.equal(working.length, 1);
@@ -52,7 +52,7 @@ test("the chosen agent is the one that works, and moves to the room of the runni
   assert.equal(lead.id, "programmer");
   assert.equal(lead.state, "working");
   assert.equal(lead.room.id, "lab");
-  assert.ok(!all.some((resident) => resident.id === "trh-ai"), "TRH AI is not also standing in the world");
+  assert.ok(!all.some((resident) => resident.id === "trh-ai"), "AETHQORIN is not also standing in the world");
   assert.equal(all.filter((resident) => resident.state === "working").length, 1);
 });
 

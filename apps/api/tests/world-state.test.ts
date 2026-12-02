@@ -38,7 +38,7 @@ test("when the step ends, the agent goes idle", () => {
   assert.equal(world.steps.length, 1);
 });
 
-test("a request that names no agent leaves TRH AI itself to do the work", () => {
+test("a request that names no agent leaves AETHQORIN itself to do the work", () => {
   noteAgentUse("lawyer");
   noteAgentUse(null);
   beginEvent("s1", "read", "Reading notes.txt");

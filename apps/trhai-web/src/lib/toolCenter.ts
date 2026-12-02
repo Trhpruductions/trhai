@@ -1,4 +1,4 @@
-// How the Tool center describes TRH AI's tools: what each permission level
+// How the Tool center describes AETHQORIN's tools: what each permission level
 // means, how often a tool has run, what a search and a filter keep, and how
 // the list is grouped. Pure, so the wording is testable without a screen.
 

@@ -1,16 +1,17 @@
 # Project status
 
 **As of 2026-11-29.** Updated at every merge that changes what works. The nine root documents are the
-shared truth for everyone working on TRH AI (people, Claude, VS Code): read this first, then TASKS.md.
+shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read this first, then TASKS.md.
 
 ## In one paragraph
 
-**The product is now named AETHQORIN** (owner's decision of 2026-11-29, DECISIONS #17); the text below
-and the installed program still say TRH AI until the rename sweep (TASKS P8-5) and the installer
-identity change (P8-6) land. TRH AI / AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
+**The product is named AETHQORIN** (owner's decision of 2026-11-29, DECISIONS #17). The name is swept
+through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
+installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
+AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
 engine, 54 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
-Everything merged after it (task-to-model routing, #163) is unreleased and unproven on the graphics
-card. Development stage: **Phase 1 of the 2026-11-27 directive (audit and shared truth), finishing;
+Everything merged after it (task-to-model routing #163, steps #165, the rename) is unreleased and
+unproven on the graphics card. Development stage: **Phase 1 of the 2026-11-27 directive (audit and shared truth), finishing;
 Phase 2 (central orchestration) next.** The repository has 370 commits since 2026-08-02; the last
 release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the window out of the API;
 0.1.12 fixes it but those copies must install it by hand).
@@ -77,8 +78,8 @@ release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the windo
 - Per-model statistics; several models on one task.
 - Owner decisions pending: machine access default, voice licences, who already paid, code signing,
   LICENSE/notices files, the fate of `apps/web` and two unused modules.
-- Legal: 12 business facts unset, lawyer's review owed; the answered facts (age 18, business use and
-  copies allowed) not yet written in.
+- Legal: 11 business facts unset (names, addresses, emails, governing law, venue, key retention) and a
+  lawyer's review owed; the texts show a draft notice until both are done.
 
 ## Current blockers
 
@@ -87,7 +88,7 @@ release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the windo
 | A run on the graphics card (OBS closed, owner's go) | owner | routing release 0.1.13; any new model placement |
 | Machine-access default decision | owner | Phase 6 security tasks |
 | Picture-making engine and download size | owner + design | Phase 8 |
-| Lawyer's review and 12 business facts | owner | legal texts out of draft |
+| Lawyer's review and 11 business facts | owner | legal texts out of draft |
 
 ## How to read the rest
 

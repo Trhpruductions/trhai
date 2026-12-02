@@ -69,9 +69,9 @@ export function PaywallScreen() {
       <div className="paywall-scrim" role="presentation">
         <section ref={dialog} className="paywall" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
           <span className="os-label">Access ended</span>
-          <h2 id="paywall-title">{entitlements.lockReason === "trial_ended" ? "Your free trial of TRH AI has ended." : "Your access to TRH AI has run out."}</h2>
+          <h2 id="paywall-title">{entitlements.lockReason === "trial_ended" ? "Your free trial of AETHQORIN has ended." : "Your access to AETHQORIN has run out."}</h2>
           <p className="paywall-lead">{describeAccess(entitlements)}</p>
-          <p>Ask whoever runs this copy of TRH AI to extend your access. Everything already here is still yours to read.</p>
+          <p>Ask whoever runs this copy of AETHQORIN to extend your access. Everything already here is still yours to read.</p>
           <div className="os-view-actions">
             <button type="button" className="os-btn os-btn-ghost" onClick={() => setHidden(true)}>Not now</button>
           </div>
@@ -85,16 +85,16 @@ export function PaywallScreen() {
     <div className="paywall-scrim" role="presentation">
       <section ref={dialog} className="paywall" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
         <span className="os-label">{expiredLicense ? "License expired" : "Trial ended"}</span>
-        <h2 id="paywall-title">{expiredLicense ? "Your TRH AI license has run out." : "Your free trial of TRH AI has ended."}</h2>
+        <h2 id="paywall-title">{expiredLicense ? "Your AETHQORIN license has run out." : "Your free trial of AETHQORIN has ended."}</h2>
         <p className="paywall-lead">{describeLicense(status)}</p>
         <p>
-          Everything TRH AI holds for you is still here to read. To keep talking to it, building with it and running what it
+          Everything AETHQORIN holds for you is still here to read. To keep talking to it, building with it and running what it
           built, this PC needs a license key.
         </p>
         <ul className="paywall-points">
           <li><Icon name="ok" size={15} />Runs on this PC, with no account and no cloud AI. Your conversations, memory and documents stay here.</li>
           <li><Icon name="ok" size={15} />One key unlocks this PC for good on a plan without an end date.</li>
-          <li><Icon name="ok" size={15} />Paying happens in your browser; TRH AI never handles the card.</li>
+          <li><Icon name="ok" size={15} />Paying happens in your browser; AETHQORIN never handles the card.</li>
         </ul>
         <div className="os-view-actions">
           <BuyButton status={status} />

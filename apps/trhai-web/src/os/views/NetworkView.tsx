@@ -12,8 +12,8 @@ import { formatBytesPerSecond, useSystem } from "../state/system";
 import "../home/home.css";
 import "./views.css";
 
-// The network as TRH AI sees it: what is moving now, this PC's addresses,
-// what TRH AI listens on and who can reach it, the local services it runs on,
+// The network as AETHQORIN sees it: what is moving now, this PC's addresses,
+// what AETHQORIN listens on and who can reach it, the local services it runs on,
 // the apps it has running - and, when asked, one measured check that the
 // internet answers. Then a plain account of what ever leaves this PC.
 
@@ -39,7 +39,7 @@ function AccessNote({ access }: { access: NetworkAccess }) {
     return (
       <p className="os-faint os-small">
         Other devices are kept out. To let them in, add <span className="os-mono">ASCEND_NETWORK_ACCESS=on</span> to the .env file in
-        the TRH AI folder and restart TRH AI; each device will then need the access key shown here.
+        the AETHQORIN folder and restart AETHQORIN; each device will then need the access key shown here.
       </p>
     );
   }
@@ -70,7 +70,7 @@ function AccessNote({ access }: { access: NetworkAccess }) {
       ) : null}
       <p className="os-faint os-small">
         {access.key ? `Another device sends the key in the ${access.header} header; this PC never needs it. ` : "Without it, no other device can connect. "}
-        To keep other devices out again, remove ASCEND_NETWORK_ACCESS from the .env file and restart TRH AI.
+        To keep other devices out again, remove ASCEND_NETWORK_ACCESS from the .env file and restart AETHQORIN.
       </p>
     </div>
   );
@@ -135,7 +135,7 @@ export function NetworkView() {
               {info?.access ? <AccessNote access={info.access} /> : null}
               <ul className="os-services">
                 <li><span className="os-dot ok" aria-hidden="true" /><span>This page</span><span className="os-mono os-faint">{pageOrigin}</span></li>
-                <li><span className={`os-dot ${info?.service ? "ok" : ""}`} aria-hidden="true" /><span>TRH AI&rsquo;s service</span><span className="os-mono os-faint">port {info?.service?.port ?? "—"}</span></li>
+                <li><span className={`os-dot ${info?.service ? "ok" : ""}`} aria-hidden="true" /><span>AETHQORIN&rsquo;s service</span><span className="os-mono os-faint">port {info?.service?.port ?? "—"}</span></li>
                 <li>
                   <span className={`os-dot ${info ? (info.engine.reachable ? "ok" : "danger") : ""}`} aria-hidden="true" />
                   <span>The model engine (llama.cpp)</span>
@@ -144,7 +144,7 @@ export function NetworkView() {
                 {info?.apps.map((app) => (
                   <li key={app.project}>
                     <span className="os-dot ok live" aria-hidden="true" />
-                    <span>{app.project} <span className="os-faint">(an app TRH AI built)</span></span>
+                    <span>{app.project} <span className="os-faint">(an app AETHQORIN built)</span></span>
                     <a className="os-mono" href={app.url} target="_blank" rel="noreferrer">port {app.port}</a>
                   </li>
                 ))}
@@ -157,10 +157,10 @@ export function NetworkView() {
             <div className="os-panel-body">
               <ul className="os-leaves">
                 <li><strong>Replies</strong> - never. Every reply is written by the model on this PC{telemetry && telemetry.cloud.services.length === 0 ? "; no cloud AI is in use." : "."}</li>
-                <li><strong>Web pages and searches</strong> - only when TRH AI is asked to read or look something up, or you use the Browser. Searches go to DuckDuckGo.</li>
+                <li><strong>Web pages and searches</strong> - only when AETHQORIN is asked to read or look something up, or you use the Browser. Searches go to DuckDuckGo.</li>
                 <li><strong>Email</strong> - only one you approve, through your own account or your mail app.</li>
                 <li><strong>Texts</strong> - only one you approve, from your own phone through Phone Link.</li>
-                <li><strong>Updates</strong> - every few hours TRH AI asks GitHub whether a newer version is out - GitHub sees this PC&rsquo;s internet address and TRH AI&rsquo;s version number, nothing else - and downloads one when you choose to install it - or by itself, when the release is marked required.</li>
+                <li><strong>Updates</strong> - every few hours AETHQORIN asks GitHub whether a newer version is out - GitHub sees this PC&rsquo;s internet address and AETHQORIN&rsquo;s version number, nothing else - and downloads one when you choose to install it - or by itself, when the release is marked required.</li>
                 <li><strong>Engine, models, voices and tools</strong> - downloaded from GitHub and Hugging Face when you set them up, and by itself after an update that brings new ones, each checked against its published fingerprint.</li>
               </ul>
             </div>
@@ -175,7 +175,7 @@ export function NetworkView() {
                 <p className={`os-small ${internet.reachable ? "" : "os-warn-text"}`}>
                   {internet.reachable ? `Answered in ${internet.latencyMs} ms` : "Nothing answered"} · checked {internet.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}
                 </p>
-              ) : <p className="os-faint os-small">Checked only when you ask - one request to the search engine TRH AI uses.</p>}
+              ) : <p className="os-faint os-small">Checked only when you ask - one request to the search engine AETHQORIN uses.</p>}
               <button type="button" className="os-btn os-btn-sm" disabled={checking} onClick={() => void check()}><Icon name="refresh" size={14} />{checking ? "Checking…" : "Check now"}</button>
             </div>
           </section>

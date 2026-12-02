@@ -242,13 +242,13 @@ export async function lookAtImages(
     found = await findVisionModel(config.baseUrl, wanted, fetcher);
   }
   if (!found.reachable) {
-    return { ok: false, reason: "The model engine is not answering, so the image could not be looked at. Start TRH AI again and try once more." };
+    return { ok: false, reason: "The model engine is not answering, so the image could not be looked at. Start AETHQORIN again and try once more." };
   }
   const model = found.model;
   if (!model) {
     return {
       ok: false,
-      reason: `Seeing images needs a vision model, and there is none in TRH AI's models folder (${enginePaths().modelsDir}).`
+      reason: `Seeing images needs a vision model, and there is none in AETHQORIN's models folder (${enginePaths().modelsDir}).`
     };
   }
 

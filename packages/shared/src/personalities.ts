@@ -13,7 +13,7 @@
 // information, not medical advice..."). The owner decided the assistant answers
 // what it is asked without one, in any personality. That answers are not
 // professional advice is still said, once and where it binds: in the Terms of
-// Service and in "How TRH AI uses AI" (packages/shared/src/legal).
+// Service and in "How AETHQORIN uses AI" (packages/shared/src/legal).
 
 export type PersonalityId =
   | "professional"

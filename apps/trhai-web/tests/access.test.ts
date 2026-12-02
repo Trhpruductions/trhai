@@ -38,9 +38,9 @@ test("a member is told which kind of lapse it is, or what plan they are on", () 
 
 test("on a free copy nobody is told about a plan, a payment or a trial", () => {
   const free = { ...base, free: true, planLabel: "Free" };
-  assert.equal(describeAccess({ ...free, role: "user" }), "TRH AI is free: everything in it is open to you.");
-  assert.match(describeAccess({ ...free, role: "owner" }), /^You are the owner\. TRH AI is free.*look after the accounts/);
-  assert.match(describeAccess({ ...free, role: "admin" }), /^You are an administrator\. TRH AI is free.*look after accounts/);
+  assert.equal(describeAccess({ ...free, role: "user" }), "AETHQORIN is free: everything in it is open to you.");
+  assert.match(describeAccess({ ...free, role: "owner" }), /^You are the owner\. AETHQORIN is free.*look after the accounts/);
+  assert.match(describeAccess({ ...free, role: "admin" }), /^You are an administrator\. AETHQORIN is free.*look after accounts/);
   for (const role of ["user", "owner", "admin"] as const) {
     assert.doesNotMatch(describeAccess({ ...free, role }), /payment|trial|plan/i, role);
     // Suspended is about the account, not about money, and is still said.
@@ -58,7 +58,7 @@ test("each feature says why it is open or shut", () => {
   assert.equal(featureStatus({ allowed: true, via: "owner" }), "Open to you as the owner");
   assert.equal(featureStatus({ allowed: true, via: "admin" }), "Open to you as an administrator");
   assert.equal(featureStatus({ allowed: true, via: "plan" }), "In your plan");
-  assert.equal(featureStatus({ allowed: true, via: "paywall_off" }), "Open: TRH AI is free");
+  assert.equal(featureStatus({ allowed: true, via: "paywall_off" }), "Open: AETHQORIN is free");
   assert.equal(featureStatus({ allowed: false, reason: "not_in_plan" }), "Not in your plan");
   assert.equal(featureStatus({ allowed: false, reason: "suspended" }), "This account is suspended");
   assert.equal(featureStatus({ allowed: false, reason: "not_signed_in" }), "Sign in to use this");

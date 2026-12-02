@@ -6,7 +6,7 @@ import path from "node:path";
 import { AddressInfo } from "node:net";
 import { once } from "node:events";
 
-// Settings > Data & privacy: every store TRH AI keeps, what it holds, and
+// Settings > Data & privacy: every store AETHQORIN keeps, what it holds, and
 // whether it is really encrypted - read from the file, not assumed.
 
 const dataDir = mkdtempSync(path.join(tmpdir(), "ascend-data-inventory-"));

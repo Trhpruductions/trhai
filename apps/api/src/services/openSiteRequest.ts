@@ -6,7 +6,7 @@
 // browser somewhere the person did not ask for. Only a message that names the place outright is read as
 // a request: "open the door", "open notes.txt" and "play it" are not, and go on to the rest of the app.
 //
-// What it cannot do is press play. TRH AI has no way into anyone's Spotify or YouTube account, so a
+// What it cannot do is press play. AETHQORIN has no way into anyone's Spotify or YouTube account, so a
 // request to play something opens the service's search for it, and the reply says that is as far as it went.
 
 export type OpenRequest = {
@@ -192,7 +192,7 @@ export function describeOpened(request: OpenRequest): string {
     return `Opened ${request.label} in your browser. I only know how to search ${serviceList()}, so I did not look for anything there - `
       + "and I cannot press play for you in any case.";
   }
-  const cannot = `I can't press play for you - TRH AI has no way into your ${play.service} account - so choose it from the results and press Play there.`;
+  const cannot = `I can't press play for you - AETHQORIN has no way into your ${play.service} account - so choose it from the results and press Play there.`;
   return play.query
     ? `Opened ${play.service}'s search for "${play.query}" in your browser. ${cannot}`
     : `Opened ${play.service} in your browser. ${cannot}`;

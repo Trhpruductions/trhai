@@ -9,13 +9,13 @@ import {
 import { checkRateLimit, clearRateLimit, passwordChangeRule, recordFailure } from "./services/rateLimit.js";
 import { normalizeSessionId, resolveMemoryKey } from "./services/sessionKey.js";
 
-// The routes that let a person see what they agreed to, take a copy of what TRH AI
+// The routes that let a person see what they agreed to, take a copy of what AETHQORIN
 // holds for them, and have it erased.
 //
 // None of them sits behind the paywall or an entitlement: the right to your own
 // data does not lapse with a trial. What decides what a request may do is who it
 // is - the account behind its token, or the anonymous session id of a person who
-// never made one - and, for the parts of a copy of TRH AI that are not kept under
+// never made one - and, for the parts of a copy of AETHQORIN that are not kept under
 // anyone's key, whether that copy is the person's own PC or one other people share.
 
 const traceId = "trace-local";
@@ -121,7 +121,7 @@ export function registerPrivacyRoutes(app: Express): void {
       return;
     }
     if ((scope.wholeCopy || scope.license) && !mayHandleWholeCopy(principal.role)) {
-      refuse(res, 403, "FORBIDDEN", "Only the owner of this copy of TRH AI can erase what is shared by everyone who uses it. Nothing was erased.");
+      refuse(res, 403, "FORBIDDEN", "Only the owner of this copy of AETHQORIN can erase what is shared by everyone who uses it. Nothing was erased.");
       return;
     }
     if (scope.account && authorityMode() && principal.role === "owner") {

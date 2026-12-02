@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
   wantsSpeechFile, wantsTodo, wantsTranscript
@@ -91,12 +92,12 @@ export function readInstead(family: ActionFamily, question: string): string | nu
 }
 
 /**
- * The assistant's own name in its reply. The coder model, told in its prompt that it is TRH AI, still
+ * The assistant's own name in its reply. The coder model, told in its prompt that it is AETHQORIN, still
  * opened "hello, how are you?" with "I'm Claude" on the card (2026-11-16); the words in which a model
  * names itself are the one claim here that is always false, so they are put right.
  */
 export function inOwnName(text: string): string {
-  return text.replace(/\b(I(?:'m| am)|this is|my name is)\s+(?:Claude|ChatGPT|GPT-?4o?|Gemini|Copilot|Llama|Qwen)\b(?:,?\s+an? AI (?:assistant|model)(?: (?:made|developed|created|trained) by [A-Z]\w*)?)?/gi, "$1 TRH AI");
+  return text.replace(/\b(I(?:'m| am)|this is|my name is)\s+(?:Claude|ChatGPT|GPT-?4o?|Gemini|Copilot|Llama|Qwen)\b(?:,?\s+an? AI (?:assistant|model)(?: (?:made|developed|created|trained) by [A-Z]\w*)?)?/gi, `$1 ${PUBLIC_BRAND.name}`);
 }
 
 /** Said instead of a claim, when the model would not act. Short, true, and something to do next. */

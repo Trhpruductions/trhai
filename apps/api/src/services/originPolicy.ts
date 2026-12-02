@@ -23,7 +23,7 @@ export function webAppPort(env: NodeJS.ProcessEnv = process.env): string {
  *
  * This PC's addresses, on the web app's own port. It used to be any port, on
  * the reasoning that a hostile page cannot pick its own hostname - but this PC
- * also serves the apps TRH AI builds, each on a port of its own, and their code
+ * also serves the apps AETHQORIN builds, each on a port of its own, and their code
  * is written by the model. Any of them could have read your memory and
  * documents from here. The port follows ASCEND_WEB_PORT, as the web app and the
  * desktop shell do, so moving it still works.

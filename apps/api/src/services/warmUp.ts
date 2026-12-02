@@ -17,7 +17,7 @@
 //
 // A model is in memory only while it is needed (the owner's rule, 2026-11-05).
 // Someone clicking into the ask box needs it in a moment, so that always warms
-// it. TRH AI merely starting is not a need: see loadsAtStart for the one kind
+// it. AETHQORIN merely starting is not a need: see loadsAtStart for the one kind
 // of PC where it is treated as one, and why.
 
 import { engineFetch } from "./engineFetch.js";
@@ -52,17 +52,17 @@ export function warmUpEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 /**
- * Whether a model is loaded when TRH AI starts, before anyone has gone to ask anything.
+ * Whether a model is loaded when AETHQORIN starts, before anyone has gone to ask anything.
  *
  * Not on a PC with a graphics card. Loaded at every start, the model held the card's
- * memory from the moment TRH AI opened until it had sat idle for five minutes, whether
+ * memory from the moment AETHQORIN opened until it had sat idle for five minutes, whether
  * or not a single question was asked - memory a game or another program on that card
  * then had to do without. There the model is loaded when it is needed: the ask box is
  * clicked into, or a question arrives.
  *
  * Still on a PC without one, which is what the warm-up was built for: there the wait
  * before a first reply is the model reading its prompt, measured in minutes (the
- * numbers are at the top of this file), and nothing but TRH AI is waiting for that
+ * numbers are at the top of this file), and nothing but AETHQORIN is waiting for that
  * memory. TRHAI_WARM_UP_AT_START=on or =off decides it for a PC whose owner wants the
  * other way round.
  */

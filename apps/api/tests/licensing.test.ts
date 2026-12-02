@@ -13,7 +13,7 @@ process.env.TRHAI_LICENSE_PUBLIC_KEY = publicKey.export({ type: "spki", format: 
 const licenseDir = mkdtempSync(path.join(tmpdir(), "trhai-license-"));
 process.env.TRHAI_LICENSE_FILE = path.join(licenseDir, "license.json");
 process.env.TRHAI_TRIAL_MARKER = path.join(licenseDir, "elsewhere", "trial-started");
-// TRH AI is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
+// AETHQORIN is free by default (licenseConfig.ts); these tests are about the paywall that can be switched back on.
 process.env.TRHAI_PAYWALL = "on";
 
 const {
@@ -79,7 +79,7 @@ test("one changed character in the payload or the signature is refused", () => {
   assert.equal(parseLicenseKey(42).ok, false);
 });
 
-test("a key signed by someone else's key is not one TRH AI issued", () => {
+test("a key signed by someone else's key is not one AETHQORIN issued", () => {
   const other = generateKeyPairSync("ed25519").privateKey;
   const payload: LicensePayload = { v: 1, id: newLicenseId(), plan: "pro", email: "x@example.com", issuedAt: new Date().toISOString() };
   const forged = formatLicenseKey(payload, sign(null, Buffer.from(JSON.stringify(payload), "utf8"), other));

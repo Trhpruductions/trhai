@@ -1,4 +1,4 @@
-# Testing TRH AI
+# Testing AETHQORIN
 
 How to prove a change, from the smallest check to the installed program. Everything here is what CI
 runs or what this project has actually used; nothing is aspirational. The verification notes in
@@ -64,7 +64,7 @@ window over DevTools (`scripts/verify/launch-app-isolated.mjs`, `cdp-eval.mjs`, 
 have caught 0.1.10-0.1.11, where the window could not reach the API and every log looked healthy.
 Refused requests are now logged once (`[origin] refused ...`).
 
-For an update test, back up `%APPDATA%\TRH AI\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
+For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).
 
 ## Live view

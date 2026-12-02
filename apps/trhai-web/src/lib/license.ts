@@ -5,7 +5,7 @@
 // Nothing here knows about money. Buying happens on the owner's checkout
 // page, opened in the browser; what comes back is a key, pasted in here.
 //
-// TRH AI is free (the owner's decision of 2026-11-05), so on an ordinary copy the
+// AETHQORIN is free (the owner's decision of 2026-11-05), so on an ordinary copy the
 // API reports paywallDisabled and nothing locks. A key then does one job: an owner
 // or administrator key says who looks after the accounts on the copy.
 
@@ -18,7 +18,7 @@ export type LicenseStatus = {
   state: LicenseState;
   locked: boolean;
   plan: Plan | "trial" | "free";
-  /** Null where there is no trial: TRH AI is free on this copy. */
+  /** Null where there is no trial: AETHQORIN is free on this copy. */
   trialStartedAt: string | null;
   trialEndsAt: string | null;
   trialDaysLeft: number;
@@ -59,7 +59,7 @@ export async function activateKey(key: string): Promise<ActivateOutcome> {
     announceLicenseChange("changed");
     return { ok: true, status: payload.data };
   } catch {
-    return { ok: false, reason: "TRH AI's service could not be reached." };
+    return { ok: false, reason: "AETHQORIN's service could not be reached." };
   }
 }
 
@@ -82,7 +82,7 @@ export function planLabel(plan: Plan | "trial" | "free"): string {
 
 /** One line saying where things stand, for the settings section and the top of the paywall. */
 export function describeLicense(status: LicenseStatus): string {
-  if (status.paywallDisabled) return "TRH AI is free: no trial, no key and nothing to pay. Everything in it is open.";
+  if (status.paywallDisabled) return "AETHQORIN is free: no trial, no key and nothing to pay. Everything in it is open.";
   const trialEnd = status.trialEndsAt ? new Date(status.trialEndsAt).toLocaleDateString() : "an earlier date";
   switch (status.state) {
     case "licensed":
@@ -93,7 +93,7 @@ export function describeLicense(status: LicenseStatus): string {
       return `Your ${planLabel(status.plan)} license expired on ${status.license?.expiresAt ? new Date(status.license.expiresAt).toLocaleDateString() : "an earlier date"}.`;
     case "trial_expired":
       return status.trialTampered
-        ? "The trial record on this PC had been changed by hand, so the free trial has ended. A license key unlocks TRH AI."
+        ? "The trial record on this PC had been changed by hand, so the free trial has ended. A license key unlocks AETHQORIN."
         : `Your free trial ended on ${trialEnd}.`;
     default:
       return status.trialDaysLeft === 1

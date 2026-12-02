@@ -1,7 +1,7 @@
 import { legalVersions, type LegalFacts } from "../legalFacts.js";
 import { fact, type LegalDocument } from "./model.js";
 
-// "How TRH AI uses AI": the notice that says where the AI runs, what can leave the PC,
+// "How AETHQORIN uses AI": the notice that says where the AI runs, what can leave the PC,
 // what it can get wrong, and which parts are still early. Shown in Settings, linked from
 // the chat, the Terms and the Privacy Policy.
 //
@@ -13,7 +13,7 @@ export function aiDocument(facts: LegalFacts): LegalDocument {
   const operator = facts.operatorName;
   return {
     id: "ai",
-    title: "How TRH AI uses AI",
+    title: "How AETHQORIN uses AI",
     summary: "Where the AI runs, what leaves your PC, what the AI can get wrong, and which parts are still early.",
     version: legalVersions.ai,
     effective: facts.effectiveDate,
@@ -32,13 +32,13 @@ export function aiDocument(facts: LegalFacts): LegalDocument {
         heading: "What can leave your PC when you use the assistant",
         blocks: [
           { kind: "list", items: [
-            "**A web search**, when you ask TRH AI to search the web. The words searched are sent to DuckDuckGo, which sees them and your internet address.",
+            "**A web search**, when you ask AETHQORIN to search the web. The words searched are sent to DuckDuckGo, which sees them and your internet address.",
             "**Reading a web page**, when you ask it to read one. The address you gave is requested from that site, which sees your internet address.",
-            "**An email or a text link**, when you ask it to send one. An email goes through the account you connected, to your email provider's server. A text opens Windows Phone Link; nothing is sent by TRH AI.",
-            "**Opening a website or a music service**, when you ask. Your browser opens the page; TRH AI cannot press play or sign in for you.",
+            "**An email or a text link**, when you ask it to send one. An email goes through the account you connected, to your email provider's server. A text opens Windows Phone Link; nothing is sent by AETHQORIN.",
+            "**Opening a website or a music service**, when you ask. Your browser opens the page; AETHQORIN cannot press play or sign in for you.",
             "**Downloads you start**: the engine, models, voices and tools come from GitHub, Hugging Face and similar sites. They are requests for a file; no conversation goes with them."
           ] },
-          { kind: "p", text: "The [Privacy Policy](#legal-privacy) and [Services TRH AI can contact](#legal-services) give the details, including the background check for updates." }
+          { kind: "p", text: "The [Privacy Policy](#legal-privacy) and [Services AETHQORIN can contact](#legal-services) give the details, including the background check for updates." }
         ]
       },
       {
@@ -72,7 +72,7 @@ export function aiDocument(facts: LegalFacts): LegalDocument {
             "**Machine access is on by default in this version.** While it is on, the assistant can read and write files anywhere your Windows account can, and run commands as you, when you ask it to. While it is off, it works only inside its own **workspace folder** and cannot run commands. Switch it off or on at any time in **Tools**; the Code screen shows every command it has run.",
             "Because it reads text from files, documents and web pages, text in any of them can try to steer it. Keep machine access off when you are working with material you do not trust.",
             "Work that runs while you are away, such as a schedule, never runs commands and stays inside the workspace folder.",
-            "Other devices on your network cannot reach TRH AI unless you turn on network access, and then each needs the access key shown in the app.",
+            "Other devices on your network cannot reach AETHQORIN unless you turn on network access, and then each needs the access key shown in the app.",
             "A change you did not mean to ask for can still happen. Keep copies of files you cannot afford to lose."
           ] },
           { kind: "note", tone: "review", text: "Machine access is on by default in the code today, although docs/15 and docs/25 said it was off. Whether it should start off is a decision for the owner (it affects every new user); this text says what the code does. If the default changes, change this section with it." }
@@ -85,7 +85,7 @@ export function aiDocument(facts: LegalFacts): LegalDocument {
           { kind: "p", text: `${product} is early software: its version numbers begin with 0, and it has been used on few PCs. Treat every feature as early. Some are earlier than others:` },
           { kind: "list", items: [
             "**Hands-free voice.** Speech recognition and speech were tried end to end with recorded speech made on the same PC. Real microphones, speakers and background noise in real rooms have had little testing.",
-            "**Documents it makes** (Word, Excel and PowerPoint files). They are written by TRH AI itself and read back to check them, and were checked with open-source readers. They have not been opened in Microsoft Office. Open one and look before you send it.",
+            "**Documents it makes** (Word, Excel and PowerPoint files). They are written by AETHQORIN itself and read back to check them, and were checked with open-source readers. They have not been opened in Microsoft Office. Open one and look before you send it.",
             "**Video and music-video making.** Slow on a PC without a graphics card, and the result depends on the PC's video tools."
           ] },
           { kind: "note", tone: "review", text: "This list is taken from the project's own notes as they stood on 2026-11-01. The owner should confirm it, and add or remove features, before release." }

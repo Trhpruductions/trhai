@@ -40,7 +40,7 @@ export function MusicVideoWatcher() {
             notify({
               level: "success", source: "Music video", sticky: true, action: { label: "Watch it", run: () => go("music") },
               title: job.result.preview ? "Your preview is ready" : `"${job.result.title}" is ready`,
-              body: job.result.warnings.length > 0 ? "It has a note or two to read before you share it." : "The video is in the music-videos folder of TRH AI's workspace."
+              body: job.result.warnings.length > 0 ? "It has a note or two to read before you share it." : "The video is in the music-videos folder of AETHQORIN's workspace."
             });
           } else if (job.status === "failed") {
             notify({ level: "error", source: "Music video", title: "The music video could not be made", body: job.reason, sticky: true, action: open });

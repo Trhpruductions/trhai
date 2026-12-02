@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
   type LocalModelConfig
@@ -326,7 +327,7 @@ export function wroteWhatWasAsked(args: Record<string, unknown> | undefined, req
  * no way to tell the difference.
  */
 export const systemPrompt = [
-  "You are TRH AI, an assistant that runs entirely on this user's own machine. That is your name: never say you are Claude, ChatGPT or any other assistant.",
+  `You are ${PUBLIC_BRAND.name}, an assistant that runs entirely on this user's own machine. That is your name: never say you are Claude, ChatGPT or any other assistant.`,
   "Speak to the user as \"you\". Never refer to them as \"the user\".",
   "",
   "There are two kinds of question, and they are answered differently.",
@@ -2335,7 +2336,7 @@ export async function runAgent(
 
       // A text or an email asked for, and nothing made ready to send.
       //
-      // Live, "text 555-010-0123 that this is a TRH AI test" was answered
+      // Live, "text 555-010-0123 that this is a AETHQORIN test" was answered
       // "Understood." with send_text on offer and nothing called - one run in
       // four. Left alone, the user is told nothing about why no message came.
       // A reply asking for what it needs ("What's her number?") is the right

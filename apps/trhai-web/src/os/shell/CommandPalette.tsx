@@ -14,12 +14,12 @@ import { views, type ViewId } from "../views";
 // The command palette (Ctrl+K): go anywhere, run anything, find anything.
 //
 // Every result is real: the workspaces that exist, the actions the system can
-// take right now, and matches from everything TRH AI keeps - conversations by
+// take right now, and matches from everything AETHQORIN keeps - conversations by
 // name and by what was said in them, memories, documents, every file in the
 // workspace by name and by the lines inside it, the apps it built, schedules,
 // finished work, to-dos, tools and settings. Lists are read from the local
 // API when the palette opens; conversations' and files' contents are searched
-// as you type. And whatever you type can go straight to TRH AI, or to the web.
+// as you type. And whatever you type can go straight to AETHQORIN, or to the web.
 
 type Item = {
   id: string;
@@ -145,7 +145,7 @@ export function CommandPalette() {
     const open = (view: ViewId, detail?: string | null) => close(() => go(view, detail));
     const iconOf = (view: ViewId) => views.find((entry) => entry.id === view)?.icon;
     const words = typed ? [
-      // Whatever was typed, straight to TRH AI - or to the web.
+      // Whatever was typed, straight to AETHQORIN - or to the web.
       ...(assistant.busy ? [] : [{
         id: "act-ask", group: "Ask" as const, title: `Ask AETHQORIN: “${typed}”`, icon: "message" as IconName, always: true,
         run: close(() => { void assistant.send(typed); go("chat"); })

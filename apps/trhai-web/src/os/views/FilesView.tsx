@@ -17,11 +17,11 @@ import { useNotify } from "../state/notify";
 import { detailFromHash } from "../views";
 import "./views.css";
 
-// TRH AI's workspace on this PC, one folder at a time: browse it, search it by
+// AETHQORIN's workspace on this PC, one folder at a time: browse it, search it by
 // name and by what is inside, and preview anything in it - code with line
 // numbers, Markdown rendered, pictures, sound and video played from the disk.
 // The folder is in the address (#files/app2/src), so Back walks back up.
-// Read-only on purpose: writing goes through TRH AI, which keeps the record.
+// Read-only on purpose: writing goes through AETHQORIN, which keeps the record.
 
 type Listing = { root: string; path: string; entries: FileEntry[]; truncated: boolean; limit: number };
 type Found = { query: string; names: FileEntry[]; lines: Array<{ path: string; line: number; text: string }>; truncated: boolean };
@@ -466,7 +466,7 @@ export function FilesView() {
                 <header className="os-panel-head"><h3 className="os-panel-title">Recently changed</h3></header>
                 <div className="os-panel-body">
                   {recent === null ? <p className="os-faint">Reading…</p>
-                    : recent.length === 0 ? <p className="os-faint os-small">Nothing in the workspace yet. Ask TRH AI to build something, or to write a file.</p>
+                    : recent.length === 0 ? <p className="os-faint os-small">Nothing in the workspace yet. Ask AETHQORIN to build something, or to write a file.</p>
                       : (
                         <ul className="os-file-list">
                           {recent.map((entry) => (

@@ -21,7 +21,7 @@ export function registrationTicks(): ConsentTick[] {
 /** The sentence beside each box. Each box says one thing, so each can be agreed to or not on its own. */
 export function tickWording(tick: ConsentTick): { before: string; link: "terms" | "privacy" | null; after: string } {
   if (tick === "terms") return { before: "I have read and agree to the ", link: "terms", after: "." };
-  if (tick === "privacy") return { before: "I have read the ", link: "privacy", after: ", which says what TRH AI stores and what leaves this PC." };
+  if (tick === "privacy") return { before: "I have read the ", link: "privacy", after: ", which says what AETHQORIN stores and what leaves this PC." };
   return { before: `I am at least ${legalFacts.minimumAge} years old.`, link: null, after: "" };
 }
 

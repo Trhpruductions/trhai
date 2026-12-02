@@ -7,7 +7,7 @@ import { readDismissedRendering, renderingKey, writeDismissedRendering } from ".
 import type { AgentTask, TaskItem } from "../../lib/taskCenter";
 import { useNotify } from "./notify";
 
-// What TRH AI knows about the machine and its own services, read from the
+// What AETHQORIN knows about the machine and its own services, read from the
 // local API. Moved here from the old single-screen page unchanged in what it
 // asks and how often: everything the stage shows every 4 seconds while the
 // window is visible, nothing while it is hidden, and the things that cannot
@@ -201,11 +201,11 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     lastOnline.current = online;
     if (was === null || online === null || was === online) return;
     if (online) {
-      notify({ level: "success", title: "Local API back online", body: "TRH AI's service is answering again.", source: "SYSTEM" });
+      notify({ level: "success", title: "Local API back online", body: "AETHQORIN's service is answering again.", source: "SYSTEM" });
     } else {
       notify({
         level: "error", title: "Local API not responding", source: "SYSTEM",
-        body: "TRH AI's service on this PC stopped answering. Everything resumes when it is back.",
+        body: "AETHQORIN's service on this PC stopped answering. Everything resumes when it is back.",
         action: { label: "Retry now", run: () => void readAll() }
       });
     }

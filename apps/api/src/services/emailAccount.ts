@@ -12,7 +12,7 @@ import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonF
 // and conversations) and is never returned by the API - the settings screen is
 // told only that one is saved.
 //
-// One account per machine. TRH AI is a personal app on one PC, and a second
+// One account per machine. AETHQORIN is a personal app on one PC, and a second
 // account would need a way to choose between them that nothing here has yet.
 
 export type EmailAccount = {
@@ -187,7 +187,7 @@ export function saveEmailAccount(input: unknown, now = new Date()): { ok: true; 
 
   const provider = providerFor(address);
   const host = typeof body.host === "string" && body.host.trim() ? body.host.trim().toLowerCase() : provider?.host ?? "";
-  if (!host) return { ok: false, message: "This provider is not one TRH AI knows. Enter its SMTP server (for example smtp.example.com) and port." };
+  if (!host) return { ok: false, message: "This provider is not one AETHQORIN knows. Enter its SMTP server (for example smtp.example.com) and port." };
   if (!hostPattern.test(host)) return { ok: false, message: `"${host}" is not a server name.` };
 
   const port = body.port === undefined || body.port === null || body.port === ""

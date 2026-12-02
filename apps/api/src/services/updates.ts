@@ -120,7 +120,7 @@ async function fetchLatest(fetcher: typeof fetch): Promise<Cached> {
       : { latest: null, checkedAt, error: "The release feed did not describe a release." };
   } catch (error) {
     const reason = error instanceof Error && error.name === "AbortError" ? "took too long to answer" : "could not be reached";
-    return { latest: null, checkedAt, error: `The release feed ${reason}. TRH AI will try again later.` };
+    return { latest: null, checkedAt, error: `The release feed ${reason}. AETHQORIN will try again later.` };
   } finally {
     clearTimeout(timer);
   }

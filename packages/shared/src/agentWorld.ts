@@ -1,6 +1,6 @@
 // The agents' world: a map of rooms, and where each agent is standing in it.
 //
-// Everything here is read from what TRH AI really did. The seven rooms are the
+// Everything here is read from what AETHQORIN really did. The seven rooms are the
 // seven kinds of step the execution log records, so an agent is in the Library
 // only because a read really started and in the Workshop only because a file
 // really began being written. Nothing moves on a timer and nothing is acted
@@ -13,6 +13,7 @@
 // They stand in their rooms and say what they are for.
 
 import type { Agent } from "./marketplace.js";
+import { PUBLIC_BRAND } from "./publicBrand.js";
 
 /** The part of an execution step the world reads. The API's own steps carry more. */
 export type ExecutionEvent = {
@@ -74,8 +75,8 @@ export function homeRoomFor(agentId: string): Room {
   return roomById(homeRoom[agentId] ?? "study");
 }
 
-/** TRH AI itself, which works whether or not an agent has been chosen. */
-export const coreAgent = { id: "trh-ai", name: "TRH AI", avatar: "◉", role: "The assistant", focus: "Answers directly, with no role taken on" } as const;
+/** AETHQORIN itself, which works whether or not an agent has been chosen. */
+export const coreAgent = { id: "trh-ai", name: PUBLIC_BRAND.name, avatar: "◉", role: "The assistant", focus: "Answers directly, with no role taken on" } as const;
 
 export type Resident = {
   id: string;
@@ -100,7 +101,7 @@ export function runningSteps(events: ExecutionEvent[]): ExecutionEvent[] {
 /**
  * Who is where.
  *
- * The agent in use - or TRH AI itself when none is chosen - goes to the room of
+ * The agent in use - or AETHQORIN itself when none is chosen - goes to the room of
  * the step running now, and says what the step says. With nothing running it
  * stays in its own room, idle. Every other agent stays in its own room, idle.
  */

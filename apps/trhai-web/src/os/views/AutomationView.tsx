@@ -161,7 +161,7 @@ export function AutomationView() {
               <div className="os-panel-body os-stack">
                 {liveBlocked && draft.nodes.length ? <p className="os-faint os-small">{liveBlocked}</p> : null}
                 {hasChecks && !bridge ? (
-                  <p className="os-task-alert"><Icon name="info" size={14} />In a browser there is nothing to run a check with. A run here skips them and says so - open TRH AI&rsquo;s desktop app to run them.</p>
+                  <p className="os-task-alert"><Icon name="info" size={14} />In a browser there is nothing to run a check with. A run here skips them and says so - open AETHQORIN&rsquo;s desktop app to run them.</p>
                 ) : null}
                 {draft.nodes.length === 0 ? (
                   <div className="os-empty">
@@ -286,7 +286,7 @@ export function AutomationView() {
                     ))}
                   </ul>
                 ) : <p className="os-faint os-small">No schedule runs this flow.</p>}
-                <p className="os-faint os-small">A schedule runs the saved version, from TRH AI&rsquo;s service - where there is no desktop app, so checks are skipped and the run log says so.</p>
+                <p className="os-faint os-small">A schedule runs the saved version, from AETHQORIN&rsquo;s service - where there is no desktop app, so checks are skipped and the run log says so.</p>
                 <button type="button" className="os-btn os-btn-sm" onClick={() => go("tasks")}><Icon name="clock" size={14} />Schedule it in Tasks</button>
               </div>
             </section>

@@ -15,7 +15,7 @@ import { useNotify } from "../state/notify";
 import { useSystem } from "../state/system";
 import "./views.css";
 
-// What TRH AI remembers about you, all of it, and what you can do about it:
+// What AETHQORIN remembers about you, all of it, and what you can do about it:
 // search it, sort it by kind, pin what matters, rename what it got slightly
 // wrong, forget what it should not keep - and tell it something on purpose.
 // The documents it can read sit below. Nothing here is a copy: every change
@@ -150,7 +150,7 @@ export function MemoryView() {
     setDraft("");
     notify(result.data.status === "saved"
       ? { level: "success", title: "Remembered", body: text, source: "MEMORY" }
-      : { level: "info", title: "Already remembered", body: "TRH AI already has that.", source: "MEMORY" });
+      : { level: "info", title: "Already remembered", body: "AETHQORIN already has that.", source: "MEMORY" });
     changed();
   };
 
@@ -186,14 +186,14 @@ export function MemoryView() {
       <div className="os-memory-layout">
         <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
-            <h3 className="os-panel-title">What TRH AI remembers</h3>
+            <h3 className="os-panel-title">What AETHQORIN remembers</h3>
             {limit && total !== null ? <span className="os-faint os-small">{total} of {limit} kept · the oldest unpinned make room</span> : null}
           </header>
           <div className="os-panel-body os-stack">
             <form className="os-mem-add" onSubmit={(event) => void remember(event)}>
               <span className="os-mem-add-lead">Remember that</span>
               <input className="os-input" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500}
-                placeholder="the server restarts at 4am every night" aria-label="Something for TRH AI to remember" />
+                placeholder="the server restarts at 4am every night" aria-label="Something for AETHQORIN to remember" />
               <button type="submit" className="os-btn os-btn-primary" disabled={!draft.trim() || saving}>
                 <Icon name="plus" size={15} />{saving ? "Saving…" : "Remember"}
               </button>
@@ -221,7 +221,7 @@ export function MemoryView() {
               <div className="os-empty">
                 <strong>{list.length === 0 ? "Nothing remembered yet" : "Nothing matches"}</strong>
                 <p>{list.length === 0
-                  ? "Tell TRH AI something above, or say \"remember that…\" in chat. Preferences and facts you mention are picked up too."
+                  ? "Tell AETHQORIN something above, or say \"remember that…\" in chat. Preferences and facts you mention are picked up too."
                   : "Try fewer words, or another kind."}</p>
               </div>
             ) : (

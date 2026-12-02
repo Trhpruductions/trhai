@@ -19,7 +19,7 @@ import { useNotify } from "../state/notify";
 import { useSystem, type ScheduleView } from "../state/system";
 import "./views.css";
 
-// Every piece of work in one place: what TRH AI is doing right now, step by
+// Every piece of work in one place: what AETHQORIN is doing right now, step by
 // step; what is waiting on you; what runs on a schedule, with every run it has
 // made; everything it has finished and how each went; your own to-do list;
 // and your calendar. All of it is read from the API. Nothing is estimated, and nothing is
@@ -327,7 +327,7 @@ function NewScheduleForm({ onDone }: { onDone: (created: boolean) => void }) {
       <div className="os-field">
         <span className="os-label" id="sched-what">What it does</span>
         <div className="os-choice" role="radiogroup" aria-labelledby="sched-what">
-          {([["ask", "Ask TRH AI"], ["remind", "Remind me"], ["flow", "Run the saved flow"]] as const).map(([id, label]) => (
+          {([["ask", "Ask AETHQORIN"], ["remind", "Remind me"], ["flow", "Run the saved flow"]] as const).map(([id, label]) => (
             <button key={id} type="button" role="radio" aria-checked={what === id} className={what === id ? "on" : ""} onClick={() => setWhat(id)}>{label}</button>
           ))}
         </div>
@@ -366,7 +366,7 @@ function NewScheduleForm({ onDone }: { onDone: (created: boolean) => void }) {
         {!cadence ? <span className="os-small os-warn-text">{when === "interval" ? "Somewhere from 1 minute to 24 hours." : when === "once" ? "Pick a date and time still to come." : "Pick a time of day."}</span> : null}
       </div>
       <p className="os-faint os-small os-sched-note">
-        It runs on this PC while TRH AI is running. This window does not need to be open.{when === "once" ? " It runs once, then stays on the list switched off until you delete it." : ""}{what === "ask" ? " Each answer is kept in the run log." : what === "flow" ? " What each step did is kept in the run log." : " It shows as a notification."}
+        It runs on this PC while AETHQORIN is running. This window does not need to be open.{when === "once" ? " It runs once, then stays on the list switched off until you delete it." : ""}{what === "ask" ? " Each answer is kept in the run log." : what === "flow" ? " What each step did is kept in the run log." : " It shows as a notification."}
       </p>
       <div className="os-sched-form-actions">
         <button type="submit" className="os-btn os-btn-primary" disabled={!ready}><Icon name="clock" size={15} />{saving ? "Saving…" : "Save schedule"}</button>
@@ -477,7 +477,7 @@ function TodoPanel() {
           </button>
         </form>
         {tasks === null ? <p className="os-faint os-small">Reading the list…</p>
-          : tasks.length === 0 ? <p className="os-faint os-small">Nothing on the list. Add one here, or ask TRH AI to add it.</p>
+          : tasks.length === 0 ? <p className="os-faint os-small">Nothing on the list. Add one here, or ask AETHQORIN to add it.</p>
             : (
               <ul className="os-todo-list">
                 {[...open, ...done].map((task) => (
@@ -560,7 +560,7 @@ function CalendarPanel() {
           </button>
         </form>
         {events === null ? <p className="os-faint os-small">Reading the calendar…</p>
-          : upcoming.length === 0 ? <p className="os-faint os-small">Nothing coming up. Add something here, or ask TRH AI to put it on your calendar.</p>
+          : upcoming.length === 0 ? <p className="os-faint os-small">Nothing coming up. Add something here, or ask AETHQORIN to put it on your calendar.</p>
             : (
               <ul className="os-todo-list">
                 {upcoming.map((event) => (
@@ -723,7 +723,7 @@ export function TasksView() {
                     adding ? null : (
                       <div className="os-empty">
                         <strong>Nothing scheduled</strong>
-                        <p>Add one here, or tell TRH AI: &ldquo;remind me every day at 9 to stretch&rdquo;, or &ldquo;every weekday at 8am, summarise the build&rdquo;.</p>
+                        <p>Add one here, or tell AETHQORIN: &ldquo;remind me every day at 9 to stretch&rdquo;, or &ldquo;every weekday at 8am, summarise the build&rdquo;.</p>
                       </div>
                     )
                   ) : <p className="os-faint os-small">No schedule matches.</p>
@@ -761,7 +761,7 @@ export function TasksView() {
                     <div className="os-empty">
                       <strong>{history.length === 0 ? "Nothing finished yet" : filter === "failed" ? "Nothing failed" : filter === "done" ? "Nothing finished yet" : "Nothing matches"}</strong>
                       <p>{history.length === 0
-                        ? "Work TRH AI carries out - builds, fixes, files written, checks run - is kept here when it ends, with every step it took."
+                        ? "Work AETHQORIN carries out - builds, fixes, files written, checks run - is kept here when it ends, with every step it took."
                         : query ? "Try fewer words." : "Nothing here under this filter."}</p>
                     </div>
                   ) : (

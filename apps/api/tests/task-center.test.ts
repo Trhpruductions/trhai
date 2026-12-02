@@ -8,7 +8,7 @@ import { AddressInfo } from "node:net";
 import { once } from "node:events";
 import { fakeEngine } from "./helpers/fakeEngine.js";
 
-// The Task center: the work TRH AI has finished and how each piece went, what
+// The Task center: the work AETHQORIN has finished and how each piece went, what
 // is running right now, and every run of every schedule. Every store is
 // pointed at a scratch directory before anything that reads it is imported.
 

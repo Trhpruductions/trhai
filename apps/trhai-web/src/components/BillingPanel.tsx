@@ -7,7 +7,7 @@ import {
 } from "../lib/license";
 import "./paywall.css";
 
-// Plan, in settings: where things stand and the key. TRH AI is free, so on an
+// Plan, in settings: where things stand and the key. AETHQORIN is free, so on an
 // ordinary copy that is the word Free and a box for the one kind of key still
 // worth having. With the paywall switched back on it is where to buy as well,
 // and the form is the one the paywall screen uses, so a key can be entered from
@@ -63,7 +63,7 @@ export function LicenseKeyForm({ onActivated, autoFocus = false, free = false }:
 
 export function BuyButton({ status, primary = true }: { status: LicenseStatus; primary?: boolean }) {
   if (!status.checkoutUrl) {
-    return <p className="os-faint os-small">Where to buy has not been set up on this copy yet. Ask whoever gave you TRH AI for a license key.</p>;
+    return <p className="os-faint os-small">Where to buy has not been set up on this copy yet. Ask whoever gave you AETHQORIN for a license key.</p>;
   }
   const label = status.state === "licensed" ? "Buy another seat" : status.state === "license_expired" ? "Renew" : "Buy a license";
   return (
@@ -95,7 +95,7 @@ function FreePlan({ status, onRemove }: { status: LicenseStatus; onRemove: () =>
         </>
       ) : null}
       <p className="os-faint os-small">
-        You do not need a key to use anything in TRH AI. If you were given an owner or administrator key, enter it here: it lets the
+        You do not need a key to use anything in AETHQORIN. If you were given an owner or administrator key, enter it here: it lets the
         account with that email look after the other accounts on this copy.
       </p>
       <LicenseKeyForm free />
@@ -132,7 +132,7 @@ export function BillingPanel() {
     <section className="os-panel billing-panel">
       <header className="os-panel-head"><h3 className="os-panel-title">Plan</h3></header>
       <div className="os-panel-body">
-        {failed ? <p className="paywall-note bad">TRH AI&rsquo;s service is not answering, so the plan cannot be read right now.</p> : null}
+        {failed ? <p className="paywall-note bad">AETHQORIN&rsquo;s service is not answering, so the plan cannot be read right now.</p> : null}
         {!status && !failed ? <p className="os-faint">Reading…</p> : null}
         {status?.paywallDisabled ? <FreePlan status={status} onRemove={() => void remove()} /> : null}
         {status && !status.paywallDisabled ? (
@@ -157,7 +157,7 @@ export function BillingPanel() {
             </div>
 
             <p className="os-faint os-small">
-              Paying happens on a web page, in your browser; TRH AI itself never sees a card. What you get back is a license key.
+              Paying happens on a web page, in your browser; AETHQORIN itself never sees a card. What you get back is a license key.
               Paste it below and this PC is unlocked, with no account and no internet needed afterwards.
             </p>
             <LicenseKeyForm />

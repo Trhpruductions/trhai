@@ -1,6 +1,6 @@
 # Architecture
 
-TRH AI as it is in the code on 2026-11-29 (master 412aada). This replaces `docs/01-architecture-spec.md`
+AETHQORIN as it is in the code on 2026-11-29 (master 412aada). This replaces `docs/01-architecture-spec.md`
 and `docs/20-architecture-upgrade-plan.md` as the current reference: those describe the August 2026
 "Ascend AI" plan (hybrid cloud, billing, multi-tenant), which the product does not do. Feature docs
 `docs/13-15` and `docs/22-29` are current and are linked where they go deeper.
@@ -24,11 +24,11 @@ update checks, the person's own SMTP account, and the two web tools.
 |---|---|---|---|---|
 | apps/api | @ascend/api | Express 5, zod, nodemailer, unpdf; bundled by esbuild into `resources/api/server.mjs` for installs | `src/index.ts` → `createApp` in `src/server.ts` (~112 routes) | live |
 | apps/trhai-web | trhai-web | Next 16, React 19, Tailwind 4; `scripts/serve.mjs` serves the standalone build | `src/app`, `src/os` (the screens), `src/components`, `src/lib` | live |
-| apps/desktop | @ascend/desktop **0.1.12** ("TRH AI") | Electron 44, electron-builder (NSIS per-user + portable), electron-updater | `src/entry.ts` → `main.ts` | live |
+| apps/desktop | @ascend/desktop **0.1.12** ("AETHQORIN") | Electron 44, electron-builder (NSIS per-user + portable), electron-updater | `src/entry.ts` → `main.ts` | live |
 | packages/shared | @ascend/shared | types, legal texts, release notes, licensing, project planning, video scripts; compiled to `dist/` | | live |
 | apps/web | @ascend/web | the Vite client the Next app replaced | | superseded, still builds |
 
-Names: the product is TRH AI; packages are still `@ascend/*`; the root package is `ascend-ai` 0.1.3 (the
+Names: the product is AETHQORIN; packages are still `@ascend/*`; the root package is `ascend-ai` 0.1.3 (the
 product version is the desktop's). See KNOWN_ISSUES #24.
 
 ## The installed app's processes
@@ -36,7 +36,7 @@ product version is the desktop's). See KNOWN_ISSUES #24.
 `apps/desktop/src/main.ts` (`ensurePackagedServices`) runs the API and the web server as children of
 Electron with `ELECTRON_RUN_AS_NODE=1`, only when their port or `/health` is not already up, with
 `PORT=4000`, `TRHAI_DATA_DIR=<userData>\data`, `TRHAI_ENV_FILE=<userData>\.env`, `TRHAI_VERSION`. userData
-is `%APPDATA%\TRH AI\` (data, .env, logs, temp). Logs rotate at 2 MB and are deleted after 30 days. On quit
+is `%APPDATA%\AETHQORIN\` (data, .env, logs, temp). Logs rotate at 2 MB and are deleted after 30 days. On quit
 it kills only the pids it spawned. A source checkout runs `npm run dev:api` and the web dev or start
 script instead.
 
@@ -153,7 +153,7 @@ In memory only: files made this turn, a pending confirmation (10 minutes, single
   shows a dialog; "yes" or "send it" consumes it once within 10 minutes.
 - Machine access (`commandRunner.ts`): **on by default** on a personal PC (`TRHAI_MACHINE_ACCESS=off`
   closes it; a timed grant lasts 4 h); while on, `run_command` does not prompt; no allow-list; refused on
-  unattended runs; 600 s timeout, 20 KB output; children get an environment without TRH AI's keys.
+  unattended runs; 600 s timeout, 20 KB output; children get an environment without AETHQORIN's keys.
 - Paths (`machinePaths.ts`): inside the workspace always; outside it only with machine access; writes
   under Windows, Program Files and ProgramData\Microsoft are refused.
 - Origins (`originPolicy.ts`, `requestOrigin.ts`): the app's own loopback origins on the web port, or

@@ -1,4 +1,4 @@
-// The local model, asked through TRH AI's model engine (llama.cpp; see modelEngine.ts).
+// The local model, asked through AETHQORIN's model engine (llama.cpp; see modelEngine.ts).
 //
 // Everything else in this API is deterministic, and that was a hard ceiling:
 // the assistant could only ever repeat what someone had told it or quote a
@@ -20,6 +20,7 @@
 // deterministic behaviour exactly, with the capability reply saying so plainly
 // rather than the app looking broken.
 
+import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   engineOffReason, enginePaths, engineUrl, isModelOrSize, listEngineModels, loadEngineModel, modelsThatTalk, reviveEngine, type EngineModel
 } from "./modelEngine.js";
@@ -445,7 +446,7 @@ export async function checkAvailability(
     return {
       available: false,
       reason: `The model engine is running at ${config.baseUrl} but has no model to answer with. `
-        + `Install one in Settings, under Engine and models, or put a .gguf model file in ${enginePaths().modelsDir} and start TRH AI again.`
+        + `Install one in Settings, under Engine and models, or put a .gguf model file in ${enginePaths().modelsDir} and start AETHQORIN again.`
     };
   }
 
@@ -487,7 +488,7 @@ export type GenerationResult =
  */
 export function buildPrompt(request: GenerationRequest): string {
   const parts = [
-    "You are TRH AI, a concise assistant running locally on the user's machine. That is your name: never say you are Claude, ChatGPT or any other assistant.",
+    `You are ${PUBLIC_BRAND.name}, a concise assistant running locally on the user's machine. That is your name: never say you are Claude, ChatGPT or any other assistant.`,
     "Answer in a few sentences. If you do not know, say so plainly rather than guessing.",
     "Do not invent specifics about the user, their files, or their organisation."
   ];

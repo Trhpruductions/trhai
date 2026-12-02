@@ -192,7 +192,7 @@ async function pdfText(bytes: Buffer): Promise<ExtractedText> {
       return {
         ok: false,
         reason: "This PDF has no text in it - it is most likely scanned pages, which are pictures of text. "
-          + "Reading those needs text recognition, which TRH AI does not do yet."
+          + "Reading those needs text recognition, which AETHQORIN does not do yet."
       };
     }
     return { ok: true, kind: "pdf", text: joined, pages: totalPages };
@@ -248,7 +248,7 @@ export async function extractDocumentText(bytes: Buffer, fileName: string): Prom
       default:
         return {
           ok: false,
-          reason: `"${path.basename(fileName) || "That file"}" is not a kind of document TRH AI can read. `
+          reason: `"${path.basename(fileName) || "That file"}" is not a kind of document AETHQORIN can read. `
             + "It reads PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and plain-text files."
         };
     }

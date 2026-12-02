@@ -836,7 +836,7 @@ async function waitForApiHealth(timeoutMs: number): Promise<boolean> {
  * both are run by this Electron acting as Node (ELECTRON_RUN_AS_NODE).
  * Everything the app keeps - its data, its .env - lives under userData,
  * never beside the program files. The children inherit the environment, so
- * an app TRH AI builds and runs is started by the same Electron-as-Node.
+ * an app AETHQORIN builds and runs is started by the same Electron-as-Node.
  */
 async function ensurePackagedServices() {
   const resources = process.resourcesPath;
@@ -856,10 +856,10 @@ async function ensurePackagedServices() {
 
   const apiPortReady = await waitForPort(4000, 1200);
   const apiReady = apiPortReady ? await waitForApiHealth(2500) : false;
-  if (!apiReady) spawnNodeService("TRH AI API", apiEntry, [], env, path.dirname(apiEntry));
+  if (!apiReady) spawnNodeService("AETHQORIN API", apiEntry, [], env, path.dirname(apiEntry));
 
   if (!(await waitForPort(webPort, 1200))) {
-    spawnNodeService("TRH AI web", webEntry, ["-H", desktopHost, "-p", String(webPort)], env, path.dirname(webEntry));
+    spawnNodeService("AETHQORIN web", webEntry, ["-H", desktopHost, "-p", String(webPort)], env, path.dirname(webEntry));
   }
 
   if (!(await waitForApiHealth(45000))) console.error("[desktop] API health endpoint did not become ready within timeout");
@@ -1009,7 +1009,7 @@ async function renderInlineShell(reason: string, details?: string) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
   const fallbackPath = inlineShellPath();
-  // The TRH AI loading screen - see loadingShell.ts. This was a grey box
+  // The AETHQORIN loading screen - see loadingShell.ts. This was a grey box
   // headed "Vexora AI", the first thing anyone saw on opening the app.
   const html = loadingShellHtml(reason, details);
 

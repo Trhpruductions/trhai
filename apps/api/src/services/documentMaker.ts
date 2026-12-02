@@ -1,3 +1,4 @@
+import { PUBLIC_BRAND } from "@ascend/shared";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { docxFile } from "./docxWriter.js";
@@ -13,7 +14,7 @@ import { firstHeading, parseMarkdown, plainText, type Block, type Inline } from 
 // file and the PDF of one document agree.
 //
 // Nothing is reported that was not checked. Every file is read back with the
-// same reader TRH AI uses on documents it is given, and the document's own
+// same reader AETHQORIN uses on documents it is given, and the document's own
 // opening and closing words have to be found in what comes back; a file that
 // cannot be read back is removed, and one that reads but does not show those
 // words is kept, with that said.
@@ -353,7 +354,7 @@ export async function makeDocument(request: DocumentRequest, directory: string, 
     if (format === "pdf") continue;
     try {
       const data: Buffer | string =
-        format === "docx" ? docxFile(blocks, { title, author: "TRH AI", paper, language, date: options.now })
+        format === "docx" ? docxFile(blocks, { title, author: PUBLIC_BRAND.name, paper, language, date: options.now })
         : format === "html" ? html
         : format === "md" ? `${source.replace(/\r\n?/g, "\n").replace(/\n+$/g, "")}\n`
         : plainTextDocument(blocks);

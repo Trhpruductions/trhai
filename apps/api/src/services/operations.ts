@@ -1,4 +1,4 @@
-// Everything TRH AI needs in order to run, checked now, with what to do about each thing that is not right.
+// Everything AETHQORIN needs in order to run, checked now, with what to do about each thing that is not right.
 //
 // Two halves. gatherFacts() looks at this PC and does all the reading;
 // operationsFrom() turns those facts into rows and does no I/O at all, so the
@@ -65,7 +65,7 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
     ? { id: "web", label: "Web app", group: "Core", status: "ok", detail: `Serving at ${facts.web.url}` }
     : {
       id: "web", label: "Web app", group: "Core", status: "fail", detail: `Nothing answered at ${facts.web.url}`,
-      fix: "Open TRH AI from its shortcut, or run Launch-TRHAI.bat. If it was just rebuilt, restart it."
+      fix: "Open AETHQORIN from its shortcut, or run Launch-TRHAI.bat. If it was just rebuilt, restart it."
     });
 
   if (facts.desktop.applicable) {
@@ -73,7 +73,7 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
       ? { id: "desktop", label: "Desktop window", group: "Core", status: "ok", detail: "Installed" }
       : {
         id: "desktop", label: "Desktop window", group: "Core", status: "warn", detail: "The desktop shell is not installed",
-        fix: "TRH AI still works in a browser. To get the window, run npm install, then node install.js inside node_modules/electron."
+        fix: "AETHQORIN still works in a browser. To get the window, run npm install, then node install.js inside node_modules/electron."
       });
   }
 
@@ -81,7 +81,7 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
     rows.push({
       id: "engine", label: "Model engine", group: "Model", status: "fail",
       detail: facts.engine.reason ?? "The model engine is not answering",
-      fix: "Open Settings, then Engine and models, to install it. If it is installed, start TRH AI again."
+      fix: "Open Settings, then Engine and models, to install it. If it is installed, start AETHQORIN again."
     });
   } else {
     rows.push({
@@ -107,19 +107,19 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
     ? { id: "piper", label: "Voice (Piper)", group: "Voice", status: "ok", detail: facts.piper.detail }
     : {
       id: "piper", label: "Voice (Piper)", group: "Voice", status: "warn", detail: facts.piper.detail,
-      fix: `TRH AI cannot speak aloud until Piper and a voice are installed. Open Settings, then Engine and models, and install the voice. Or put them in ${piperRoot()} yourself.`
+      fix: `AETHQORIN cannot speak aloud until Piper and a voice are installed. Open Settings, then Engine and models, and install the voice. Or put them in ${piperRoot()} yourself.`
     });
   rows.push(facts.whisper.available
     ? { id: "whisper", label: "Listening (Whisper)", group: "Voice", status: "ok", detail: facts.whisper.detail }
     : {
       id: "whisper", label: "Listening (Whisper)", group: "Voice", status: "warn", detail: facts.whisper.detail,
-      fix: `TRH AI cannot transcribe speech until whisper.cpp and a model are installed. Open Settings, then Engine and models, and install listening. Or put them in ${whisperRoot()} yourself.`
+      fix: `AETHQORIN cannot transcribe speech until whisper.cpp and a model are installed. Open Settings, then Engine and models, and install listening. Or put them in ${whisperRoot()} yourself.`
     });
 
   rows.push(facts.ffmpeg.found
     ? {
       id: "ffmpeg", label: "ffmpeg", group: "Media", status: "ok",
-      detail: facts.ffmpeg.source === "installed" ? "Installed by TRH AI" : facts.ffmpeg.source === "named" ? "The file TRHAI_FFMPEG_PATH names" : "Found on PATH"
+      detail: facts.ffmpeg.source === "installed" ? "Installed by AETHQORIN" : facts.ffmpeg.source === "named" ? "The file TRHAI_FFMPEG_PATH names" : "Found on PATH"
     }
     : {
       id: "ffmpeg", label: "ffmpeg", group: "Media", status: "warn", detail: "Not installed",

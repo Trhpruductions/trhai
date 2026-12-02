@@ -7,7 +7,7 @@ import { useAssistantState, useLevels, useVoice } from "../state/assistant";
 import { keyArt, onScreen, placeCovering, placeOnCore, samePlacement, type Placement } from "./artPlacement";
 import "./backdrop.css";
 
-// The room TRH AI lives in: the key art, full-bleed behind the whole shell.
+// The room AETHQORIN lives in: the key art, full-bleed behind the whole shell.
 //
 // On Home the art is placed so its globe sits exactly under the live core -
 // the core is drawn as that globe, and the art's beam and lit pedestal finish

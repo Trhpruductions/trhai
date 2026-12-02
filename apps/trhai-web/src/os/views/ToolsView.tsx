@@ -14,7 +14,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useSystem } from "../state/system";
 import "./views.css";
 
-// Everything TRH AI can do: each tool in plain words, how much it is allowed
+// Everything AETHQORIN can do: each tool in plain words, how much it is allowed
 // to do and whether it asks first, whether it can run on this PC right now and
 // why not, and how often it has run. Read from /v1/tools, which checks what it
 // says - the machine-access switch, the vision model, ffmpeg, Piper, Phone
@@ -71,7 +71,7 @@ function ToolCard({ tool, now }: { tool: ToolEntry; now: Date }) {
             {tool.usage.uses > 0 ? <div><dt>Without a result</dt><dd>{tool.usage.noResult} of {tool.usage.uses} - nothing matched, or it was refused or failed</dd></div> : null}
           </dl>
           <div className="os-tool-instructions">
-            <span className="os-label">What TRH AI is told about it</span>
+            <span className="os-label">What AETHQORIN is told about it</span>
             <p>{tool.instructions}</p>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function ToolsView() {
       actions={(
         <>
           <span className="os-chip accent">{data ? `${tools.length} tools` : "Loading…"}</span>
-          <span className="os-chip" title="Every tool ships with TRH AI and updates with it">Built in · v{buildVersion}</span>
+          <span className="os-chip" title="Every tool ships with AETHQORIN and updates with it">Built in · v{buildVersion}</span>
           {data ? (
             data.model.available
               ? <span className="os-chip ok">Model: {data.model.name}</span>
@@ -130,7 +130,7 @@ export function ToolsView() {
       {data && !data.model.available ? (
         <p className="os-task-alert" role="alert">
           <Icon name="alert" size={14} />
-          The local model is not answering, so TRH AI cannot use any tool right now.{data.model.reason ? ` ${data.model.reason}` : ""}
+          The local model is not answering, so AETHQORIN cannot use any tool right now.{data.model.reason ? ` ${data.model.reason}` : ""}
         </p>
       ) : null}
 
@@ -158,7 +158,7 @@ export function ToolsView() {
             <div className="os-panel">
               <div className="os-empty">
                 <strong>No tool matches</strong>
-                <p>{filter === "attention" ? "Every tool can run right now." : filter === "used" ? "Nothing has run yet. Tools are counted as TRH AI uses them." : "Try fewer words."}</p>
+                <p>{filter === "attention" ? "Every tool can run right now." : filter === "used" ? "Nothing has run yet. Tools are counted as AETHQORIN uses them." : "Try fewer words."}</p>
               </div>
             </div>
           ) : groups.map((group) => (

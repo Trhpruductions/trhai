@@ -10,7 +10,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P1-1 | Audit all tools, architecture, gaps; write the nine shared documents | IN PROGRESS | Nine files at the repo root, each true to the code on the day; PROJECT_STATUS names what is operational, partial, broken, unfinished | Claude |
-| P1-2 | Fix the stale README (name, caveat line, "not built" list) | NOT STARTED | README says TRH AI; its tables match TOOL_INVENTORY and PROJECT_STATUS | VS Code |
+| P1-2 | Fix the stale README (name, caveat line, "not built" list) | NOT STARTED | README says AETHQORIN; its tables match TOOL_INVENTORY and PROJECT_STATUS | VS Code |
 | P1-3 | Mark docs/01-12 as the August 2026 vision (a one-line banner each) so nobody builds from them | NOT STARTED | Banner at the top of each; ARCHITECTURE.md is the current reference | VS Code |
 | P1-4 | Move the graphics-card battery, the release check and the installed-window reader into `scripts/` | NOT STARTED | `npm run gpu-eval -- <model>`, `npm run release:check -- vX`, documented in TESTING.md; nothing writes outside its own folders (TRHAI_MACHINE_ACCESS=off) | VS Code |
 
@@ -27,7 +27,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P3-1 | Memory categories and project tags (personal, business, TRH Development, Retreats Community, Nexus Forge, TRH AI, Free City RP, Ruin Gate Studios, active projects, technical configuration, decisions) with a filter in the Memory view | NOT STARTED | A memory carries a category; search can be narrowed; migration keeps old memories | VS Code |
+| P3-1 | Memory categories and project tags (personal, business, TRH Development, Retreats Community, Nexus Forge, AETHQORIN, Free City RP, Ruin Gate Studios, active projects, technical configuration, decisions) with a filter in the Memory view | NOT STARTED | A memory carries a category; search can be narrowed; migration keeps old memories | VS Code |
 | P3-2 | Proposed memories: the assistant proposes what to keep from a conversation; the person accepts or declines | NOT STARTED | Nothing is saved without a yes; test | VS Code |
 | P3-3 | Conflicting or outdated memories flagged when a new one contradicts an old one | NOT STARTED | The newer one asks which to keep; test | VS Code |
 
@@ -68,8 +68,8 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P8-5 | Sweep the visible name: prompts ("You are TRH AI" in `agentLoop.ts`/`localModel.ts`, `inOwnName`), the window title, Settings and screens still saying TRH AI, release notes going forward, the nine root documents, docs/13-29 headings, the legal texts' product name (`legalFacts`/`legal/*`) - all from `PUBLIC_BRAND.name`, never a second hard-coded string | NOT STARTED | `grep -rn "TRH AI" apps packages --include=*.ts --include=*.tsx` finds only the installer identity and history; tests updated; the installed app shows AETHQORIN on every screen | VS Code |
-| P8-6 | Installer identity: decide and test the move of productName/appId/file names, with a real update from a 0.1.12 copy on this PC, before any release carries it | BLOCKED (owner + update test) | An installed TRH AI 0.1.12 updates to the renamed build and keeps its data | Claude plans, owner decides |
+| P8-5 | Sweep the visible name: prompts ("You are TRH AI" in `agentLoop.ts`/`localModel.ts`, `inOwnName`), the window title, Settings and screens still saying TRH AI, release notes going forward, the nine root documents, docs/13-29 headings, the legal texts' product name (`legalFacts`/`legal/*`) - all from `PUBLIC_BRAND.name`, never a second hard-coded string | DONE 2026-11-29 (the sweep PR): prompts, `inOwnName`, document metadata, the export, the legal facts and the required-update line read `PUBLIC_BRAND.name`; the rest is plain text; docs/13-29 keep their history and still say TRH AI | `grep -rn "TRH AI" apps packages --include=*.ts --include=*.tsx` finds only the installer identity and history; tests updated; the installed app shows AETHQORIN on every screen | VS Code |
+| P8-6 | Installer identity: decide and test the move of productName/appId/file names, with a real update from a 0.1.12 copy on this PC, before any release carries it | BLOCKED (owner + update test) | An installed 0.1.12 copy (TRH AI identity) updates to the renamed build and keeps its data | Claude plans, owner decides |
 | P8-7 | Brand assets: the transparent logo for `/brand/aethqorin-logo.svg` (slot reserved in `publicBrand.ts`), icon, loading shell, installer graphics | BLOCKED (owner supplies the logo) | Assets in `apps/trhai-web/public/brand` and the desktop icon; no stretched or inferred logo | owner + VS Code |
 
 ## Briefs for VS Code (next three, in order)
@@ -107,7 +107,7 @@ a run recorded by `tick()` in a test appears in the route's answer. *Risks:* non
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P8-1 | Write the answered legal facts into `legalFacts.ts` (age 18, business use allowed, copies allowed); lawyer review still owed | NOT STARTED | Texts regenerated; shared tests pass | VS Code |
+| P8-1 | Write the answered legal facts into `legalFacts.ts` (age 18, business use allowed, copies allowed); lawyer review still owed | DONE 2026-11-29 (the sweep PR): `minimumAge: 18`, Terms section 3 says business use and passing copies on are allowed; the sign-up form now has the age box; texts at version 2026-11-29 | Texts regenerated; shared tests pass | VS Code |
 | P8-2 | Picture making: choose an engine (stable-diffusion.cpp or similar) and a model within the download budget; owner approved "for everyone" | BLOCKED (design + owner on size) | A plan with sizes and speed on an 8 GB card | Claude |
 | P8-3 | Voice licences (Ryan, Alan, Jarvis), who already paid, LICENSE and notices files, code signing | BLOCKED (owner) | Decisions recorded | Owner |
 | P8-4 | Decide the fate of `apps/web`, `localCalendar.ts`, the unused import helpers | BLOCKED (owner) | Removed or wired in | Owner |

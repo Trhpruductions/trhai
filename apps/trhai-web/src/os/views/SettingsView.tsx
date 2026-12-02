@@ -46,7 +46,7 @@ import { optionalStorage } from "../../lib/storageConsent";
 // true - the browser's own permission, the files on disk, the build itself.
 
 const backgrounds: Array<{ id: BackdropMode; label: string; detail: string }> = [
-  { id: "living", label: "Living scene", detail: "The key art, with stars, light and the pedestal following what TRH AI is doing." },
+  { id: "living", label: "Living scene", detail: "The key art, with stars, light and the pedestal following what AETHQORIN is doing." },
   { id: "still", label: "Still scene", detail: "The key art with nothing moving over it." },
   { id: "plain", label: "Plain", detail: "A quiet dark field. Lightest on a slower machine." }
 ];
@@ -95,7 +95,7 @@ function NotificationsPanel() {
         {permission && permission !== "unsupported" ? <span className={`os-chip ${permission === "granted" ? "ok" : permission === "denied" ? "warn" : ""}`}>{permission === "granted" ? "On" : permission === "denied" ? "Blocked" : "Not asked yet"}</span> : null}
       </header>
       <div className="os-panel-body os-stack">
-        <p className="os-small os-dim">Reminders, and the result of every scheduled run, show inside TRH AI either way. With this on they also reach the desktop, so you see them while TRH AI is in the background.</p>
+        <p className="os-small os-dim">Reminders, and the result of every scheduled run, show inside AETHQORIN either way. With this on they also reach the desktop, so you see them while AETHQORIN is in the background.</p>
         {permission === "default" ? <button type="button" className="os-btn os-btn-sm os-btn-primary" onClick={() => void ask()}><Icon name="bell" size={14} />Allow desktop notifications</button> : null}
         {permission === "denied" ? <p className="os-faint os-small">Blocked for this page. Allow notifications for it in the browser&rsquo;s site settings, then come back.</p> : null}
         {permission === "unsupported" ? <p className="os-faint os-small">This browser cannot show desktop notifications.</p> : null}
@@ -135,7 +135,7 @@ function DataPanel() {
       <section className="os-panel">
         <header className="os-panel-head"><h3 className="os-panel-title">Where it is kept</h3></header>
         <div className="os-panel-body os-stack">
-          <p className="os-small os-dim">Everything TRH AI keeps is on this PC. Replies are written here, by the model here; nothing is kept anywhere else.</p>
+          <p className="os-small os-dim">Everything AETHQORIN keeps is on this PC. Replies are written here, by the model here; nothing is kept anywhere else.</p>
           {problem ? <p className="os-task-alert"><Icon name="alert" size={14} />{problem}</p> : null}
           {inventory ? (
             <dl className="os-kv os-data-paths">
@@ -288,7 +288,7 @@ export function SettingsView() {
               {entitlements?.authority ? null : <BillingPanel />}
               <AccessPanel />
               {/* Only where there is something to buy. */}
-              {entitlements && !entitlements.free ? <p className="os-faint os-small">Before you buy: the <LegalLink id="refunds" /> and the <LegalLink id="terms" />. Paying happens on a checkout page in your browser; TRH AI never handles the card.</p> : null}
+              {entitlements && !entitlements.free ? <p className="os-faint os-small">Before you buy: the <LegalLink id="refunds" /> and the <LegalLink id="terms" />. Paying happens on a checkout page in your browser; AETHQORIN never handles the card.</p> : null}
             </>
           ) : null}
           {shownSection === "people" ? <AdminPanel /> : null}

@@ -344,7 +344,7 @@ test("what a request would download is worked out without starting anything, for
   assert.deepEqual(rest.plan.steps.map((step) => step.id), ["tiny-vl"]);
   assert.equal(rest.plan.variant, null);
   // One it does not know is refused with the reason.
-  assert.match((planSetup({ models: ["nope"] }, deps) as { error: string }).error, /Not a model TRH AI can install: nope/);
+  assert.match((planSetup({ models: ["nope"] }, deps) as { error: string }).error, /Not a model AETHQORIN can install: nope/);
   assert.match((planSetup({ engine: "cuda-99" as never }, deps) as { error: string }).error, /Not an engine build/);
 
   // Whether a setup is already running is for starting one to say, not planning.

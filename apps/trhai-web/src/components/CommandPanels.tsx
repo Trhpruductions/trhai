@@ -1,7 +1,7 @@
 "use client";
 
 // What memory holds, for the Memory workspace, filled from a real source.
-// The health checks now live in the System workspace, and the work TRH AI is
+// The health checks now live in the System workspace, and the work AETHQORIN is
 // doing in the Task center (lib/taskCenter.ts), with the rule that was written
 // here: no progress bars, because nothing in the agent knows how far through
 // a request it is.

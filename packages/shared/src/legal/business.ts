@@ -1,7 +1,7 @@
 import type { LegalFacts } from "../legalFacts.js";
 import { fact, type LegalDocument } from "./model.js";
 
-// Business information: who makes TRH AI and how to reach them.
+// Business information: who makes AETHQORIN and how to reach them.
 //
 // Nothing here is written from memory or guessed. Each detail is a fact the owner
 // supplies in legalFacts.ts; until they do, the page says what is missing instead.
@@ -16,7 +16,7 @@ export function businessDocument(facts: LegalFacts): LegalDocument {
     sections: [
       {
         id: "who",
-        heading: "Who makes and operates TRH AI",
+        heading: "Who makes and operates AETHQORIN",
         blocks: [
           { kind: "p", text: `${facts.productName} is made and operated by **${facts.operatorName}**.` },
           {
@@ -48,14 +48,14 @@ export function businessDocument(facts: LegalFacts): LegalDocument {
             head: ["For", "Contact"],
             rows: [
               ["The official website", fact(facts.website, "official website address")],
-              ["Help using TRH AI", fact(facts.supportEmail, "support email address")],
+              ["Help using AETHQORIN", fact(facts.supportEmail, "support email address")],
               ["Privacy questions and requests", fact(facts.privacyEmail, "privacy contact email address")],
               ["Business enquiries", fact(facts.businessEmail, "business contact email address")]
             ]
           },
           {
             kind: "p",
-            text: "Information that TRH AI keeps on your own PC needs no one's help to see or remove: **Settings, Privacy and consent** copies it into a file and erases it. Write to the privacy address above about information that TRH Development itself holds, such as the record of a key it issued to you."
+            text: "Information that AETHQORIN keeps on your own PC needs no one's help to see or remove: **Settings, Privacy and consent** copies it into a file and erases it. Write to the privacy address above about information that TRH Development itself holds, such as the record of a key it issued to you."
           }
         ]
       },

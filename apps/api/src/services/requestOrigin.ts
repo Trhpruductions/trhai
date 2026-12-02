@@ -4,7 +4,7 @@ import { isAllowedOrigin } from "./originPolicy.js";
 // Which browser pages may make this service do anything.
 //
 // CORS (originPolicy.ts) decides whether a page may READ a reply. It never stops the
-// request itself: a page on any site, or one of the apps TRH AI builds on another
+// request itself: a page on any site, or one of the apps AETHQORIN builds on another
 // loopback port, can still fire a request here without reading the answer, and for
 // a request that does something - arm machine access, start a download, send a test
 // email through the saved account, fetch a page on the model's behalf - the answer
@@ -35,7 +35,7 @@ export function crossSiteVerdict(marks: Marks, method: string, path: string, con
   if (marks.origin !== undefined) {
     // A sandboxed frame, a file: page, or a redirect from another site sends "null": not the app.
     if (marks.origin === "null" || !isAllowedOrigin(marks.origin, configuredOrigins)) {
-      return { refused: true, message: "This request came from a page that is not TRH AI, so it was not acted on." };
+      return { refused: true, message: "This request came from a page that is not AETHQORIN, so it was not acted on." };
     }
     // The app's own page. Its Origin decides, and `Sec-Fetch-Site` is not read for it: the
     // installed app's window is served at 127.0.0.1:3210 and calls the API at localhost:4000,
@@ -48,7 +48,7 @@ export function crossSiteVerdict(marks: Marks, method: string, path: string, con
   }
   const dest = marks.secFetchDest?.toLowerCase();
   if (dest !== undefined && dest !== "empty" && outboundRoutes.some((prefix) => path.startsWith(prefix))) {
-    return { refused: true, message: "A page cannot make TRH AI fetch something by embedding this address; only the app's own requests may." };
+    return { refused: true, message: "A page cannot make AETHQORIN fetch something by embedding this address; only the app's own requests may." };
   }
   return { refused: false };
 }

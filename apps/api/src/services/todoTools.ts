@@ -3,7 +3,7 @@ import { addTask, listTasks, removeTask, setTaskDone, type TaskItem } from "./ta
 // The assistant's hands on the Tasks screen's list: the to-dos a person wrote down
 // (taskListStore.ts), scoped to their session or account exactly as the screen is.
 //
-// The Home screen has said "ask TRH AI to add a task" since the list existed, and nothing
+// The Home screen has said "ask AETHQORIN to add a task" since the list existed, and nothing
 // answered: the list had routes and a screen, and the assistant had no tool for it, so the
 // request got a reply and no task. These are the four things a person does with such a list -
 // read it, add to it, tick something off, take something off - and nothing more: the list is

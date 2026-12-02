@@ -278,7 +278,7 @@ void main() {
     vec3 near = network(frame * vec3(onDisc, z), px, t);
     vec3 far = network(frame * vec3(onDisc, -z), px, t);
 
-    /* Quieter in the middle, behind the TRH AI mark, so the mark stays legible. */
+    /* Quieter in the middle, behind the AETHQORIN mark, so the mark stays legible. */
     float hush = mix(0.5, 1.0, smoothstep(0.08, 0.5, length(onDisc)));
     vec3 linkColor = mix(uColor, vec3(0.80, 0.95, 1.0), 0.22);
     col += linkColor * near.x * (0.85 + 0.55 * energy) * hush * inDisc;
