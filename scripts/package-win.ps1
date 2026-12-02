@@ -19,6 +19,23 @@ function Step([string]$name, [scriptblock]$body) {
     if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) { throw "$name failed with exit code $LASTEXITCODE" }
 }
 
+# Never from an old copy of the code. On 2026-12-02 an installer was built from a
+# checkout two months behind master (an older Electron, a crash at start), and
+# installing it replaced the working app. A checkout that does not contain
+# origin/master is refused; TRHAI_BUILD_ANY_COMMIT=1 overrides it on purpose.
+Step "up to date" {
+    if ($env:TRHAI_BUILD_ANY_COMMIT -eq "1") { Write-Host "building whatever is checked out (TRHAI_BUILD_ANY_COMMIT=1)"; $global:LASTEXITCODE = 0; return }
+    git fetch --quiet origin master
+    if ($LASTEXITCODE -ne 0) { throw "could not fetch origin/master to check this checkout is up to date" }
+    git merge-base --is-ancestor origin/master HEAD
+    if ($LASTEXITCODE -ne 0) {
+        $behind = git rev-list --count HEAD..origin/master
+        throw "this checkout is $behind commit(s) behind origin/master: bring it up to date before building an installer"
+    }
+    $dirty = git status --porcelain
+    if ($dirty) { Write-Host "note: building with uncommitted changes" -ForegroundColor Yellow }
+}
+
 Step "shared" { npm run build --workspace @ascend/shared }
 
 Step "web (standalone)" { npm run build --workspace trhai-web }

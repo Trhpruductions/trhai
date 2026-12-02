@@ -52,7 +52,9 @@ function fallbackVersion(): string {
 /** Null on any failure — no git binary, not a checkout, a shallow clone missing the ref. Never thrown. */
 function git(args: string[]): string | null {
   try {
-    return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", timeout: 3000 }).trim();
+    // stderr is dropped: an installed copy is not a checkout, and git's "fatal: not a git
+    // repository" was written into the app's log five times at every start.
+    return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
     return null;
   }

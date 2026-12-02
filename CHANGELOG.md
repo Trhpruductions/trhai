@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Installers only from current code**: `npm run package:win` refuses a checkout that does not
+  contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
+  the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.
+
 - **The name sweep** (P8-5): every screen, prompt, document the assistant writes (author and
   application fields), the data export, the legal texts and the release notes say AETHQORIN; the
   user-facing places read `PUBLIC_BRAND.name`. The legal texts changed, so their versions are

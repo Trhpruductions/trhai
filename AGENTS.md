@@ -27,6 +27,11 @@ Neither agent assumes the other's claim is true: verify independently; read the 
    without the owner's go; nothing while OBS or a game is open. Test stacks set `TRHAI_MACHINE_ACCESS=off`.
 8. A feature is done only when it is implemented, connected, tested, verified in the app where it can
    be, and documented (`TESTING.md` has the levels). Otherwise mark it INCOMPLETE or UNVERIFIED.
+9. **Installers are built only with `npm run package:win`, from a checkout that contains
+   `origin/master`** (the script refuses otherwise), and never installed on the owner's PC without
+   their go. Start work by pulling: on 2026-12-02 an installer built from a checkout two months behind
+   crashed at start and replaced the working app. Do not change `electron-builder.json`'s appId or
+   productName: that is task P8-6, which needs an update test.
 
 ## The loop for every task
 
