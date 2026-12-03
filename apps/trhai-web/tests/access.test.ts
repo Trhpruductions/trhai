@@ -108,6 +108,7 @@ test("a line of the record says who did what to whom", () => {
   assert.equal(auditLine(entry({ action: "role.admin_granted", detail: "role user to admin" })), "owner@example.com: user@example.com made an administrator (role user to admin)");
   assert.equal(auditLine(entry({ actor: { kind: "system", name: "setup" }, action: "role.owner_assigned" })), "setup: user@example.com made the owner");
   assert.equal(auditLine(entry({ target: null, action: "billing.event", detail: "invoice paid" })), "owner@example.com: billing.event (invoice paid)");
+  assert.equal(auditLine(entry({ target: null, action: "registration.policy_changed", detail: "now by invitation only" })), "owner@example.com: changed who may sign up (now by invitation only)");
 });
 
 test("the account list asks the service, with the search encoded and left out when empty", async () => {

@@ -190,7 +190,7 @@ export function registerAccessRoutes(app: Express): void {
       actor,
       action: "invitation.created",
       target: { id: result.invitation.id, email: result.invitation.email ?? "anyone with the code" },
-      detail: `works once, until ${result.invitation.expiresAt}`
+      detail: `works once, until ${result.invitation.expiresAt.slice(0, 10)}`
     });
     res.status(201).json({ data: { invitation: result.invitation, code: result.code }, traceId });
   });
@@ -215,7 +215,7 @@ export function registerAccessRoutes(app: Express): void {
       return;
     }
     if (after !== before) {
-      recordAudit({ actor: actorOf(res), action: "registration.policy_changed", detail: `sign-up ${before} to ${after}` });
+      recordAudit({ actor: actorOf(res), action: "registration.policy_changed", detail: after === "invitation" ? "now by invitation only" : "now open to anyone" });
     }
     res.json({ data: { policy: after }, traceId });
   });

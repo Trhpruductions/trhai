@@ -196,6 +196,7 @@ const actionWords: Record<string, string> = {
   "invitation.created": "invited",
   "invitation.revoked": "invitation withdrawn",
   "invitation.redeemed": "accepted an invitation",
+  "registration.policy_changed": "changed who may sign up",
   "access.granted": "given access",
   "access.revoked": "access removed"
 };

@@ -209,12 +209,12 @@ export function AdminPanel() {
             </div>
 
             {newInvite ? (
-              <div className="access-reset" role="status" aria-label="New invitation code">
+              <div className="access-invite-shown" role="status" aria-label="New invitation code">
                 <p>
                   Invitation{newInvite.email ? <> for <strong>{newInvite.email}</strong></> : " for anyone holding the code"}. Pass it on yourself.
                   It is shown only now, works once, and stops working at {new Date(newInvite.expiresAt).toLocaleString()}.
                 </p>
-                <p className="access-reset-code os-mono">{newInvite.code}</p>
+                <p className="access-invite-code os-mono">{newInvite.code}</p>
                 <div className="access-user-actions">
                   <button type="button" className="os-btn os-btn-sm" onClick={() => { void copyInvite(); }}>{inviteCopied ? "Copied" : "Copy a message to send them"}</button>
                   <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => setNewInvite(null)}>Done</button>
