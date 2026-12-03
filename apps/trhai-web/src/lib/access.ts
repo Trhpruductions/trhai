@@ -6,7 +6,7 @@
 // is allowed: a screen that hid a button the API would have allowed, or showed
 // one it would refuse, is a wrong screen, not a wrong permission.
 
-import { apiDelete, apiGet, apiPatch, apiPut } from "./api";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./api";
 
 export type Role = "owner" | "admin" | "user";
 
@@ -120,6 +120,49 @@ export const setUserStatus = (id: string, status: "active" | "suspended") =>
   apiPatch<{ user: AdminUser }>(`/v1/admin/users/${encodeURIComponent(id)}/status`, { status });
 
 export const endUserSessions = (id: string) => apiDelete(`/v1/admin/users/${encodeURIComponent(id)}/sessions`);
+
+// ------------------------------------------------------------ invitations (a copy other people sign in to)
+
+export type InvitationView = {
+  id: string;
+  email: string | null;
+  createdAt: string;
+  expiresAt: string;
+  createdBy: string;
+  state: "waiting" | "used" | "withdrawn" | "expired";
+  redeemedAt: string | null;
+  redeemedBy: string | null;
+};
+
+export const readInvitations = () =>
+  apiGet<{ shared: boolean; policy: "open" | "invitation"; invitations: InvitationView[] }>("/v1/admin/invitations");
+
+/** A one-time invitation code, shown once. Empty email: anyone holding the code may use it. */
+export const makeInvitation = (email: string) =>
+  apiPost<{ invitation: InvitationView; code: string }>("/v1/admin/invitations", email.trim() ? { email: email.trim() } : {});
+
+export const withdrawInvitation = (id: string) => apiDelete(`/v1/admin/invitations/${encodeURIComponent(id)}`);
+
+export const setSignUpPolicy = (policy: "open" | "invitation") =>
+  apiPut<{ policy: "open" | "invitation" }>("/v1/admin/registration", { policy });
+
+/** What an invitation's state reads as in the list. */
+export function invitationState(entry: Pick<InvitationView, "state" | "redeemedBy">): string {
+  switch (entry.state) {
+    case "used": return entry.redeemedBy ? `used by ${entry.redeemedBy}` : "used";
+    case "withdrawn": return "withdrawn";
+    case "expired": return "ran out";
+    default: return "waiting";
+  }
+}
+
+/** What to send the person: where the code goes, that it works once, until when, and for which address. */
+export function invitationMessage(code: string, email: string | null, expiresAt: string): string {
+  const until = new Date(expiresAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const forWhom = email ? ` with the email address ${email}` : "";
+  return `You're invited to AETHQORIN. On the sign-in screen choose "Create account"${forWhom}, and enter this invitation code: ${code}. `
+    + `It works once, until ${until}.`;
+}
 
 export const setUserRole = (id: string, role: "admin" | "user") =>
   apiPut<{ user: AdminUser }>(`/v1/admin/users/${encodeURIComponent(id)}/role`, { role });

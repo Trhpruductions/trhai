@@ -139,6 +139,7 @@ export type Permission =
   | "users.read"
   | "users.suspend"
   | "users.revoke_sessions"
+  | "users.invite"
   | "audit.read"
   | "roles.grant_admin"
   | "roles.transfer_ownership"
@@ -148,6 +149,8 @@ const permissionRoles: Readonly<Record<Permission, readonly Role[]>> = {
   "users.read": ["owner", "admin"],
   "users.suspend": ["owner", "admin"],
   "users.revoke_sessions": ["owner", "admin"],
+  // One-time invitation codes on a copy that holds its own accounts (invitations.ts).
+  "users.invite": ["owner", "admin"],
   "audit.read": ["owner", "admin"],
   // The things only the owner does. An administrator can run support and look
   // after accounts; making administrators, handing over ownership and changing

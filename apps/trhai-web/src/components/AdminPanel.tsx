@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../os/ui/Icon";
 import { useEntitlements } from "../hooks/useEntitlements";
 import {
-  auditLine, endUserSessions, listUsers, mayManage, readAudit, roleLabel, setUserRole, setUserStatus,
-  type AdminUser, type AuditView
+  auditLine, endUserSessions, invitationMessage, invitationState, listUsers, makeInvitation, mayManage, readAudit, readInvitations,
+  roleLabel, setSignUpPolicy, setUserRole, setUserStatus, withdrawInvitation,
+  type AdminUser, type AuditView, type InvitationView
 } from "../lib/access";
 import { useAccount } from "./AppGate";
 import "./access.css";
@@ -35,9 +36,15 @@ export function AdminPanel() {
   const [audit, setAudit] = useState<AuditView | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  // Invitations, on a copy other people sign in to: the sign-up setting, the list, and a new code shown once.
+  const [invites, setInvites] = useState<{ shared: boolean; policy: "open" | "invitation"; invitations: InvitationView[] } | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [newInvite, setNewInvite] = useState<{ code: string; email: string | null; expiresAt: string } | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const load = useCallback(async () => {
-    const [found, trail] = await Promise.all([listUsers(query), readAudit()]);
+    const [found, trail, invited] = await Promise.all([listUsers(query), readAudit(), readInvitations()]);
+    if (invited.ok) setInvites(invited.data);
     if (found.ok) {
       setUsers(found.data.users);
       setTotal(found.data.total);
@@ -71,6 +78,40 @@ export function AdminPanel() {
   const signOut = (user: AdminUser) => {
     if (!window.confirm(`Sign ${user.email} out on every device?`)) return;
     void act(() => endUserSessions(user.id), `${user.email} is signed out everywhere.`);
+  };
+
+  const invite = async () => {
+    setBusy(true);
+    setNote(null);
+    setInviteCopied(false);
+    const result = await makeInvitation(inviteEmail);
+    setBusy(false);
+    if (!result.ok) {
+      setNote({ tone: "bad", text: result.reason });
+      return;
+    }
+    setNewInvite({ code: result.data.code, email: result.data.invitation.email, expiresAt: result.data.invitation.expiresAt });
+    setInviteEmail("");
+    await load();
+  };
+
+  const withdraw = (entry: InvitationView) => {
+    if (!window.confirm(`Withdraw the invitation${entry.email ? ` for ${entry.email}` : ""}? Its code stops working.`)) return;
+    void act(() => withdrawInvitation(entry.id), "The invitation is withdrawn.");
+  };
+
+  const changePolicy = (policy: "open" | "invitation") => {
+    void act(() => setSignUpPolicy(policy), policy === "invitation" ? "New accounts now need an invitation." : "Anyone can make an account again.");
+  };
+
+  const copyInvite = async () => {
+    if (!newInvite) return;
+    try {
+      await navigator.clipboard.writeText(invitationMessage(newInvite.code, newInvite.email, newInvite.expiresAt));
+      setInviteCopied(true);
+    } catch {
+      setNote({ tone: "bad", text: "Could not copy. Select the code and copy it yourself." });
+    }
   };
 
   const changeRole = (user: AdminUser) => {
@@ -141,6 +182,62 @@ export function AdminPanel() {
           ) : null}
         </div>
       </section>
+
+      {invites?.shared ? (
+        <section className="os-panel access-panel" aria-label="Invitations">
+          <header className="os-panel-head">
+            <h3 className="os-panel-title">Invitations</h3>
+            <span className={`os-chip ${invites.policy === "invitation" ? "accent" : ""}`}>{invites.policy === "invitation" ? "Sign-up by invitation" : "Sign-up open"}</span>
+          </header>
+          <div className="os-panel-body">
+            <p className="os-faint os-small">
+              There is no mail service, so an invitation is a one-time code you pass on yourself. It works once, for a week,
+              and can be tied to one email address. Whoever uses it comes in as an ordinary member.
+            </p>
+            {canMakeAdmins ? (
+              <div className="access-user-actions">
+                <button type="button" className={`os-btn os-btn-sm ${invites.policy === "open" ? "" : "os-btn-ghost"}`} disabled={busy || invites.policy === "open"} onClick={() => changePolicy("open")}>Anyone can sign up</button>
+                <button type="button" className={`os-btn os-btn-sm ${invites.policy === "invitation" ? "" : "os-btn-ghost"}`} disabled={busy || invites.policy === "invitation"} onClick={() => changePolicy("invitation")}>Only with an invitation</button>
+              </div>
+            ) : null}
+            <div className="access-invite-new">
+              <label className="os-field">
+                <span className="os-label">Email address (optional)</span>
+                <input className="os-input" type="email" value={inviteEmail} placeholder="Leave empty for anyone holding the code" onChange={(event) => setInviteEmail(event.target.value)} />
+              </label>
+              <button type="button" className="os-btn os-btn-sm" disabled={busy} onClick={() => { void invite(); }}>Make an invitation</button>
+            </div>
+
+            {newInvite ? (
+              <div className="access-reset" role="status" aria-label="New invitation code">
+                <p>
+                  Invitation{newInvite.email ? <> for <strong>{newInvite.email}</strong></> : " for anyone holding the code"}. Pass it on yourself.
+                  It is shown only now, works once, and stops working at {new Date(newInvite.expiresAt).toLocaleString()}.
+                </p>
+                <p className="access-reset-code os-mono">{newInvite.code}</p>
+                <div className="access-user-actions">
+                  <button type="button" className="os-btn os-btn-sm" onClick={() => { void copyInvite(); }}>{inviteCopied ? "Copied" : "Copy a message to send them"}</button>
+                  <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => setNewInvite(null)}>Done</button>
+                </div>
+              </div>
+            ) : null}
+
+            {invites.invitations.length === 0 ? <p className="os-faint">No invitations yet.</p> : (
+              <ul className="access-audit">
+                {invites.invitations.map((entry) => (
+                  <li key={entry.id}>
+                    <span className="os-mono os-faint">{new Date(entry.createdAt).toLocaleDateString()}</span>
+                    <span>
+                      {entry.email ?? "anyone with the code"} - by {entry.createdBy} - {invitationState(entry)}
+                      {entry.state === "waiting" ? <> <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => withdraw(entry)}>Withdraw</button></> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      ) : null}
 
       <section className="os-panel access-panel">
         <header className="os-panel-head">

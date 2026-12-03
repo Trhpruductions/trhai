@@ -8,6 +8,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Invitations on a copy other people sign in to** (KNOWN_ISSUES #9): in Settings, People and access, the owner
+  or an administrator makes an invitation - a one-time code for one email address or for anyone holding it,
+  shown once, good for a week - and passes it on (there is no mail service; *Copy a message to send them* writes
+  the words). The owner can make sign-up invitation-only; the sign-up form then asks for the code. Whoever uses
+  one comes in as an ordinary member. Invitations can be withdrawn, stay listed once used, and every step is in
+  the record of changes. Only on a copy with `TRHAI_AUTHORITY=on`; on your own PC nothing changes.
 - **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
   often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
   tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:

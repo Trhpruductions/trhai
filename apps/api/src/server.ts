@@ -34,12 +34,15 @@ import {
   accountForToken,
   bearerToken,
   changePassword,
+  listAccounts,
   login,
   logout,
   recoverWithCode,
   registerAccount,
   sessionExpiry
 } from "./services/accounts.js";
+import { findInvitation, redeemInvitation, registrationPolicy } from "./services/invitations.js";
+import { recordAudit } from "./services/audit.js";
 import {
   checkRateLimit,
   clearRateLimit,
@@ -888,6 +891,16 @@ export function createApp(options: AppOptions = {}) {
     return typeof value === "string" ? `email:${value.trim().toLowerCase()}` : "email:unknown";
   }
 
+  /** Whether making an account here needs an invitation: by the owner's setting, on a copy that holds its own accounts, once it has any. */
+  function signUpNeedsInvitation(): boolean {
+    return authorityMode() && registrationPolicy() === "invitation" && listAccounts({ limit: 1 }).total > 0;
+  }
+
+  // What the sign-up form needs to know before anyone has an account: whether to ask for an invitation code.
+  app.get("/v1/auth/registration", (_req, res) => {
+    res.json({ data: { needsInvitation: signUpNeedsInvitation() }, traceId: "trace-local" });
+  });
+
   app.post("/v1/auth/register", (req, res) => {
     const ipKey = `register-ip:${clientKey(req.ip)}`;
     const ipCheck = checkRateLimit(ipKey, registerIpRule);
@@ -904,12 +917,39 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
 
+    // An invitation (invitations.ts): needed when the owner has set this copy to sign-up by invitation, and
+    // checked whenever one is given. Not for the first account - there is nobody yet to invite anyone.
+    const invitationCode = typeof req.body?.invitation === "string" ? req.body.invitation.trim() : "";
+    const invitation = invitationCode ? findInvitation(invitationCode, req.body?.email) : null;
+    const needsInvitation = signUpNeedsInvitation();
+    if ((invitationCode && !invitation) || (needsInvitation && !invitation)) {
+      recordFailure(ipKey, registerIpRule);
+      res.status(403).json({
+        code: "INVITATION_REQUIRED",
+        message: invitationCode
+          ? "That invitation code does not work for this email address. It may have been used, withdrawn or run out - ask for a new one."
+          : "Accounts on this copy are made by invitation. Ask whoever runs it for an invitation code.",
+        traceId: "trace-local"
+      });
+      return;
+    }
+
     const result = registerAccount({ ...(req.body ?? {}), consents: consents.records });
     if (!result.ok) {
       // Counted so the endpoint cannot be used to enumerate or spam accounts.
       recordFailure(ipKey, registerIpRule);
       res.status(400).json({ code: "INVALID_REQUEST", message: result.error, traceId: "trace-local" });
       return;
+    }
+
+    if (invitation) {
+      redeemInvitation(invitation.id, result.account);
+      recordAudit({
+        actor: { kind: "account", id: result.account.id, email: result.account.email, role: "user" },
+        action: "invitation.redeemed",
+        target: { id: result.account.id, email: result.account.email },
+        detail: `invited by ${invitation.createdBy}`
+      });
     }
 
     recordFailure(ipKey, registerIpRule);

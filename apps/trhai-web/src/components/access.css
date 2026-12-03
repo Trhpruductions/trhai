@@ -63,3 +63,13 @@
   .access-user-tags { justify-content: flex-start; }
   .access-audit li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Making an invitation (AdminPanel): the optional address, then the button, on one line where there is room. */
+.access-invite-new {
+  display: flex;
+  gap: var(--os-2, 8px);
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: var(--os-3) 0 0;
+}
+.access-invite-new .os-field { flex: 1 1 260px; margin: 0; }

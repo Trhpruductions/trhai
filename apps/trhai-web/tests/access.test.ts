@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  auditLine, describeAccess, featureStatus, listUsers, mayManage, mayManagePeople, roleLabel, type AuditEntryView
+  auditLine, describeAccess, featureStatus, invitationMessage, invitationState, listUsers, mayManage, mayManagePeople, roleLabel,
+  type AuditEntryView
 } from "../src/lib/access";
 import { filterSections, isSectionId, sections } from "../src/lib/settings";
 
@@ -148,4 +149,34 @@ test("the people section is offered only to those who may manage them, and a dee
   assert.match(settings, /entry\.id !== "people" \|\| canManagePeople/);
   assert.match(settings, /section === "people" && !canManagePeople \? "account"/);
   assert.match(settings, /shownSection === "people" \? <AdminPanel \/>/);
+});
+
+test("an invitation message says where the code goes, for whom, that it works once and until when", () => {
+  const message = invitationMessage("AB12-CD34-EF56", "pat@example.com", "2026-12-11T12:00:00.000Z");
+  assert.match(message, /choose "Create account" with the email address pat@example\.com/);
+  assert.match(message, /invitation code: AB12-CD34-EF56\./);
+  assert.match(message, /works once, until Friday/);
+  const anyone = invitationMessage("AB12-CD34-EF56", null, "2026-12-11T12:00:00.000Z");
+  assert.ok(!anyone.includes("email address"), "no address when it is for anyone holding the code");
+});
+
+test("each invitation says plainly where it stands", () => {
+  assert.equal(invitationState({ state: "waiting", redeemedBy: null }), "waiting");
+  assert.equal(invitationState({ state: "used", redeemedBy: "pat@example.com" }), "used by pat@example.com");
+  assert.equal(invitationState({ state: "withdrawn", redeemedBy: null }), "withdrawn");
+  assert.equal(invitationState({ state: "expired", redeemedBy: null }), "ran out");
+});
+
+test("the sign-up form asks the service whether an invitation is needed, sends the code, and the people screen offers invitations only on a shared copy", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const signIn = readFileSync(path.join(here, "../src/components/SignInScreen.tsx"), "utf8");
+  assert.match(signIn, /signUpNeedsInvitation\(apiBaseUrl\)/);
+  assert.match(readFileSync(path.join(here, "../src/lib/auth.ts"), "utf8"), /\/v1\/auth\/registration/);
+  assert.match(signIn, /Invitation code/);
+  assert.match(signIn, /invitation:/);
+  const admin = readFileSync(path.join(here, "../src/components/AdminPanel.tsx"), "utf8");
+  assert.match(admin, /invites\?\.shared \?/);
+  const policySwitch = admin.slice(admin.indexOf("Sign-up open"), admin.indexOf("Make an invitation"));
+  assert.match(policySwitch, /canMakeAdmins \? \(/, "the sign-up setting is the owner's");
+  assert.match(policySwitch, /Only with an invitation/);
 });
