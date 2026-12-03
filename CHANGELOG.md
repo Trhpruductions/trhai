@@ -8,6 +8,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A file changed outside the workspace can be put back** (TASKS P4-3): with machine access on, AETHQORIN can write and edit files anywhere - a project, a server's config - and until now nothing could undo that (the Files screen's undo is for the workspace). Now, before such a file is overwritten, edited or appended to, the version there is copied into the data folder (`file-backups`, by day) and the reply says where. If no copy can be made, the file is not changed. Copies are kept 30 days, at most 500. Settings, Data and privacy lists them; erasing the whole copy removes them, together with the record of file changes, which until now an erasure left behind. The files themselves are never touched by either.
 - **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
   (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
   and changes with it while the app is open. Applied before the first frame, like the accent. Every text and

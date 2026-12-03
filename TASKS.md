@@ -37,7 +37,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 |---|---|---|---|---|
 | P4-1 | Git tools: `git_status`, `git_log`, `git_diff` (safe), `git_commit`, `git_branch` (development), nothing that force-pushes or resets without confirmation | NOT STARTED | Tools in TOOL_INVENTORY with levels; refuse outside a repository; tests with a temp repo | VS Code |
 | P4-2 | `run_tests` tool that runs a project's own test command and reports pass/fail counts, not exit codes alone | NOT STARTED | Works for npm, node --test, pytest when present; test | VS Code |
-| P4-3 | Backups before an edit outside the workspace: `edit_file`/`write_file` keep a `.bak` or a git stash note when the target is not under version control | NOT STARTED | Test proves the backup exists and the original is restorable | VS Code |
+| P4-3 | Backups before an edit outside the workspace: `edit_file`/`write_file` keep a `.bak` or a git stash note when the target is not under version control | DONE (fileBackups.ts: every overwrite outside the workspace, in the data folder rather than a .bak beside the file; tests/file-backups.test.ts) | Test proves the backup exists and the original is restorable | VS Code |
 | P4-4 | Database tools (SQLite/MariaDB discovery, schema read, read-only query; writes level 3) | NOT STARTED | Design first; owner approves the scope | Claude |
 
 ## Phase 5 - automation
