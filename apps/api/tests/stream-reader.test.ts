@@ -203,6 +203,24 @@ test("when the thoughts start, and when the reply begins after them, are each sa
   assert.deepEqual(await said([thought("Let me think"), thought(" some more")]), [true]);
 });
 
+test("the first word is told once, and an opened stream with nothing in it is not a word", async () => {
+  const piece = (delta: Record<string, unknown>, finish: string | null = null) =>
+    `data: ${JSON.stringify({ model: "test", choices: [{ index: 0, delta, finish_reason: finish }] })}`;
+  const firstWords = async (lines: string[]) => {
+    let count = 0;
+    await readStream(fromLines(lines), undefined, undefined, undefined, () => { count += 1; });
+    return count;
+  };
+  // What the engine sends before it has read the prompt: a role and no content.
+  assert.equal(await firstWords([piece({ role: "assistant", content: null }), piece({ content: "" })]), 0);
+  assert.equal(await firstWords([piece({ role: "assistant", content: null }), frame("Hello"), frame(" there"), frame("", "stop")]), 1);
+  // A thought is the model at work, and so is a tool call.
+  assert.equal(await firstWords([piece({ reasoning_content: "Let me see" }), frame("42")]), 1);
+  assert.equal(await firstWords([
+    piece({ tool_calls: [{ index: 0, id: "a", type: "function", function: { name: "search_memory", arguments: "{}" } }] })
+  ]), 1);
+});
+
 test("an error the engine sends part way is a failed request, not a short reply", async () => {
   const failed = `data: ${JSON.stringify({ error: { code: 500, message: "the request exceeds the available context size", type: "exceed_context_size_error" } })}`;
   await assert.rejects(

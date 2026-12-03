@@ -1,8 +1,9 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
-  contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
+  cardTooBusy, contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
   type LocalModelConfig
 } from "./localModel.js";
+import { firstWordAllowanceMs, knownHardware } from "./modelRouting.js";
 import { loadEngineModel } from "./modelEngine.js";
 import { engineError, readCompletion, toWireMessages } from "./engineChat.js";
 import { recordContextUse } from "./contextUse.js";
@@ -138,6 +139,12 @@ export type AgentResult =
      * model did not reply" would blame the machine for it.
      */
     stopped?: boolean;
+    /**
+     * True when the model, on a graphics card, had not written a word long
+     * after it should have (firstWordAllowanceMs in modelRouting.ts): the card
+     * is busy with something else, and a smaller model has the better chance.
+     */
+    stalled?: boolean;
   };
 
 /**
@@ -1325,7 +1332,7 @@ function requestDeadline(
    * give up on its own if the model stalls, whether or not anyone is watching.
    */
   external?: AbortSignal
-): { signal: AbortSignal; release: () => void } {
+): { signal: AbortSignal; release: () => void; abort: () => void } {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
 
@@ -1340,16 +1347,10 @@ function requestDeadline(
     release: () => {
       clearTimeout(timer);
       external?.removeEventListener("abort", relay);
-    }
+    },
+    /** End it now, for a reason of the loop's own (a model stalled on the card). */
+    abort: () => controller.abort()
   };
-}
-
-/** `body` as it arrives, calling `arrived` as each piece of it does. */
-async function* noticing(body: AsyncIterable<Uint8Array>, arrived: () => void): AsyncGenerator<Uint8Array> {
-  for await (const bytes of body) {
-    arrived();
-    yield bytes;
-  }
 }
 
 /**
@@ -1940,11 +1941,27 @@ export async function runAgent(
     // requestDeadline.
     const deadline = requestDeadline(config.timeoutMs, cancel);
     // Whether any of a streamed reply had arrived, so that running out of
-    // time part way through it is not reported as no reply at all.
+    // time part way through it is not reported as no reply at all. Its first
+    // word, thought or tool call - not merely its first bytes: the engine
+    // opens a stream before it has read the prompt, and a reply that never
+    // wrote a word was reported as one that "did not finish".
     let begun = false;
     // And whether what had arrived was only the model's thoughts: time that
     // runs out there is said as that, since none of the reply was on screen.
     let stillThinking = false;
+    // A model on a graphics card that has not written a word long after it
+    // should have is given up on there and then (see firstWordAllowanceMs),
+    // instead of holding the card - and the PC - for the whole time limit.
+    // Streamed requests only: the first word is what the stream shows.
+    const firstWordMs = onToken ? firstWordAllowanceMs(promptSize, knownHardware()) : null;
+    let stalled = false;
+    const stallTimer = firstWordMs !== null && firstWordMs < config.timeoutMs
+      ? setTimeout(() => { stalled = true; deadline.abort(); }, firstWordMs)
+      : null;
+    const firstWord = () => {
+      begun = true;
+      if (stallTimer) clearTimeout(stallTimer);
+    };
     try {
       const raw = await fetchImpl(`${config.baseUrl}/v1/chat/completions`, {
         method: "POST",
@@ -2000,7 +2017,7 @@ export async function runAgent(
         // Everything downstream — tool parsing, the text guard, the round
         // bound — then works identically whether or not this was streamed.
         const streamed = await readStream(
-          toLines(noticing(raw.body as unknown as AsyncIterable<Uint8Array>, () => { begun = true; })),
+          toLines(raw.body as unknown as AsyncIterable<Uint8Array>),
           onToken,
           // What counts as "do not show this": the same parser that decides
           // whether the finished message was a call. Sharing it means the
@@ -2011,7 +2028,8 @@ export async function runAgent(
           (thinking) => {
             stillThinking = thinking;
             enterStage(context.sessionId, thinking ? "reasoning" : "answering");
-          }
+          },
+          firstWord
         );
         response = {
           model: streamed.model ?? config.model,
@@ -2043,6 +2061,10 @@ export async function runAgent(
       const early = reportWhatWasDone(config.model, stoppedMidway);
       if (early) return early;
 
+      if (stalled && firstWordMs !== null) {
+        return { ok: false, reason: cardTooBusy(config, firstWordMs), toolsUsed, stalled: true };
+      }
+
       return {
         ok: false,
         reason: error instanceof Error && error.name === "AbortError"
@@ -2052,6 +2074,7 @@ export async function runAgent(
       };
     } finally {
       deadline.release();
+      if (stallTimer) clearTimeout(stallTimer);
     }
 
     // Cut off at the reply limit, not finished (see replyLimit). None of it is

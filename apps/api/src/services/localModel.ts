@@ -166,6 +166,19 @@ export function stillThinkingAfter(config: Pick<LocalModelConfig, "model" | "tim
   return `${config.model} was still thinking after ${allowedTime(config)}, and had not begun its reply.`;
 }
 
+/**
+ * Why a request was given up on early: the model, on a graphics card, had not
+ * written a word long after it should have (firstWordAllowanceMs).
+ *
+ * Says what is most likely going on and who can fix it - another program using
+ * the card - because "did not reply within 180 s" sent the owner looking at
+ * the model, and the model was fine.
+ */
+export function cardTooBusy(config: Pick<LocalModelConfig, "model">, allowanceMs: number): string {
+  return `The graphics card was too busy for ${config.model}: it had not begun its reply after ${allowedTime({ timeoutMs: allowanceMs })}. `
+    + "Another program is most likely using the card - OBS or a game, for example.";
+}
+
 function allowedTime(config: Pick<LocalModelConfig, "timeoutMs">): string {
   return config.timeoutMs >= 1000 ? `${Math.round(config.timeoutMs / 1000)} s` : `${config.timeoutMs} ms`;
 }

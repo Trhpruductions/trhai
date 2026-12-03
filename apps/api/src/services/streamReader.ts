@@ -127,17 +127,28 @@ export type StreamResult = {
  * the first of them, and with false when the reply itself - words, or a tool
  * call - begins after them. Never called for a reply that came with no
  * thoughts, so a caller can tell "thinking" from "has not answered yet".
+ *
+ * `onFirstWord` is called once, when the model writes anything at all - a
+ * thought, a piece of a tool call or a word of the reply. Not on the frames
+ * that carry nothing: the engine opens a stream before it has read the prompt.
  */
 export async function readStream(
   lines: AsyncIterable<string>,
   onToken?: (text: string) => void,
   /** Whether the accumulated text is a tool call rather than an answer. */
   looksLikeToolCall: (text: string) => boolean = () => false,
-  onThinking?: (thinking: boolean) => void
+  onThinking?: (thinking: boolean) => void,
+  onFirstWord?: () => void
 ): Promise<StreamResult> {
   let content = "";
   let emitted = 0;
   let thinking = false;
+  let wrote = false;
+  const wroteSomething = () => {
+    if (wrote) return;
+    wrote = true;
+    onFirstWord?.();
+  };
   /** The thoughts have ended: the reply proper has begun. Said once. */
   const replyBegan = () => {
     if (!thinking) return;
@@ -180,12 +191,14 @@ export async function readStream(
     if (typeof choice?.finish_reason === "string") doneReason = choice.finish_reason;
 
     const thought = choice?.delta?.reasoning_content;
+    if (typeof thought === "string" && thought.length > 0) wroteSomething();
     if (typeof thought === "string" && thought.length > 0 && !thinking && content.length === 0 && calls.length === 0) {
       thinking = true;
       onThinking?.(true);
     }
 
     for (const part of choice?.delta?.tool_calls ?? []) {
+      wroteSomething();
       replyBegan();
       const named = typeof part.function?.name === "string" && part.function.name ? part.function.name : "";
       // A piece with no index continues the last call, unless it names a new one.
@@ -197,6 +210,7 @@ export async function readStream(
 
     const piece = choice?.delta?.content;
     if (typeof piece === "string" && piece.length > 0) {
+      wroteSomething();
       replyBegan();
       content += piece;
 
