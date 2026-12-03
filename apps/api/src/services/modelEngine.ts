@@ -199,7 +199,10 @@ export function samplingFor(id: string): Record<string, string> {
  * Puts a process below normal priority. Never fails the start for it: an engine
  * at normal priority still works, it is only less polite.
  */
-export function lowerPriority(pid: number | undefined, set: typeof os.setPriority = os.setPriority): boolean {
+export function lowerPriority(
+  pid: number | undefined,
+  set: (pid: number, priority: number) => void = (target, priority) => os.setPriority(target, priority)
+): boolean {
   if (!pid) return false;
   try {
     set(pid, os.constants.priority.PRIORITY_BELOW_NORMAL);

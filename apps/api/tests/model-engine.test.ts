@@ -150,7 +150,7 @@ test("the preset file fits every model to the card, and gives each model its fil
 
 test("the engine runs below normal priority, and a failure to set it never stops the start", () => {
   const asked: Array<[number, number]> = [];
-  assert.equal(lowerPriority(4321, (pid, priority) => { asked.push([pid as number, priority as number]); }), true);
+  assert.equal(lowerPriority(4321, (pid, priority) => { asked.push([pid, priority]); }), true);
   assert.deepEqual(asked, [[4321, os.constants.priority.PRIORITY_BELOW_NORMAL]]);
   assert.equal(lowerPriority(undefined, () => { throw new Error("not asked"); }), false, "no process, nothing to set");
   assert.equal(lowerPriority(4321, () => { throw new Error("access denied"); }), false, "refused: carried on");
