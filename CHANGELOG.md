@@ -12,6 +12,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   card with stable-diffusion.cpp and Z-Image Turbo (both free to use, no account), about 23 seconds for 1024 by 1024 on an 8 GB
   card, read back and checked before it is reported, and shown in the reply. Install Pictures in Settings, Engine and models
   (NVIDIA cards; 4.8 GB, or 7.2 GB with its own Qwen3 4B to read the words). It is not part of the first-run download.
+- **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
+  reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
+  while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with
+  the person's other choices when they have said to remember them.
 - **A model that declines is asked again, told to do it in full**: on the card on 2026-12-03 a request for
   "a very long, detailed 3000-word history of the printing press, chapter by chapter" was answered "I'm
   sorry, but I'm unable to write a 3000-word history..." and that was the reply. A short reply that only
