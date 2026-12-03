@@ -587,6 +587,107 @@ test("H: revoking an account's sessions signs it out everywhere", async () => {
   });
 });
 
+// KNOWN_ISSUES #9: someone locked out with no recovery code left had no way back - there is no mail
+// service, and an administrator could not issue a reset. Now the owner or an administrator gives them a
+// one-time code, which they enter where a recovery code goes.
+test("H: the owner gives a locked-out person a reset code; it works once, sets the password and signs them out elsewhere", async () => {
+  await asAuthority(async () => {
+    reset();
+    // Seeded: an account with no recovery codes at all, as one made before they existed.
+    seed([{ email: "owner@example.com", role: "owner" }, { email: "user@example.com", ageDays: 2 }]);
+    const owner = signIn("owner@example.com");
+    const oldSession = signIn("user@example.com");
+    const userId = idOf("user@example.com");
+
+    const issued = await call("POST", `/v1/admin/users/${userId}/password-reset`, { token: owner });
+    assert.equal(issued.status, 201);
+    const { code, expiresAt } = issued.body.data as { code: string; expiresAt: string };
+    assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    const hours = (Date.parse(expiresAt) - Date.now()) / 3_600_000;
+    assert.ok(hours > 23.9 && hours <= 24, "a day");
+    assert.equal(accounts.resetCodeExpiry(userId), expiresAt);
+    // Nothing changes until it is used.
+    assert.equal((await call("GET", "/v1/auth/me", { token: oldSession })).status, 200);
+    assert.ok(accounts.login({ email: "user@example.com", password }).ok);
+
+    const used = await call("POST", "/v1/auth/recover", {
+      body: { email: "user@example.com", code: code.toLowerCase().replace(/-/g, " "), newPassword: "a brand new password" }
+    });
+    assert.equal(used.status, 200, JSON.stringify(used.body));
+    assert.ok(used.body.data.token, "signed in");
+    assert.equal((await call("GET", "/v1/auth/me", { token: oldSession })).status, 401, "signed out everywhere else");
+    assert.equal(accounts.login({ email: "user@example.com", password }).ok, false, "the old password is gone");
+    assert.ok(accounts.login({ email: "user@example.com", password: "a brand new password" }).ok);
+    assert.equal(accounts.resetCodeExpiry(userId), null);
+
+    const again = await call("POST", "/v1/auth/recover", {
+      body: { email: "user@example.com", code, newPassword: "yet another password" }
+    });
+    assert.equal(again.status, 400, "once only");
+    assert.equal(again.body.message, "That email and recovery code do not match");
+
+    // In the audit record: that a code was given, by whom and to whom - never the code.
+    const log = (await call("GET", "/v1/admin/audit", { token: owner })).body.data.entries as Array<{ action: string; target?: { email: string } }>;
+    const entry = log.find((item) => item.action === "account.password_reset_issued");
+    assert.equal(entry?.target?.email, "user@example.com");
+    assert.ok(!JSON.stringify(log).includes(code) && !JSON.stringify(log).includes(code.replace(/-/g, "")), "the code is not in the log");
+    assert.ok(!readFileSync(accountsFile, "utf8").includes(code.replace(/-/g, "")), "nor in the accounts file");
+  });
+});
+
+test("H: only the latest reset code works, not after a day, and not once the person has set a password of their own", async () => {
+  await asAuthority(async () => {
+    reset();
+    seed([{ email: "owner@example.com", role: "owner" }, { email: "user@example.com", ageDays: 2 }]);
+    const owner = signIn("owner@example.com");
+    const userId = idOf("user@example.com");
+    const recover = (code: string) => call("POST", "/v1/auth/recover", { body: { email: "user@example.com", code, newPassword: "a brand new password" } });
+
+    const first = (await call("POST", `/v1/admin/users/${userId}/password-reset`, { token: owner })).body.data.code as string;
+    const second = (await call("POST", `/v1/admin/users/${userId}/password-reset`, { token: owner })).body.data.code as string;
+    assert.notEqual(first, second);
+    assert.equal((await recover(first)).status, 400, "replaced by the second");
+
+    const stale = accounts.issueResetCode(userId, Date.now() - accounts.resetCodeLifetimeMs - 1000);
+    assert.ok(stale.ok);
+    assert.equal(accounts.resetCodeExpiry(userId), null, "already run out");
+    assert.equal((await recover(stale.code)).status, 400, "a day old");
+
+    const waiting = accounts.issueResetCode(userId);
+    assert.ok(waiting.ok);
+    const changed = accounts.changePassword({ token: signIn("user@example.com"), currentPassword: password, newPassword: "chosen by the person" });
+    assert.ok(changed.ok);
+    assert.equal((await recover(waiting.code)).status, 400, "not needed once they set their own");
+  });
+});
+
+test("H: who may give a reset code - not an ordinary user, not for the owner, not for yourself, not for a suspended account", async () => {
+  await asAuthority(async () => {
+    reset();
+    seed([
+      { email: "owner@example.com", role: "owner" },
+      { email: "admin@example.com", role: "admin" },
+      { email: "user@example.com", ageDays: 2 },
+      { email: "away@example.com", status: "suspended" }
+    ]);
+    const admin = signIn("admin@example.com");
+    const user = signIn("user@example.com");
+    const giveCode = (token: string, email: string) => call("POST", `/v1/admin/users/${idOf(email)}/password-reset`, { token });
+
+    assert.equal((await giveCode(admin, "user@example.com")).status, 201, "an administrator may, for an ordinary user");
+    assert.equal((await giveCode(user, "admin@example.com")).status, 403, "an ordinary user may not");
+    assert.equal((await giveCode(admin, "owner@example.com")).status, 403, "nobody resets the owner");
+    const own = await giveCode(admin, "admin@example.com");
+    assert.equal(own.status, 400);
+    assert.match(own.body.message, /change your password/);
+    const away = await giveCode(admin, "away@example.com");
+    assert.equal(away.status, 409);
+    assert.equal(away.body.code, "ACCOUNT_SUSPENDED");
+    assert.equal(accounts.resetCodeExpiry(idOf("away@example.com")), null);
+    assert.equal((await call("POST", "/v1/admin/users/no-such-id/password-reset", { token: admin })).status, 404);
+  });
+});
+
 test("H (this PC): an administrator is made by a key, so the setting that would make one says so", async () => {
   reset();
   const owner = accounts.registerAccount({ email: "owner@example.com", password });

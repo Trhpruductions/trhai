@@ -8,6 +8,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
+  reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
+  message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
+  is signed out everywhere else. It works once, for a day; a newer one replaces it, and setting a password of
+  their own cancels it. Only its hash is kept, and the record of changes says a code was given, not what it was.
+  Nobody resets the owner, their own account or a suspended one.
 - **A required update can be postponed** (KNOWN_ISSUES #11): the two-minute restart countdown has *Postpone 30
   minutes*, up to four times. The window steps aside and comes back for the last two minutes, and the desktop
   shell's own restart is moved with it. Quitting installs the update too.
