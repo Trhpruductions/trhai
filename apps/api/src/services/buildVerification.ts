@@ -130,7 +130,7 @@ export async function verifyBuiltProject(
  * open (the folder could not be deleted) and a port. On Windows only
  * taskkill /T reaches the children; elsewhere the group signal does.
  */
-function killTree(child: ReturnType<typeof spawn>): void {
+export function killTree(child: ReturnType<typeof spawn>): void {
   if (!child.pid) return;
   if (process.platform === "win32") {
     try {

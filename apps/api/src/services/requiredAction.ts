@@ -3,6 +3,8 @@ import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
+import { asksToChangeASchedule } from "./scheduleChange.js";
+import { asksToRunTests } from "./testRunner.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
 //
@@ -36,6 +38,10 @@ const moment = ["current_datetime"];
 
 export function actionAskedFor(question: string): ActionFamily | null {
   const text = question ?? "";
+  // "run the tests" with run_command and an exit code left in reach was answered from memory of the code.
+  if (asksToRunTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
+  // "move my water reminder to 10" is a change to the one there is: add_schedule made a second.
+  if (asksToChangeASchedule(text)) return { tools: ["change_schedule"], lookups: ["list_schedules", "current_datetime"] };
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };

@@ -139,6 +139,7 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // Creating a schedule changes what this machine will do later, unattended.
   // That is a change, not a read - level 2, the same as writing a file.
   add_schedule: 2,
+  change_schedule: 2,
   // Adding to the to-do list, or ticking something off, changes what is written down: a change, not a read.
   add_task: 2,
   complete_task: 2,
@@ -167,6 +168,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // model at all while access is off, and every command is recorded with its
   // output and exit code whether it succeeded or not.
   run_command: 3,
+  // A project's test script can run anything a shell can: held and shown first, like a command (testRunner.ts).
+  run_tests: 3,
 
   // 4 — reaches another person. A message cannot be unsent, and it goes out
   // under the user's own name and number, so each one is shown and approved:

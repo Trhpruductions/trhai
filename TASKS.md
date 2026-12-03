@@ -36,7 +36,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P4-1 | Git tools: `git_status`, `git_log`, `git_diff` (safe), `git_commit`, `git_branch` (development), nothing that force-pushes or resets without confirmation | NOT STARTED | Tools in TOOL_INVENTORY with levels; refuse outside a repository; tests with a temp repo | VS Code |
-| P4-2 | `run_tests` tool that runs a project's own test command and reports pass/fail counts, not exit codes alone | NOT STARTED | Works for npm, node --test, pytest when present; test | VS Code |
+| P4-2 | `run_tests` tool that runs a project's own test command and reports pass/fail counts, not exit codes alone | DONE | npm test, node --test and pytest found and run; counts read from node, Jest, Vitest, Mocha, pytest and smoke.js; level 3, shown and approved first (tests/run-tests.test.ts) | VS Code |
 | P4-3 | Backups before an edit outside the workspace: `edit_file`/`write_file` keep a `.bak` or a git stash note when the target is not under version control | DONE (fileBackups.ts: every overwrite outside the workspace, in the data folder rather than a .bak beside the file; tests/file-backups.test.ts) | Test proves the backup exists and the original is restorable | VS Code |
 | P4-4 | Database tools (SQLite/MariaDB discovery, schema read, read-only query; writes level 3) | NOT STARTED | Design first; owner approves the scope | Claude |
 
@@ -45,7 +45,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | NOT STARTED | Last five runs with status visible; test | VS Code |
-| P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | NOT STARTED | Tools and tests | VS Code |
+| P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | DONE | Pause/resume/cancel were already answered in chat; changing the time, days, words or name is `resolveChangeSchedule` + the `change_schedule` tool (tests/schedule-change.test.ts) | VS Code |
 
 ## Phase 6 - security
 

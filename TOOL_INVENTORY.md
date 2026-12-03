@@ -57,6 +57,7 @@ when a request plainly asks for it.
 | 37 | add_task | 2 | no | tasks, writes | todoTools.ts, taskListStore.ts | yes | 3 | no |
 | 38 | complete_task | 2 | no | tasks, writes | shares remove_task's body | yes | 3 | no |
 | 39 | add_schedule | 2 | no | schedules, writes | scheduleStore.ts, onceTime.ts, dayWords.ts | yes | 7 | no |
+| 39b | change_schedule | 2 | no | schedules, writes; the only schedule tool offered when a request asks to change one (`asksToChangeASchedule`) | scheduleChange.ts, scheduleStore.ts `updateSchedule` | yes | 1 | no |
 | 40 | write_file | 2 | no | files, changes, writes | workspace.ts | yes | 20 | no |
 | 41 | edit_file | 2 | no | files, changes, writes | fileEdit.ts | yes | 12 | no |
 | 42 | build_app | 2 | no | scaffolding, changes, writes | appAuthor.ts, buildVerification.ts | yes | 15 | no |
@@ -69,6 +70,7 @@ when a request plainly asks for it.
 | 49 | delete_document | 3 | **yes** | documents, writes | context.deleteDocument | yes | 3 | no |
 | 50 | remove_task | 3 | **yes** | tasks, writes | todoTools.ts | yes | 4 | no |
 | 51 | remove_event | 3 | **yes** | calendar, writes | calendarTools.ts | yes | 3 | no |
+| 52b | run_tests | 3 | **yes** (shows the folder and the exact command), skipped while machine access is on; never on a scheduled run | tests (`asksToRunTests`) | testRunner.ts | yes | 1 | no (the project's own tests may) |
 | 52 | run_command | 3 | yes, skipped while machine access is on | **armed only**, changes | commandRunner.ts | yes | 10 | possible (any command) |
 | 53 | send_text | 4 | **yes** | messaging | messaging.ts | yes (messageProblem) | 4 | **yes** |
 | 54 | send_email | 4 | **yes** | messaging | messaging.ts (SMTP, nodemailer) | yes (messageProblem) | 4 | **yes** |
@@ -79,7 +81,7 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 
 ## Rules the loop applies on top
 
-- **Once per turn** (`agentLoop.ts` `oncePerTurn`): add_schedule, build_app, change_app, make_video,
+- **Once per turn** (`agentLoop.ts` `oncePerTurn`): add_schedule, change_schedule, build_app, change_app, make_video,
   make_music_video, render_mockup.
 - **Counted as a change** (`mutatingTools`, used to catch a reply that claims work it did not do): every level-2
   and level-3 tool except `edit_file` (left out on purpose; see `toolPermissions.ts` ~177) and `run_command`.
