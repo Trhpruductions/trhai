@@ -76,6 +76,22 @@ export function TopBar() {
           {speech.speaking ? <span className="os-chip violet">Speaking</span> : null}
         </div>
 
+        {/* Mute, from every screen: replies and reminders stop being read aloud, and anything being
+            read now stops at once. The same switch as "Read replies aloud" on the Voice screen. */}
+        {speech.engine !== "none" || speech.speaking ? (
+          <button
+            type="button"
+            className={`os-btn os-btn-ghost os-btn-icon os-mute${speech.enabled ? "" : " on"}`}
+            aria-label={speech.enabled ? "Mute voice playback" : "Unmute voice playback"}
+            aria-pressed={!speech.enabled}
+            data-tip={speech.enabled ? "Mute voice" : "Voice muted - click to unmute"}
+            data-tip-pos="below"
+            onClick={() => speech.setEnabled(!speech.enabled)}
+          >
+            <Icon name={speech.enabled ? "speaker" : "speakerOff"} size={18} />
+          </button>
+        ) : null}
+
         <button
           type="button"
           className={`os-btn os-btn-ghost os-btn-icon os-bell${noticesOpen ? " on" : ""}`}

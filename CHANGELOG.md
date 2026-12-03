@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
+  reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
+  while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with
+  the person's other choices when they have said to remember them.
 - **A model that declines is asked again, told to do it in full**: on the card on 2026-12-03 a request for
   "a very long, detailed 3000-word history of the printing press, chapter by chapter" was answered "I'm
   sorry, but I'm unable to write a 3000-word history..." and that was the reply. A short reply that only
