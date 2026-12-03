@@ -378,3 +378,79 @@ test("the git tools are offered when a request is about git, and a commit or bra
   assert.equal(permissionLevelOf("git_branch"), 2);
   assert.equal(permissionLevelOf("git_init"), 2);
 });
+
+// ------------------------------------------------------------------ through the agent loop, with a scripted model
+
+test("\"commit my changes\" reaches git_commit with only git's own tools in reach, and the reply is git's own line", async () => {
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const { runAgent } = await import("../src/services/agentLoop.js");
+  const dir = repository("loop-app", { "README.md": "# one\n" });
+  commitAll(dir, "first");
+  writeFileSync(path.join(dir, "README.md"), "# two\n");
+
+  const question = "commit my changes in loop-app";
+  const engine = await fakeEngine({
+    models: ["llama3.1-8b"],
+    reply: [
+      { message: { content: "", tool_calls: [{ function: { name: "git_status", arguments: { repository: "loop-app" } } }] } },
+      { message: { content: "", tool_calls: [{ function: { name: "git_commit", arguments: { repository: "loop-app", message: "Update the README heading", all: true } } }] } },
+      { message: { content: "All done - I committed and pushed your changes." } }
+    ]
+  });
+  try {
+    const config = { baseUrl: engine.baseUrl, model: "llama3.1:8b", modelFromEnv: true, timeoutMs: 5000 };
+    const result = await runAgent(config, question, { memories: [], knowledge: [], request: question } as never);
+    const offered = (engine.chats[0] as unknown as { tools: Array<{ function: { name: string } }> }).tools.map((tool) => tool.function.name).sort();
+    assert.deepEqual(offered, ["git_commit", "git_diff", "git_status"]);
+    assert.equal(git(dir, "log", "-1", "--format=%s").trim(), "Update the README heading");
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.match(result.text, /Committed [0-9a-f]{7,} on main: "Update the README heading"/);
+      // Nothing was pushed, and the reply must not say it was.
+      assert.doesNotMatch(result.text, /pushed/i);
+    }
+  } finally {
+    engine.server.close();
+  }
+});
+
+test("a model that says it committed and called nothing is not believed", async () => {
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const { runAgent } = await import("../src/services/agentLoop.js");
+  const { notDoneReply } = await import("../src/services/requiredAction.js");
+  const dir = repository("loop-liar", { "a.txt": "a\n" });
+  commitAll(dir, "first");
+  writeFileSync(path.join(dir, "a.txt"), "b\n");
+  const before = git(dir, "rev-parse", "HEAD").trim();
+
+  const question = "commit my changes in loop-liar";
+  const engine = await fakeEngine({
+    models: ["llama3.1-8b"],
+    reply: [{ message: { content: "Committed your changes!" } }, { message: { content: "Committed your changes!" } }]
+  });
+  try {
+    const config = { baseUrl: engine.baseUrl, model: "llama3.1:8b", modelFromEnv: true, timeoutMs: 5000 };
+    const result = await runAgent(config, question, { memories: [], knowledge: [], request: question } as never);
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.text, notDoneReply);
+    assert.equal(git(dir, "rev-parse", "HEAD").trim(), before);
+  } finally {
+    engine.server.close();
+  }
+});
+
+test("a push said to be done is dropped; a push said not to be done, or offered, stays", async () => {
+  const { withoutPushClaims } = await import("../src/services/gitTools.js");
+  assert.equal(withoutPushClaims("All done - I committed and pushed your changes."), "");
+  assert.equal(withoutPushClaims("Committed the fix. I pushed it to GitHub too. Anything else?"), "Committed the fix. Anything else?");
+  assert.equal(withoutPushClaims("I will push them now."), "");
+  for (const honest of [
+    "Committed. Nothing was pushed.",
+    "It has not been pushed yet.",
+    "I can push it to GitHub if you want.",
+    "Would you like me to push it?",
+    "Once you push, the team will see it."
+  ]) {
+    assert.equal(withoutPushClaims(honest), honest, honest);
+  }
+});

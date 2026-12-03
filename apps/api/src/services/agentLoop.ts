@@ -1,5 +1,5 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
-import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
+import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
 import {
   cardTooBusy, contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
   type LocalModelConfig
@@ -2659,7 +2659,12 @@ export async function runAgent(
       }
 
       const builtAnApp = toolsUsed.some((used) => used.name === "build_app");
-      const cleanedText = builtAnApp ? withoutFabricatedLiveClaims(withoutInvention) : withoutInvention;
+      const builtText = builtAnApp ? withoutFabricatedLiveClaims(withoutInvention) : withoutInvention;
+      // None of the git tools pushes. After a commit or a branch, with nothing run that could have
+      // pushed, a sentence saying the work was pushed is false; git's own line stays. See withoutPushClaims.
+      const gitChanged = toolsUsed.some((used) => used.ok && used.name.startsWith("git_")) && mutationResults.length > 0;
+      const shellRan = toolsUsed.some((used) => used.name === "run_command");
+      const cleanedText = gitChanged && !shellRan ? withoutPushClaims(builtText) : builtText;
       // A change succeeded this turn, yet the reply is only a refusal — false,
       // and the opposite of what happened. Drop it so the tool's own success
       // line (appended by withMutationResults) is what the user reads.

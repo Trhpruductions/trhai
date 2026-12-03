@@ -661,6 +661,30 @@ export function asksToStartARepository(message: string): boolean {
     .test(message ?? "");
 }
 
+// --- what a reply may say about them --------------------------------------------
+
+const pushWords = /\b(?:pushed|pushing|uploaded|synced|synchroni[sz]ed)\b|\bpush(?:ed)?\s+(?:it|them|that|this|the\s+\w+|your\s+\w+)?\s*(?:up\s+)?to\s+(?:origin|github|gitlab|bitbucket|the\s+remote|remote)\b|\b(?:i'll|i\s+will|i'm\s+going\s+to|let\s+me)\s+(?:now\s+|also\s+)?push\b/i;
+const notAClaim = /\b(?:not|n't|never|no|nothing|can|could|shall|should|would|want|if|before|once)\b/i;
+
+/**
+ * The reply without its sentences saying the work was pushed.
+ *
+ * None of the git tools pushes, so after one of them a sentence saying the
+ * changes were pushed is false. Seen with a scripted model shaped like the
+ * real ones: "All done - I committed and pushed your changes." above git's own
+ * "Committed a6c8339 on main". The commit line is true; the push never
+ * happened, and someone who believes it leaves work only on this PC.
+ * Saying it was not pushed, or offering to, is honest and stays.
+ */
+export function withoutPushClaims(text: string): string {
+  const sentences = text.match(/[^.!?\n]+[.!?]*\s*|\n+/g) ?? [text];
+  return sentences
+    .filter((sentence) => !(pushWords.test(sentence) && !notAClaim.test(sentence)))
+    .join("")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // --- when to offer them -------------------------------------------------------
 
 /**
