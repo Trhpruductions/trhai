@@ -8,6 +8,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A built app is not called broken because the PC was busy**: the check every built app runs on itself waited
+  only 4 seconds for its server to start, so on a loaded PC a working app could be reported as "failed its own
+  checks". It now waits up to 20 seconds (the whole check still has 60). Apps built before keep their old check.
 - **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
   reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
   message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
