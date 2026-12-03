@@ -59,6 +59,7 @@ import { resolveFilePronoun, resolveProjectReference } from "./activeProject.js"
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
+import { declinesTheTask, insistOnTheTask } from "./declines.js";
 
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -155,6 +156,12 @@ export type OrchestratorInput = {
    * has nothing to stream — it is already whole when it is found.
    */
   onToken?: (text: string) => void;
+  /**
+   * Everything streamed so far is to be thrown away: the reply is being asked for again (a model
+   * that declined, see declines.ts). The finished reply replaces what streamed in any case; this
+   * clears it while the new one arrives, rather than writing the second after the first.
+   */
+  onReset?: () => void;
   /**
    * True when nothing is watching this turn — a schedule firing on a timer
    * rather than someone sitting at the machine.
@@ -2235,11 +2242,16 @@ async function answerWithLocalModel(
   // A queue rather than the list itself: a model that stalls on a busy card
   // hands the turn to one small model and no other (see the stalled case below).
   const queue = [...candidates];
+  // What the model is asked: the question, and once a model has declined it, the question again
+  // with the instruction to do it in full (declines.ts).
+  let asked = question;
+  // The first reply that only declined, kept: if asking again fails outright, it is still an answer.
+  let declined: { text: string; model: string; toolsUsed: ToolOutcome[] } | null = null;
 
   while (queue.length > 0) {
     const model = queue.shift()!;
     attempted.push(model);
-    const result = await runAgent({ ...config, model }, question, {
+    const result = await runAgent({ ...config, model }, asked, {
     memories: (input.memoryContext ?? []).map((entry, index) => ({
       id: entry.id ?? `memory-${index}`,
       title: entry.title,
@@ -2307,6 +2319,20 @@ async function answerWithLocalModel(
     request: input.userMessage
   }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel);
 
+    // Declined rather than done: asked once more, told to do it in full - by the next model for this
+    // kind of task when there is one, which may not share this one's reasons, else by the same one.
+    // Not a step of a plan (the plan reports a step that was not done), not once a tool has run,
+    // and only once: a second decline is the answer.
+    if (result.ok && !declined && !input.partOfPlan && result.toolsUsed.length === 0 && declinesTheTask(result.text)) {
+      console.warn(`[assist] ${model} declined the request; asking again, told to do it in full`);
+      declined = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
+      asked = `${question}\n\n${insistOnTheTask}`;
+      input.onReset?.();
+      // The rest of the order stays behind it, as the fallback if the next one will not load.
+      if (queue.length === 0) queue.push(model);
+      continue;
+    }
+
     if (result.ok) {
       return {
         ok: true,
@@ -2321,6 +2347,12 @@ async function answerWithLocalModel(
     // Stopped on purpose. Nothing failed, and no other model is asked to
     // start it again.
     if (result.stopped) return { ok: false, kind: "stopped", reason: stoppedBeforeFinishing };
+
+    // Asked again after a decline, and that went wrong: the first reply is still an answer.
+    if (declined) {
+      console.warn(`[assist] asking ${model} again after a decline did not work (${result.reason}); keeping the first reply`);
+      return { ok: true, text: inOwnName(declined.text), model: `local/${declined.model}`, toolsUsed: declined.toolsUsed, routing };
+    }
 
     // Had not written a word long after it should have: the graphics card is
     // busy with another program (modelRouting.ts). One small model is given the

@@ -426,6 +426,8 @@ export function useAssistant() {
           // task and paints; every one after it was being coalesced away, so
           // the reply appeared to arrive whole despite arriving in pieces.
           if (event === "token" && typeof parsed.text === "string") streamed += parsed.text;
+          // The service is asking for the reply again (a model declined it): what streamed so far goes.
+          if (event === "reset") streamed = "";
           if (event === "done") data = parsed;
           if (event === "failed") failure = String(parsed.message ?? "The assistant could not answer.");
         }

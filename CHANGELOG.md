@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A model that declines is asked again, told to do it in full**: on the card on 2026-12-03 a request for
+  "a very long, detailed 3000-word history of the printing press, chapter by chapter" was answered "I'm
+  sorry, but I'm unable to write a 3000-word history..." and that was the reply. A short reply that only
+  declines (`services/declines.ts`) is now asked once more - by the next writing model when there is one -
+  with the request to do it in full; the chat window clears the streamed decline first. Long writing
+  requests ("a history... chapter by chapter", "a 2,000-word piece", "tell me a long story") now count as
+  writing, so they go to the models that write rather than the reasoning one.
 - **The installer lists every open-source package it carries** (KNOWN_ISSUES #14): `THIRD-PARTY-NOTICES.txt`
   in the installed program's resources folder names each package the service, the screens and the desktop
   shell ship - 163 of them, the libraries next carries compiled included - with its version, licence and
