@@ -68,7 +68,7 @@ const actionVerbs: Array<{ kind: ActionKind; words: string[]; expects: string[] 
     // Before "execute", so "run the tests" is a check rather than raw shell.
     words: ["npm test", "npm run", "run the test", "run tests", "run npm",
       "typecheck", "type check", "lint", "smoke test", "run the build"],
-    expects: ["run_script", "run_command"]
+    expects: ["run_command"]
   },
   {
     kind: "generate",

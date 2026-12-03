@@ -117,9 +117,14 @@ export function detailFromHash(hash: string): string | null {
   }
 }
 
-/** The address for a view, and something within it. */
+/**
+ * The address for a view, and something within it. Each part of the detail is
+ * encoded on its own, so a slash stays a slash: "#settings/legal/privacy", not
+ * "#settings/legal%2Fprivacy" (KNOWN_ISSUES #12). detailFromHash decodes the
+ * whole, so the round trip is exact either way.
+ */
 export function hashFor(view: ViewId, detail?: string | null): string {
-  return detail ? `${view}/${encodeURIComponent(detail)}` : view;
+  return detail ? `${view}/${detail.split("/").map(encodeURIComponent).join("/")}` : view;
 }
 
 /** The browser tab's title for a view: the workspace first, the product alone on Home. */

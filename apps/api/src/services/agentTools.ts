@@ -66,7 +66,8 @@ import {
 } from "./calendarTools.js";
 import { describeTranscript, parseTranscriptFormat, transcribeFile, transcriptFormatList } from "./fileTranscriber.js";
 import type { TaskItem } from "./taskListStore.js";
-import { describeTasks, findTask, maxTaskLength, sameTask, type TaskScope, type TodoAccess } from "./todoTools.js";
+import { describeTasks, findTask, maxTaskLength, sameTask, type TodoAccess } from "./todoTools.js";
+import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 
 // What the assistant can actually do.
 //
@@ -1084,7 +1085,7 @@ export const toolDefinitions: ToolDefinition[] = [
       parameters: {
         type: "object",
         properties: {
-          on: { type: "string", description: "One day to look at, as YYYY-MM-DD, worked out from today's date. Left out, everything coming up." },
+          on: { type: "string", description: "One day to look at, as YYYY-MM-DD worked out from today's date, or today or tomorrow. Left out, everything coming up." },
           which: { type: "string", description: "upcoming (the default), or all to include what has passed." }
         },
         required: []
@@ -1432,7 +1433,7 @@ const scaffoldingTools = new Set(["build_app", "plan_app"]);
  * the port" is an ordinary thing to ask.
  */
 const machineChangingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "transcribe_file", "plan_app", "run_command", "run_script", "run_app"
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "transcribe_file", "plan_app", "run_command", "run_app"
 ]);
 
 /**
@@ -3747,9 +3748,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
     case "list_tasks": {
       if (!context.todo) return { ok: false, content: "There is no task list here, so nothing could be listed." };
-      const which = requireString(call.arguments.which)?.toLowerCase();
-      const scope: TaskScope = which === "open" || which === "done" ? which : "all";
-      return { ok: true, content: describeTasks(context.todo.list(), scope) };
+      const scope = taskScopeArgument(call.arguments.which);
+      if (!scope.ok) return { ok: false, content: scope.reason };
+      return { ok: true, content: describeTasks(context.todo.list(), scope.value) };
     }
     case "add_task": {
       if (!context.todo) return { ok: false, content: "There is no task list here, so nothing was added." };
@@ -3818,12 +3819,21 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     case "list_events": {
       if (!context.calendar) return { ok: false, content: "There is no calendar here, so nothing could be listed." };
       const now = (context.now ?? (() => new Date()))();
-      const on = requireString(call.arguments.on);
-      let scope: EventScope = requireString(call.arguments.which)?.toLowerCase() === "all" ? "all" : "upcoming";
-      if (on) {
-        const day = readEventMoment(on);
-        if (!day.ok) return { ok: false, content: day.reason };
-        scope = { on: day.startsAt.slice(0, 10) };
+      const which = eventScopeArgument(call.arguments.which);
+      if (!which.ok) return { ok: false, content: which.reason };
+      let scope: EventScope = which.value;
+      const on = call.arguments.on;
+      if (given(on)) {
+        const word = eventDayWord(on, now);
+        if (word) scope = { on: word };
+        else {
+          if (typeof on !== "string") {
+            return { ok: false, content: "on is one day, as YYYY-MM-DD, or left out for everything coming up. Nothing was listed." };
+          }
+          const day = readEventMoment(on);
+          if (!day.ok) return { ok: false, content: day.reason };
+          scope = { on: day.startsAt.slice(0, 10) };
+        }
       }
       return { ok: true, content: describeEvents(context.calendar.list(), now, scope) };
     }
@@ -4042,8 +4052,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     }
 
     case "system_status": {
-      const drive = typeof call.arguments.drive === "string" ? call.arguments.drive : "";
-      return { ok: true, content: await readMachineStatus(context, drive) };
+      const drive = driveArgument(call.arguments.drive);
+      if (!drive.ok) return { ok: false, content: drive.reason };
+      return { ok: true, content: await readMachineStatus(context, drive.value) };
     }
 
     case "fetch_url": {

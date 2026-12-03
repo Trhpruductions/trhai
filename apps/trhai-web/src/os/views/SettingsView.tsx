@@ -22,7 +22,7 @@ import { mayManagePeople } from "../../lib/access";
 import { useEntitlements } from "../../hooks/useEntitlements";
 import { formatBytes } from "../../lib/files";
 import { readStoredPersonality, writeStoredPersonality } from "../../lib/personality";
-import { filterSections, isSectionId, sections, type SectionId } from "../../lib/settings";
+import { aboutVersion, filterSections, isSectionId, sections, type SectionId } from "../../lib/settings";
 import { KeyboardPanel } from "../../components/KeyboardPanel";
 import {
   defaultAccent, defaultBackdrop, readStoredAccent, readStoredBackdrop, writeStoredAccent, writeStoredBackdrop,
@@ -196,16 +196,16 @@ function AboutPanel() {
   useEffect(() => {
     void apiGet<BuildInfo>("/v1/build-info").then((result) => { if (result.ok) setBuild(result.data); });
   }, []);
+  const version = build ? aboutVersion(build) : null;
   return (
     <section className="os-panel">
       <header className="os-panel-head"><h3 className="os-panel-title">About AETHQORIN</h3></header>
       <div className="os-panel-body">
-        {!build ? <p className="os-faint">Reading…</p> : (
+        {!build || !version ? <p className="os-faint">Reading…</p> : (
           <dl className="os-kv">
-            <div><dt>Service</dt><dd className="os-mono">v{build.apiVersion}</dd></div>
-            <div><dt>Interface</dt><dd className="os-mono">v{build.webVersion}</dd></div>
-            <div><dt>Desktop app</dt><dd className="os-mono">v{build.desktopVersion}</dd></div>
-            <div><dt>Build</dt><dd className="os-mono">{build.gitCommitShort ?? "—"}{build.gitBranch ? ` on ${build.gitBranch}` : ""}{build.gitDirty ? " · with changes not yet committed" : ""}</dd></div>
+            <div><dt>Version</dt><dd className="os-mono">{version.version}</dd></div>
+            {version.parts ? <div><dt>Parts that differ</dt><dd className="os-mono">{version.parts} (running from source)</dd></div> : null}
+            {build.gitCommitShort ? <div><dt>Build</dt><dd className="os-mono">{build.gitCommitShort}{build.gitBranch ? ` on ${build.gitBranch}` : ""}{build.gitDirty ? " · with changes not yet committed" : ""}</dd></div> : null}
             {build.gitCommitDate ? <div><dt>Built from a commit of</dt><dd className="os-mono">{new Date(build.gitCommitDate).toLocaleString()}</dd></div> : null}
             <div><dt>Running as</dt><dd className="os-mono">{build.environment}</dd></div>
             <div><dt>Service started</dt><dd className="os-mono">{new Date(build.serverStartedAt).toLocaleString()}</dd></div>
