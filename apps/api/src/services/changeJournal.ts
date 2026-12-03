@@ -53,6 +53,13 @@ export function recordChange(record: Omit<ChangeRecord, "id" | "at">): ChangeRec
   return complete;
 }
 
+/** Drop every record, and the text each holds. For erasing a whole copy; returns how many there were. */
+export function clearChangeJournal(): number {
+  const count = readChangeJournal().length;
+  if (count > 0) atomicJsonWrite(journalPath(), []);
+  return count;
+}
+
 export function removeChangeRecord(id: string): boolean {
   const journal = readChangeJournal();
   const remaining = journal.filter((entry) => entry.id !== id);
