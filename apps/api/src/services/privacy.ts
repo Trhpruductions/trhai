@@ -24,6 +24,8 @@ import { clearTask, getTask } from "./taskStore.js";
 import { clearFinishedTasks, listFinishedTasks } from "./taskHistory.js";
 import { listTasks, resetTasks } from "./taskListStore.js";
 import { listEvents, resetCalendar } from "./calendarStore.js";
+import { clearChangeJournal, readChangeJournal } from "./changeJournal.js";
+import { eraseBackups, listBackups } from "./fileBackups.js";
 import { workspaceRoot } from "./workspace.js";
 
 // What a person agreed to, what they can take with them, and how they leave.
@@ -269,7 +271,7 @@ export type HeldCounts = {
   calendarEvents: number;
   finishedWork: number;
   /** Only where the person may deal with the whole copy; otherwise null. */
-  thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean };
+  thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean; fileChanges: number; fileBackups: number };
 };
 
 /** How much of each kind AETHQORIN holds for the person, so the screen can say exactly what an erasure would remove. */
@@ -287,7 +289,9 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
         schedules: listSchedules().length,
         automationFlow: getFlow() !== null,
         emailAccount: describeEmailAccount().configured,
-        license: licenseStatus().license !== null
+        license: licenseStatus().license !== null,
+        fileChanges: readChangeJournal().length,
+        fileBackups: listBackups().length
       }
       : null
   };
@@ -368,7 +372,7 @@ export type EraseReport = {
 export function describeScope(scope: EraseScope): string[] {
   const parts: string[] = [];
   if (scope.ownData) parts.push("conversations, memories, documents, to-dos and task history");
-  if (scope.wholeCopy) parts.push("schedules, automation flow, preferences and saved email account");
+  if (scope.wholeCopy) parts.push("schedules, automation flow, preferences, saved email account, and the history and backup copies of files AETHQORIN changed");
   if (scope.license) parts.push("license key");
   if (scope.account) parts.push("account");
   return parts;
@@ -419,6 +423,13 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
     attempt("automation flow", () => { removed.automationFlow = clearFlow() ? 1 : 0; return removed.automationFlow ? "removed" : "none saved"; });
     attempt("preferences", () => { resetPreferences(); removed.preferences = 1; return "set back to their defaults"; });
     attempt("email account", () => { removed.emailAccount = removeEmailAccount() ? 1 : 0; return removed.emailAccount ? "removed, with its password" : "none saved"; });
+    // Both hold the text of the person's files: the journal what each change wrote and replaced, the
+    // backups whole copies of files outside the workspace. The files themselves are theirs and stay.
+    attempt("file history", () => {
+      removed.fileChanges = clearChangeJournal();
+      removed.fileBackups = eraseBackups();
+      return `${removed.fileChanges} recorded change${removed.fileChanges === 1 ? "" : "s"} and ${removed.fileBackups} backup cop${removed.fileBackups === 1 ? "y" : "ies"} removed; the files themselves were not touched`;
+    });
   }
 
   if (scope.license) {
