@@ -14,6 +14,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   given or what it found - so nothing on it is private to show. Each person sees their own; the schedules' runs,
   which happen with nobody watching, are shown to whoever may handle the whole copy. The latest 300 per person
   are kept, encrypted, in `activity-record.json`; the data export includes it and erasing your data removes it.
+- **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
+  script, node's test runner, or pytest - is found, shown, and run once you say yes (or straight away while machine
+  access is on), and the answer is the runner's own count and the names that failed: *Tests FAILED: 2 passed, 1
+  failed (3 in all). Failed: divides by zero*, not "exit code 1". Counts are read from node, Jest, Vitest, Mocha,
+  pytest and a built app's own check. A yes is to that folder and that command: if the project's test command has
+  changed since, nothing runs. Workspace projects only; never on a scheduled run; stopped after 10 minutes.
 - **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
   "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The
   model's answer to "move" was to add a second reminder and keep the first; now the one there is changes in place
