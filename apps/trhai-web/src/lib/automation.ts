@@ -26,7 +26,7 @@ export const stepTypes: StepType[] = [
   { type: "open-website", label: "Open a website", summary: "Opens a page. Shown in a dry run only." },
   { type: "email", label: "Send an email", summary: "Needs a connected mail account. Shown in a dry run only." },
   { type: "call-api", label: "Call an API", summary: "Needs an endpoint and credentials. Shown in a dry run only." },
-  { type: "generate-image", label: "Generate an image", summary: "Not in automations yet - ask for a picture in chat. Shown in a dry run only." },
+  { type: "generate-image", label: "Generate an image", summary: "Makes a picture on this PC from a description, into Documents. Needs Pictures (Settings, Engine and models)." },
   { type: "discord-message", label: "Send a Discord message", summary: "Needs a bot token. Shown in a dry run only." }
 ];
 
@@ -61,7 +61,7 @@ export function fieldsFor(type: NodeType, checks: Array<{ name: string; label: s
         { key: "url", label: "Address", kind: "text", placeholder: "https://api.example.com/..." }
       ];
     case "generate-image":
-      return [{ key: "prompt", label: "Prompt", kind: "text" }];
+      return [{ key: "prompt", label: "Description", kind: "text", placeholder: "a lighthouse on a cliff at sunset", hint: "What the picture shows. It is saved in Documents; the next step can read where as picture." }];
     case "discord-message":
       return [{ key: "channel", label: "Channel", kind: "text", placeholder: "general" }, { key: "message", label: "Message", kind: "text" }];
     default:
