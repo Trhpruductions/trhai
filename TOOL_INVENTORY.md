@@ -25,6 +25,11 @@ when a request plainly asks for it.
 | 5 | list_documents | 1 | no | always | context.documents | n/a | 1 | no |
 | 6 | read_document | 1 | no | always (not when `readers` false) | findDocument, contextBudget.ts | yes | 2 | no |
 | 7 | list_files | 1 | no | always | workspace.ts | yes | 6 | no |
+| 7a | git_status | 1 | no | git (asksAboutGit) | gitTools.ts | yes | 1 | no |
+| 7b | git_log | 1 | no | git (asksAboutGit) | gitTools.ts | yes | 1 | no |
+| 7c | git_diff | 1 | no | git (asksAboutGit) | gitTools.ts | yes | 1 | no |
+| 7d | git_commit | 2 | no (never pushes; hooks not run) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
+| 7e | git_branch | 2 | no (lists, creates, switches; never deletes or discards) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 22 | no |
 | 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 1 | no |
 | 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 7 | no |
