@@ -62,7 +62,7 @@ release with the documentation complete.
 - Cloud AI, API keys, paid features: the product's constraints (DECISIONS #1, #9).
 - Generative video on this hardware (motion graphics only; measured).
 - Several models on one task on one card, until it can be measured to help.
-- Image generation that needs a provider credential.
+- Picture making inside an automation (chat makes pictures on this PC since 2026-12-03).
 
 ## How this file changes
 

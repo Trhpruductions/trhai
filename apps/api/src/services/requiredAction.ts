@@ -1,7 +1,7 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
-  wantsSpeechFile, wantsTodo, wantsTranscript
+  wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
@@ -42,6 +42,7 @@ export function actionAskedFor(question: string): ActionFamily | null {
   if (wantsTodo(text)) return { tools: ["list_tasks", "add_task", "complete_task", "remove_task"], lookups: [] };
   if (wantsTranscript(text)) return { tools: ["transcribe_file"], lookups: [] };
   if (wantsSpeechFile(text)) return { tools: ["speak_to_file"], lookups: [] };
+  if (wantsAPictureMade(text)) return { tools: ["make_picture"], lookups: [] };
   if (wantsMediaConverted(text)) return { tools: ["convert_media"], lookups: [] };
   // Which kind of file is the model's to judge when the words fit more than one: "a Word document of the
   // budget meeting" also reads as a spreadsheet. A file is what was asked for either way.

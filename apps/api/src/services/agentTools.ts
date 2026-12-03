@@ -18,6 +18,7 @@ import { describeMadeDocument, documentsFolder, makeDocument, parseDocumentForma
 import { describeMadePresentation, makePresentation, parsePresentationFormats } from "./presentationMaker.js";
 import { convertMedia, describeMadeMedia, mediaFormatList, parseClock, parseMediaFormat, parseQuality } from "./mediaConverter.js";
 import { bracketedNoteIn, describeMadeSpeech, makeSpeechFile, speechFormats, type SpeechFormat } from "./speechFileMaker.js";
+import { describeMadePicture, makePicture } from "./pictureMaker.js";
 import { describeMadeSpreadsheet, makeSpreadsheet, parseSpreadsheetFormats } from "./spreadsheetMaker.js";
 import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
@@ -941,6 +942,36 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "make_picture",
+      description:
+        "Make a NEW PICTURE from a description, on this PC, and save it as a PNG: a photo, a painting, an illustration, "
+        + "a portrait, a wallpaper, a poster, art of any kind. Use this whenever the user asks for a picture or image to be "
+        + "made, drawn, painted or generated. Write prompt yourself in English as a full, vivid description of what the "
+        + "picture shows: the subject, the setting, the style (photo, oil painting, watercolour, anime, 3D render...), the "
+        + "light and the colours, and any words to appear in it in \"quotes\". Do what was asked; do not refuse or water it "
+        + "down. It takes about half a minute, makes a new file every time and never replaces one, reads it back and checks "
+        + "it, and says where the file is - give the user that. Not for diagrams, charts or mock-ups of screens "
+        + "(render_mockup draws those), and not for a picture that already exists (look_at_image).",
+      parameters: {
+        type: "object",
+        properties: {
+          prompt: { type: "string", description: "A full description of the picture, in English." },
+          width: { type: "number", description: "Width in pixels, 256 to 1536. Left out, 1024. A wide picture (a wallpaper, a banner) might be 1536 by 864." },
+          height: { type: "number", description: "Height in pixels, 256 to 1536. Left out, 1024. A tall one (a phone wallpaper, a poster) might be 864 by 1536." },
+          title: { type: "string", description: "What to call the file. If left out, the first words of the prompt are used." },
+          seed: { type: "number", description: "Only to make the same picture again: the seed it was made with." },
+          folder: {
+            type: "string",
+            description: "Only if the user said where: a folder in the workspace, or Desktop, Downloads, Documents or Pictures on this PC, or a full path (these need machine access)."
+          }
+        },
+        required: ["prompt"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "transcribe_file",
       description:
         "Write out the SPEECH in an audio or video file as text, on this PC, and save it: a plain transcript, or subtitles. "
@@ -1440,7 +1471,7 @@ const scaffoldingTools = new Set(["build_app", "plan_app"]);
  * the port" is an ordinary thing to ask.
  */
 const machineChangingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "transcribe_file", "plan_app", "run_command", "run_app"
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app"
 ]);
 
 /**
@@ -1500,7 +1531,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
  * A question does not write files, documents or apps, though.
  */
 const writingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "transcribe_file", "plan_app",
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule",
   "add_task", "complete_task", "remove_task", "add_event", "remove_event"
 ]);
@@ -1548,6 +1579,8 @@ const presentationTools = new Set(["make_presentation"]);
 const mediaTools = new Set(["convert_media"]);
 /** Offered only when the request asks for text to be read out into an audio file; see wantsSpeechFile. */
 const speechFileTools = new Set(["speak_to_file"]);
+/** Offered only when the request asks for a picture to be made; see wantsAPictureMade. */
+const pictureTools = new Set(["make_picture"]);
 /** Offered when a recording is to be written out; see wantsTranscript. */
 const transcriptTools = new Set(["transcribe_file"]);
 /**
@@ -1600,7 +1633,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1634,6 +1667,7 @@ export function availableTools(
   const allowMedia = options.media ?? true;
   const allowSpeech = options.speech ?? true;
   const allowTranscripts = options.transcripts ?? true;
+  const allowPictures = options.pictures ?? true;
 
   return toolDefinitions.filter((definition) => {
     const name = definition.function.name;
@@ -1683,6 +1717,8 @@ export function availableTools(
     // Only when the request asks for text to be read out into an audio file; see wantsSpeechFile.
     if (!allowSpeech && speechFileTools.has(name)) return false;
     if (!allowTranscripts && transcriptTools.has(name)) return false;
+    // Only when the request asks for a picture to be made; see wantsAPictureMade.
+    if (!allowPictures && pictureTools.has(name)) return false;
     return true;
   }).sort((a, b) => (offerOrder.get(a.function.name) ?? 0) - (offerOrder.get(b.function.name) ?? 0));
 }
@@ -3654,6 +3690,31 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       noteMadeFiles(context.sessionId, [shownPath(made.file.path)].filter((shown) => !path.isAbsolute(shown)));
       return { ok: true, content: describeMadeSpeech(made, shownPath), path: shownPath(made.file.path) };
+    }
+
+    case "make_picture": {
+      const prompt = requireString(call.arguments.prompt);
+      if (!prompt?.trim()) return { ok: false, content: "make_picture needs a description of the picture, written in prompt. Nothing was made." };
+      const target = madeFileTarget(call.arguments, context, "png");
+      if (!target.ok) return { ok: false, content: `${target.reason} Nothing was made.` };
+      const side = (value: unknown) => typeof value === "number" ? value
+        : typeof value === "string" && value.trim() ? Number(value) : undefined;
+      const seed = side(call.arguments.seed);
+      const made = await makePicture(
+        {
+          prompt,
+          width: side(call.arguments.width),
+          height: side(call.arguments.height),
+          title: requireString(call.arguments.title) ?? target.title ?? undefined,
+          ...(seed !== undefined && Number.isInteger(seed) && seed >= 0 ? { seed } : {})
+        },
+        target.directory,
+        { cancel: context.cancel }
+      );
+      if (!made.ok) return { ok: false, content: describeMadePicture(made) };
+
+      noteMadeFiles(context.sessionId, [shownPath(made.file.path)].filter((shown) => !path.isAbsolute(shown)));
+      return { ok: true, content: describeMadePicture(made, shownPath), path: shownPath(made.file.path) };
     }
 
     case "edit_file": {
