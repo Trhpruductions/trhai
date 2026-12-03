@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
+  reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
+  while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with
+  the person's other choices when they have said to remember them.
 - **The installer lists every open-source package it carries** (KNOWN_ISSUES #14): `THIRD-PARTY-NOTICES.txt`
   in the installed program's resources folder names each package the service, the screens and the desktop
   shell ship - 163 of them, the libraries next carries compiled included - with its version, licence and
