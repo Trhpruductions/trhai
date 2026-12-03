@@ -5,7 +5,7 @@ import {
   appendNode, describeFlow, executeFlow, moveNode, nodeCapability, nodeLabels, parseFlow, removeNode, updateNodeConfig, validateFlow,
   type Flow, type NodeType, type RunResult
 } from "@ascend/shared";
-import { apiGet, apiPut } from "../../lib/api";
+import { apiGet, apiPost, apiPut } from "../../lib/api";
 import { depths, fieldsFor, maxLiveWaitSeconds, newFlow, newNode, sameFlow, stepTypes, totalWaitSeconds } from "../../lib/automation";
 import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
@@ -112,8 +112,13 @@ export function AutomationView() {
         return { ok: outcome.ok, exitCode: outcome.exitCode, ...(outcome.error ? { output: outcome.error } : {}) };
       }
       : undefined;
+    // A picture is made by AETHQORIN's service, on this PC, by the same tool a chat request uses.
+    const makePicture = async (prompt: string) => {
+      const made = await apiPost<{ ok: boolean; path?: string; message: string }>("/v1/flow/picture", { prompt });
+      return made.ok ? made.data : { ok: false, message: made.reason };
+    };
     try {
-      setRun(await executeFlow(draft, { dryRun, runScript }));
+      setRun(await executeFlow(draft, { dryRun, runScript, makePicture }));
     } catch (error) {
       notify({ level: "error", title: "The run stopped", body: error instanceof Error ? error.message : "Something went wrong.", source: "AUTOMATION" });
     } finally {

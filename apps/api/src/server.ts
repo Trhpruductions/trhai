@@ -112,6 +112,7 @@ import { isScheduleRunning, runScheduleNow } from "./services/scheduler.js";
 import { listRunningApps, listBuiltApps, removeBuiltApp, startApp, stopApp } from "./services/appRunner.js";
 import { listRenderings, latestRendering } from "./services/renderMockup.js";
 import { getFlow, saveFlow } from "./services/flowStore.js";
+import { flowPictureMaker } from "./services/flowPicture.js";
 import { readTelemetry, readIdentity } from "./services/systemTelemetry.js";
 import { getResumableTask, getTask, isTaskRunning } from "./services/taskStore.js";
 import { clearFinishedTasks, forgetFinishedTask, listFinishedTasks, maxFinishedPerSession } from "./services/taskHistory.js";
@@ -1519,6 +1520,21 @@ export function createApp(options: AppOptions = {}) {
   // that one tab could see it.
   app.get("/v1/flow", (_req, res) => {
     res.json({ data: { flow: getFlow() }, traceId: "trace-local" });
+  });
+
+  // GENERATE IMAGE, run from the Automation window: the picture is made here, on this PC, by the same
+  // make_picture tool a chat request uses (flowPicture.ts), and the reply says what was made or why not.
+  app.post("/v1/flow/picture", async (req, res, next) => {
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+    if (!prompt) {
+      res.status(400).json({ code: "INVALID_REQUEST", message: "prompt must describe the picture", traceId: "trace-local" });
+      return;
+    }
+    try {
+      res.json({ data: await flowPictureMaker()(prompt), traceId: "trace-local" });
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.put("/v1/flow", (req, res) => {
