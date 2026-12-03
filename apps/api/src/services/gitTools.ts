@@ -749,3 +749,54 @@ export function parseGitLookup(message: string): GitLookup | null {
   if (/^staged\s+(?:changes|diff)$/i.test(text)) return { tool: "git_diff", args: { staged: true }, where };
   return null;
 }
+
+/** Markdown's own characters, shown as themselves. */
+function plain(text: string): string {
+  return text.replace(/([\\`*_[\]<>#|~])/g, "\\$1");
+}
+
+/** A fence no line of the text can close early. */
+function fenced(text: string, language: string): string {
+  const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  return `${fence}${language}\n${text}\n${fence}`;
+}
+
+/**
+ * A lookup's answer as the chat shows it. The tools' text is written for a
+ * model to read, one fact a line; the chat's Markdown joins single lines into
+ * one paragraph, and a diff's "# heading" and "+" lines became a heading and a
+ * list when shown as they were (seen live). So: the repository by its folder's
+ * name, each commit or branch a line of its own, and a diff as a diff.
+ */
+export function gitReplyForChat(tool: GitLookup["tool"], content: string): string {
+  const lines = content.split("\n");
+  const header = /^Repository: (.+)$/.exec(lines[0] ?? "");
+  const rest = header ? lines.slice(1) : lines;
+  const top = header ? `In **${plain(path.basename(header[1].trim()) || header[1].trim())}**:\n\n` : "";
+
+  if (tool === "git_diff") {
+    const body = rest.join("\n").trimEnd();
+    // A diff (its stat lines and patch, or a commit shown in full) is shown as one; a note that there is none is a sentence.
+    const isDiff = /^diff --git |^Commit [0-9a-f]+,|\|\s+\d+ [+-]*$/m.test(body);
+    return isDiff ? `${top}${fenced(body, "diff")}` : `${top}${plain(body)}`;
+  }
+
+  const out: string[] = [];
+  for (const line of rest) {
+    if (!line.trim()) continue;
+    const commit = /^([0-9a-f]{7,40})\s{2}(\d{4}-\d{2}-\d{2})\s{2}(.*)$/.exec(line);
+    const branch = /^([* ]) (\S.*?) at ([0-9a-f]{7,40})(.*)$/.exec(line);
+    if (tool === "git_log" && commit) out.push(`- \`${commit[1]}\` ${commit[2]} - ${plain(commit[3])}`);
+    else if (tool === "git_branch" && branch) {
+      out.push(`- ${branch[1] === "*" ? `**${plain(branch[2])}** (current)` : plain(branch[2])} at \`${branch[3]}\`${plain(branch[4])}`);
+    } else out.push(plain(line));
+  }
+  // Sentences are paragraphs; the lines of a list stay together.
+  const joined = out.reduce((text, line, index) => {
+    if (index === 0) return line;
+    const bothItems = line.startsWith("- ") && out[index - 1].startsWith("- ");
+    return `${text}${bothItems ? "\n" : "\n\n"}${line}`;
+  }, "");
+  return `${top}${joined}`;
+}

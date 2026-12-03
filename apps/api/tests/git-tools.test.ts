@@ -493,3 +493,21 @@ test("'git status in <folder>' is answered by git, with no model; an unknown pla
   const elsewhere = await runAssistantOrchestrator({ mode: "general", userMessage: "list the branches on origin", sessionId: "git-lookup" });
   assert.notEqual(elsewhere.strategy, "git");
 });
+
+test("a lookup's answer reads well in the chat: lines kept apart, a diff shown as a diff", async () => {
+  const { gitReplyForChat } = await import("../src/services/gitTools.js");
+  const status = gitReplyForChat("git_status", "Repository: C:\\work\\demo-app\nOn branch main.\nChanged but not staged (1): README.md (modified)");
+  assert.equal(status, "In **demo-app**:\n\nOn branch main.\n\nChanged but not staged (1): README.md (modified)");
+
+  const log = gitReplyForChat("git_log", "Repository: /w/demo-app\nThe last 2 commits, newest first:\n1e3f525  2026-12-03  Demo Person: Say *hello*\n4f1c56e  2026-12-03  Demo Person: First version");
+  assert.equal(log, "In **demo-app**:\n\nThe last 2 commits, newest first:\n\n- `1e3f525` 2026-12-03 - Demo Person: Say \\*hello\\*\n- `4f1c56e` 2026-12-03 - Demo Person: First version");
+
+  const branches = gitReplyForChat("git_branch", "Repository: /w/demo-app\nBranches (* is the current one):\n* main at 1e3f525\n  redesign at 4f1c56e (tracks origin/redesign, ahead 1)");
+  assert.match(branches, /- \*\*main\*\* \(current\) at `1e3f525`\n- redesign at `4f1c56e` \(tracks origin\/redesign, ahead 1\)$/);
+
+  const patch = "README.md | 2 ++\n 1 file changed, 2 insertions(+)\n\ndiff --git a/README.md b/README.md\n@@ -1 +1,3 @@\n # demo-app\n+\n+A ``` fence inside\n";
+  const diff = gitReplyForChat("git_diff", `Repository: /w/demo-app\n${patch}`);
+  assert.ok(diff.startsWith("In **demo-app**:\n\n````diff\n"), diff);
+  assert.ok(diff.endsWith("\n````"), "a fence longer than any run of backticks inside");
+  assert.equal(gitReplyForChat("git_diff", "Repository: /w/demo-app\nNothing is staged."), "In **demo-app**:\n\nNothing is staged.");
+});

@@ -19,7 +19,7 @@ import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
 import { answerClockQuestion } from "./clockQuestion.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
-import { parseGitLookup } from "./gitTools.js";
+import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
@@ -1028,7 +1028,7 @@ async function resolveGitLookup(input: OrchestratorInput, effectiveMessage: stri
       ...(input.unattended ? { unattended: true } : {})
     }
   );
-  return deterministicResult(effectiveMessage, result.content, result.ok ? "git" : "failed");
+  return deterministicResult(effectiveMessage, result.ok ? gitReplyForChat(asked.tool, result.content) : result.content, result.ok ? "git" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "
