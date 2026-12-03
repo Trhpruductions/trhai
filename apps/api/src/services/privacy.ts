@@ -8,6 +8,7 @@ import {
   type Account, type ConsentKind, type ConsentRecord
 } from "./accounts.js";
 import { redactAuditSubject } from "./audit.js";
+import { forgetAccountInInvitations } from "./invitations.js";
 import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
@@ -452,6 +453,10 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
         if (!result.ok) throw new Error(result.reason);
         removed.auditEntries = result.redacted;
         return `the address was taken out of ${result.redacted} entr${result.redacted === 1 ? "y" : "ies"}`;
+      });
+      attempt("invitations", () => {
+        const changed = forgetAccountInInvitations(account);
+        return changed > 0 ? `the address was taken out of ${changed} invitation${changed === 1 ? "" : "s"}` : "none named it";
       });
     }
   }

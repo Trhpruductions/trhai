@@ -214,6 +214,21 @@ export async function signOutRequest(baseUrl: string, token: string, fetcher: Fe
   }
 }
 
+/**
+ * Whether making an account here needs an invitation (the copy's sign-up setting). Asked before anyone is
+ * signed in, so there is no account to send. Any failure reads as "no": the sign-up itself then says what is wrong.
+ */
+export async function signUpNeedsInvitation(baseUrl: string, fetcher: Fetcher = fetch): Promise<boolean> {
+  try {
+    const response = await fetcher(`${baseUrl}/v1/auth/registration`);
+    if (!response.ok) return false;
+    const payload = (await response.json()) as { data?: { needsInvitation?: unknown } };
+    return payload?.data?.needsInvitation === true;
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------- passwords
 
 /** The API's own floor (minPasswordLength in apps/api/src/services/accounts.ts). */

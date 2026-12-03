@@ -80,3 +80,30 @@
   .access-user-tags { justify-content: flex-start; }
   .access-audit li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Making an invitation (AdminPanel): the optional address, then the button, on one line where there is room. */
+.access-invite-new {
+  display: flex;
+  gap: var(--os-2, 8px);
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: var(--os-3) 0 0;
+}
+.access-invite-new .os-field { flex: 1 1 260px; margin: 0; }
+
+/* A new invitation's code, shown once: set apart, large, and selected whole with one click. */
+.access-invite-shown {
+  margin: var(--os-3) 0;
+  padding: var(--os-3);
+  border: 1px solid var(--os-accent-line);
+  border-radius: 10px;
+  background: var(--os-accent-soft);
+  font-size: var(--os-fs-sm);
+}
+.access-invite-shown p { margin: 0 0 var(--os-2, 8px); }
+.access-invite-code {
+  font-size: 1.4rem;
+  letter-spacing: 0.12em;
+  color: var(--os-text);
+  user-select: all;
+}

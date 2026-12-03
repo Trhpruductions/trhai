@@ -5,7 +5,7 @@ import { ParticleField } from "./ParticleField";
 import type { CoreState } from "./Core";
 import { apiBaseUrl } from "../lib/api";
 import {
-  authRequest, looksLikeEmail, minPasswordLength, passwordStrength, type AuthFailure, type StoredAuth
+  authRequest, looksLikeEmail, minPasswordLength, passwordStrength, signUpNeedsInvitation, type AuthFailure, type StoredAuth
 } from "../lib/auth";
 import { registrationConsentBody, registrationTicks, tickWording, type ConsentTick } from "../lib/privacy";
 import { useLegal } from "./LegalDialog";
@@ -23,7 +23,7 @@ import { PUBLIC_BRAND } from "@ascend/shared";
 // one would leave every screen refused, so it is not offered.
 
 type Mode = "signin" | "register" | "recover" | "codes";
-type Field = "name" | "email" | "password" | "confirm" | "code" | "consent";
+type Field = "name" | "email" | "password" | "confirm" | "code" | "invitation" | "consent";
 
 const exitMs = 460;
 
@@ -69,6 +69,9 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allo
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
+  // An invitation code, asked for only when this copy makes accounts by invitation (GET /v1/auth/registration).
+  const [invitation, setInvitation] = useState("");
+  const [needsInvitation, setNeedsInvitation] = useState(false);
   const [remember, setRemember] = useState(true);
   // The texts agreed to before an account is made; each box on its own, and none ticked for the person.
   const [ticked, setTicked] = useState<Partial<Record<ConsentTick, boolean>>>({});
@@ -90,6 +93,14 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allo
   // The cursor goes where the typing starts, each time the card changes.
   useEffect(() => {
     if (mode !== "codes") firstField.current?.focus();
+  }, [mode]);
+
+  // Whether making an account here needs an invitation: asked when the sign-up card opens.
+  useEffect(() => {
+    if (mode !== "register") return;
+    let current = true;
+    void signUpNeedsInvitation(apiBaseUrl).then((needed) => { if (current) setNeedsInvitation(needed); });
+    return () => { current = false; };
   }, [mode]);
 
   // An error lights the core red for a moment, then it settles again.
@@ -146,6 +157,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allo
       if (confirm !== password) found.confirm = "The two passwords do not match.";
     }
     if (mode === "recover" && code.replace(/[^0-9a-z]/gi, "").length < 12) found.code = "A recovery code has 12 letters and numbers.";
+    if (mode === "register" && needsInvitation && invitation.replace(/[^0-9a-z]/gi, "").length < 12) found.invitation = "Accounts here are made by invitation: enter the 12 letters and numbers you were given.";
     if (mode === "register" && !registrationConsentBody(ticked)) found.consent = "Tick each box to agree. An account cannot be made without it.";
     setInvalid(found);
     if (Object.keys(found).length > 0) {
@@ -166,7 +178,7 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allo
     const result = mode === "signin"
       ? await authRequest(apiBaseUrl, "login", { email, password })
       : mode === "register"
-        ? await authRequest(apiBaseUrl, "register", { email, password, displayName: name.trim() || undefined, consents: registrationConsentBody(ticked) })
+        ? await authRequest(apiBaseUrl, "register", { email, password, displayName: name.trim() || undefined, consents: registrationConsentBody(ticked), ...(invitation.trim() ? { invitation: invitation.trim() } : {}) })
         : await authRequest(apiBaseUrl, "recover", { email, code, newPassword: password });
 
     setBusy(false);
@@ -377,6 +389,21 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allo
                   disabled={busy}
                   onChange={(event) => { setEmail(event.target.value); edited("email"); }}
                 />)}
+
+              {mode === "register" && needsInvitation ? field("invitation", "Invitation code", "key",
+                <input
+                  id={`${ids}-invitation`}
+                  className="mono"
+                  type="text"
+                  value={invitation}
+                  placeholder="XXXX-XXXX-XXXX"
+                  autoComplete="one-time-code"
+                  spellCheck={false}
+                  aria-invalid={Boolean(invalid.invitation)}
+                  aria-describedby={invalid.invitation ? `${ids}-invitation-error` : undefined}
+                  disabled={busy}
+                  onChange={(event) => { setInvitation(event.target.value); edited("invitation"); }}
+                />) : null}
 
               {mode === "recover" ? field("code", "Recovery code", "key",
                 <input
