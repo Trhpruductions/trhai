@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describeFlow, executeFlow, validateFlow, type Flow } from "@ascend/shared";
 import { depths, fieldsFor, maxLiveWaitSeconds, newFlow, newNode, sameFlow, stepTypes, totalWaitSeconds } from "../src/lib/automation.js";
 
@@ -55,4 +56,13 @@ test("unsaved changes are any change at all", () => {
   assert.equal(sameFlow(saved, { ...saved }), true);
   assert.equal(sameFlow(saved, { ...saved, name: "Renamed" }), false);
   assert.equal(sameFlow(null, saved), false);
+});
+
+test("GENERATE IMAGE is a real step now: it says what it needs, and the window hands it the service's picture maker", () => {
+  const step = stepTypes.find((entry) => entry.type === "generate-image");
+  assert.match(step?.summary ?? "", /Makes a picture on this PC/);
+  assert.doesNotMatch(step?.summary ?? "", /dry run only/);
+  const view = readFileSync(new URL("../src/os/views/AutomationView.tsx", import.meta.url), "utf8");
+  assert.match(view, /apiPost<[^>]*>\("\/v1\/flow\/picture", \{ prompt \}\)/);
+  assert.match(view, /executeFlow\(draft, \{ dryRun, runScript, makePicture \}\)/);
 });

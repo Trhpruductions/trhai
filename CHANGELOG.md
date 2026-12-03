@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Automations make pictures** (KNOWN_ISSUES #6): the GENERATE IMAGE step, until now shown in a dry run only,
+  makes the picture on this PC - from the Automation window and from a schedule - with the same make_picture
+  tool a chat request uses, into Documents. The next step can branch on whether it worked (`ok`) and read where
+  it went (`picture`). Without Pictures installed the step fails with that reason and the run stops there; it
+  is never reported as made. A step with no description is refused before the flow runs.
 - **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
   often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
   tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:

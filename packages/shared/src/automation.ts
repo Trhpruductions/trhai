@@ -61,7 +61,9 @@ const capabilities: Record<NodeType, NodeCapability> = {
   "open-website": "needs-credentials",
   email: "needs-credentials",
   "call-api": "needs-credentials",
-  "generate-image": "needs-credentials",
+  // Made on this PC's graphics card by the picture maker (make_picture), when Pictures is installed. Nothing
+  // leaves the machine, so it runs like a check does - through a runner the caller passes in.
+  "generate-image": "executable",
   "discord-message": "needs-credentials"
 };
 
@@ -69,7 +71,6 @@ const capabilityReasons: Partial<Record<NodeType, string>> = {
   "open-website": "Opening a URL leaves the app; it runs only in a dry run here.",
   email: "Sending mail needs a connected mail account.",
   "call-api": "Calling an external API needs an endpoint and credentials.",
-  "generate-image": "Pictures are made in chat (ask for one); an automation cannot make one yet.",
   "discord-message": "Posting to Discord needs a bot token and channel."
 };
 
@@ -154,6 +155,8 @@ export function validateFlow(flow: Flow): ValidationIssue[] {
       }
     } else if (node.type === "run-script" && !node.config.check) {
       issues.push({ nodeId: node.id, message: "RUN SCRIPT needs a check." });
+    } else if (node.type === "generate-image" && !(node.config.prompt ?? "").trim()) {
+      issues.push({ nodeId: node.id, message: "GENERATE IMAGE needs a description of the picture." });
     } else if (node.type === "wait") {
       const seconds = Number(node.config.seconds);
       if (!Number.isFinite(seconds) || seconds < 0) {
@@ -210,9 +213,16 @@ export type RunResult = {
  */
 export type ScriptRunner = (check: string) => Promise<{ ok: boolean; exitCode: number; output?: string }>;
 
+/**
+ * Makes one picture from a description, on this PC, and says where it went. The API passes the same
+ * make_picture tool the chat uses; a caller without one (a test, a page with no service) has none.
+ */
+export type PictureRunner = (prompt: string) => Promise<{ ok: boolean; path?: string; message: string }>;
+
 export type ExecuteOptions = {
   dryRun: boolean;
   runScript?: ScriptRunner;
+  makePicture?: PictureRunner;
   /** Injected so tests do not actually wait, and so WAIT is skippable in a dry run. */
   sleep?: (ms: number) => Promise<void>;
   /** Seed variables, e.g. from a trigger. */
@@ -355,6 +365,22 @@ export async function executeFlow(flow: Flow, options: ExecuteOptions): Promise<
         failed = true;
         // Stop at the first real failure so the run can be inspected and
         // replayed from that point rather than cascading.
+        break;
+      }
+      continue;
+    }
+
+    if (node.type === "generate-image") {
+      if (!options.makePicture) {
+        push(node, "skipped", "No picture maker available here; GENERATE IMAGE runs through AETHQORIN's service.");
+        continue;
+      }
+      const made = await options.makePicture((node.config.prompt ?? "").trim());
+      context.ok = made.ok ? "true" : "false";
+      if (made.path) context.picture = made.path;
+      push(node, made.ok ? "ok" : "failed", made.message);
+      if (!made.ok) {
+        failed = true;
         break;
       }
       continue;

@@ -46,14 +46,60 @@ test("every primitive the vision names is present", () => {
 test("primitives needing credentials are marked, and say why", () => {
   // The list that cannot really run in this build. Each must carry a reason,
   // because a step that silently does nothing is worse than one that explains.
-  for (const type of ["email", "call-api", "generate-image", "discord-message", "open-website"] as NodeType[]) {
+  for (const type of ["email", "call-api", "discord-message", "open-website"] as NodeType[]) {
     assert.equal(nodeCapability(type), "needs-credentials", `${type} should be gated`);
     assert.ok((capabilityReason(type) ?? "").length > 10, `${type} has no reason`);
   }
 
-  for (const type of ["if", "else", "end-if", "wait", "run-script"] as NodeType[]) {
+  // GENERATE IMAGE is made on this PC by the picture maker since 2026-12-03 (KNOWN_ISSUES #6).
+  for (const type of ["if", "else", "end-if", "wait", "run-script", "generate-image"] as NodeType[]) {
     assert.equal(nodeCapability(type), "executable", `${type} should be executable`);
   }
+});
+
+test("GENERATE IMAGE needs words, makes the picture through the runner it is given, and puts where it went in the run", async () => {
+  assert.match(validateFlow(flow(node("p", "generate-image", { prompt: "  " })))[0].message, /needs a description/);
+
+  const asked: string[] = [];
+  const makePicture = async (prompt: string) => {
+    asked.push(prompt);
+    return { ok: true, path: "Documents/A lighthouse at sunset.png", message: "Made Documents/A lighthouse at sunset.png (PNG picture, 1024 by 1024)." };
+  };
+  const run = await executeFlow(
+    flow(
+      node("p", "generate-image", { prompt: " a lighthouse at sunset " }),
+      node("i", "if", { left: "ok", op: "==", right: "true" }),
+      node("w", "wait", { seconds: "0" }),
+      node("e", "end-if")
+    ),
+    { dryRun: false, makePicture, sleep: noSleep }
+  );
+  assert.deepEqual(asked, ["a lighthouse at sunset"]);
+  assert.equal(run.failed, false);
+  assert.equal(run.steps[0].status, "ok");
+  assert.match(run.steps[0].message, /Made Documents\/A lighthouse/);
+  assert.equal(run.context.picture, "Documents/A lighthouse at sunset.png");
+  assert.equal(run.steps[1].status, "ok", "the next step can branch on it");
+
+  // Not installed, or it went wrong: a failed step, the reason, and the run stops there.
+  const failing = await executeFlow(
+    flow(node("p", "generate-image", { prompt: "a cat" }), node("w", "wait", { seconds: "0" })),
+    { dryRun: false, makePicture: async () => ({ ok: false, message: "Pictures is not installed. Install it in Settings, Engine and models." }), sleep: noSleep }
+  );
+  assert.equal(failing.failed, true);
+  assert.equal(failing.steps.length, 1, "nothing after it ran");
+  assert.match(failing.steps[0].message, /not installed/);
+
+  // No runner: skipped with the reason, never reported as made.
+  const nowhere = await executeFlow(flow(node("p", "generate-image", { prompt: "a cat" })), { dryRun: false, sleep: noSleep });
+  assert.equal(nowhere.steps[0].status, "skipped");
+  assert.match(nowhere.steps[0].message, /No picture maker/);
+
+  // A dry run makes nothing.
+  let made = 0;
+  const dry = await executeFlow(flow(node("p", "generate-image", { prompt: "a cat" })), { dryRun: true, makePicture: async () => { made += 1; return { ok: true, message: "" }; } });
+  assert.equal(made, 0);
+  assert.equal(dry.steps[0].status, "dry-run");
 });
 
 test("an unbalanced flow is refused before anything runs", () => {
