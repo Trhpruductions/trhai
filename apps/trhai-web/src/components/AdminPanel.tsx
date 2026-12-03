@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../os/ui/Icon";
 import { useEntitlements } from "../hooks/useEntitlements";
 import {
-  auditLine, endUserSessions, listUsers, mayManage, readAudit, roleLabel, setUserRole, setUserStatus,
+  auditLine, endUserSessions, giveResetCode, listUsers, mayManage, readAudit, resetCodeMessage, roleLabel, setUserRole, setUserStatus,
   type AdminUser, type AuditView
 } from "../lib/access";
 import { useAccount } from "./AppGate";
@@ -13,8 +13,9 @@ import "./access.css";
 // People and access, in settings - shown only to the owner and the administrators.
 //
 // The accounts this copy holds, who each one is, and what an owner or
-// administrator may do to them: suspend or reactivate, sign out everywhere, and
-// (for the owner) make or remove an administrator. The record underneath is the
+// administrator may do to them: suspend or reactivate, sign out everywhere, give a
+// one-time reset code to someone locked out, and (for the owner) make or remove an
+// administrator. The record underneath is the
 // audit log of every such change. Which buttons show follows the same rule the
 // service applies, but the service decides on every request: a button that
 // should not have been offered is refused, not obeyed. No password, hash or
@@ -35,6 +36,9 @@ export function AdminPanel() {
   const [audit, setAudit] = useState<AuditView | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  // A reset code just given out: shown here once, never fetched again (the service keeps only its hash).
+  const [handedOut, setHandedOut] = useState<{ email: string; code: string; expiresAt: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     const [found, trail] = await Promise.all([listUsers(query), readAudit()]);
@@ -73,6 +77,32 @@ export function AdminPanel() {
     void act(() => endUserSessions(user.id), `${user.email} is signed out everywhere.`);
   };
 
+  const giveCode = async (user: AdminUser) => {
+    if (!window.confirm(`Give ${user.email} a one-time reset code? With it they set a new password and are signed out everywhere else. `
+      + "It works once, for a day; a newer code replaces it.")) return;
+    setBusy(true);
+    setNote(null);
+    setCopied(false);
+    const result = await giveResetCode(user.id);
+    setBusy(false);
+    if (!result.ok) {
+      setNote({ tone: "bad", text: result.reason });
+      return;
+    }
+    setHandedOut({ email: user.email, ...result.data });
+    await load();
+  };
+
+  const copyMessage = async () => {
+    if (!handedOut) return;
+    try {
+      await navigator.clipboard.writeText(resetCodeMessage(handedOut.email, handedOut.code, handedOut.expiresAt));
+      setCopied(true);
+    } catch {
+      setNote({ tone: "bad", text: "Could not copy. Select the code and copy it yourself." });
+    }
+  };
+
   const changeRole = (user: AdminUser) => {
     const making = user.role !== "admin";
     if (!window.confirm(making ? `Make ${user.email} an administrator? They get everything, free, and can look after other accounts.` : `Remove ${user.email} as an administrator?`)) return;
@@ -95,6 +125,21 @@ export function AdminPanel() {
           </label>
 
           {note ? <p className={`access-note ${note.tone}`} role={note.tone === "bad" ? "alert" : "status"}>{note.text}</p> : null}
+
+          {handedOut ? (
+            <div className="access-reset" role="status" aria-label={`Reset code for ${handedOut.email}`}>
+              <p>
+                Reset code for <strong>{handedOut.email}</strong>. Pass it on yourself - in person or by message. It is shown only now,
+                works once, and stops working at {new Date(handedOut.expiresAt).toLocaleString()}.
+              </p>
+              <p className="access-reset-code os-mono">{handedOut.code}</p>
+              <p className="os-faint os-small">They choose &ldquo;Forgot it? Use a recovery code&rdquo; on the sign-in screen and enter their email, this code and a new password.</p>
+              <div className="access-user-actions">
+                <button type="button" className="os-btn os-btn-sm" onClick={() => { void copyMessage(); }}>{copied ? "Copied" : "Copy a message to send them"}</button>
+                <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => setHandedOut(null)}>Done</button>
+              </div>
+            </div>
+          ) : null}
 
           {users.length === 0 ? <p className="os-faint">{query ? "No account matches." : "No accounts yet."}</p> : (
             <ul className="access-users">
@@ -120,6 +165,9 @@ export function AdminPanel() {
                       ) : null}
                       {manageable || self ? (
                         <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => signOut(user)}>Sign out everywhere</button>
+                      ) : null}
+                      {manageable && user.status === "active" ? (
+                        <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => { void giveCode(user); }}>Give a reset code</button>
                       ) : null}
                       {canMakeAdmins && manageable && me.authority ? (
                         <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => changeRole(user)}>
@@ -150,7 +198,7 @@ export function AdminPanel() {
             : <span className="os-chip danger"><Icon name="alert" size={13} />Altered at entry {audit.chain.brokenAtSeq}</span>) : null}
         </header>
         <div className="os-panel-body">
-          {!audit || audit.entries.length === 0 ? <p className="os-faint">Nothing has been changed yet. Every suspension, sign-out and change of role is written here, with who did it.</p> : (
+          {!audit || audit.entries.length === 0 ? <p className="os-faint">Nothing has been changed yet. Every suspension, sign-out, reset code and change of role is written here, with who did it.</p> : (
             <ul className="access-audit">
               {audit.entries.map((entry) => (
                 <li key={entry.seq}>

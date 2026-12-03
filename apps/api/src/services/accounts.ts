@@ -71,6 +71,13 @@ type StoredAccount = Pick<Account, "id" | "email" | "displayName" | "createdAt">
   recoveryCodeHashes?: string[];
   /** Separate salt so a code hash can never be compared against the password. */
   recoverySalt?: string;
+  /**
+   * A reset code an owner or administrator gave this person (issueResetCode): its hash, its own salt
+   * and when it stops working. One at a time - a new one replaces the last - and gone once used.
+   */
+  resetCodeHash?: string;
+  resetSalt?: string;
+  resetExpiresAt?: string;
 };
 
 type StoredToken = {
@@ -172,6 +179,50 @@ function hashRecoveryCode(code: string, salt: string): string {
   // Codes carry ~60 bits of entropy, so a single scrypt pass is ample and keeps
   // verification to one derivation rather than one per stored code.
   return scryptSync(normalizeRecoveryCode(code), salt, 32).toString("hex");
+}
+
+function sameHash(storedHex: string, candidateHex: string): boolean {
+  const a = Buffer.from(storedHex, "hex");
+  const b = Buffer.from(candidateHex, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** How long a reset code an owner or administrator gives someone keeps working. */
+export const resetCodeLifetimeMs = 24 * 60 * 60 * 1000;
+
+function clearResetCode(account: StoredAccount): void {
+  delete account.resetCodeHash;
+  delete account.resetSalt;
+  delete account.resetExpiresAt;
+}
+
+export type ResetCodeResult = { ok: true; code: string; expiresAt: string } | { ok: false; error: string };
+
+/**
+ * A one-time code an owner or administrator gives someone who cannot sign in and has no recovery code
+ * left (KNOWN_ISSUES #9). There is no mail service, so it is handed over in person or by message; the
+ * person enters it where a recovery code goes, with a new password. It works once, for a day, and only
+ * the latest one works. Only its hash is kept, as for recovery codes. Signing in is not changed by
+ * issuing one: nothing happens to the account until the code is used.
+ */
+export function issueResetCode(id: unknown, now = Date.now()): ResetCodeResult {
+  loadFromDisk();
+  const account = typeof id === "string" ? accountsById.get(id) : undefined;
+  if (!account) return { ok: false, error: "There is no such account." };
+  const code = generateRecoveryCode();
+  account.resetSalt = randomBytes(16).toString("hex");
+  account.resetCodeHash = hashRecoveryCode(code, account.resetSalt);
+  account.resetExpiresAt = new Date(now + resetCodeLifetimeMs).toISOString();
+  saveToDisk();
+  return { ok: true, code, expiresAt: account.resetExpiresAt };
+}
+
+/** When the reset code given to this account stops working, or null when there is none waiting. */
+export function resetCodeExpiry(id: unknown, now = Date.now()): string | null {
+  loadFromDisk();
+  const account = typeof id === "string" ? accountsById.get(id) : undefined;
+  const expiresAt = account?.resetCodeHash ? account.resetExpiresAt ?? null : null;
+  return expiresAt && Date.parse(expiresAt) > now ? expiresAt : null;
 }
 
 function issueRecoveryCodes(account: StoredAccount): string[] {
@@ -384,26 +435,41 @@ export function recoverWithCode(input: {
 
   const accountId = accountIdByEmail.get(email);
   const account = accountId ? accountsById.get(accountId) : undefined;
-  if (!account?.recoverySalt || !account.recoveryCodeHashes?.length) {
-    // Spend comparable time so a missing account is not detectably faster.
+  if (!account) {
+    // Spend comparable time (one derivation per kind of code) so a missing account is not detectably faster.
+    scryptSync(code, "absent-account-placeholder-salt", 32);
     scryptSync(code, "absent-account-placeholder-salt", 32);
     return rejection;
   }
 
-  const candidate = hashRecoveryCode(code, account.recoverySalt);
-  const index = account.recoveryCodeHashes.findIndex((stored) => {
-    const a = Buffer.from(stored, "hex");
-    const b = Buffer.from(candidate, "hex");
-    return a.length === b.length && timingSafeEqual(a, b);
-  });
-  if (index === -1) return rejection;
+  // Either one of the person's own recovery codes, or a reset code an owner or administrator gave them
+  // (issueResetCode) that has not run out. The same form, the same words, the same outcome.
+  let spend: (() => void) | null = null;
+  if (account.recoverySalt && account.recoveryCodeHashes?.length) {
+    const candidate = hashRecoveryCode(code, account.recoverySalt);
+    const codes = account.recoveryCodeHashes;
+    const index = codes.findIndex((stored) => sameHash(stored, candidate));
+    if (index !== -1) spend = () => { codes.splice(index, 1); };
+  } else {
+    scryptSync(code, "absent-account-placeholder-salt", 32);
+  }
+  if (account.resetSalt && account.resetCodeHash) {
+    const candidate = hashRecoveryCode(code, account.resetSalt);
+    const live = Date.parse(account.resetExpiresAt ?? "") > Date.now();
+    if (!spend && live && sameHash(account.resetCodeHash, candidate)) spend = () => undefined;
+  } else {
+    scryptSync(code, "absent-account-placeholder-salt", 32);
+  }
+  if (!spend) return rejection;
 
   // After the code has been checked, so a suspended account answers in the same
   // time and the same words as a wrong code, and the code is not spent.
   if (account.status === "suspended") return rejection;
 
-  // Single use.
-  account.recoveryCodeHashes.splice(index, 1);
+  // Single use. A reset code that was handed out is finished with too: the password it was for is
+  // being set now.
+  spend();
+  clearResetCode(account);
 
   account.salt = randomBytes(16).toString("hex");
   account.hash = hashPassword(newPassword, account.salt);
@@ -525,6 +591,8 @@ export function changePassword(input: {
   // A fresh salt, so the stored hash cannot be compared against the old one.
   account.salt = randomBytes(16).toString("hex");
   account.hash = hashPassword(newPassword, account.salt);
+  // Signed in and set a password of their own: a reset code handed out earlier is not needed now.
+  clearResetCode(account);
   accountsById.set(account.id, account);
 
   for (const [existing, stored] of [...tokens.entries()]) {

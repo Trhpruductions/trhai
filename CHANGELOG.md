@@ -13,6 +13,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   tool a chat request uses, into Documents. The next step can branch on whether it worked (`ok`) and read where
   it went (`picture`). Without Pictures installed the step fails with that reason and the run stops there; it
   is never reported as made. A step with no description is refused before the flow runs.
+- **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
+  reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
+  message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
+  is signed out everywhere else. It works once, for a day; a newer one replaces it, and setting a password of
+  their own cancels it. Only its hash is kept, and the record of changes says a code was given, not what it was.
+  Nobody resets the owner, their own account or a suspended one.
 - **Told to do something, it gets a second model before it says it could not** (KNOWN_ISSUES #3): the 7B coder
   answers "Task added." with no tool called in about a third of requests. It was already reminded once and then said
   plainly "That did not get done". Now, before that, the request is given once to the next installed model for the
