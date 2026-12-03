@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Told to do something, it gets a second model before it says it could not** (KNOWN_ISSUES #3): the 7B coder
+  answers "Task added." with no tool called in about a third of requests. It was already reminded once and then said
+  plainly "That did not get done". Now, before that, the request is given once to the next installed model for the
+  task (the 4B model called the tool 20 times in 21), and the chat window clears what the first one streamed. Not
+  when something was already changed on the way, and never a third model; with one model installed nothing changes.
 - **It makes pictures** (KNOWN_ISSUES #6): "make me a picture of a lighthouse at sunset" makes a PNG on this PC's graphics
   card with stable-diffusion.cpp and Z-Image Turbo (both free to use, no account), about 23 seconds for 1024 by 1024 on an 8 GB
   card, read back and checked before it is reported, and shown in the reply. Install Pictures in Settings, Engine and models
