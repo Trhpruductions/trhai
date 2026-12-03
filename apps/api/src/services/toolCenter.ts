@@ -141,6 +141,11 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
       ? ready("Machine access is on, which is the permission: commands run without asking while it lasts.")
       : { state: "off", note: "Machine access is off. Switch it on below to let AETHQORIN run commands." };
   }
+  if (name === "run_tests") {
+    return ready(probe.machineAccess.armed
+      ? "Machine access is on, which is the permission: a project's tests run without asking while it lasts."
+      : "Asks first, showing the folder and the exact command. Projects in the workspace only.");
+  }
   if (fileTools.has(name)) {
     return ready(probe.machineAccess.armed
       ? "Reaches anywhere on this PC while machine access is on."
@@ -230,7 +235,8 @@ export function describeTools(probe: ToolProbe): ToolEntry[] {
         level,
         levelLabel: permissionLabels[level],
         // Machine access is run_command's permission; it never asks per command.
-        asksFirst: requiresConfirmation(name) && name !== "run_command",
+        // run_tests asks too, unless machine access is on, which authorises it as it does commands.
+        asksFirst: requiresConfirmation(name) && name !== "run_command" && !(name === "run_tests" && probe.machineAccess.armed),
         readiness: readinessOf(name, probe),
         usage: toolUsage(name)
       };
