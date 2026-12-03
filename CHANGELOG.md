@@ -14,6 +14,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   the words). The owner can make sign-up invitation-only; the sign-up form then asks for the code. Whoever uses
   one comes in as an ordinary member. Invitations can be withdrawn, stay listed once used, and every step is in
   the record of changes. Only on a copy with `TRHAI_AUTHORITY=on`; on your own PC nothing changes.
+- **A built app is not called broken because the PC was busy**: the check every built app runs on itself waited
+  only 4 seconds for its server to start, so on a loaded PC a working app could be reported as "failed its own
+  checks". It now waits up to 20 seconds (the whole check still has 60). Apps built before keep their old check.
 - **Automations make pictures** (KNOWN_ISSUES #6): the GENERATE IMAGE step, until now shown in a dry run only,
   makes the picture on this PC - from the Automation window and from a schedule - with the same make_picture
   tool a chat request uses, into Documents. The next step can branch on whether it worked (`ok`) and read where
