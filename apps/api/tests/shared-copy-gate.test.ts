@@ -83,6 +83,17 @@ test("on a shared copy, what is somebody's needs a sign-in, and what a sign-in n
   }
 });
 
+test("the build info, open to anyone, says whether this copy is used only with an account", async () => {
+  const required = async () => ((await (await fetch(`${base}/v1/build-info`)).json()) as { data: { signInRequired?: boolean } }).data.signInRequired;
+  assert.equal(await required(), false, "a person's own PC: going on without an account is a real choice");
+  process.env.TRHAI_AUTHORITY = "on";
+  try {
+    assert.equal(await required(), true, "a shared copy: the sign-in screen must not offer to go on without one");
+  } finally {
+    delete process.env.TRHAI_AUTHORITY;
+  }
+});
+
 test("on a shared copy, a change to the copy itself is the owner's, not a member's", async () => {
   process.env.TRHAI_AUTHORITY = "on";
   try {

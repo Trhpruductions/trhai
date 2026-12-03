@@ -27,6 +27,8 @@ export type BootFindings = {
   sessionExpired: boolean;
   /** When the stored session now ends: the service renews one that is in use. */
   sessionExpiresAt?: string | null;
+  /** True on a copy that answers only a signed-in account: there is no going on without one. */
+  signInRequired?: boolean;
 };
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
@@ -115,8 +117,9 @@ export async function checkTheRest(
       readJson(fetcher, `${baseUrl}/v1/capabilities`),
       readJson(fetcher, `${baseUrl}/v1/build-info`)
     ]);
-    const version = dataOf<{ webVersion?: string; apiVersion?: string }>(build?.body);
+    const version = dataOf<{ webVersion?: string; apiVersion?: string; signInRequired?: boolean }>(build?.body);
     findings.version = version?.webVersion ?? version?.apiVersion ?? null;
+    findings.signInRequired = version?.signInRequired === true;
     const list = dataOf<{ tools?: unknown[] }>(capabilities?.body)?.tools;
     if (Array.isArray(list)) {
       onStep({ id: "tools", state: "ok", detail: `${list.length} tools ready` });

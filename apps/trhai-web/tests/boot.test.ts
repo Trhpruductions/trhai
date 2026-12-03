@@ -52,6 +52,16 @@ test("each step reports what it actually found", async () => {
   assert.deepEqual([byId.model.state, byId.model.detail], ["ok", "qwen2.5-coder:7b"]);
   assert.deepEqual([byId.account.state, byId.account.detail], ["ok", "Not signed in"]);
   assert.deepEqual([byId.tools.state, byId.tools.detail], ["ok", "35 tools ready"]);
+  assert.equal(findings.signInRequired, false, "nothing says an account is needed");
+});
+
+test("a copy used only with an account says so before anyone signs in", async () => {
+  const { onStep } = collect();
+  const findings = await checkTheRest("http://api", fakeApi({
+    ...healthy,
+    "/v1/build-info": () => ({ status: 200, body: { data: { webVersion: "0.1.3", signInRequired: true } } })
+  }).fetcher, null, onStep);
+  assert.equal(findings.signInRequired, true);
 });
 
 test("no model is a warning, not a failure: the rest of the app still works", async () => {

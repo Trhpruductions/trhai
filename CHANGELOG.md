@@ -8,6 +8,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **No "continue without an account" on a copy that needs one**: a copy run with `TRHAI_AUTHORITY=on` answers
+  only a signed-in account, so its sign-in screen no longer offers to go on without one (which left every
+  screen refused), and an earlier choice to do so is not kept. `/v1/build-info` says `signInRequired`.
 - **A busy graphics card no longer stalls the app or the PC** (KNOWN_ISSUES #38, #39): a model that has
   not written a word long after it should have is stopped and a small model answers instead, the next ten
   minutes start with a small model, the reply says the card is busy and what to do, a stop ends the

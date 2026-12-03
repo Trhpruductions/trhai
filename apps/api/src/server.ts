@@ -154,7 +154,7 @@ import { dataInventory } from "./services/dataInventory.js";
 import { normalizeSessionId, resolveMemoryKey } from "./services/sessionKey.js";
 import { accessLogFormat, pathOnly } from "./services/accessLog.js";
 import { refuseCrossSite } from "./services/requestOrigin.js";
-import { requireOwnerForCopyChangesOnSharedCopy, requireSignInOnSharedCopy } from "./services/access.js";
+import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requireSignInOnSharedCopy } from "./services/access.js";
 import { errorReply } from "./services/errorReply.js";
 
 type AssistRouteMode = "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -550,7 +550,10 @@ export function createApp(options: AppOptions = {}) {
   // once, all under the same name, with no way to tell them apart from the
   // running window alone. This is the answer to "which one is this".
   app.get("/v1/build-info", (_req, res) => {
-    res.json({ data: getBuildInfo(), traceId: "trace-local" });
+    // signInRequired: a shared copy answers nothing but the sign-in to a window
+    // without an account, so its sign-in screen must not offer to go on without
+    // one. Said here because this is open before anyone has signed in.
+    res.json({ data: { ...getBuildInfo(), signInRequired: authorityMode() }, traceId: "trace-local" });
   });
 
   // The paywall. Reads stay open everywhere; what a lapsed trial or license
