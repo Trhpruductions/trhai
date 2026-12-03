@@ -740,6 +740,7 @@ select.os-input { color-scheme: dark; }
 .os-made-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--os-2) var(--os-3); padding: var(--os-2) var(--os-3); border-radius: var(--os-r-md); border: 1px solid var(--os-accent-line); background: var(--os-accent-soft); }
 .os-made-file > svg { flex: none; color: var(--os-accent-hi); }
 .os-made-file-name { font-weight: 600; overflow-wrap: anywhere; }
+.os-made-file-picture { flex-basis: 100%; max-width: min(100%, 512px); height: auto; border-radius: var(--os-r-md); border: 1px solid var(--os-accent-line); }
 .os-made-file-where { overflow-wrap: anywhere; }
 .os-made-file-actions { display: flex; flex-wrap: wrap; gap: var(--os-2); margin-left: auto; }
 .os-cursor { display: inline-block; width: 8px; height: 16px; border-radius: 2px; background: var(--os-accent); animation: os-pulse 1s steps(2) infinite; }

@@ -8,9 +8,10 @@ import { ffmpegAvailable, ffmpegHome, ffmpegProgram, ffmpegRunsPatiently, ffmpeg
 import { resetSetupForTests, setupJob, setupStatus, startSetup, type Hardware, type PinnedFile } from "../src/services/modelSetup.js";
 import { defaultVoiceId, describeVoiceFile, installedVoices, piperStatus } from "../src/services/piperSpeech.js";
 import {
-  catalogueTool, espeakNgPart, ffmpegArchive, piperArchive, piperVoiceFiles, piperVoices, toolCatalogue, toolStatuses, whisperArchive, whisperModel,
+  catalogueTool, espeakNgPart, ffmpegArchive, piperArchive, piperVoiceFiles, piperVoices, pictureReaderFile, toolCatalogue, toolStatuses, whisperArchive, whisperModel,
   type ToolDef
 } from "../src/services/toolCatalog.js";
+import { pictureDecoderName, pictureModelName, pictureProgramName } from "../src/services/pictureMaker.js";
 
 // The voice, listening and video tools: that each is pinned to what its makers
 // published, that it puts itself where the app already looks, that a tool
@@ -25,7 +26,7 @@ const ffmpegName = windows ? "ffmpeg.exe" : "ffmpeg";
 
 type Roots = { piper: string; whisper: string; runtime: string; base: string };
 
-const watched = ["VEXORA_PIPER_DIR", "VEXORA_PIPER_VOICE", "VEXORA_WHISPER_DIR", "TRHAI_RUNTIME_DIR", "TRHAI_FFMPEG_PATH", "PATH"] as const;
+const watched = ["VEXORA_PIPER_DIR", "VEXORA_PIPER_VOICE", "VEXORA_WHISPER_DIR", "TRHAI_RUNTIME_DIR", "TRHAI_FFMPEG_PATH", "TRHAI_PICTURE_PROGRAM", "PATH"] as const;
 
 /**
  * Runs with the three places the tools live pointed at a fresh folder, and with
@@ -44,6 +45,7 @@ async function inFreshPlaces<T>(run: (roots: Roots) => T | Promise<T>): Promise<
   process.env.PATH = emptyBin;
   delete process.env.TRHAI_FFMPEG_PATH;
   delete process.env.VEXORA_PIPER_VOICE;
+  delete process.env.TRHAI_PICTURE_PROGRAM;
   forgetFfmpegCheck();
   try {
     return await run(roots);
@@ -82,26 +84,29 @@ const sum = (files: PinnedFile[]) => files.reduce((total, file) => total + file.
 test("every tool download is pinned: https, a fixed release or commit, a size and a SHA-256", () => {
   const files = toolCatalogue.flatMap((tool) => tool.files);
   assert.equal(piperVoiceFiles.length, 10, "five voices, two files each");
-  assert.equal(files.length, 1 + piperVoiceFiles.length + 2 + 1, "Piper and its voices, whisper.cpp and its model, ffmpeg");
+  assert.equal(files.length, 1 + piperVoiceFiles.length + 2 + 1 + 5,
+    "Piper and its voices, whisper.cpp and its model, ffmpeg, and stable-diffusion.cpp with its CUDA runtime, Z-Image, its decoder and a Qwen3 4B to read the words");
   for (const file of files) {
     assert.match(file.sha256, /^[0-9a-f]{64}$/, file.name);
     assert.ok(file.sizeBytes > 1_000, file.name);
     assert.match(
       file.url,
-      /^https:\/\/(github\.com\/(rhasspy\/piper|ggml-org\/whisper\.cpp|GyanD\/codexffmpeg)\/releases\/download\/[^/]+\/|huggingface\.co\/(rhasspy\/piper-voices|jgkawell\/jarvis|ggerganov\/whisper\.cpp)\/resolve\/[0-9a-f]{40}\/)/,
+      /^https:\/\/(github\.com\/(rhasspy\/piper|ggml-org\/whisper\.cpp|GyanD\/codexffmpeg|leejet\/stable-diffusion\.cpp)\/releases\/download\/[^/]+\/|huggingface\.co\/(rhasspy\/piper-voices|jgkawell\/jarvis|ggerganov\/whisper\.cpp|leejet\/Z-Image-Turbo-GGUF|Comfy-Org\/Z-Image-Turbo|mradermacher\/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF)\/resolve\/[0-9a-f]{40}\/)/,
       file.name
     );
   }
   // Each file is kept under the name its makers gave it, except the Jarvis voice's: they call it
-  // jarvis-high, and the app reads a voice's speaker and quality from its file name.
+  // jarvis-high, and the app reads a voice's speaker and quality from its file name. And the Qwen3 4B
+  // that reads the words for pictures, kept under the name the chat copy has, which the picture maker finds.
   const renamed = files.filter((file) => !file.url.endsWith(`/${file.name}`));
   assert.deepEqual(renamed.map((file) => [file.name, file.url.split("/").pop()]), [
     ["en_GB-jarvis-high.onnx", "jarvis-high.onnx"],
-    ["en_GB-jarvis-high.onnx.json", "jarvis-high.onnx.json"]
+    ["en_GB-jarvis-high.onnx.json", "jarvis-high.onnx.json"],
+    ["qwen3-4b-instruct-2507-abliterated.gguf", "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf"]
   ]);
   assert.equal(new Set(files.map((file) => file.sha256)).size, files.length, "no two files share a fingerprint");
   assert.equal(new Set(files.map((file) => file.name)).size, files.length, "no two files are kept under one name");
-  assert.deepEqual(toolCatalogue.map((tool) => tool.id), ["speech", "listening", "video"]);
+  assert.deepEqual(toolCatalogue.map((tool) => tool.id), ["speech", "listening", "video", "pictures"]);
 });
 
 test("the voices: five, each with its two files and the licence its makers gave it, and only Cori plainly free", () => {
@@ -138,15 +143,20 @@ test("the voice tool says it is not all free to use commercially, and lists each
   assert.deepEqual((speech.included ?? []).map((part) => part.label), [espeakNgPart.label, ...piperVoices.map((voice) => voice.label)]);
   assert.equal(espeakNgPart.license.name, "GPL 3");
   const shown = toolStatuses({ TRHAI_RUNTIME_DIR: path.join(tmpdir(), "trhai-nothing-here") } as NodeJS.ProcessEnv);
-  assert.deepEqual(shown.map((tool) => tool.included.length), [6, 0, 0], "only the voice tool has parts of its own");
+  assert.deepEqual(shown.map((tool) => tool.included.length), [6, 0, 0, 7], "the voice tool and the picture tool list their parts");
+  const pictures = catalogueTool("pictures") as ToolDef;
+  assert.ok((pictures.included ?? []).every((part) => part.license.commercialUse && part.license.url.startsWith("https://")), "every picture part is free to use");
 });
 
 test("the tools say what they are for, what they need, and what they cost to download", () => {
   for (const tool of toolCatalogue) {
     assert.ok(tool.label.length > 3 && tool.summary.length > 40 && tool.needs.length > 3, tool.id);
   }
-  const total = sum(toolCatalogue.flatMap((tool) => tool.files));
+  const total = sum(toolCatalogue.filter((tool) => tool.id !== "pictures").flatMap((tool) => tool.files));
   assert.ok(total > 700 * 1024 ** 2 && total < 800 * 1024 ** 2, `about 730 MB in all, not ${total} bytes`);
+  // Pictures: 7.2 GB with its own reader, 4.8 GB when a Qwen3 4B is already installed to chat with.
+  const pictures = sum((catalogueTool("pictures") as ToolDef).files);
+  assert.ok(pictures > 7.0 * 1024 ** 3 && pictures < 7.3 * 1024 ** 3, `about 7.2 GB, not ${pictures} bytes`);
   // The summary names every voice, so what is offered is what is said.
   const speech = catalogueTool("speech") as ToolDef;
   for (const voice of piperVoices) assert.ok(speech.summary.includes(voice.label), voice.label);
@@ -157,11 +167,34 @@ test("the tools say what they are for, what they need, and what they cost to dow
 test("on a PC with none of them, each tool reports everything it would download", async () => {
   await inFreshPlaces(({ runtime }) => {
     const status = toolStatuses({ TRHAI_RUNTIME_DIR: runtime } as NodeJS.ProcessEnv);
-    assert.deepEqual(status.map((tool) => [tool.id, tool.installed]), [["speech", false], ["listening", false], ["video", false]]);
+    assert.deepEqual(status.map((tool) => [tool.id, tool.installed]), [["speech", false], ["listening", false], ["video", false], ["pictures", false]]);
     assert.equal(status[0].sizeBytes, sum([piperArchive, ...piperVoiceFiles]));
     assert.equal(status[1].sizeBytes, sum([whisperArchive, whisperModel]));
     assert.equal(status[2].sizeBytes, ffmpegArchive.sizeBytes);
-    assert.ok(status.every((tool) => tool.supported === windows));
+    assert.equal(status[3].sizeBytes, sum(catalogueTool("pictures")!.files), "with no Qwen3 4B to chat with, its own reader too");
+    // Pictures needs an NVIDIA card as well, which a test PC may not have.
+    assert.ok(status.slice(0, 3).every((tool) => tool.supported === windows));
+  });
+});
+
+test("Pictures uses the Qwen3 4B already installed to chat with, and fetches its own only when there is none", async () => {
+  await inFreshPlaces(({ runtime }) => {
+    const env = { TRHAI_RUNTIME_DIR: runtime } as NodeJS.ProcessEnv;
+    const pictures = catalogueTool("pictures") as ToolDef;
+    const names = () => pictures.missing(env).map((file) => file.name);
+    assert.deepEqual(names(), pictures.files.map((file) => file.name));
+    // A Qwen3-VL folder (what a one-model install chats with) is not a reader.
+    put(path.join(runtime, "models", "qwen3-vl-4b-abliterated", "model.gguf"));
+    assert.ok(names().includes(pictureReaderFile.name));
+    put(path.join(runtime, "models", "qwen3-4b-instruct-2507-abliterated.gguf"));
+    assert.ok(!names().includes(pictureReaderFile.name), "the chat copy reads the words");
+    const root = path.join(runtime, "tools", "pictures");
+    put(path.join(root, pictureProgramName));
+    put(path.join(root, "models", pictureModelName));
+    assert.equal(pictures.installed(env), false, "not without the decoder");
+    put(path.join(root, "models", pictureDecoderName));
+    assert.deepEqual(names(), []);
+    assert.equal(pictures.installed(env), true);
   });
 });
 
@@ -633,10 +666,10 @@ test("off Windows the tools are listed as not built for this PC, and a request t
   }
 });
 
-test("the status the screens read lists the three tools beside the models", () => {
+test("the status the screens read lists the four tools beside the models", () => {
   resetSetupForTests();
   const status = setupStatus({ TRHAI_RUNTIME_DIR: path.join(tmpdir(), "trhai-nothing-here") } as NodeJS.ProcessEnv);
-  assert.deepEqual(status.tools.map((tool) => tool.id), ["speech", "listening", "video"]);
+  assert.deepEqual(status.tools.map((tool) => tool.id), ["speech", "listening", "video", "pictures"]);
   for (const tool of status.tools) {
     assert.equal(typeof tool.installed, "boolean");
     assert.ok(tool.license.url.startsWith("https://"));

@@ -29,12 +29,13 @@
 
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
-import type { PinnedFile } from "./modelSetup.js";
+import { readHardware, type PinnedFile } from "./modelSetup.js";
+import { pictureDecoderName, pictureEngine, pictureModelName, pictureProgramName, pictureReader, pictureReaderName, pictureRoot } from "./pictureMaker.js";
 import { ffmpegAvailable, ffmpegHome, ffmpegRunsPatiently, forgetFfmpegCheck } from "./ffmpegPath.js";
 import { piperRoot, piperStatus } from "./piperSpeech.js";
 import { binaryPath as whisperProgram, installedModels, whisperRoot, whisperStatus } from "./whisperTranscribe.js";
 
-export type ToolId = "speech" | "listening" | "video";
+export type ToolId = "speech" | "listening" | "video" | "pictures";
 
 export type ToolLicense = { name: string; url: string; commercialUse: boolean };
 
@@ -65,6 +66,13 @@ export type ToolDef = {
   usable?(env: NodeJS.ProcessEnv): Promise<boolean>;
   /** Puts what was downloaded (in `downloads`, by file name) where the app looks for it, unpacking archives with `unpack`. */
   place(downloads: string, env: NodeJS.ProcessEnv, unpack: (archive: string, into: string) => void): void;
+  /** Whether this PC can use it at all; when absent, any Windows PC can. */
+  supported?(): boolean;
+  /**
+   * Installed only when asked for (Settings, Engine and models), never by the first-run download:
+   * Pictures is 5 to 7 GB, too much to fetch before the app has been used once.
+   */
+  optional?: boolean;
 };
 
 const windows = process.platform === "win32";
@@ -331,7 +339,93 @@ const video: ToolDef = {
   }
 };
 
-export const toolCatalogue: ToolDef[] = [speech, listening, video];
+// ---------------------------------------------------------------- pictures: stable-diffusion.cpp and Z-Image Turbo
+
+const sdRelease = "master-1173-95bb623";
+
+/** stable-diffusion.cpp's own Windows build for NVIDIA cards, and the CUDA runtime it is built against. */
+export const pictureEngineArchive = github(
+  "leejet/stable-diffusion.cpp", sdRelease, "sd-master-95bb623-bin-win-cuda12-x64.zip", 428_282_656,
+  "560ec2d8420345715785f6197e395b95effeee33274925a91c779c9bddb0b985"
+);
+export const pictureCudaArchive = github(
+  "leejet/stable-diffusion.cpp", sdRelease, "cudart-sd-bin-win-cu12-x64.zip", 563_452_046,
+  "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+);
+/** Z-Image Turbo, quantised by stable-diffusion.cpp's maintainer with stable-diffusion.cpp itself. */
+export const pictureModelFile = huggingFace(
+  "leejet/Z-Image-Turbo-GGUF", "c61c0e422dc8b541b7548cf33a4ef8302b0f8085", "", pictureModelName, 3_864_250_304,
+  "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd"
+);
+/** The image decoder Z-Image was trained with: FLUX.1's, as ComfyUI's maintainers package it for Z-Image. */
+export const pictureDecoderFile = huggingFace(
+  "Comfy-Org/Z-Image-Turbo", "6fc90a3b1b653e935a0d175e260736de25b84df5", "split_files/vae/", pictureDecoderName, 335_304_388,
+  "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+);
+
+/**
+ * The Qwen3 4B that reads the words, for a PC that has none to chat with: the same pinned file the
+ * model list offers (modelSetup, "qwen3-4b-instruct-2507-abliterated"), kept with the picture model
+ * so it is not offered as a second chat model.
+ */
+export const pictureReaderFile = huggingFace(
+  "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF", "c9e90669eeb205d5af35c28a3e9983fc9293c2ec", "",
+  "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf", 2_497_281_312,
+  "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7", pictureReaderName
+);
+
+const pictureFiles = [pictureEngineArchive, pictureCudaArchive, pictureModelFile, pictureDecoderFile, pictureReaderFile];
+
+/** Only the NVIDIA build was proven, on an 8 GB card on 2026-12-03: a 1024 by 1024 picture in 23 seconds. */
+const hasNvidiaCard = () => readHardware().gpu?.vendor === "nvidia";
+
+const pictures: ToolDef = {
+  id: "pictures",
+  label: "Pictures (Z-Image)",
+  summary: "Lets AETHQORIN make pictures from a description - photos, paintings, illustrations, wallpapers - on this PC's graphics card, in about half a minute each. Installs stable-diffusion.cpp and the Z-Image Turbo model.",
+  needs: "an NVIDIA graphics card with 8 GB. The words are read by Qwen3 4B: the chat one when it is installed, otherwise its own copy (2.5 GB)",
+  license: { name: "Z-Image Turbo is Apache 2.0; stable-diffusion.cpp is MIT", url: "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo", commercialUse: true },
+  included: [
+    { label: "Z-Image Turbo (Tongyi-MAI), the picture model", license: { name: "Apache 2.0", url: "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo", commercialUse: true } },
+    { label: "Qwen3 4B Instruct 2507 (Qwen, abliterated by huihui-ai), which reads the words - only when no Qwen3 4B is installed", license: { name: "Apache 2.0", url: "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507", commercialUse: true } },
+    { label: "FLUX.1 image decoder (Black Forest Labs)", license: { name: "Apache 2.0", url: "https://huggingface.co/black-forest-labs/FLUX.1-schnell", commercialUse: true } },
+    { label: "stable-diffusion.cpp and ggml", license: { name: "MIT", url: "https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE", commercialUse: true } },
+    { label: "NVIDIA CUDA runtime (cudart, cuBLAS)", license: { name: "NVIDIA CUDA Toolkit licence", url: "https://docs.nvidia.com/cuda/eula/index.html", commercialUse: true } },
+    { label: "libwebp (WebP pictures)", license: { name: "BSD 3-Clause", url: "https://chromium.googlesource.com/webm/libwebp/+/refs/heads/main/COPYING", commercialUse: true } },
+    { label: "CUTLASS (inside the CUDA build)", license: { name: "BSD 3-Clause", url: "https://github.com/NVIDIA/cutlass/blob/main/LICENSE.txt", commercialUse: true } }
+  ],
+  files: pictureFiles,
+  missing: (env) => {
+    const root = pictureRoot(env);
+    return [
+      ...(existsSync(path.join(root, pictureProgramName)) ? [] : [pictureEngineArchive, pictureCudaArchive]),
+      ...(existsSync(path.join(root, "models", pictureModelName)) ? [] : [pictureModelFile]),
+      ...(existsSync(path.join(root, "models", pictureDecoderName)) ? [] : [pictureDecoderFile]),
+      ...(pictureReader(env) ? [] : [pictureReaderFile])
+    ];
+  },
+  installed: (env) => pictureEngine(env).available,
+  supported: () => hasNvidiaCard(),
+  optional: true,
+  place(downloads, env, unpack) {
+    const root = pictureRoot(env);
+    const archive = path.join(downloads, pictureEngineArchive.name);
+    if (existsSync(archive)) {
+      const staging = unpackedBeside(downloads, "pictures-unpacked", archive, unpack);
+      if (!folderHolding(staging, pictureProgramName)) throw new Error(`stable-diffusion.cpp unpacked, but there is no ${pictureProgramName} in it.`);
+      const runtime = path.join(downloads, pictureCudaArchive.name);
+      if (existsSync(runtime)) unpack(runtime, staging);
+      copyInto(folderHolding(staging, pictureProgramName) as string, root);
+      rmSync(staging, { recursive: true, force: true });
+    }
+    for (const file of [pictureModelFile, pictureDecoderFile, pictureReaderFile]) {
+      const downloaded = path.join(downloads, file.name);
+      if (existsSync(downloaded)) moveFile(downloaded, path.join(root, "models", file.name));
+    }
+  }
+};
+
+export const toolCatalogue: ToolDef[] = [speech, listening, video, pictures];
 
 export function catalogueTool(id: string, tools: ToolDef[] = toolCatalogue): ToolDef | undefined {
   return tools.find((tool) => tool.id === id);
@@ -374,7 +468,7 @@ export function toolStatuses(env: NodeJS.ProcessEnv = process.env, tools: ToolDe
       sizeBytes: installed ? 0 : missingBytes,
       missingBytes,
       // Read now rather than at load, so that a test can stand in for another PC.
-      supported: process.platform === "win32"
+      supported: process.platform === "win32" && (tool.supported?.() ?? true)
     };
   });
 }

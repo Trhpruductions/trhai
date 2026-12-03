@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useMediaPass } from "../../hooks/useMediaPass";
+import { apiBaseUrl } from "../../lib/api";
 import { canOpenInProgram, fileKind, parentOf } from "../../lib/files";
+import { withMediaPass } from "../../lib/mediaPass";
 import { openOnThisPc, type FileAction } from "../../lib/openFile";
 import { useNotify } from "../state/notify";
 import { Icon } from "./Icon";
@@ -51,8 +54,9 @@ function iconFor(name: string): string {
   return kind === "image" ? pictureIcon : kind === "audio" ? soundIcon : kind === "video" ? videoIcon : fileIcon;
 }
 
-/** The files a reply made, each with the buttons to open it. */
+/** The files a reply made, each with the buttons to open it; a picture is shown as well. */
 export function MadeFiles({ files }: { files: string[] }) {
+  const pass = useMediaPass();
   return (
     <div className="os-made-files" role="group" aria-label="Files made for you">
       {files.map((file) => {
@@ -64,6 +68,10 @@ export function MadeFiles({ files }: { files: string[] }) {
             <span className="os-made-file-name" title={file}>{name}</span>
             {where === "." ? null : <span className="os-made-file-where os-faint os-small os-mono" title={file}>{where}</span>}
             <span className="os-made-file-actions"><FileActions path={file} /></span>
+            {fileKind(name) === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a file from this PC's disk, served by the local API: nothing for Next to optimise
+              <img className="os-made-file-picture" src={withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(file)}`, pass)} alt={name} loading="lazy" />
+            ) : null}
           </div>
         );
       })}

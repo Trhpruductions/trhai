@@ -109,6 +109,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   convert_media: 2,
   // A new audio file spoken from text the user gave, never replacing a file.
   speak_to_file: 2,
+  // A new picture made from a description, never replacing a file.
+  make_picture: 2,
   // The calendar, like the to-do list: reading it, adding to it, and taking something off for good.
   list_events: 1,
   add_event: 2,

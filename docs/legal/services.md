@@ -12,7 +12,7 @@ AETHQORIN has no server of its own. These are the only companies' services it se
 
 | Service | Used for | Their privacy policy |
 | --- | --- | --- |
-| GitHub (GitHub, Inc.) | Finding out whether a newer version exists; downloading updates, the engine (llama.cpp), Piper, whisper.cpp and the ffmpeg build. | https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement |
+| GitHub (GitHub, Inc.) | Finding out whether a newer version exists; downloading updates, the engine (llama.cpp), Piper, whisper.cpp, the ffmpeg build and stable-diffusion.cpp. | https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement |
 | Hugging Face (Hugging Face, Inc.) | Downloading models and voices you choose to install. | https://huggingface.co/privacy |
 | DuckDuckGo (Duck Duck Go, Inc.) | Web searches you ask for, and the Network screen's Check now button. | https://duckduckgo.com/privacy |
 | Any website you ask it to read | Reading a page as text when you give its address. | That site's own. |
@@ -54,6 +54,8 @@ These are fetched from GitHub and Hugging Face when you install them in **Settin
 | Piper | Turns text into speech. | MIT; it includes eSpeak NG, which is GPL 3 |
 | whisper.cpp and the Whisper base.en model | Turns speech into text. | MIT |
 | ffmpeg (Windows build by gyan.dev) | Makes and converts audio and video. | GPL 3 |
+| stable-diffusion.cpp, with its NVIDIA CUDA runtime (only with an NVIDIA graphics card) | Makes pictures from a description. | MIT; the CUDA runtime is under the NVIDIA CUDA Toolkit licence, and libwebp and CUTLASS inside it are BSD 3-Clause |
+| Z-Image Turbo, the FLUX.1 image decoder and, when no Qwen3 4B is installed, Qwen3 4B Instruct | The picture model, what turns its result into pixels, and what reads the words. | Apache 2.0 |
 
 > **For legal review:** The install screen shows each of these licences beside what it installs, as above. Distributing a GPL program (ffmpeg, and eSpeak NG inside Piper) by having the app download it is a question for a lawyer.
 
