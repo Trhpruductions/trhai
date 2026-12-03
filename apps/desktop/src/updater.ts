@@ -17,7 +17,8 @@ import path from "node:path";
 import { app, BrowserWindow } from "electron";
 import updaterPackage from "electron-updater";
 import {
-  encodedCommand, helperLaunches, helperPowerShell, plainUpdateError, relaunchScript, takesRequiredByItself, updateSupport, type DesktopUpdateStatus
+  encodedCommand, helperLaunches, helperPowerShell, mayPostponeRequired, plainUpdateError, relaunchScript, requiredPostponeMs, takesRequiredByItself,
+  updateSupport, type DesktopUpdateStatus
 } from "./updateState.js";
 
 const { autoUpdater } = updaterPackage;
@@ -35,6 +36,20 @@ let offered: string | null = null;
 /** A required version this process started downloading by itself; see takeRequiredByItself. */
 let requiredPending: string | null = null;
 let installing = false;
+/** The restart this process will make into a required update by itself, and how often the window has put it off. */
+let requiredRestart: NodeJS.Timeout | null = null;
+let requiredPostponed = 0;
+
+/** Restarts into `version` after `ms`, replacing any restart already waiting; noted first, so one that does not take is not repeated. */
+function restartIntoRequired(version: string, ms: number): void {
+  if (requiredRestart) clearTimeout(requiredRestart);
+  requiredRestart = setTimeout(() => {
+    requiredRestart = null;
+    noteRequiredTried(version);
+    installNow();
+  }, ms);
+  requiredRestart.unref();
+}
 
 function publish(next: DesktopUpdateStatus): void {
   status = next;
@@ -153,6 +168,14 @@ export function startUpdater(register: Register): void {
   register("ascend:update-get", () => status);
   register("ascend:update-check", async () => { await check(); return status; });
   register("ascend:update-download", async () => { await download(); return status; });
+  // The window's "Postpone" on a required update: the restart this process would make is moved as well,
+  // so the two agree. Answers whether it was moved; with none waiting there is nothing to move.
+  register("ascend:update-postpone", () => {
+    if (!requiredPending || !mayPostponeRequired(requiredRestart !== null, requiredPostponed)) return { postponed: false };
+    requiredPostponed += 1;
+    restartIntoRequired(requiredPending, requiredPostponeMs);
+    return { postponed: true };
+  });
   register("ascend:update-install", () => {
     // Quits - which stops the API and the web app, as any quit does - and
     // runs the installer without its pages. The helper started first brings
@@ -184,12 +207,7 @@ export function startUpdater(register: Register): void {
     publish({ state: "downloaded", version: info.version });
     // A required one this process fetched by itself restarts by itself, after the same two minutes the
     // window counts down when it can; noted first, so a restart that does not take is not repeated.
-    if (requiredPending === info.version && requiredTried() !== info.version) {
-      setTimeout(() => {
-        noteRequiredTried(info.version);
-        installNow();
-      }, requiredRestartMs).unref();
-    }
+    if (requiredPending === info.version && requiredTried() !== info.version) restartIntoRequired(info.version, requiredRestartMs);
   });
   autoUpdater.on("error", (error) => publish({ state: "error", message: plainUpdateError(error) }));
 

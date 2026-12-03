@@ -10,6 +10,37 @@ import type { LatestRelease } from "./updates";
 /** How long the window waits, once the update is ready, before the app restarts by itself. */
 export const restartCountdownSeconds = 120;
 
+/**
+ * "Postpone" on the countdown (KNOWN_ISSUES #11): the restart moves 30 minutes on, at most four times -
+ * two hours in all, as the desktop shell allows (apps/desktop/src/updateState.ts). Quitting installs it too.
+ */
+export const postponeMinutes = 30;
+export const maxPostpones = 4;
+
+export type RestartPlan = {
+  /** When the app restarts by itself, in ms. */
+  restartAt: number;
+  /** Whether the window shows the countdown now: in the last two minutes before the restart. */
+  showing: boolean;
+  secondsLeft: number;
+  postponesLeft: number;
+};
+
+/**
+ * When the restart into a ready update comes, from when it became ready and when it was last put off.
+ * Put off, the window is out of the way until the last two minutes, which count down as before.
+ */
+export function restartPlan(readyAt: number, now: number, postponedUntil: number | null, postponed: number): RestartPlan {
+  const restartAt = postponedUntil ?? readyAt + restartCountdownSeconds * 1000;
+  const secondsLeft = Math.max(0, Math.ceil((restartAt - now) / 1000));
+  return {
+    restartAt,
+    showing: secondsLeft <= restartCountdownSeconds,
+    secondsLeft,
+    postponesLeft: Math.max(0, maxPostpones - postponed)
+  };
+}
+
 export type RequiredUpdateStep =
   /** Nothing is forced: no required release, no installed app to do it, or nothing for it to download. */
   | { kind: "none" }

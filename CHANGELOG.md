@@ -8,6 +8,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A required update can be postponed** (KNOWN_ISSUES #11): the two-minute restart countdown has *Postpone 30
+  minutes*, up to four times. The window steps aside and comes back for the last two minutes, and the desktop
+  shell's own restart is moved with it. Quitting installs the update too.
 - **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
   reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
   while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with
