@@ -70,6 +70,7 @@ when a request plainly asks for it.
 | 49 | delete_document | 3 | **yes** | documents, writes | context.deleteDocument | yes | 3 | no |
 | 50 | remove_task | 3 | **yes** | tasks, writes | todoTools.ts | yes | 4 | no |
 | 51 | remove_event | 3 | **yes** | calendar, writes | calendarTools.ts | yes | 3 | no |
+| 52b | run_tests | 3 | **yes** (shows the folder and the exact command), skipped while machine access is on; never on a scheduled run | tests (`asksToRunTests`) | testRunner.ts | yes | 1 | no (the project's own tests may) |
 | 52 | run_command | 3 | yes, skipped while machine access is on | **armed only**, changes | commandRunner.ts | yes | 10 | possible (any command) |
 | 53 | send_text | 4 | **yes** | messaging | messaging.ts | yes (messageProblem) | 4 | **yes** |
 | 54 | send_email | 4 | **yes** | messaging | messaging.ts (SMTP, nodemailer) | yes (messageProblem) | 4 | **yes** |
