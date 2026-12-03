@@ -24,7 +24,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 8 | FIXED 2026-12-03 | No per-model statistics. Each model's record is now kept on disk (`model-usage.json`, counts and times only): answered, cut off, no reply, refused, stopped, declined, its tool calls, median first word and writing speed. Shown on System, "How each model has done"; `GET /v1/models/usage`; Prometheus `trhai_model_calls_total{model,outcome}`. | apps/api/src/services/modelUsage.ts |
 | 9 | INCOMPLETE | Accounts on a shared copy: no email verification, no password reset, no invitations, no usage limits; an administrator cannot issue a reset or an invitation. | docs/28 "Not built yet" |
 | 10 | BY DESIGN, OPEN | Machine access is on by default, so `run_command` runs without a confirmation and `fetch_url`/`web_search` text can steer the assistant into it. The security review lists it as the owner's decision. | docs/25 l.78-106; DECISIONS #7 |
-| 11 | OPEN | A required update restarts the app on a two-minute countdown with no postpone. | docs/29 R9 (M9) |
+| 11 | FIXED 2026-12-03 | A required update restarted the app on a two-minute countdown with no postpone. *Postpone 30 minutes* now puts it off, up to four times (two hours); the desktop shell's own restart moves with it. | docs/24; lib/requiredUpdate.ts restartPlan; apps/desktop updater.ts |
 
 ## S3 - rough edges
 

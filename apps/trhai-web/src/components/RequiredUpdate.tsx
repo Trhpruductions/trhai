@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { Icon } from "../os/ui/Icon";
 import { desktopUpdater, type DesktopUpdateStatus } from "../lib/desktopUpdates";
-import { countdownText, requiredUpdateStep, restartCountdownSeconds } from "../lib/requiredUpdate";
+import { countdownText, postponeMinutes, requiredUpdateStep, restartPlan } from "../lib/requiredUpdate";
 import { clearInstallTried, markInstallTried, readInstallTried, readUpdates, recheckUpdatesEvent, requiredUpdate, type UpdateCheck } from "../lib/updates";
 import "./paywall.css";
 import "./setup.css";
@@ -12,7 +12,8 @@ import "./setup.css";
 // A release marked required is not offered, it is installed. On the installed
 // app this downloads it as soon as the release is seen, shows a window over
 // everything with how far it has got, and restarts into it two minutes after
-// it is ready (or at once, from the button). It cannot be closed - but if the
+// it is ready (or at once, from the button). The restart can be put off half an
+// hour at a time, four times (KNOWN_ISSUES #11). It cannot be closed - but if the
 // download fails it says why and lets the person carry on (the update is still
 // installed when the app quits, as any downloaded one is).
 //
@@ -44,6 +45,9 @@ export function RequiredUpdate() {
   const [readyAt, setReadyAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [notNow, setNotNow] = useState(false);
+  // "Postpone": when the restart now comes, and how many times it has been put off.
+  const [postponedUntil, setPostponedUntil] = useState<number | null>(null);
+  const [postponed, setPostponed] = useState(0);
   // What the updater was last asked, so that each step is asked for once however often the window redraws.
   const asked = useRef("");
 
@@ -100,8 +104,10 @@ export function RequiredUpdate() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [ready]);
-  const elapsed = readyAt !== null && now > readyAt ? Math.floor((now - readyAt) / 1000) : 0;
-  const secondsLeft = Math.max(0, restartCountdownSeconds - elapsed);
+  const plan = readyAt !== null ? restartPlan(readyAt, Math.max(now, readyAt), postponedUntil, postponed) : null;
+  const secondsLeft = plan?.secondsLeft ?? 0;
+  // Put off: out of the way until the last two minutes.
+  const hidden = ready && plan !== null && !plan.showing;
 
   /** Asks the app to restart into the update - after noting that it has, so that a restart which does not take is not repeated by itself. */
   const restartInto = useCallback((releaseVersion: string) => {
@@ -113,14 +119,21 @@ export function RequiredUpdate() {
   }, [ready, secondsLeft, version, restartInto]);
 
   // Nothing closes it: the update is required. The keyboard stays with it and the page behind is inert.
-  const dialog = useDialogFocus<HTMLElement>(step.kind !== "none" && Boolean(release));
-  if (step.kind === "none" || !release) return null;
+  const dialog = useDialogFocus<HTMLElement>(step.kind !== "none" && Boolean(release) && !hidden);
+  if (step.kind === "none" || !release || hidden) return null;
 
   const retry = () => {
     asked.current = "";
     void desktopUpdater()?.download().then(receive).catch(() => undefined);
   };
   const restartNow = () => restartInto(release.version);
+  const postpone = () => {
+    setPostponedUntil(Date.now() + postponeMinutes * 60 * 1000);
+    setPostponed((count) => count + 1);
+    // The desktop shell restarts by itself too; it is told, so the two agree.
+    void desktopUpdater()?.postpone?.().catch(() => undefined);
+  };
+  const postponesLeft = plan?.postponesLeft ?? 0;
   // One more automatic restart, from the person's own word: the note is cleared, and the window carries on as it would have.
   const tryInstallAgain = () => {
     try { clearInstallTried(window.localStorage); } catch { /* nothing to clear */ }
@@ -134,7 +147,8 @@ export function RequiredUpdate() {
         <h2 id="required-update-title">{step.kind === "retry" ? `AETHQORIN v${release.version} did not finish installing` : `AETHQORIN v${release.version} is installing`}</h2>
         <p id="required-update-text">
           {step.kind === "restart"
-            ? `v${step.version} is ready. AETHQORIN restarts to finish updating in ${countdownText(secondsLeft)}; finish what you are doing first.`
+            ? `v${step.version} is ready. AETHQORIN restarts to finish updating in ${countdownText(secondsLeft)}; finish what you are doing first${
+              postponesLeft > 0 ? `, or postpone it ${postponeMinutes} minutes (${postponesLeft} more ${postponesLeft === 1 ? "time" : "times"}). Quitting AETHQORIN installs it too.` : ". It has been postponed as long as it can be."}`
             : step.kind === "retry"
               ? `AETHQORIN restarted to install v${step.version}, but this copy is still on v${check?.currentVersion}, so it will not restart by itself again. Try again, or install it from the update card whenever you like. Nothing of yours was touched.`
               : step.kind === "failed"
@@ -153,7 +167,12 @@ export function RequiredUpdate() {
         ) : null}
         <div className="os-view-actions">
           {step.kind === "restart" ? (
-            <button type="button" className="os-btn os-btn-primary" onClick={restartNow} autoFocus><Icon name="refresh" size={15} />Restart now</button>
+            <>
+              <button type="button" className="os-btn os-btn-primary" onClick={restartNow} autoFocus><Icon name="refresh" size={15} />Restart now</button>
+              {postponesLeft > 0 ? (
+                <button type="button" className="os-btn os-btn-ghost" onClick={postpone}>Postpone {postponeMinutes} minutes</button>
+              ) : null}
+            </>
           ) : null}
           {step.kind === "retry" ? (
             <>

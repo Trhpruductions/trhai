@@ -135,6 +135,18 @@ export function helperLaunches(powershell: string[]): HelperLaunch[] {
   ];
 }
 
+/** How long one "Postpone" moves a required update's restart, and how many times it may be moved (KNOWN_ISSUES #11). */
+export const requiredPostponeMs = 30 * 60 * 1000;
+export const maxRequiredPostpones = 4;
+
+/**
+ * Whether a required update's restart may be put off once more: there is one waiting, and it has been
+ * put off fewer than maxRequiredPostpones times. Two hours in all; quitting installs it in the meantime.
+ */
+export function mayPostponeRequired(restartWaiting: boolean, postponed: number): boolean {
+  return restartWaiting && postponed < maxRequiredPostpones;
+}
+
 /**
  * Whether the app takes a required update by itself, from its main process, with no window asking.
  *
