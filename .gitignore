@@ -8,6 +8,8 @@ coverage/
 .DS_Store
 .vscode/settings.json
 apps/api/dist/
+# What the API bundle took in, for the installer's third-party notices
+apps/api/.bundle/
 apps/web/dist/
 packages/*/dist/
 *.log

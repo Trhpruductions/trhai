@@ -24,7 +24,7 @@ AETHQORIN does not use any advertising, analytics, crash-reporting or tracking s
 
 ## 2. Software that ships with AETHQORIN
 
-The installer contains the app and the open-source libraries it is built with. Their licence texts are inside the installed program, and the most important are:
+The installer contains the app and the open-source libraries it is built with. Every one of them is listed, with its version and its licence text, in THIRD-PARTY-NOTICES.txt in the installed program's resources folder; the most important are:
 
 **Shipped software**
 
@@ -39,7 +39,7 @@ The installer contains the app and the open-source libraries it is built with. T
 | sharp (image library used by Next.js) | Present in the installed files; AETHQORIN does not use it to process your images. | Apache 2.0; its Windows binary also carries LGPL 3.0 parts |
 | Geist, Geist Mono, Orbitron and Oxanium fonts | The app's lettering, stored with the app. | SIL Open Font License 1.1 |
 
-> **For legal review:** A single third-party notices file for the installer (every library with its licence text) does not exist yet and should be added before public release; the LGPL parts of sharp and the project's own LICENSE file (the repository has none) need a lawyer's word.
+> **For legal review:** The LGPL parts of sharp and the project's own LICENSE file (the repository has none) need a lawyer's word.
 
 ## 3. Software it downloads
 

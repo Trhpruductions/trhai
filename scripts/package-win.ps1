@@ -59,6 +59,11 @@ Step "api (bundle)" { npm run bundle --workspace @ascend/api }
 
 Step "desktop" { npm run build --workspace @ascend/desktop }
 
+# Every open-source package the installed app carries, with its licence text,
+# into apps\desktop\build\THIRD-PARTY-NOTICES.txt (KNOWN_ISSUES #14). After the
+# API bundle and the web build, which are what it reads.
+Step "third-party notices" { node scripts/third-party-notices.mjs }
+
 Step "installer" {
     Set-Location (Join-Path $root "apps\desktop")
     # Never publishes from here: the Release workflow attaches the files to a
