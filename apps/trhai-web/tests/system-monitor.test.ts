@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { idleWords, reachWords, visibleAddresses, windowWords } from "../src/lib/systemMonitor.js";
+import { idleWords, reachWords, visibleAddresses, windowWords, modelRecordWords, shortDuration, type ModelRecord } from "../src/lib/systemMonitor.js";
 
 // The System and Network workspaces' wording.
 
@@ -47,4 +47,36 @@ test("loopback and link-local addresses, of both kinds, are left out unless aske
   ];
   assert.deepEqual(visibleAddresses(list, false).map((entry) => entry.address), ["192.168.1.20"]);
   assert.equal(visibleAddresses(list, true).length, 4);
+});
+
+const record = (over: Partial<ModelRecord>): ModelRecord => ({
+  name: "qwen3-8b", calls: 0, answeredShare: null, cutOff: 0, noReply: 0, failed: 0, stopped: 0, declined: 0, toolCalls: 0,
+  toolCallsOkShare: null, medianFirstWordMs: null, medianCharsPerSecond: null, lastUsedAt: null, lastOutcome: null, ...over
+});
+
+test("a model's record reads as how often it answered, then only what was measured", () => {
+  const good = modelRecordWords(record({
+    calls: 21, stopped: 1, answeredShare: 19 / 20, noReply: 1, cutOff: 0, failed: 0, declined: 2, toolCalls: 10, toolCallsOkShare: 0.8,
+    medianFirstWordMs: 1240, medianCharsPerSecond: 90
+  }));
+  assert.equal(good.headline, "Answered 95% of 20 requests");
+  assert.equal(good.tone, "ok");
+  assert.deepEqual(good.facts, [
+    "First word in 1.2 s (typical)", "Writes about 15 words a second", "10 tool calls, 80% with a result", "Declined 2 tasks", "1 with no reply in time"
+  ]);
+  assert.equal(modelRecordWords(record({ calls: 4, answeredShare: 0.5, cutOff: 1, failed: 1 })).tone, "danger");
+  assert.deepEqual(modelRecordWords(record({ calls: 4, answeredShare: 0.5, cutOff: 1, failed: 1 })).facts, ["1 reply cut off at the limit, 1 refused by the engine"]);
+  assert.equal(modelRecordWords(record({ calls: 10, answeredShare: 0.7 })).tone, "warn");
+  // Nothing measured: no facts, and no number made up.
+  const stoppedOnly = modelRecordWords(record({ calls: 1, stopped: 1 }));
+  assert.equal(stoppedOnly.headline, "Asked 1 time, stopped each time");
+  assert.deepEqual(stoppedOnly.facts, []);
+  assert.equal(stoppedOnly.tone, "");
+  assert.equal(modelRecordWords(record({ calls: 1, answeredShare: 1, medianCharsPerSecond: 2 })).facts[0], "Writes about 1 word a second", "never \"1 words\"");
+});
+
+test("durations read short", () => {
+  assert.equal(shortDuration(850), "850 ms");
+  assert.equal(shortDuration(1240), "1.2 s");
+  assert.equal(shortDuration(81_000), "81 s");
 });

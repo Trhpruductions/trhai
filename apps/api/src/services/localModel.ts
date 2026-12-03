@@ -26,6 +26,7 @@ import {
 } from "./modelEngine.js";
 import { engineError, readCompletion } from "./engineChat.js";
 import { engineFetch } from "./engineFetch.js";
+import { recordModelCall, type ModelCallOutcome } from "./modelUsage.js";
 
 export type LocalModelConfig = {
   /** Where the model engine is listening. */
@@ -539,6 +540,9 @@ export async function generate(
   const loaded = await loadEngineModel(config.baseUrl, config.model, { fetchImpl, signal: cancel, timeoutMs: config.timeoutMs });
   if (!loaded.ok) return { ok: false, reason: cancel?.aborted ? stoppedBeforeFinishing : loaded.reason };
   const model = loaded.id;
+  // How it ended, for the model's record (modelUsage.ts). Unstreamed, so there is no first word to time,
+  // and the time taken includes reading the prompt: only the outcome is counted.
+  let outcome: ModelCallOutcome = "failed";
   try {
     const response = await fetchImpl(`${config.baseUrl}/v1/chat/completions`, {
       method: "POST",
@@ -567,23 +571,32 @@ export async function generate(
     // stops mid-sentence is not an answer, and for app authoring it is worse:
     // a file cut off mid-line can still pass for a whole one.
     if (reply.finishReason === "length") {
+      outcome = "cut-off";
       return { ok: false, reason: replyTooLong({ model, contextTokens: loaded.windowTokens }) };
     }
     const text = reply.content.trim();
     if (!text) {
+      outcome = "no-reply";
       return { ok: false, reason: "The local model returned an empty reply." };
     }
 
+    outcome = "ok";
     return { ok: true, text, model: reply.model };
   } catch (error) {
     // Stopped on purpose, not out of time: both end the request, and the
     // caller's own signal says which it was.
-    if (cancel?.aborted) return { ok: false, reason: stoppedBeforeFinishing };
+    if (cancel?.aborted) {
+      outcome = "stopped";
+      return { ok: false, reason: stoppedBeforeFinishing };
+    }
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) outcome = "no-reply";
     return {
       ok: false,
       reason: error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")
         ? noReplyWithin({ model, timeoutMs: config.timeoutMs })
         : "Local model unavailable: the request failed."
     };
+  } finally {
+    recordModelCall(model, { outcome });
   }
 }
