@@ -68,7 +68,7 @@ import {
 import { describeTranscript, parseTranscriptFormat, transcribeFile, transcriptFormatList } from "./fileTranscriber.js";
 import type { TaskItem } from "./taskListStore.js";
 import { describeTasks, findTask, maxTaskLength, sameTask, type TodoAccess } from "./todoTools.js";
-import { gitBranch, gitCommit, gitDiff, gitLog, gitStatus, refusalForProgramSettings, repositoryAt, type Repository } from "./gitTools.js";
+import { gitBranch, gitCommit, gitDiff, gitInit, gitLog, gitStatus, refusalForProgramSettings, repositoryAt, type Repository } from "./gitTools.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 
 // What the assistant can actually do.
@@ -767,6 +767,22 @@ export const toolDefinitions: ToolDefinition[] = [
           all: { type: "boolean", description: "true to commit every change in the repository, new files included." }
         },
         required: ["message"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_init",
+      description:
+        "Start a git repository in a project folder that is not in one yet, so its changes can be committed. "
+        + "Leaves out node_modules and .env with a .gitignore when it finds them. Commits nothing.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." }
+        },
+        required: []
       }
     }
   },
@@ -1634,7 +1650,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init"
 ]);
 
 /**
@@ -1701,7 +1717,7 @@ const timeTools = new Set(["current_datetime"]);
 /** Offered only when the request is about the machine's own readings; see asksAboutMachineState. */
 const statusTools = new Set(["system_status"]);
 /** Offered only when the request is about git; see asksAboutGit. */
-const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_branch"]);
+const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init"]);
 /** Offered only when the request asks for something to be started; see asksToStartSomething. */
 const launchTools = new Set(["run_app"]);
 
@@ -1999,6 +2015,28 @@ async function gitTarget(
   context: ToolContext,
   intent: "read" | "write"
 ): Promise<{ ok: true; repo: Repository } | { ok: false; content: string }> {
+  const folder = gitFolder(call, context, intent);
+  if (!folder.ok) return folder;
+  const found = await repositoryAt(folder.dir, folder.ceiling);
+  if (!found.ok) return found;
+  // The repository's own top folder must be somewhere this request may reach too.
+  if (!folder.reachable(found.repo.top)) {
+    return { ok: false, content: `${folder.dir} is not in a git repository of its own, so there is nothing for git to show or record there.` };
+  }
+  const refusal = await refusalForProgramSettings(found.repo);
+  if (refusal) return { ok: false, content: refusal };
+  return { ok: true, repo: found.repo };
+}
+
+/**
+ * The folder a git tool was pointed at, resolved as far as this request may
+ * reach, with the ceiling git must not look above (none with machine access).
+ */
+function gitFolder(
+  call: ToolCall,
+  context: ToolContext,
+  intent: "read" | "write" = "write"
+): { ok: true; dir: string; ceiling?: string; reachable: (where: string) => boolean } | { ok: false; content: string } {
   const asked = requireString(call.arguments.repository)?.trim() || activeProject(context.sessionId) || ".";
   const isFolder = (candidate: string): boolean => {
     const resolved = resolveInWorkspace(candidate);
@@ -2015,17 +2053,12 @@ async function gitTarget(
   });
   const verdict = access(candidate);
   if (!verdict.ok) return { ok: false, content: verdict.reason };
-
-  const ceiling = granted ? undefined : path.dirname(path.resolve(workspaceRoot()));
-  const found = await repositoryAt(verdict.path, ceiling);
-  if (!found.ok) return found;
-  // The repository's own top folder must be somewhere this request may reach too.
-  if (!access(found.repo.top).ok) {
-    return { ok: false, content: `${verdict.path} is not in a git repository of its own, so there is nothing for git to show or record there.` };
-  }
-  const refusal = await refusalForProgramSettings(found.repo);
-  if (refusal) return { ok: false, content: refusal };
-  return { ok: true, repo: found.repo };
+  return {
+    ok: true,
+    dir: verdict.path,
+    ceiling: granted ? undefined : path.dirname(path.resolve(workspaceRoot())),
+    reachable: (where) => access(where).ok
+  };
 }
 
 /** A list of paths as a model sends it: an array, or one string. */
@@ -4350,6 +4383,12 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const saved = saveRendering(extracted.title || description, kind, extracted.html);
       return { ok: true, content: `Rendered "${saved.title}" — it is on screen now.` };
+    }
+
+    case "git_init": {
+      const folder = gitFolder(call, context);
+      if (!folder.ok) return folder;
+      return gitInit(folder.dir, folder.ceiling);
     }
 
     case "git_status":

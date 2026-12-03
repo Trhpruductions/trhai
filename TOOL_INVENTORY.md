@@ -30,6 +30,7 @@ when a request plainly asks for it.
 | 7c | git_diff | 1 | no | git (asksAboutGit) | gitTools.ts | yes | 1 | no |
 | 7d | git_commit | 2 | no (never pushes; hooks not run) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7e | git_branch | 2 | no (lists, creates, switches; never deletes or discards) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
+| 7f | git_init | 2 | no (a folder already in a repository is left alone) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 22 | no |
 | 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 1 | no |
 | 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 7 | no |

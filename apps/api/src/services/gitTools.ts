@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { childEnvironment } from "./childEnv.js";
@@ -608,21 +608,75 @@ export async function gitBranch(
   };
 }
 
+// --- init -------------------------------------------------------------------
+
+/** Folders and files that "commit everything" should never sweep up, when a new repository finds them. */
+const neverCommitted = ["node_modules/", ".venv/", "venv/", "__pycache__/", ".env"];
+
+/**
+ * Start a repository in a folder that is not in one.
+ *
+ * A folder already inside a repository is left alone: a second repository
+ * nested in the first is almost never what was meant, and the outer one stops
+ * seeing those files. A new repository that finds node_modules or a .env gets a
+ * .gitignore leaving them out, because the first "commit everything" would
+ * otherwise record thousands of dependency files, or a file of secrets.
+ */
+export async function gitInit(dir: string, ceiling?: string): Promise<{ ok: boolean; content: string }> {
+  try {
+    if (!statSync(dir).isDirectory()) return { ok: false, content: `${dir} is a file, not a folder.` };
+  } catch {
+    return { ok: false, content: `There is no folder at ${dir}.` };
+  }
+  const existing = await runGit(dir, ["rev-parse", "--show-toplevel"], { ceiling });
+  if (existing.ok) {
+    const top = path.resolve(existing.stdout.trim());
+    return {
+      ok: false,
+      content: top === path.resolve(dir)
+        ? `${dir} is already a git repository. Nothing was changed.`
+        : `${dir} is already inside the git repository at ${top}. Nothing was changed.`
+    };
+  }
+  if (existing.missing || existing.timedOut) return { ok: false, content: failureText(existing) };
+
+  const run = await runGit(dir, ["init", "-q"]);
+  if (!run.ok) return { ok: false, content: `No repository was started. ${failureText(run)}` };
+
+  const ignored: string[] = [];
+  const ignoreFile = path.join(dir, ".gitignore");
+  if (!existsSync(ignoreFile)) {
+    ignored.push(...neverCommitted.filter((entry) => existsSync(path.join(dir, entry.replace(/\/$/, "")))));
+    if (ignored.length) writeFileSync(ignoreFile, `${ignored.join("\n")}\n`);
+  }
+  const branch = await runGit(dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  const lines = [`Started a git repository in ${dir}${branch.ok ? `, on branch ${branch.stdout.trim()}` : ""}. Nothing is committed yet.`];
+  if (ignored.length) lines.push(`Added a .gitignore that leaves out ${ignored.join(", ")}, so a commit of everything does not record them.`);
+  return { ok: true, content: lines.join(" ") };
+}
+
+/** "start a git repo for my app", "git init", "put it under version control". */
+export function asksToStartARepository(message: string): boolean {
+  return /\bgit\s+init\b|\binit(?:iali[sz]e)?\s+(?:a\s+)?(?:new\s+)?(?:git\s+)?repo(?:sitory)?\b|\b(?:start|create|make|set\s*up|begin)\s+(?:a\s+)?(?:new\s+)?(?:git\s+)?repo(?:sitory)?\b|\bunder\s+(?:version\s+control|git)\b/i
+    .test(message ?? "");
+}
+
 // --- when to offer them -------------------------------------------------------
 
 /**
- * Whether a request is about git at all. Offered only then: five more tools in
+ * Whether a request is about git at all. Offered only then: six more tools in
  * front of a small model on every turn is five more wrong choices it can make.
  */
 export function asksAboutGit(message: string): boolean {
-  return /\bgit\b|\b(?:commit|commits|committed|committing|uncommitted)\b|\bbranch(?:es)?\b|\brepo(?:s|sitory|sitories)?\b|\bdiffs?\b|\bstaged\b|\bwhat(?:'s| has| have)? changed\b/i
+  return /\bgit\b|\b(?:commit|commits|committed|committing|uncommitted)\b|\bbranch(?:es)?\b|\brepo(?:s|sitory|sitories)?\b|\bdiffs?\b|\bstaged\b|\bcheckout\b|\bversion\s+control\b|\bwhat(?:'s| has| have)? changed\b/i
     .test(message ?? "");
 }
 
 /** "commit my changes", "git commit everything", "make a commit": a commit is the thing asked for. */
 export function asksToCommit(message: string): boolean {
   const text = (message ?? "").trim();
-  if (/\bcommit(?:ted)?\s+(?:it\s+|that\s+|this\s+)?to\s+memory\b/i.test(text)) return false;
+  // "commit this to memory", "commit that I like tea to memory": remembering, not git.
+  if (/\bto\s+(?:your\s+|my\s+)?memory\b/i.test(text)) return false;
   return /^(?:(?:please|ok(?:ay)?|now|and|then)[\s,]+)*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:git\s+)?commit\b/i.test(text)
     || /\b(?:make|create|do)\s+a\s+commit\b/i.test(text);
 }

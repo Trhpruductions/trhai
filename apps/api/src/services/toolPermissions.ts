@@ -125,6 +125,7 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // resets or deletes (gitTools.ts).
   git_commit: 2,
   git_branch: 2,
+  git_init: 2,
   // Targeted rather than wholesale, so if anything it is the safer of the two:
   // it changes the text it was given and cannot silently drop the rest of a file.
   edit_file: 2,

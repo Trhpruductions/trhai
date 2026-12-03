@@ -1,5 +1,5 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
-import { asksAboutGit, asksForABranchChange, asksToCommit } from "./gitTools.js";
+import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
 import {
   cardTooBusy, contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
   type LocalModelConfig
@@ -571,7 +571,7 @@ const mutatingTools = new Set([
   "add_schedule",
   // "Committed" said over a commit git refused, or a branch said to be made when it was not:
   // git's own outcome line is what the user needs.
-  "git_commit", "git_branch",
+  "git_commit", "git_branch", "git_init",
   // The rendering succeeded and the model still answered "I'm sorry, I can't
   // complete that request." Its own line - Rendered "Login Flow" - is the truth
   // the user needs, and the contradictory refusal is dropped below.
@@ -1845,7 +1845,7 @@ export async function runAgent(
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
         writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsAPictureMade(question)
-          || asksToCommit(question) || asksForABranchChange(question),
+          || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question),
         memory: asksToRemember(question),
         // A question does not get to scaffold a project. Decided from the
         // request rather than from the reply, because a build has already

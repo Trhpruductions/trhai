@@ -14,7 +14,7 @@ mkdirSync(workspace, { recursive: true });
 process.env.ASCEND_WORKSPACE = workspace;
 
 const {
-  asksAboutGit, asksForABranchChange, asksToCommit, describeStatus, parseStatus, pathInRepository, programSettings
+  asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, describeStatus, parseStatus, pathInRepository, programSettings
 } = await import("../src/services/gitTools.js");
 const { availableTools, runTool } = await import("../src/services/agentTools.js");
 const { actionAskedFor } = await import("../src/services/requiredAction.js");
@@ -242,6 +242,40 @@ test("git_branch creates and switches, and refuses a switch that would overwrite
   assert.match(list.content, / {2}main at [0-9a-f]+/);
 });
 
+test("git_init starts a repository in a project folder, leaves node_modules and .env out, and never nests one", async () => {
+  const dir = path.join(workspace, "fresh-app");
+  mkdirSync(path.join(dir, "node_modules", "left-pad"), { recursive: true });
+  writeFileSync(path.join(dir, "node_modules", "left-pad", "index.js"), "module.exports = 1;\n");
+  writeFileSync(path.join(dir, ".env"), "SECRET=1\n");
+  writeFileSync(path.join(dir, "server.js"), "console.log('hi')\n");
+
+  disarmCommands();
+  try {
+    // Inside the workspace without machine access: the repository around the
+    // workspace is out of reach, so this folder counts as not in one.
+    const started = await call("git_init", { repository: "fresh-app" });
+    assert.equal(started.ok, true, started.content);
+    assert.match(started.content, /^Started a git repository in .*fresh-app, on branch \S+\. Nothing is committed yet\. Added a \.gitignore that leaves out node_modules\/, \.env/);
+  } finally {
+    armCommands();
+  }
+  assert.equal(readFileSync(path.join(dir, ".gitignore"), "utf8"), "node_modules/\n.env\n");
+  git(dir, "config", "user.name", "Test Person");
+  git(dir, "config", "user.email", "test@example.test");
+
+  const committed = await call("git_commit", { repository: "fresh-app", message: "First", all: true });
+  assert.equal(committed.ok, true, committed.content);
+  assert.deepEqual(git(dir, "show", "--name-only", "--format=", "HEAD").trim().split(/\r?\n/).sort(), [".gitignore", "server.js"]);
+
+  const again = await call("git_init", { repository: "fresh-app" });
+  assert.equal(again.ok, false);
+  assert.match(again.content, /is already a git repository\. Nothing was changed\./);
+  mkdirSync(path.join(dir, "src"), { recursive: true });
+  const nested = await call("git_init", { repository: "fresh-app/src" });
+  assert.match(nested.content, /is already inside the git repository at .*fresh-app\. Nothing was changed\./);
+  assert.equal(existsSync(path.join(dir, "src", ".git")), false);
+});
+
 // ------------------------------------------------------------------ where git may reach, and what it may run
 
 test("without machine access, a workspace folder that is not a repository is not answered for by one around the workspace", async () => {
@@ -318,7 +352,14 @@ test("the git tools are offered when a request is about git, and a commit or bra
     assert.equal(asksToCommit(asked), true, asked);
     assert.deepEqual(actionAskedFor(asked), { tools: ["git_commit"], lookups: ["git_status", "git_diff"] }, asked);
   }
-  for (const asked of ["commit this to memory", "what does commit mean?", "fix the bug and tell me what to commit"]) {
+  for (const asked of ["checkout main", "put the app under version control"]) {
+    assert.equal(asksAboutGit(asked), true, asked);
+  }
+  for (const asked of ["start a git repo for my todo app", "git init the calculator", "put my app under version control", "create a new repository here"]) {
+    assert.equal(asksToStartARepository(asked), true, asked);
+    assert.deepEqual(actionAskedFor(asked), { tools: ["git_init"], lookups: [] }, asked);
+  }
+  for (const asked of ["commit this to memory", "commit that I like tea to memory", "what does commit mean?", "fix the bug and tell me what to commit"]) {
     assert.equal(asksToCommit(asked), false, asked);
   }
   for (const asked of ["create a branch called login", "make a new branch for the redesign", "switch to the main branch", "switch back to the dev branch"]) {
@@ -335,4 +376,5 @@ test("the git tools are offered when a request is about git, and a commit or bra
   assert.equal(permissionLevelOf("git_diff"), 1);
   assert.equal(permissionLevelOf("git_commit"), 2);
   assert.equal(permissionLevelOf("git_branch"), 2);
+  assert.equal(permissionLevelOf("git_init"), 2);
 });
