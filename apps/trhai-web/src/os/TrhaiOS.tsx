@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { applyTheme, readStoredTheme } from "../lib/theme";
+import { optionalStorage } from "../lib/storageConsent";
 import { NotifyProvider } from "./state/notify";
 import { NavProvider } from "./state/nav";
 import { SystemProvider } from "./state/system";
@@ -8,6 +11,7 @@ import { AppShell } from "./shell/AppShell";
 import "./os.css";
 import "./shell/shell.css";
 import "./legacy.css";
+import "./light.css";
 
 /**
  * AETHQORIN's operating environment: the shared state, then the shell.
@@ -16,6 +20,8 @@ import "./legacy.css";
  * makes already carries the signed-in account.
  */
 export function TrhaiOS() {
+  // The boot script put the theme on the page before first paint; this keeps "Match Windows" following Windows.
+  useEffect(() => { applyTheme(readStoredTheme(optionalStorage())); }, []);
   return (
     <NotifyProvider>
       <NavProvider>
