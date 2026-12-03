@@ -288,8 +288,11 @@ test("a request to change a schedule holds the turn to change_schedule, so add_s
   for (const message of [
     "set a reminder for 9am to drink water", "remind me every day at 9 to drink water", "make a new alert", "move the file to documents",
     // "set up" and "make me" ask for a new one, whatever follows.
-    "set up a daily reminder at 8am to drink water", "set up my reminder for 9am", "make me a reminder for 6pm"
+    "set up a daily reminder at 8am to drink water", "set up my reminder for 9am", "make me a reminder for 6pm",
+    // A wish, and a pause, are not changes.
+    "make sure the reminder goes off at 9", "switch off my reminder at 9"
   ]) {
+    assert.equal(parseChangeScheduleRequest(message), null, message);
     assert.equal(asksToChangeASchedule(message), false, message);
   }
 });

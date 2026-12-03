@@ -30,8 +30,12 @@ export type RequestedScheduleChange =
 
 const changeVerb = /^(?:move|change|reschedule|push|shift|set|make|update|edit|switch|rename|retime|bring forward|bring back|put back) /;
 const scheduleNoun = /\b(?:schedules?|reminders?|scheduled (?:tasks?|jobs?|runs?)|recurring (?:tasks?|jobs?)|automations?|alerts?)\b/;
-/** "set a reminder", "make a new alert": a request for another one, not a change to one there is. */
-const indefinite = /^(?:up\b|me\b|us\b|(?:a|an|another|one|new|some)\b)/;
+/**
+ * What after the verb says this is not a change to a schedule there is: "set a reminder", "make a new alert",
+ * "set up", "make me" (another one); "make sure the reminder goes off at 9" (a wish, not a change); "switch off
+ * my reminder", "switch it on" (a pause or a resume, which are not this).
+ */
+const indefinite = /^(?:up\b|me\b|us\b|sure\b|off\b|on\b|it (?:off|on)\b|(?:a|an|another|one|new|some)\b)/;
 
 /** Where the new timing or words start: "... to 10am", "... for 9:15", "... at noon", "... so it says ...". */
 const wordsLead = /\s+(?:to say|so (?:that )?it says|so (?:that )?it reads|to read|to tell me(?: to)?|saying)\s+/g;
