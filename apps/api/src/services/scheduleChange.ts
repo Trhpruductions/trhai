@@ -202,12 +202,21 @@ function localMinute(at: string): number {
   return when.getHours() * 60 + when.getMinutes();
 }
 
-/** "10" read against 9 pm is 10 pm; against 9 am it is 10 am. 12 is noon in the day half, midnight in the night half. */
-function resolveBare(bare: { hours: number; minutes: number }, reference: number): number {
-  const afternoon = reference >= 12 * 60;
-  let hours = bare.hours % 12;
-  if (afternoon) hours += 12;
-  return hours * 60 + bare.minutes;
+/**
+ * "10" said of a 9 am reminder is 10 am; of a 9 pm one, 10 pm; "12" of a 9 am
+ * one is noon. Whichever of the two readings is nearer the time it has now, on
+ * the clock face; null when both are as near ("3" for a 9 am reminder), which
+ * is asked about rather than guessed.
+ */
+function resolveBare(bare: { hours: number; minutes: number }, reference: number): number | null {
+  const morning = (bare.hours % 12) * 60 + bare.minutes;
+  const evening = morning + 12 * 60;
+  const apart = (minute: number) => {
+    const gap = Math.abs(minute - reference);
+    return Math.min(gap, 24 * 60 - gap);
+  };
+  if (apart(morning) === apart(evening)) return null;
+  return apart(morning) < apart(evening) ? morning : evening;
 }
 
 export type ScheduleChangePlan =
@@ -230,9 +239,10 @@ export function planScheduleChange(current: Pick<Schedule, "cadence" | "action">
   const reference = cadence.kind === "daily" ? cadence.minuteOfDay : cadence.kind === "once" ? localMinute(cadence.at) : null;
   let minute = timing.minuteOfDay;
   if (minute === undefined && timing.bare) {
-    // 13 and over cannot be bare (it would have been read as 24-hour); 1-12 needs a half of the day.
-    if (reference === null) return { ok: false, reason: "needs-half" };
-    minute = resolveBare(timing.bare, reference);
+    // 13 and over cannot be bare (it would have been read as 24-hour); 1-12 is read as am or pm by resolveBare.
+    const resolved = reference === null ? null : resolveBare(timing.bare, reference);
+    if (resolved === null) return { ok: false, reason: "needs-half" };
+    minute = resolved;
   }
 
   if (cadence.kind === "once" && !timing.days) {

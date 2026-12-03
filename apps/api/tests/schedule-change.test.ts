@@ -86,12 +86,19 @@ test("timing that leaves words over is not timing", () => {
 
 // ------------------------------------------------------------------ working out the change
 
-test("a bare hour keeps the half of the day the schedule is in", () => {
+test("a bare hour is read as whichever of am and pm is nearer the time the schedule has", () => {
   const nineAm = { cadence: { kind: "daily" as const, minuteOfDay: 9 * 60 }, action: { kind: "remind" as const, text: "x" } };
   const ninePm = { ...nineAm, cadence: { kind: "daily" as const, minuteOfDay: 21 * 60 } };
   const ten = { kind: "timing" as const, target: "", timing: { bare: { hours: 10, minutes: 0 } } };
   assert.deepEqual(planScheduleChange(nineAm, ten), { ok: true, change: { cadence: { kind: "daily", minuteOfDay: 600 } } });
   assert.deepEqual(planScheduleChange(ninePm, ten), { ok: true, change: { cadence: { kind: "daily", minuteOfDay: 22 * 60 } } });
+  // The nearer reading, on the clock face: "12" for a 9 am reminder is noon, not midnight; "1" for an 11 pm one is 1 am.
+  const at = (hours: number) => ({ kind: "timing" as const, target: "", timing: { bare: { hours, minutes: 0 } } });
+  assert.deepEqual(planScheduleChange(nineAm, at(12)), { ok: true, change: { cadence: { kind: "daily", minuteOfDay: 12 * 60 } } });
+  const elevenPm = { ...nineAm, cadence: { kind: "daily" as const, minuteOfDay: 23 * 60 } };
+  assert.deepEqual(planScheduleChange(elevenPm, at(1)), { ok: true, change: { cadence: { kind: "daily", minuteOfDay: 60 } } });
+  // "3" for a 9 am reminder is six hours either way: asked, not guessed.
+  assert.deepEqual(planScheduleChange(nineAm, at(3)), { ok: false, reason: "needs-half" });
   // An every-30-minutes schedule has no half to read it against: ask rather than guess.
   const every = { ...nineAm, cadence: { kind: "interval" as const, minutes: 30 } };
   assert.deepEqual(planScheduleChange(every, ten), { ok: false, reason: "needs-half" });
