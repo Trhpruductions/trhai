@@ -38,7 +38,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 17 | PART FIXED 2026-12-02 | A deleted memory's text stayed in the "forgotten" note and in the record of changes. The note now holds one-way salted fingerprints that still keep the fact from being quoted back (`fingerprintFact`, `statesFingerprint`), records say only that a memory was forgotten, and a file from before is converted and written again the first time it is read. Left: a licence payload holds the buyer's email (changing it needs the signing key, which is on the other PC). | factWording.ts, assistMemoryStore.ts |
 | 18 | FIXED 2026-12-02 | `system_status`, `list_tasks` and `list_events` dropped a value they could not read without a word: "the D drive" measured the workspace's drive, "pending" listed every task, "past" listed only what was to come. They now read the forms a model writes ("the D drive", "D:\games", "pending", "completed", "past", "today", "tomorrow") and refuse anything else with what they take. | `toolArguments.ts` |
 | 19 | OPEN | Four voices of five and two models are not cleared for commercial use (Ryan non-commercial, Alan all rights reserved, Jarvis fan-made); the app downloads them from their makers and shows each licence. Owner's decision pending. | docs/23 l.176-196 |
-| 20 | OPEN | No pass with a real screen reader; no light theme. | docs/29 l.98 |
+| 20 | PARTLY FIXED (2026-12-03) | No pass with a real screen reader. A light theme now exists: Settings, Appearance, *Dark*, *Light* or *Match Windows* (follows Windows while the app is open); dark stays the default and is unchanged. | docs/29 l.98 |
 
 ## S4 - housekeeping and stale text
 

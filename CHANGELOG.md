@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
+  (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
+  and changes with it while the app is open. Applied before the first frame, like the accent. Every text and
+  status colour in it is measured at 4.97:1 or more in all four accents, and Windows' high-contrast themes still
+  win over it.
 - **It remembers much more, and finds old things again**: each person now keeps up to 2,000 saved memories
   (it was 50, and the 51st quietly deleted the oldest), and every one of them is searched for a reply, not
   only the 25 newest. Conversations keep 5,000 messages each (was 200) and 3,000 conversations (was 300),
