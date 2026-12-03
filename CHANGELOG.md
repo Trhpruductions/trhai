@@ -8,6 +8,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A memory that contradicts an older one is asked about** (TASKS P3-3): "remember that my api port is 8080" and later "remember that my api port is 9090" used to keep both, so the answer to "what is my api port?" depended on which ranked first. Now the new one is saved and the reply asks whether it replaces the old: yes drops the old one, no keeps both (for things that really have two values, like two children's names). A correction ("actually, it's 9090") still replaces the old one by itself, and a message that also asks for work is not interrupted.
 - **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
   "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The
   model's answer to "move" was to add a second reminder and keep the first; now the one there is changes in place

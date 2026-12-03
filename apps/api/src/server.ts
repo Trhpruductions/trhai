@@ -20,6 +20,9 @@ import { registerDocumentPreviewRoutes } from "./documentPreviewRoutes.js";
 import {
   forgetAllMemories,
   forgetMemory,
+  conflictingMemories,
+  replaceOlderMemory,
+  type MemoryConflict,
   listForgottenFacts,
   getMemoryAudit,
   listSessionMemories,
@@ -31,6 +34,7 @@ import {
   retrieveSessionMemories,
   setMemoryPinned
 } from "./services/assistMemoryStore.js";
+import type { MemoryWriteOutcome } from "./services/replyComposer.js";
 import {
   accountForToken,
   bearerToken,
@@ -237,7 +241,7 @@ function buildAssistInput(
     mode: AssistRouteMode;
     message: string;
     sessionId: string | null;
-    savedMemories: Array<{ body: string }>;
+    savedMemories: Array<{ id: string; body: string }>;
     memoryContext: Array<{ id: string; title: string; body: string; pinned: boolean; createdAt: string }>;
     history: Array<{ role: "user" | "assistant"; content: string }>;
     onToken?: (text: string) => void;
@@ -269,7 +273,9 @@ function buildAssistInput(
       saved: savedMemories.length,
       savedBodies: savedMemories.map((memory) => memory.body),
           // Recorded by the store for a long time and read by nothing until now.
-          persistError: memoryPersistenceError()
+          persistError: memoryPersistenceError(),
+          // An older memory saying something different about the same subject is asked about (P3-3).
+          conflicts: sessionId ? describeConflicts(conflictingMemories(sessionId, savedMemories)) : []
     },
     knowledge: sessionId ? retrieveKnowledgePassages(sessionId) : [],
     // The write path for the assistant's own "remember" tool. Omitted without
@@ -279,6 +285,7 @@ function buildAssistInput(
       ? (fact: string) => recordSingleMemory(sessionId, fact).status
       : undefined,
     forgetMemory: sessionId ? (id: string) => forgetMemory(sessionId, id) : undefined,
+    replaceMemory: sessionId ? (id: string) => replaceOlderMemory(sessionId, id) : undefined,
     // The Tasks screen's list, for the to-do tools; nothing to reach without a session.
     todo: sessionId ? todoAccessFor(sessionId) : undefined,
     calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
@@ -414,6 +421,14 @@ function reportStages(sessionId: string): void {
   const sequence = finishStages(sessionId);
   if (sequence.length === 0) return;
   console.info(`[stages] ${sequence.map((entry) => `${entry.stage} ${entry.durationMs}ms`).join(" -> ")}`);
+}
+
+/** The conflicts the store found, as the reply needs them: ids and wording only. */
+function describeConflicts(conflicts: MemoryConflict[]): NonNullable<MemoryWriteOutcome["conflicts"]> {
+  return conflicts.map((conflict) => ({
+    fresh: { id: conflict.fresh.id, body: conflict.fresh.body },
+    older: conflict.older.map((memory) => ({ id: memory.id, body: memory.body }))
+  }));
 }
 
 function readTurnContext(req: express.Request, message: string) {
@@ -762,7 +777,9 @@ export function createApp(options: AppOptions = {}) {
           saved: savedMemories.length,
           savedBodies: savedMemories.map((memory) => memory.body),
           // Recorded by the store for a long time and read by nothing until now.
-          persistError: memoryPersistenceError()
+          persistError: memoryPersistenceError(),
+          // An older memory saying something different about the same subject is asked about (P3-3).
+          conflicts: sessionId ? describeConflicts(conflictingMemories(sessionId, savedMemories)) : []
         },
         knowledge: sessionId ? retrieveKnowledgePassages(sessionId) : [],
         // The write path for the assistant's own "remember" tool. Omitted
@@ -772,6 +789,7 @@ export function createApp(options: AppOptions = {}) {
           ? (fact: string) => recordSingleMemory(sessionId, fact).status
           : undefined,
         forgetMemory: sessionId ? (id: string) => forgetMemory(sessionId, id) : undefined,
+        replaceMemory: sessionId ? (id: string) => replaceOlderMemory(sessionId, id) : undefined,
         // The Tasks screen's list, for the to-do tools; nothing to reach without a session.
         todo: sessionId ? todoAccessFor(sessionId) : undefined,
         calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
