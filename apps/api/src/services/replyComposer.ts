@@ -58,6 +58,12 @@ export type MemoryWriteOutcome = {
    */
   savedBodies?: string[];
   /**
+   * Older memories saying something different about the same subject as one just written
+   * ("my api port is 8080" when "my api port is 9090" was just saved). Asked about, never
+   * replaced on a guess; see conflictingMemories.
+   */
+  conflicts?: Array<{ fresh: { id: string; body: string }; older: Array<{ id: string; body: string }> }>;
+  /**
    * Why the write did not reach disk, when it did not.
    *
    * `saved` counts what was taken into memory, which is not the same as what
