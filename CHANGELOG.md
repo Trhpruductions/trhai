@@ -13,6 +13,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:
   nothing that was asked or answered is kept. Also at `GET /v1/models/usage`, and labelled by model in
   `/v1/metrics`.
+- **It makes pictures** (KNOWN_ISSUES #6): "make me a picture of a lighthouse at sunset" makes a PNG on this PC's graphics
+  card with stable-diffusion.cpp and Z-Image Turbo (both free to use, no account), about 23 seconds for 1024 by 1024 on an 8 GB
+  card, read back and checked before it is reported, and shown in the reply. Install Pictures in Settings, Engine and models
+  (NVIDIA cards; 4.8 GB, or 7.2 GB with its own Qwen3 4B to read the words). It is not part of the first-run download.
 - **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
   reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
   while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with

@@ -26,7 +26,7 @@ export const stepTypes: StepType[] = [
   { type: "open-website", label: "Open a website", summary: "Opens a page. Shown in a dry run only." },
   { type: "email", label: "Send an email", summary: "Needs a connected mail account. Shown in a dry run only." },
   { type: "call-api", label: "Call an API", summary: "Needs an endpoint and credentials. Shown in a dry run only." },
-  { type: "generate-image", label: "Generate an image", summary: "Needs an image provider. Shown in a dry run only." },
+  { type: "generate-image", label: "Generate an image", summary: "Not in automations yet - ask for a picture in chat. Shown in a dry run only." },
   { type: "discord-message", label: "Send a Discord message", summary: "Needs a bot token. Shown in a dry run only." }
 ];
 

@@ -69,7 +69,7 @@ const capabilityReasons: Partial<Record<NodeType, string>> = {
   "open-website": "Opening a URL leaves the app; it runs only in a dry run here.",
   email: "Sending mail needs a connected mail account.",
   "call-api": "Calling an external API needs an endpoint and credentials.",
-  "generate-image": "Image generation needs a provider credential.",
+  "generate-image": "Pictures are made in chat (ask for one); an automation cannot make one yet.",
   "discord-message": "Posting to Discord needs a bot token and channel."
 };
 
