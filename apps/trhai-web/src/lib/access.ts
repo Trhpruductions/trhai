@@ -164,6 +164,23 @@ export function invitationMessage(code: string, email: string | null, expiresAt:
     + `It works once, until ${until}.`;
 }
 
+/** A one-time code for someone locked out (KNOWN_ISSUES #9): shown once, here, to hand over. */
+export const giveResetCode = (id: string) =>
+  apiPost<{ code: string; expiresAt: string }>(`/v1/admin/users/${encodeURIComponent(id)}/password-reset`, {});
+
+/**
+ * What to tell the person, ready to copy into a message. There is no mail service, so the owner or
+ * administrator passes it on themselves; it says where the code goes and that it works once, for a day.
+ */
+export function resetCodeMessage(email: string, code: string, expiresAt: string, now = new Date()): string {
+  const until = new Date(expiresAt);
+  const sameDay = until.toDateString() === now.toDateString();
+  const time = until.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = sameDay ? "today" : until.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  return `To get back into your account (${email}): on the sign-in screen choose "Forgot it? Use a recovery code", `
+    + `enter your email, this code and a new password. Code: ${code}. It works once, until ${time} ${day}.`;
+}
+
 export const setUserRole = (id: string, role: "admin" | "user") =>
   apiPut<{ user: AdminUser }>(`/v1/admin/users/${encodeURIComponent(id)}/role`, { role });
 

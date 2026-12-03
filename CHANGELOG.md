@@ -14,6 +14,24 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   the words). The owner can make sign-up invitation-only; the sign-up form then asks for the code. Whoever uses
   one comes in as an ordinary member. Invitations can be withdrawn, stay listed once used, and every step is in
   the record of changes. Only on a copy with `TRHAI_AUTHORITY=on`; on your own PC nothing changes.
+- **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
+  reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
+  message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
+  is signed out everywhere else. It works once, for a day; a newer one replaces it, and setting a password of
+  their own cancels it. Only its hash is kept, and the record of changes says a code was given, not what it was.
+  Nobody resets the owner, their own account or a suspended one.
+- **Told to do something, it gets a second model before it says it could not** (KNOWN_ISSUES #3): the 7B coder
+  answers "Task added." with no tool called in about a third of requests. It was already reminded once and then said
+  plainly "That did not get done". Now, before that, the request is given once to the next installed model for the
+  task (the 4B model called the tool 20 times in 21), and the chat window clears what the first one streamed. Not
+  when something was already changed on the way, and never a third model; with one model installed nothing changes.
+- **It remembers much more, and finds old things again**: each person now keeps up to 2,000 saved memories
+  (it was 50, and the 51st quietly deleted the oldest), and every one of them is searched for a reply, not
+  only the 25 newest. Conversations keep 5,000 messages each (was 200) and 3,000 conversations (was 300),
+  and a long message is kept whole (it was cut at 8,000 characters, the end of a 3,000-word piece). Asked
+  about something said before, it now searches every earlier conversation too, and says which one and
+  when. Facts said in passing are saved without "remember": "I live in...", "I work at...", "I'm 34 years
+  old", "I'm allergic to...", "I have a dog named...".
 - **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
   often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
   tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:

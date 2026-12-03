@@ -128,7 +128,7 @@ test("permissions follow the role alone, and only the owner holds the owner-only
   for (const permission of permissionList) {
     assert.equal(hasPermission("user", permission), false, `user ${permission}`);
   }
-  for (const permission of ["users.read", "users.suspend", "users.revoke_sessions", "users.invite", "audit.read"] as const) {
+  for (const permission of ["users.read", "users.suspend", "users.revoke_sessions", "users.invite", "users.reset_password", "audit.read"] as const) {
     assert.equal(hasPermission("admin", permission), true, `admin ${permission}`);
     assert.equal(hasPermission("owner", permission), true, `owner ${permission}`);
   }

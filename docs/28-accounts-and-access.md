@@ -191,8 +191,13 @@ Said plainly, so nothing here is mistaken for working:
 
 - **Email verification, password-reset links, invitations by email.** There is no
   email service: TRH AI sends no mail of its own. Recovery codes cover a forgotten
-  password, and invitations are codes passed on by hand (above); sending them by mail
-  needs a mail provider's credentials.
+  password, and since 2026-12-03 an owner or administrator can give someone who has
+  none left a one-time reset code (People and access, "Give a reset code"): shown
+  once, handed over in person or by message, entered where a recovery code goes. It
+  works once, for a day, only the latest one works, and only its hash is kept; giving
+  one is in the record of changes, the code is not. Nobody resets the owner, nor their
+  own account, nor a suspended one. Invitations are codes passed on by hand (above).
+  Sending either by mail needs a mail provider's credentials.
 - **Subscriptions and a payment provider.** There is no provider and no checkout
   session, webhook, billing portal or cancellation flow, and the app holds no payment
   credentials. TRH AI is free, so none of it is wanted now. Were that to change, taking

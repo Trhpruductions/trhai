@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  auditLine, describeAccess, featureStatus, invitationMessage, invitationState, listUsers, mayManage, mayManagePeople, roleLabel,
-  type AuditEntryView
+  auditLine, describeAccess, featureStatus, invitationMessage, invitationState, listUsers, mayManage, mayManagePeople, resetCodeMessage,
+  roleLabel, type AuditEntryView
 } from "../src/lib/access";
 import { filterSections, isSectionId, sections } from "../src/lib/settings";
 
@@ -180,4 +180,21 @@ test("the sign-up form asks the service whether an invitation is needed, sends t
   const policySwitch = admin.slice(admin.indexOf("Sign-up open"), admin.indexOf("Make an invitation"));
   assert.match(policySwitch, /canMakeAdmins \? \(/, "the sign-up setting is the owner's");
   assert.match(policySwitch, /Only with an invitation/);
+});
+
+test("a reset code for someone locked out: the message says where it goes, that it works once, and until when", () => {
+  const now = new Date(2026, 11, 3, 10, 0);
+  const sameDay = resetCodeMessage("pat@example.com", "ABCD-EFGH-JKMN", new Date(2026, 11, 3, 22, 30).toISOString(), now);
+  assert.match(sameDay, /pat@example\.com/);
+  assert.match(sameDay, /Forgot it\? Use a recovery code/, "the words on the sign-in screen's own link");
+  assert.match(sameDay, /Code: ABCD-EFGH-JKMN\./);
+  assert.match(sameDay, /works once, until .+ today\.$/);
+  const nextDay = resetCodeMessage("pat@example.com", "ABCD-EFGH-JKMN", new Date(2026, 11, 4, 9, 15).toISOString(), now);
+  assert.doesNotMatch(nextDay, /today/);
+  assert.match(nextDay, /until .+ Friday/);
+
+  // The screen offers it only where the service allows it, and the sign-in link it names exists.
+  const panel = source("components/AdminPanel.tsx");
+  assert.match(panel, /manageable && user\.status === "active" \? \(\s*<button[^\n]*giveCode\(user\)[^\n]*>Give a reset code</);
+  assert.match(source("components/SignInScreen.tsx"), /Forgot it\? Use a recovery code/);
 });

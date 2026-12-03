@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { findAccount, listAccounts, revokeSessions, setAccountStatus, setStoredRole, type Account, type AccountListing } from "./services/accounts.js";
+import { findAccount, issueResetCode, listAccounts, revokeSessions, setAccountStatus, setStoredRole, type Account, type AccountListing } from "./services/accounts.js";
 import {
   accessFacts, authorityMode, effectiveRole, entitlementView, principalFor, principalOf, requirePermission, resolvePrincipal,
   type Principal
@@ -123,6 +123,44 @@ export function registerAccessRoutes(app: Express): void {
       detail: `${revoked} session${revoked === 1 ? "" : "s"} ended`
     });
     res.json({ data: { revoked }, traceId });
+  });
+
+  // A one-time reset code for someone who cannot sign in and has no recovery code left (KNOWN_ISSUES
+  // #9). There is no mail service: the code is shown here once, to be handed over in person or by
+  // message, and the person enters it where a recovery code goes. It works for a day; a new one
+  // replaces the last. Not for your own account: signed in, you change your password instead.
+  app.post("/v1/admin/users/:id/password-reset", requirePermission("users.reset_password"), (req: Request, res: Response) => {
+    const principal = principalOf(res) as Principal;
+    const target = findAccount(singleParam(req.params.id));
+    if (!target) {
+      refuse(res, 404, "NOT_FOUND", "There is no such account.");
+      return;
+    }
+    if (target.id === (principal.account as Account).id) {
+      refuse(res, 400, "INVALID_REQUEST", "That is your own account: change your password in Settings instead.");
+      return;
+    }
+    if (!canManageRole(principal.role, effectiveRole(target))) {
+      refuse(res, 403, "FORBIDDEN", "Your role cannot change that account.");
+      return;
+    }
+    if (target.status === "suspended") {
+      refuse(res, 409, "ACCOUNT_SUSPENDED", "That account is suspended. Reactivate it first, or a reset code will not let them in.");
+      return;
+    }
+    const result = issueResetCode(target.id);
+    if (!result.ok) {
+      refuse(res, 404, "NOT_FOUND", result.error);
+      return;
+    }
+    // The code itself is never written to the audit record, only that one was given and until when.
+    recordAudit({
+      actor: actorOf(res),
+      action: "account.password_reset_issued",
+      target: { id: target.id, email: target.email },
+      detail: `works once, until ${result.expiresAt}`
+    });
+    res.status(201).json({ data: { code: result.code, expiresAt: result.expiresAt }, traceId });
   });
 
   // Only the owner makes or removes administrators, and only where this copy's
