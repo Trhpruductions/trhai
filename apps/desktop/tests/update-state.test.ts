@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodedCommand, helperLaunches, helperPowerShell, plainUpdateError, relaunchScript, takesRequiredByItself, updateSupport } from "../src/updateState.js";
+import {
+  encodedCommand, helperLaunches, helperPowerShell, maxRequiredPostpones, mayPostponeRequired, plainUpdateError, relaunchScript, requiredPostponeMs, takesRequiredByItself, updateSupport
+} from "../src/updateState.js";
 
 // Which copies update themselves, and how a failure is said.
 
@@ -102,4 +104,13 @@ test("a required release the updater has found is taken by the main process itse
   assert.equal(takesRequiredByItself(required, "0.1.13", null), false, "the page and the updater name different versions: wait");
   assert.equal(takesRequiredByItself(required, null, null), false);
   assert.equal(takesRequiredByItself(null, "0.1.12", null), false, "the API could not say");
+});
+
+test("a required update's restart can be put off while one is waiting, four times at most, half an hour each", () => {
+  assert.equal(requiredPostponeMs, 30 * 60 * 1000);
+  assert.equal(maxRequiredPostpones, 4);
+  assert.equal(mayPostponeRequired(true, 0), true);
+  assert.equal(mayPostponeRequired(true, 3), true);
+  assert.equal(mayPostponeRequired(true, 4), false, "two hours in all");
+  assert.equal(mayPostponeRequired(false, 0), false, "nothing waiting, nothing to put off");
 });

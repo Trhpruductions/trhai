@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countdownText, requiredUpdateStep, restartCountdownSeconds } from "../src/lib/requiredUpdate.js";
+import { countdownText, maxPostpones, postponeMinutes, requiredUpdateStep, restartCountdownSeconds, restartPlan } from "../src/lib/requiredUpdate.js";
 import type { DesktopUpdateStatus } from "../src/lib/desktopUpdates.js";
 import type { LatestRelease } from "../src/lib/updates.js";
 
@@ -74,4 +74,26 @@ test("the restart waits two minutes, and the time left reads as minutes and seco
   assert.equal(countdownText(0), "0:00");
   assert.equal(countdownText(-3), "0:00");
   assert.equal(countdownText(59.9), "0:59");
+});
+
+test("the restart can be postponed half an hour at a time, four times, and the window is out of the way until the last two minutes", () => {
+  const ready = 1_000_000;
+  // Not put off: two minutes from when it became ready, shown all along.
+  assert.deepEqual(restartPlan(ready, ready, null, 0), { restartAt: ready + 120_000, showing: true, secondsLeft: 120, postponesLeft: 4 });
+  assert.equal(restartPlan(ready, ready + 119_500, null, 0).secondsLeft, 1);
+  assert.equal(restartPlan(ready, ready + 125_000, null, 0).secondsLeft, 0, "never below nothing");
+  // Put off at 30 s in: hidden until two minutes before the new time, then counting down from there.
+  const until = ready + 30_000 + postponeMinutes * 60_000;
+  const away = restartPlan(ready, ready + 31_000, until, 1);
+  assert.equal(away.showing, false);
+  assert.equal(away.postponesLeft, 3);
+  const back = restartPlan(ready, until - 120_000, until, 1);
+  assert.equal(back.showing, true);
+  assert.equal(back.secondsLeft, 120);
+  assert.equal(restartPlan(ready, until, until, 1).secondsLeft, 0, "and then it restarts");
+  // Four times, and no more: two hours in all.
+  assert.equal(maxPostpones, 4);
+  assert.equal(postponeMinutes * maxPostpones, 120);
+  assert.equal(restartPlan(ready, ready, until, 4).postponesLeft, 0);
+  assert.equal(restartPlan(ready, ready, until, 9).postponesLeft, 0);
 });

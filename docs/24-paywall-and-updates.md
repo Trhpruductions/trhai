@@ -242,7 +242,12 @@ On an installed copy that is on an older version, a required release is not
 offered, it is installed: the app downloads it by itself as soon as the release
 is seen, then shows a window over everything with how far it has got and, once
 it is ready, a restart that happens by itself after two minutes (or at once
-from the button). The window cannot be closed; if the download fails it says
+from the button). *Postpone 30 minutes* puts the restart off half an hour, up to
+four times (two hours in all, `restartPlan` in `lib/requiredUpdate.ts`); the
+window is out of the way meanwhile and comes back for the last two minutes. The
+desktop shell's own restart (`ascend:update-postpone`, updater.ts) is moved with
+it, by the same rule (`mayPostponeRequired`). Quitting installs it as well. The
+window cannot be closed; if the download fails it says
 why, with *Try again* and *Not now* (the update is still installed when the app
 quits, as any downloaded one is).
 
