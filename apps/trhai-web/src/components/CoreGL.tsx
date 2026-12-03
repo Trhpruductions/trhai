@@ -5,6 +5,7 @@ import { Core, type CoreState } from "./Core";
 import { coreGlobeFraction } from "./coreGeometry";
 import { breathe, visualForState } from "./coreVisual";
 import "./coregl.css";
+import { frameIntervalFor, framesWorth, windowInFront } from "../lib/frameRate";
 
 // The core, rendered on the GPU.
 //
@@ -535,7 +536,6 @@ const maxPixelRatio = 2;
  * way, so the core still tracks a voice as closely as the meter does.
  */
 const targetFps = 30;
-const frameIntervalMs = 1000 / targetFps;
 
 export function CoreGL({ state = "idle", size = 300, amplitude, load }: {
   state?: CoreState;
@@ -696,7 +696,7 @@ export function CoreGL({ state = "idle", size = 300, amplitude, load }: {
 
       // rAF fires at the display's rate; this decides how often the expensive
       // part actually runs.
-      if (nowMs - lastDrawAt < frameIntervalMs) return;
+      if (nowMs - lastDrawAt < frameIntervalFor(targetFps, windowInFront())) return;
 
       // How many 60fps frames this step is worth.
       //
@@ -708,7 +708,7 @@ export function CoreGL({ state = "idle", size = 300, amplitude, load }: {
       // resume with one enormous jump.
       const delta = lastDrawAt === 0
         ? 1
-        : Math.min(4, (nowMs - lastDrawAt) / (1000 / 60));
+        : framesWorth(nowMs - lastDrawAt);
       lastDrawAt = nowMs;
 
       /** A per-frame ease rate, corrected for the time this step covered. */

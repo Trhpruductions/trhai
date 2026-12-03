@@ -69,6 +69,13 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 36 | OPEN | The broken "AETHQORIN 0.1.13" install is still on the owner's PC beside the working one, with its own desktop shortcut that crashes. Removing it is the owner's call. | this incident |
 | 37 | FIXED 2026-12-02 | An installed copy wrote "fatal: not a git repository" to its log five times at every start (build info asks git; stderr was inherited). | `buildInfo.ts` |
 
+## The busy graphics card (2026-12-02)
+
+| # | Status | Issue | Source |
+|---|---|---|---|
+| 38 | FIXED 2026-12-02 | With OBS open, qwen2.5-coder 7B took about seven minutes to read a 2,048-token prompt (it reads over 3,000 tokens a second on that card). The turn ran out its whole three minutes, the reply said only "the local model did not manage to carry it out", and the engine held the card for four more minutes after it was stopped. Now: a model on a card that has not written a word in a minute (plus a second per 200 prompt tokens) is given up on, one small model gets the turn, new requests go to a small model first for ten minutes, the reply says the card is busy and to close the other program, the engine reads 512 tokens at a time so a stop lands quickly, and it runs below normal priority. Why the card crawled (memory spilled to the PC, or OBS taking the card's time) was not measured: that needs a run on the card with OBS open (ask first). | `modelRouting.ts`, `agentLoop.ts`, `orchestrator.ts`, `modelEngine.ts` |
+| 39 | FIXED 2026-12-02 | The core and the particle field drew 30 frames a second while the window sat behind another program, on the card a game or OBS was using. They now draw 10 while the window is not in front. | `frameRate.ts` |
+
 ## Not issues (checked)
 
 - No TODO/FIXME/XXX/HACK markers in `apps/` or `packages/` source.

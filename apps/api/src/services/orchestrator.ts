@@ -1,7 +1,7 @@
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
 import { checkAvailability, pinnedModel, readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { withChosenModel } from "./modelCatalog.js";
-import { knownHardware, modelOrderFor, taskKindFor, type Routing } from "./modelRouting.js";
+import { cardRecentlyBusy, isBigModel, knownHardware, modelOrderFor, noteBusyCard, taskKindFor, type Routing } from "./modelRouting.js";
 import { buildCapabilityReply, trailingRequest } from "./replyComposer.js";
 import { runAgent, type ToolOutcome } from "./agentLoop.js";
 import { inOwnName } from "./requiredAction.js";
@@ -699,6 +699,27 @@ export async function runAssistantOrchestrator(
     const failedIntent = classifyIntent(implied?.request ?? effectiveMessage);
     const deterministicBuild = isPlan && modelReply.planTaskType === "create" && Boolean(modelReply.buildRequest)
       && failedIntent.kind !== "write";
+
+    // The graphics card was too busy for the models tried. Said as that, with
+    // what to do about it: the owner got "the local model did not manage to
+    // carry it out" on 2026-12-02 while OBS had the card, and went looking at
+    // the model. A model that changed something first never gets here - the
+    // loop answers with what it did (reportWhatWasDone).
+    if (!attempt.ok && attempt.busyCard && !deterministicBuild) {
+      const text = "I couldn't do that just now - your graphics card is too busy. Another program is most likely "
+        + "using it (OBS or a game, for example). Nothing was changed. Close that program and try again.";
+      return {
+        model: "memory",
+        assistantMessage: text,
+        inputTokens: modelReply.inputTokens,
+        outputTokens: estimateTokens(text),
+        strategy: "failed",
+        toolsUsed: [],
+        groundedOn: [],
+        groundedOnHistory: 0
+      };
+    }
+
     if (!generated && !deterministicBuild && failedIntent.action) {
       const text = "I could not complete that. The local model did not manage to carry it out - "
         + "nothing was changed. Try again, or say the file or command in full.";
@@ -2124,6 +2145,8 @@ type LocalModelAttempt =
      * than the model's window - so the reply does not suggest it.
      */
     final?: boolean;
+    /** True when the graphics card was too busy for the models tried (another program using it). */
+    busyCard?: boolean;
   };
 
 /**
@@ -2202,13 +2225,19 @@ async function answerWithLocalModel(
   const candidates = modelOrderFor(routing.kind, availability.installedModels, {
     hardware: knownHardware(),
     loaded: availability.loadedModels ?? [],
-    pinned: pinnedModel(config, availability.installedModels)
+    pinned: pinnedModel(config, availability.installedModels),
+    // A model stalled on the graphics card a few minutes ago: a small one first until it clears.
+    busy: cardRecentlyBusy()
   });
   const attempted: string[] = [];
   // Why the last model that could not be used was not, for when none could.
   let lastUnusable = "";
+  // A queue rather than the list itself: a model that stalls on a busy card
+  // hands the turn to one small model and no other (see the stalled case below).
+  const queue = [...candidates];
 
-  for (const model of candidates) {
+  while (queue.length > 0) {
+    const model = queue.shift()!;
     attempted.push(model);
     const result = await runAgent({ ...config, model }, question, {
     memories: (input.memoryContext ?? []).map((entry, index) => ({
@@ -2292,6 +2321,24 @@ async function answerWithLocalModel(
     // Stopped on purpose. Nothing failed, and no other model is asked to
     // start it again.
     if (result.stopped) return { ok: false, kind: "stopped", reason: stoppedBeforeFinishing };
+
+    // Had not written a word long after it should have: the graphics card is
+    // busy with another program (modelRouting.ts). One small model is given the
+    // turn - it needs less of the card - and no more: a third try on the same
+    // busy card is the user waiting again for the same answer. Not once
+    // something has changed, for the reason given below.
+    if (result.stalled) {
+      noteBusyCard();
+      console.warn(`[assist] ${model} stalled on a busy graphics card: ${result.reason}`);
+      const changed = result.toolsUsed.some((used) => used.ok && changesSomething(used.name));
+      const smaller = changed || isBigModel(model) === false
+        ? undefined
+        : queue.find((name) => !attempted.includes(name) && !isBigModel(name));
+      if (!smaller) return { ok: false, kind: "failed", reason: result.reason, busyCard: true };
+      queue.splice(0, queue.length, smaller);
+      lastUnusable = result.reason;
+      continue;
+    }
 
     // Only a model that could not be loaded, or that produced nothing at all,
     // is worth replacing. One that loaded and answered badly will answer

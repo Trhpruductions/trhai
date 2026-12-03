@@ -195,6 +195,23 @@ export function samplingFor(id: string): Record<string, string> {
   return familySampling.find((entry) => entry.family.test(id))?.settings ?? {};
 }
 
+/**
+ * Puts a process below normal priority. Never fails the start for it: an engine
+ * at normal priority still works, it is only less polite.
+ */
+export function lowerPriority(
+  pid: number | undefined,
+  set: (pid: number, priority: number) => void = (target, priority) => os.setPriority(target, priority)
+): boolean {
+  if (!pid) return false;
+  try {
+    set(pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function presetsText(models: EngineModelFile[], options: { contextTokens?: number } = {}): string {
   const lines = [
     "version = 1",
@@ -211,6 +228,9 @@ export function presetsText(models: EngineModelFile[], options: { contextTokens?
     "parallel = 1",
     "; A thinking model's thoughts go in reasoning_content, never into its answer.",
     "reasoning-format = deepseek",
+    "; The prompt is read 512 tokens at a time, and a stopped request ends between two of them:",
+    "; at the engine's 2,048 it went on holding the card for four minutes after it was stopped.",
+    "batch-size = 512",
     `sleep-idle-seconds = ${idleUnloadSeconds()}`
   ];
   if (options.contextTokens && Number.isFinite(options.contextTokens)) {
@@ -465,6 +485,11 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
     ], { cwd: path.dirname(paths.exe), windowsHide: true, stdio: ["ignore", log, log] });
     child = started;
     setEngineKey(key);
+    // Below normal, so a game, OBS or whatever else the person is doing gets the
+    // processor first and the model takes what is left. The model instances the
+    // engine starts for each model inherit it: Windows gives a process started
+    // by a below-normal one the same class.
+    lowerPriority(started.pid);
     // The engine's process id, this one's (who to ask whether it is still in
     // use), and its key, for another copy of the app on this PC to use it too.
     if (started.pid) {

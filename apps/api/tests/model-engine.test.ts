@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 import {
   defaultEnginePort, discoverModels, engineOffReason, enginePaths, enginePort, engineState, engineUrl, findEngineModel,
-  isModelOrSize, leftoverEngine, listEngineModels, loadEngineModel, modelKey, presetsText, processName, reviveEngine,
+  isModelOrSize, leftoverEngine, listEngineModels, loadEngineModel, lowerPriority, modelKey, presetsText, processName, reviveEngine,
   runtimeDir, sameModel, samplingFor, startEngine, stopEngine, unloadEngineModel
 } from "../src/services/modelEngine.js";
 import { engineError, readCompletion, toWireMessages } from "../src/services/engineChat.js";
@@ -111,7 +111,9 @@ test("the preset file fits every model to the card, and gives each model its fil
   const shared = lines.slice(lines.indexOf("[*]"), lines.indexOf("[qwen3-8b]"));
   for (const line of [
     "fit = on", "fit-target = 1024", "fit-ctx = 8192", "jinja = true", "parallel = 1",
-    "reasoning-format = deepseek", "sleep-idle-seconds = 300"
+    "reasoning-format = deepseek", "sleep-idle-seconds = 300",
+    // Read 512 tokens at a time, so a stopped request lets go of the card within one of them.
+    "batch-size = 512"
   ]) {
     assert.ok(shared.includes(line), `every model gets "${line}"`);
   }
@@ -144,6 +146,14 @@ test("the preset file fits every model to the card, and gives each model its fil
   // TRHAI_CONTEXT_TOKENS forces one window on every model, never below what the prompt needs.
   assert.ok(presetsText([], { contextTokens: 16384 }).split("\n").includes("ctx-size = 16384"));
   assert.ok(presetsText([], { contextTokens: 2048 }).split("\n").includes("ctx-size = 8192"));
+});
+
+test("the engine runs below normal priority, and a failure to set it never stops the start", () => {
+  const asked: Array<[number, number]> = [];
+  assert.equal(lowerPriority(4321, (pid, priority) => { asked.push([pid, priority]); }), true);
+  assert.deepEqual(asked, [[4321, os.constants.priority.PRIORITY_BELOW_NORMAL]]);
+  assert.equal(lowerPriority(undefined, () => { throw new Error("not asked"); }), false, "no process, nothing to set");
+  assert.equal(lowerPriority(4321, () => { throw new Error("access denied"); }), false, "refused: carried on");
 });
 
 test("the newest engine in the engine folder is the one used", () => {

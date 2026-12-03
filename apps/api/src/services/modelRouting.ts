@@ -77,6 +77,55 @@ export function forgetHardwareForTests(): void {
   hardwareRead = null;
 }
 
+/** Whether a model is one of the big ones (7B and up) that want the whole of an 8 GB card. */
+export function isBigModel(name: string): boolean {
+  return big.test(name);
+}
+
+// A graphics card someone else is using.
+//
+// Seen on the owner's PC on 2026-12-02, with OBS open: qwen2.5-coder 7B loaded at its usual window,
+// then read a 2,048-token prompt in about seven minutes - it reads over 3,000 tokens a second on that
+// card - and the request ran out its whole three minutes for nothing while the PC crawled. Whatever
+// the other program was doing to the card, a model that has not written a word long after it should
+// have is not going to come good, and a smaller one has the better chance. So the loop gives up on it
+// early (firstWordAllowanceMs), the orchestrator tries one small model, and for a while after that
+// new requests go to a small model first, rather than each one finding the same thing out again.
+
+/** After a model stalled on a busy card, how long new requests go to a small model first. */
+export const busyCardMemoryMs = 10 * 60_000;
+let busyCardAt: number | null = null;
+
+/** A model stalled on the graphics card just now. */
+export function noteBusyCard(now = Date.now()): void {
+  busyCardAt = now;
+}
+
+/** Whether a model stalled on the graphics card in the last few minutes. */
+export function cardRecentlyBusy(now = Date.now()): boolean {
+  return busyCardAt !== null && now - busyCardAt < busyCardMemoryMs;
+}
+
+export function forgetBusyCardForTests(): void {
+  busyCardAt = null;
+}
+
+/**
+ * How long a model on a graphics card is given to write its first word - an answer, a thought or a
+ * tool call - before the card is taken to be too busy for it; null where there is no card.
+ *
+ * Generous: a minute for loading the model (38 s off a hard disk) and starting, then a floor of 200
+ * prompt tokens a second, fifteen times slower than this card reads one. A PC with no NVIDIA card runs
+ * the model on its processor, where tens of tokens a second is normal, so it is left to the request's
+ * own time limit. TRHAI_FIRST_WORD_MS sets it outright (and is how the tests make it short).
+ */
+export function firstWordAllowanceMs(promptTokens: number, hardware: Hardware | null, env: NodeJS.ProcessEnv = process.env): number | null {
+  const asked = Number(env.TRHAI_FIRST_WORD_MS);
+  if (asked > 0) return asked;
+  if (!hardware?.gpu) return null;
+  return 60_000 + Math.ceil(Math.max(0, promptTokens) / 200) * 1000;
+}
+
 /** Whether a task is one any talking model does well, so a model already loaded is kept rather than swapped. */
 export function anyModelWillDo(kind: TaskKind): boolean {
   return kind === "quick" || kind === "general";
@@ -101,13 +150,15 @@ function preferencesFor(kind: TaskKind): string[] {
  * - `loaded`: for a task any model does well, a loaded model that is at all suitable goes first, because
  *   a swap is seconds of loading for no better answer. A specialist task swaps.
  * - `pinned`: a model the person chose (TRHAI_MODEL, or the conversation's own pick) goes first, always.
+ * - `busy`: a model stalled on the card a few minutes ago (cardRecentlyBusy), so the big models are
+ *   treated as having no room - they stay at the end - until it has had time to clear.
  */
 export function modelOrderFor(
   kind: TaskKind,
   installed: string[],
-  options: { hardware?: Hardware | null; loaded?: string[]; pinned?: string } = {}
+  options: { hardware?: Hardware | null; loaded?: string[]; pinned?: string; busy?: boolean } = {}
 ): string[] {
-  const room = options.hardware ? hasRoomForSevenB(options.hardware) : true;
+  const room = !options.busy && (options.hardware ? hasRoomForSevenB(options.hardware) : true);
   const ordered: string[] = [];
   const take = (name: string | undefined) => { if (name && !ordered.includes(name)) ordered.push(name); };
   const find = (preference: string) => installed.find((name) => isModelOrSize(preference, name));

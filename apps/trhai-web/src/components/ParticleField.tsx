@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { CoreState } from "./Core";
+import { frameIntervalFor, framesWorth, windowInFront } from "../lib/frameRate";
 
 // The ambient field behind the core.
 //
@@ -31,7 +32,6 @@ const particleCount = 48;
  * open all day behind an app people leave running.
  */
 const targetFps = 30;
-const frameIntervalMs = 1000 / targetFps;
 
 /** How each state moves the field. Speed multiplies drift; pull draws toward the centre. */
 const behaviour: Record<CoreState, { speed: number; pull: number; alpha: number }> = {
@@ -169,13 +169,13 @@ export function ParticleField({ state = "idle", className }: { state?: CoreState
 
     const loop = (nowMs: number) => {
       frame = requestAnimationFrame(loop);
-      if (nowMs - lastDrawAt < frameIntervalMs) return;
+      if (nowMs - lastDrawAt < frameIntervalFor(targetFps, windowInFront())) return;
 
       // Drift is per-frame, so a slower loop would move the field more slowly
       // rather than the same distance less often. This keeps the speed the
       // same at any rate; clamped so a stalled tab does not resume with every
       // particle teleporting.
-      const delta = lastDrawAt === 0 ? 1 : Math.min(4, (nowMs - lastDrawAt) / (1000 / 60));
+      const delta = lastDrawAt === 0 ? 1 : framesWorth(nowMs - lastDrawAt);
       lastDrawAt = nowMs;
       renderFrame(delta);
     };

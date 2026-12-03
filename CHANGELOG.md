@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A busy graphics card no longer stalls the app or the PC** (KNOWN_ISSUES #38, #39): a model that has
+  not written a word long after it should have is stopped and a small model answers instead, the next ten
+  minutes start with a small model, the reply says the card is busy and what to do, a stop ends the
+  engine's work within one 512-token chunk, the engine runs below normal priority, and the animations
+  drop to 10 frames a second while the window is behind another program.
 - **Keep me signed in lasts while the app is used**: a session past half of its 30 days is given a
   fresh 30 days when it is used, and the window saves the new date; one left unused for 30 days still
   ends.
