@@ -1,3 +1,4 @@
+import { asksToRunTests } from "./testRunner.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
 import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
 import {
@@ -169,6 +170,8 @@ export const maxToolRounds = 4;
 const untrustedRetrievedContentTools = new Set([
   // A repository's file names, commit messages and changes are its authors' words, not the user's.
   "git_status", "git_log", "git_diff", "git_branch",
+  // A project's test output is the project's words, not the user's.
+  "run_tests",
   "fetch_url", "list_documents", "list_files", "list_memories", "list_schedules", "look_at_image",
   "read_document", "read_file", "run_command", "search_conversation", "search_documents", "search_files",
   "search_memory", "summarize_document", "system_status", "web_search"
@@ -568,10 +571,14 @@ const mutatingTools = new Set([
   // "I added the schedule for you." said nothing about when. The tool's
   // own line - Scheduled "Build Check": Every weekday at 8:00 AM - is what
   // the user needs to check it against what they asked.
-  "add_schedule",
+  "add_schedule", "change_schedule",
   // "Committed" said over a commit git refused, or a branch said to be made when it was not:
   // git's own outcome line is what the user needs.
   "git_commit", "git_branch", "git_init",
+  // "All tests pass" said over a run that had two failures is the claim this
+  // list exists to stop: the run's own line - counts, and the names that
+  // failed - is what the user needs.
+  "run_tests",
   // The rendering succeeded and the model still answered "I'm sorry, I can't
   // complete that request." Its own line - Rendered "Login Flow" - is the truth
   // the user needs, and the contradictory refusal is dropped below.
@@ -1724,7 +1731,7 @@ export async function runAgent(
   const changesAsked = new Set<string>();
   // Tools that make one thing per request, whatever the arguments: a second
   // schedule, app or video in the same turn is never what was asked for.
-  const oncePerTurn = new Set(["add_schedule", "git_commit", "build_app", "change_app", "make_video", "make_music_video", "render_mockup"]);
+  const oncePerTurn = new Set(["add_schedule", "change_schedule", "git_commit", "build_app", "change_app", "make_video", "make_music_video", "render_mockup"]);
   const madeThisTurn = new Set<string>();
 
   // How many times each exact call has actually been run, across every round
@@ -1879,6 +1886,8 @@ export async function runAgent(
         schedules: mentionsScheduling(question),
         // The git tools only when the request is about git; see asksAboutGit.
         git: asksAboutGit(question),
+        // A project's tests only when the request asks for them to be run; see asksToRunTests.
+        tests: asksToRunTests(question),
         // (Not for converting a file: "extract the audio from clip.mp4" names a video, and wants neither video tool.)
         video: mentionsVideo(question) && !wantsMediaConverted(question),
         // A music video, the one made from a song, when the request is about one.

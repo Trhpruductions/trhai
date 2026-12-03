@@ -9,6 +9,23 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 ## Unreleased (on master, after v0.1.12)
 
 - **Git from chat** (TASKS P4-1): "what's changed in my-app", "show the last commits", "show me the diff", "commit the login fix", "make a branch called redesign", "put my app under git". Six tools - `git_status`, `git_log`, `git_diff`, `git_commit`, `git_branch`, `git_init` - that say what git actually did. A new repository gets a .gitignore leaving out node_modules and .env when it finds them, and is never started inside another. A commit takes exactly the files named (or every change when asked), never pushes, and with nothing staged and nothing named commits nothing and lists what changed. A branch switch that would overwrite uncommitted work is refused, never forced. Git is kept from running a repository's own programs: its fsmonitor, pager and hooks are switched off for these calls, diffs never run external drivers, and a repository whose own settings name a filter or signing program is refused. They reach the workspace, or the whole PC while machine access is on, like the file tools. A reply that says the work was pushed, after a commit and with nothing run that could push, has that sentence taken out.
+- **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
+  script, node's test runner, or pytest - is found, shown, and run once you say yes (or straight away while machine
+  access is on), and the answer is the runner's own count and the names that failed: *Tests FAILED: 2 passed, 1
+  failed (3 in all). Failed: divides by zero*, not "exit code 1". Counts are read from node, Jest, Vitest, Mocha,
+  pytest and a built app's own check. A yes is to that folder and that command: if the project's test command has
+  changed since, nothing runs. Workspace projects only; never on a scheduled run; stopped after 10 minutes.
+- **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
+  "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The
+  model's answer to "move" was to add a second reminder and keep the first; now the one there is changes in place
+  (its history of runs stays with it) and the reply says what it was and what it is. A bare "10" is read as the
+  nearer of 10 am and 10 pm (and asked about when both are as near); a one-time reminder keeps its day. Anything worded differently reaches the model with
+  only the new `change_schedule` tool in reach, never `add_schedule`.
+- **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
+  (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
+  and changes with it while the app is open. Applied before the first frame, like the accent. Every text and
+  status colour in it is measured at 4.97:1 or more in all four accents, and Windows' high-contrast themes still
+  win over it.
 - **Invitations on a copy other people sign in to** (KNOWN_ISSUES #9): in Settings, People and access, the owner
   or an administrator makes an invitation - a one-time code for one email address or for anyone holding it,
   shown once, good for a week - and passes it on (there is no mail service; *Copy a message to send them* writes

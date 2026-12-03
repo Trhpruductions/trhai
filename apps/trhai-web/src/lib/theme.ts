@@ -66,11 +66,78 @@ export function writeStoredBackdrop(storage: Pick<Storage, "setItem"> | undefine
   }
 }
 
+// Light or dark (Settings > Appearance). Dark is the system as it was drawn and stays the default; light is the
+// same shell on a pale field for a bright room or for anyone who reads dark-on-light more easily; "system" follows
+// Windows' own light or dark setting, and keeps following it while the app is open.
+
+export type ThemeChoice = "dark" | "light" | "system";
+export type Theme = "dark" | "light";
+
+export const themeChoices: ThemeChoice[] = ["dark", "light", "system"];
+export const defaultTheme: ThemeChoice = "dark";
+
+const themeKey = "trhai.theme.v1";
+
+export function isThemeChoice(value: unknown): value is ThemeChoice {
+  return typeof value === "string" && (themeChoices as string[]).includes(value);
+}
+
+export function readStoredTheme(storage: Pick<Storage, "getItem"> | undefined): ThemeChoice {
+  if (!storage) return defaultTheme;
+  try {
+    const value = storage.getItem(themeKey);
+    return isThemeChoice(value) ? value : defaultTheme;
+  } catch {
+    return defaultTheme;
+  }
+}
+
+export function writeStoredTheme(storage: Pick<Storage, "setItem"> | undefined, choice: ThemeChoice): void {
+  try {
+    storage?.setItem(themeKey, choice);
+  } catch {
+    // Applied for now even if it cannot be remembered.
+  }
+}
+
+/** The theme a choice comes to, given whether Windows (through the browser) prefers light. */
+export function resolveTheme(choice: ThemeChoice, prefersLight: boolean): Theme {
+  if (choice === "system") return prefersLight ? "light" : "dark";
+  return choice;
+}
+
+type ThemeWindow = { matchMedia?: (query: string) => MediaQueryList };
+let followingSystem: { list: MediaQueryList; listener: () => void } | null = null;
+
 /**
- * The inline script that applies the stored accent and background before
+ * Puts a choice on the page: data-theme on <html>, and - for "system" - a watch on the browser's light/dark
+ * preference, so turning Windows to light mode turns the app with it. Choosing again drops the old watch.
+ * Returns the theme now showing.
+ */
+export function applyTheme(choice: ThemeChoice, root: HTMLElement = document.documentElement, view: ThemeWindow = window): Theme {
+  if (followingSystem) {
+    followingSystem.list.removeEventListener("change", followingSystem.listener);
+    followingSystem = null;
+  }
+  const list = view.matchMedia?.("(prefers-color-scheme: light)");
+  const set = () => {
+    const theme = resolveTheme(choice, Boolean(list?.matches));
+    root.setAttribute("data-theme", theme);
+    return theme;
+  };
+  if (choice === "system" && list) {
+    const listener = () => { set(); };
+    list.addEventListener("change", listener);
+    followingSystem = { list, listener };
+  }
+  return set();
+}
+
+/**
+ * The inline script that applies the stored accent, background and theme before
  * first paint.
  *
- * Reading localStorage and setting two attributes, nothing else — this exists
+ * Reading localStorage and setting three attributes, nothing else — this exists
  * only to avoid a flash of the defaults while React hydrates (the key art
  * appearing for a moment behind a plain background, say), the same reason a
  * colour-scheme script runs this early in most dark-mode sites. Each value is
@@ -78,5 +145,7 @@ export function writeStoredBackdrop(storage: Pick<Storage, "setItem"> | undefine
  */
 export function themeBootScript(): string {
   return `(function(){try{var a=localStorage.getItem(${JSON.stringify(storageKey)});var valid=${JSON.stringify(accents)};if(valid.indexOf(a)!==-1){document.documentElement.setAttribute("data-accent",a);}`
-    + `var b=localStorage.getItem(${JSON.stringify(backdropKey)});var modes=${JSON.stringify(backdropModes)};if(modes.indexOf(b)!==-1){document.documentElement.setAttribute("data-backdrop",b);}}catch(e){}})();`;
+    + `var b=localStorage.getItem(${JSON.stringify(backdropKey)});var modes=${JSON.stringify(backdropModes)};if(modes.indexOf(b)!==-1){document.documentElement.setAttribute("data-backdrop",b);}`
+    + `var t=localStorage.getItem(${JSON.stringify(themeKey)});var light=t==="light"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);`
+    + `document.documentElement.setAttribute("data-theme",light?"light":"dark");}catch(e){}})();`;
 }

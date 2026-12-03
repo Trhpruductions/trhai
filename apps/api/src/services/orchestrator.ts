@@ -1,3 +1,4 @@
+import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
 import { checkAvailability, pinnedModel, readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { withChosenModel } from "./modelCatalog.js";
@@ -10,6 +11,8 @@ import type { TodoAccess } from "./todoTools.js";
 import type { CalendarAccess } from "./calendarTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import { workspaceRoot } from "./workspace.js";
+import { readdirSync } from "node:fs";
+import { asksToRunTests } from "./testRunner.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -56,7 +59,7 @@ import {
 } from "./memoryRequests.js";
 import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
 import { savedConversations } from "./conversationStore.js";
-import { resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
+import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
@@ -113,6 +116,8 @@ export type OrchestratorInput = {
   removeSchedule?: (id: string) => boolean;
   /** Pauses or resumes a schedule by id, for "turn off the 9am reminder". */
   setScheduleEnabled?: (id: string, enabled: boolean) => boolean;
+  /** Changes a schedule in place, for "move my 9am reminder to 10". */
+  changeSchedule?: (id: string, change: RequestedScheduleChange) => ScheduleChangeOutcome;
   /** Documents in this session, for the document tools. */
   documents?: Array<{ id: string; title: string; body: string }>;
   /** Saves a new document, for the "write_document" tool. */
@@ -274,6 +279,10 @@ export async function runAssistantOrchestrator(
   const sending = await resolveSendMessage(input, approving, effectiveMessage);
   if (sending) return sending;
 
+  // A project's tests the user has just approved running, or turned down.
+  const testing = await resolveRunTests(input, approving, effectiveMessage);
+  if (testing) return testing;
+
   // Images sent with the message go to the vision model with the question.
   const looking = !approving && !resuming ? await resolveImages(input) : null;
   if (looking) return looking;
@@ -341,6 +350,11 @@ export async function runAssistantOrchestrator(
 
   const togglingSchedule = resolveToggleSchedule(input, approving, effectiveMessage);
   if (togglingSchedule) return togglingSchedule;
+
+  // "move my 9am reminder to 10" made a second reminder at 10 and kept the
+  // one at 9. Changed in place here; see scheduleChange.ts.
+  const changingSchedule = resolveChangeSchedule(input, approving, effectiveMessage);
+  if (changingSchedule) return changingSchedule;
 
   // "every day at 9:15 am remind me to drink water" - saved here when the
   // words and the timing are all there; see resolveCreateReminder.
@@ -888,6 +902,95 @@ async function resolveSendMessage(
     return reply("Not sent. Nothing went out.");
   }
   return null;
+}
+
+/** "run the tests", "re-run its tests again", "do the tests pass?" - asking about no project in particular. */
+const bareRunTests = /^(?:please\s+|can you\s+|could you\s+)?(?:(?:run|re-?run|execute)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+|these\s+|those\s+)?(?:unit\s+)?(?:tests?|test suite|smoke tests?|specs?)(?:\s+again)?|(?:do|are)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+)?tests\s+(?:pass|passing|still pass|still passing)(?:\s+now)?)(?:\s+(?:please|now))?\s*[.!?]*$/i;
+
+/**
+ * The workspace folder a request names, whole: "tip-calculator" in "run the
+ * tests for the tip calculator". The longest wins, so "tip-calculator" beats
+ * "calculator". A part of a folder's name is not the folder.
+ */
+function folderNamedIn(folders: string[], request: string): string | null {
+  const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const said = words(request);
+  const named = folders
+    // A folder called "tests" or "app" is not named by "run the tests" or "the app's tests".
+    .filter((folder) => words(folder).trim().length > 0 && !/^ (?:tests?|specs?|app|apps|project|src|lib) $/.test(words(folder)))
+    .filter((folder) => said.includes(words(folder)))
+    .sort((a, b) => words(b).length - words(a).length);
+  return named[0] ?? null;
+}
+
+/** The top-level folders of the workspace: the projects a request can name. */
+function workspaceFolders(): string[] {
+  try {
+    return readdirSync(workspaceRoot(), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Running a project's tests, decided here rather than left to the model:
+ * "run the tests for the calculator" finds the folder and its test command,
+ * and asks - naming both - before anything runs (or runs it, when machine
+ * access is on, which is the authorisation for commands). A yes runs the
+ * held call itself, the folder and the command that were shown, not a fresh
+ * model call that could name another project; the handler checks the
+ * project's command is still that one. See testRunner.ts.
+ */
+async function resolveRunTests(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const context = {
+    memories: [], knowledge: [], sessionId,
+    ...(input.listApps ? { listApps: input.listApps } : {})
+  };
+
+  if (approving?.tool === "run_tests") {
+    const result = await runTool(
+      { name: "run_tests", arguments: approving.arguments },
+      { ...context, request: approving.request, confirmedActions: new Set(["run_tests"]) }
+    );
+    return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
+  }
+  if (approving) return null;
+  if (isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "run_tests") {
+    clearPendingConfirmation(sessionId);
+    return deterministicResult(effectiveMessage, "Not run. No tests were started.", "tests");
+  }
+  if (!asksToRunTests(effectiveMessage)) return null;
+
+  // Which project: a workspace folder the request names in full, or - only for
+  // a bare "run the tests" - the one worked on most recently. Anything else
+  // ("the calculator tests" with no folder called that, "the tests in my-lib")
+  // is the model's to sort out: a loose match ran a folder called no-tests for
+  // "run the tests", which is the wrong project with a confident face.
+  const named = folderNamedIn(workspaceFolders(), effectiveMessage);
+  if (!named && !(bareRunTests.test(effectiveMessage.trim()) && activeProject(sessionId))) return null;
+
+  const call = { name: "run_tests", arguments: (named ? { project: named } : {}) as Record<string, unknown> };
+  const result = await runTool(call, { ...context, request: effectiveMessage });
+  if (result.needsConfirmation) {
+    const pending = { tool: "run_tests", arguments: call.arguments, request: effectiveMessage };
+    recordPendingConfirmation(sessionId, pending);
+    return deterministicResult(
+      effectiveMessage,
+      `This would run \`${String(call.arguments.command)}\` in ${String(call.arguments.project)} - the project's own tests, which can do `
+        + "anything its test script says. Say yes to run them, or no to leave them.",
+      "confirm",
+      { tool: "run_tests", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
+    );
+  }
+  return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "
@@ -1657,6 +1760,57 @@ function resolveToggleSchedule(
     return reply(`Several schedules match that:\n${listSchedulesBrief(match.candidates)}\n\nSay which one to ${verb}, by name.`);
   }
   return reply(`No schedule matches "${target}", so nothing was changed. Your schedules:\n${listSchedulesBrief(schedules)}`);
+}
+
+/**
+ * Changing a schedule's time, days, words or name. No confirmation, like a
+ * pause: nothing is lost, and the reply says what it was and what it is now,
+ * so a wrong reading is seen at once and is one sentence to put back.
+ */
+function resolveChangeSchedule(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): OrchestratorResult | null {
+  if (approving || !input.changeSchedule || !input.listSchedules) return null;
+  const parsed = parseChangeScheduleRequest(effectiveMessage);
+  if (!parsed) return null;
+
+  const reply = (text: string) => deterministicResult(effectiveMessage, text, "schedule");
+  const schedules = input.listSchedules();
+  if (schedules.length === 0) return reply("No schedules are set, so there is nothing to change. Ask me to set one up.");
+
+  let schedule: ScheduleSummary;
+  if (!parsed.target.trim()) {
+    if (schedules.length > 1) return reply(`Which schedule should I change? Your schedules:\n${listSchedulesBrief(schedules)}`);
+    schedule = schedules[0];
+  } else {
+    const match = matchSchedule(parsed.target, schedules);
+    if (match.kind === "several") {
+      return reply(`Several schedules match that:\n${listSchedulesBrief(match.candidates)}\n\nSay which one to change, by name.`);
+    }
+    if (match.kind === "none") {
+      return reply(`No schedule matches "${parsed.target}", so nothing was changed. Your schedules:\n${listSchedulesBrief(schedules)}`);
+    }
+    schedule = match.schedule;
+  }
+
+  const outcome = input.changeSchedule(schedule.id, parsed);
+  if (!outcome.ok) {
+    switch (outcome.reason) {
+      case "unchanged": return reply(`"${schedule.name}" is already set that way (${schedule.cadenceLabel}), so nothing was changed.`);
+      case "in-the-past": return reply(`That time has already passed, so "${schedule.name}" was left as it is (${schedule.cadenceLabel}). Say a time still ahead.`);
+      case "needs-half": return reply(`"${schedule.name}" runs ${schedule.cadenceLabel.toLowerCase()}, so a bare hour could be morning or evening. Say am or pm, and I will move it.`);
+      case "needs-time": return reply(`What time should "${schedule.name}" run? Say it with the change, like "move it to 9 am".`);
+      case "not-found": return reply("That schedule is no longer set, so nothing was changed.");
+      default: return reply("That change could not be made, so the schedule was left as it is.");
+    }
+  }
+
+  const { before, after } = outcome;
+  if (parsed.kind === "name") return reply(`Renamed "${before.name}" to "${after.name}". It still runs ${after.cadenceLabel.toLowerCase()}.`);
+  if (parsed.kind === "words") return reply(`"${after.name}" now says "${after.words}" (it said "${before.words}"). It still runs ${after.cadenceLabel.toLowerCase()}.`);
+  return reply(`Moved "${after.name}" from ${before.cadenceLabel.toLowerCase()} to ${after.cadenceLabel.toLowerCase()}.`);
 }
 
 /**

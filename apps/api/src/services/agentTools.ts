@@ -59,9 +59,11 @@ import { beginEvent, endEvent, recordEvent } from "./executionLog.js";
 import { recordToolUse } from "./toolUsage.js";
 import { enterStage } from "./reasoningStage.js";
 import {
-  addSchedule, calendarWords, describeAction, describeCadence, listSchedules, type Cadence
+  addSchedule, calendarWords, describeAction, describeCadence, listSchedules, updateSchedule, type Cadence, type ScheduleChange
 } from "./scheduleStore.js";
+import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
+import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
 } from "./calendarTools.js";
@@ -1158,6 +1160,31 @@ export const toolDefinitions: ToolDefinition[] = [
       }
     }
   },
+  // "move my 9am reminder to 10" was answered with add_schedule, and left two
+  // reminders: the old one at 9 and a new one at 10. This changes the one there is.
+  {
+    type: "function",
+    function: {
+      name: "change_schedule",
+      description: "Change a schedule the user already has: when it runs, which days, its words, or its name. Use it "
+        + "when they ask to move, reschedule, rename or change a reminder or schedule - never add_schedule, which "
+        + "would leave the old one as well. Give only what changes; the rest stays as it is.",
+      parameters: {
+        type: "object",
+        properties: {
+          schedule: { type: "string", description: "Which schedule: its name as list_schedules shows it, or its words." },
+          new_name: { type: "string", description: "A new name for it." },
+          reminder: { type: "string", description: "New words to show when it fires." },
+          prompt: { type: "string", description: "A new question to put to the assistant when it fires." },
+          daily_at: { type: "string", description: "A new 24-hour time like 10:00, to run once a day at." },
+          weekdays_only: { type: "boolean", description: "true for weekdays only, false for every day." },
+          every_minutes: { type: "string", description: "Run every N minutes instead." },
+          at: { type: "string", description: "To run once instead: the date and time as YYYY-MM-DD HH:MM, local time." }
+        },
+        required: ["schedule"]
+      }
+    }
+  },
 
   {
     type: "function",
@@ -1436,6 +1463,25 @@ export const toolDefinitions: ToolDefinition[] = [
       }
     }
   },
+  // "run its tests" had only run_command, offered only with machine access on,
+  // and reporting an exit code. See testRunner.ts.
+  {
+    type: "function",
+    function: {
+      name: "run_tests",
+      description:
+        "Run a project's own tests - its npm \"test\" script, node's test runner, or pytest - and report how many "
+        + "passed and failed, and which failed. Use it when the user asks to run, re-run or check the tests, or whether "
+        + "they pass. The person is shown the command and asked before it runs. Not run_command, and not run_app.",
+      parameters: {
+        type: "object",
+        properties: {
+          project: { type: "string", description: "The project's folder in the workspace. Omit for the project worked on most recently." }
+        },
+        required: []
+      }
+    }
+  },
   {
     type: "function",
     function: {
@@ -1649,7 +1695,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
  */
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
-  "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule",
+  "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
   "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init"
 ]);
 
@@ -1671,8 +1717,10 @@ const memoryWritingTools = new Set(["remember"]);
 
 /** Offered only when the request names a clock time; see looksLikeClockMath. */
 const clockTools = new Set(["shift_time"]);
+/** Offered only when the request asks for tests to be run; see asksToRunTests. */
+const testTools = new Set(["run_tests"]);
 /** Offered only when the request is about something recurring; see mentionsScheduling. */
-const scheduleTools = new Set(["add_schedule"]);
+const scheduleTools = new Set(["add_schedule", "change_schedule"]);
 /** Offered only when the request is about the user's own to-do list; see wantsTodo. */
 const taskTools = new Set(["list_tasks", "add_task", "complete_task", "remove_task"]);
 /** Offered when the request is about the calendar; see wantsCalendar. */
@@ -1750,7 +1798,7 @@ export function availableTools(
   options: {
     scaffolding?: boolean; changes?: boolean; arithmetic?: boolean; dates?: boolean; clock?: boolean;
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
-    schedules?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
+    schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
     presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean;
   } = {}
@@ -1769,6 +1817,7 @@ export function availableTools(
   const allowFileWrites = options.files ?? true;
   const allowMemory = options.memory ?? true;
   const allowSchedules = options.schedules ?? true;
+  const allowTests = options.tests ?? true;
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
   const allowVideo = options.video ?? true;
@@ -1804,6 +1853,7 @@ export function availableTools(
     if (!allowWrites && writingTools.has(name)) return false;
     if (!allowMemory && memoryWritingTools.has(name)) return false;
     if (!allowSchedules && scheduleTools.has(name)) return false;
+    if (!allowTests && testTools.has(name)) return false;
     // The to-do list only when the request is about it; see wantsTodo.
     if (!allowTasks && taskTools.has(name)) return false;
     if (!allowCalendar && calendarTools.has(name)) return false;
@@ -1981,6 +2031,37 @@ function matchProjectName(candidates: string[], project: string): string {
 /** The folders of the apps running right now. */
 function runningAppNames(context: ToolContext): string[] {
   return (context.runningApps?.() ?? []).map((app) => app.project);
+}
+
+/**
+ * The folder whose tests run_tests runs, and its test command: the one named
+ * (loosely, as run_app reads it), else the project worked on most recently.
+ * Inside the workspace only, like every other tool that touches a project.
+ */
+function testTarget(call: ToolCall, context: ToolContext):
+  { ok: true; project: string; dir: string; command: TestCommand } | { ok: false; content: string } {
+  const given = requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null;
+  const asked = appTheUserNamed(builtAppNames(context), given, context.request) ?? activeProject(context.sessionId);
+  if (!asked) {
+    return { ok: false, content: "run_tests needs project: the folder in the workspace whose tests to run. Nothing was run." };
+  }
+  const folderAt = (name: string): string | null => {
+    const resolved = resolveInWorkspace(name);
+    try {
+      return resolved && statSync(resolved).isDirectory() ? resolved : null;
+    } catch {
+      return null;
+    }
+  };
+  // A folder named exactly is that folder; otherwise the loose name is read against the built apps.
+  const project = folderAt(asked) ? asked : resolveBuiltProject(context, asked);
+  const dir = folderAt(project);
+  if (!dir) {
+    return { ok: false, content: `There is no project folder called "${project}" in the workspace, so no tests were run.` };
+  }
+  const found = detectTestCommand(dir);
+  if (!found.ok) return { ok: false, content: `No tests were run in ${project}: ${found.reason}.` };
+  return { ok: true, project, dir, command: found.command };
 }
 
 /** Every built app, running or not; the running list when no built-app list is wired. */
@@ -2446,7 +2527,28 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     if (problem) return { ok: false, content: problem };
   }
 
-  const preAuthorised = call.name === "run_command" && commandsArmed();
+  // run_tests runs whatever the project's test script says, so it is held like
+  // a command - and the command is worked out here, before it is held, and put
+  // into the call: what the person approves names the folder and the exact
+  // command, and the handler refuses if that has changed since. A project with
+  // no tests, or a folder that is not there, is said now, not after a "yes".
+  if (isRegistered && call.name === "run_tests") {
+    if (context.unattended) {
+      return { ok: false, content: "Nothing was run. A scheduled run has nobody to approve running a project's tests, so it cannot run them." };
+    }
+    const target = testTarget(call, context);
+    if (!target.ok) return { ok: false, content: target.content };
+    // An approved call carries the command that was approved; it is kept, for the
+    // handler to check against the project's command as it is now. On a first
+    // call it is always the one found here: a command the model put in itself is
+    // not what the person would be shown. (Either way, only the command found in
+    // the project ever runs.)
+    const approvedCommand = context.confirmedActions?.has("run_tests") ? requireString(call.arguments.command) : null;
+    call.arguments = { ...call.arguments, project: target.project, command: approvedCommand ?? target.command.label };
+  }
+
+  // Machine access on is the authorisation for commands, a project's test command included.
+  const preAuthorised = (call.name === "run_command" || call.name === "run_tests") && commandsArmed();
 
   if (isRegistered && requiresConfirmation(call.name)
     && !preAuthorised && !context.confirmedActions?.has(call.name)) {
@@ -3306,6 +3408,22 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       noteProjectTouched(context.sessionId, `${project}/server.js`);
       const was = started.alreadyRunning ? "was already running" : "is now running";
       return { ok: true, content: `"${project}" ${was} at ${started.app.url} - open that to use it.` };
+    }
+
+    case "run_tests": {
+      const target = testTarget(call, context);
+      if (!target.ok) return { ok: false, content: target.content };
+      // Approved for one command: if the project's test command is not that one now, nothing runs.
+      const approved = requireString(call.arguments.command);
+      if (approved && approved !== target.command.label) {
+        return {
+          ok: false,
+          content: `Nothing was run: the tests in ${target.project} would now run \`${target.command.label}\`, not the \`${approved}\` that was approved. Ask again to see the new command.`
+        };
+      }
+      noteProjectTouched(context.sessionId, `${target.project}/package.json`);
+      const run = await runProjectTests(target.dir, target.command);
+      return describeTestRun(target.project, target.command, run);
     }
 
     case "stop_app": {
@@ -4292,6 +4410,72 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         ok: true,
         content: `Scheduled "${saved.name}": ${describeCadence(saved.cadence)}.`
       };
+    }
+
+    case "change_schedule": {
+      const found = findNamedSchedule(requireString(call.arguments.schedule) ?? "");
+      if (!found.ok) return { ok: false, content: found.content };
+      const current = found.schedule;
+      const now = (context.now ?? (() => new Date()))();
+      const change: ScheduleChange = {};
+
+      const newName = requireString(call.arguments.new_name);
+      if (newName) change.name = newName;
+      const reminder = requireString(call.arguments.reminder);
+      const prompt = requireString(call.arguments.prompt);
+      if (reminder && prompt) return { ok: false, content: "Give reminder or prompt, not both. Nothing was changed." };
+      if (reminder) change.action = { kind: "remind", text: reminder };
+      if (prompt) change.action = { kind: "ask", prompt };
+
+      const dailyAt = requireString(call.arguments.daily_at);
+      const everyRaw = call.arguments.every_minutes;
+      const every = typeof everyRaw === "number" ? everyRaw : Number(requireString(everyRaw as string) ?? NaN);
+      const atRaw = requireString(call.arguments.at);
+      const weekdaysArg = call.arguments.weekdays_only;
+      const weekdaysSaid = weekdaysArg === true || weekdaysArg === "true" ? true : weekdaysArg === false || weekdaysArg === "false" ? false : null;
+      if ([dailyAt, Number.isFinite(every) && every > 0 ? "every" : null, atRaw].filter(Boolean).length > 1) {
+        return { ok: false, content: "Give one of daily_at, every_minutes or at. Nothing was changed." };
+      }
+      if (dailyAt || (weekdaysSaid !== null && current.cadence.kind === "daily")) {
+        let minuteOfDay = current.cadence.kind === "daily" ? current.cadence.minuteOfDay : null;
+        if (dailyAt) {
+          const at = /^([0-9]{1,2}):([0-9]{2})$/.exec(dailyAt.trim());
+          if (!at || Number(at[1]) > 23 || Number(at[2]) > 59) return { ok: false, content: `"${dailyAt}" is not a 24-hour time like 09:00. Nothing was changed.` };
+          minuteOfDay = Number(at[1]) * 60 + Number(at[2]);
+        }
+        // The time the user said, where they said one plainly, over the model's reading of it.
+        const spoken = context.request ? timeAskedFor(context.request) : null;
+        if (spoken !== null && dailyAt) minuteOfDay = spoken;
+        if (minuteOfDay === null) return { ok: false, content: "daily_at is needed to make it a daily schedule. Nothing was changed." };
+        const weekdaysOnly = weekdaysSaid ?? (current.cadence.kind === "daily" && current.cadence.weekdaysOnly === true);
+        change.cadence = weekdaysOnly ? { kind: "daily", minuteOfDay, weekdaysOnly: true } : { kind: "daily", minuteOfDay };
+      } else if (Number.isFinite(every) && every > 0) {
+        change.cadence = { kind: "interval", minutes: Math.round(every) };
+      } else if (atRaw) {
+        const once = parseOnceTime(atRaw, now);
+        if (!once.ok) return { ok: false, content: `${once.reason} Nothing was changed.` };
+        change.cadence = { kind: "once", at: once.at.toISOString() };
+      }
+
+      if (!change.name && !change.action && !change.cadence) {
+        return { ok: false, content: "Say what to change: new_name, reminder, prompt, daily_at, weekdays_only, every_minutes or at. Nothing was changed." };
+      }
+      const updated = updateSchedule(current.id, change, now);
+      if (!updated.ok) {
+        return {
+          ok: false,
+          content: updated.reason === "in-the-past" ? "That moment has already passed. Nothing was changed."
+            : updated.reason === "not-found" ? "That schedule is no longer set. Nothing was changed."
+              : "That change is not one a schedule can take. Nothing was changed."
+        };
+      }
+      const before = updated.before;
+      const after = updated.schedule;
+      const parts: string[] = [];
+      if (before.name !== after.name) parts.push(`renamed from "${before.name}"`);
+      if (describeCadence(before.cadence) !== describeCadence(after.cadence)) parts.push(`${describeCadence(before.cadence)} is now ${describeCadence(after.cadence)}`);
+      if (describeAction(before.action) !== describeAction(after.action)) parts.push(`now ${describeAction(after.action)}`);
+      return { ok: true, content: `Changed "${after.name}": ${parts.join("; ") || "nothing was different"}. No second schedule was made.` };
     }
 
     case "current_datetime": {

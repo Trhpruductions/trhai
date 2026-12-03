@@ -416,6 +416,47 @@ export function setScheduleEnabled(id: string, enabled: boolean, now = new Date(
   return { ...target };
 }
 
+export type ScheduleChange = { name?: string; cadence?: Cadence; action?: ScheduleAction };
+
+export type ScheduleUpdate =
+  | { ok: true; before: Schedule; schedule: Schedule }
+  | { ok: false; reason: "not-found" | "invalid" | "in-the-past" };
+
+/**
+ * Changes a schedule in place: its name, when it runs, or what it does - "move my 9am reminder to 10",
+ * "make the backup every 30 minutes", "change the water reminder to say drink tea". Kept, not removed and
+ * added again, so its history of runs stays with it. A new time starts the clock from now; a one-time
+ * schedule moved to a moment still ahead is switched on again, since that is what moving it means.
+ * Returns the schedule as it was and as it is, so the reply can say both.
+ */
+export function updateSchedule(id: string, change: ScheduleChange, now = new Date()): ScheduleUpdate {
+  loadFromDisk();
+  const target = schedules.find((entry) => entry.id === id);
+  if (!target) return { ok: false, reason: "not-found" };
+  const before = { ...target, cadence: { ...target.cadence }, action: { ...target.action } } as Schedule;
+
+  const name = change.name === undefined ? target.name : change.name.trim().slice(0, 120);
+  if (!name) return { ok: false, reason: "invalid" };
+  if (change.cadence !== undefined && !isCadence(change.cadence)) return { ok: false, reason: "invalid" };
+  if (change.action !== undefined && !isScheduleAction(change.action)) return { ok: false, reason: "invalid" };
+  if (change.cadence?.kind === "once" && new Date(change.cadence.at).getTime() <= now.getTime()) return { ok: false, reason: "in-the-past" };
+
+  target.name = name;
+  if (change.action) {
+    const prompt = change.action.kind === "ask" ? change.action.prompt.trim().slice(0, maxPromptLength)
+      : change.action.kind === "remind" ? change.action.text.trim().slice(0, maxPromptLength) : "";
+    target.prompt = prompt;
+    target.action = change.action.kind === "ask" ? { kind: "ask", prompt } : change.action.kind === "remind" ? { kind: "remind", text: prompt } : change.action;
+  }
+  if (change.cadence) {
+    target.cadence = change.cadence;
+    target.nextDueAt = nextDueAfter(change.cadence, now).toISOString();
+    if (change.cadence.kind === "once") target.enabled = true;
+  }
+  saveToDisk();
+  return { ok: true, before, schedule: { ...target } };
+}
+
 export function removeSchedule(id: string): boolean {
   loadFromDisk();
   const next = schedules.filter((entry) => entry.id !== id);

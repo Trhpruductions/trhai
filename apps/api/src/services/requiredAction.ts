@@ -4,6 +4,8 @@ import {
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
+import { asksToChangeASchedule } from "./scheduleChange.js";
+import { asksToRunTests } from "./testRunner.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
 //
@@ -37,6 +39,10 @@ const moment = ["current_datetime"];
 
 export function actionAskedFor(question: string): ActionFamily | null {
   const text = question ?? "";
+  // "run the tests" with run_command and an exit code left in reach was answered from memory of the code.
+  if (asksToRunTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
+  // "move my water reminder to 10" is a change to the one there is: add_schedule made a second.
+  if (asksToChangeASchedule(text)) return { tools: ["change_schedule"], lookups: ["list_schedules", "current_datetime"] };
   // "commit my changes" answered "Committed!" with nothing run is the failure this file exists for.
   if (asksToStartARepository(text)) return { tools: ["git_init"], lookups: [] };
   if (asksToCommit(text)) return { tools: ["git_commit"], lookups: ["git_status", "git_diff"] };

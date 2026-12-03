@@ -121,3 +121,31 @@ test("in forced colours, state and edges are drawn with the system's own colours
     ":focus-visible", ".os-backdrop", ".os-nav-badge", ".os-input"
   ]) assert.ok(block.includes(needle), `the block covers ${needle}`);
 });
+
+// --- the light theme (os/light.css) ------------------------------------------------
+// Measured on the page itself and on a white panel over it (the light theme has no art: its panels sit on
+// the plain pale field), with every accent: text 4.5:1, a field's edge 3:1, white on a filled accent 4.5:1.
+
+const light = sheet("os/light.css");
+const lightPalette = ':root[data-theme="light"] .os {';
+const lightToken = (name: string, within = lightPalette) => token(light, name, within);
+
+test("the light theme's words read on its page and on its panels, in every accent", () => {
+  const page = solid(lightToken("--os-bg"), [255, 255, 255]);
+  const panel = solid(lightToken("--os-surface"), page);
+  for (const [name, need] of [["--os-text", 4.5], ["--os-text-2", 4.5], ["--os-text-3", 4.5], ["--os-ok", 4.5], ["--os-warn", 4.5], ["--os-danger", 4.5], ["--os-info", 4.5], ["--os-violet", 4.5]] as const) {
+    atLeast(need, solid(lightToken(name), page), page, `${name} on the page`);
+    atLeast(need, solid(lightToken(name), panel), panel, `${name} on a panel`);
+  }
+  for (const accent of ["cyan", "violet", "emerald", "amber"]) {
+    const within = accent === "cyan" ? lightPalette : `:root[data-theme="light"][data-accent="${accent}"] .os {`;
+    const colour = solid(lightToken("--os-accent", within), page);
+    atLeast(4.5, colour, page, `the ${accent} accent as text`);
+    atLeast(4.5, [255, 255, 255], colour, `white words on a filled ${accent} button`);
+  }
+});
+
+test("a field's edge in the light theme stands out from a white panel 3:1", () => {
+  const white: Rgb = [255, 255, 255];
+  atLeast(3, solid(lightToken("--os-line-field"), white), white, "a field's edge");
+});

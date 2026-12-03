@@ -14,7 +14,7 @@ export const sections: Section[] = [
   { id: "models", label: "Engine and models", summary: "The engine that runs the AI, and the models it runs.", keywords: "engine model models download install llama gguf ai setup first run qwen remove disk" },
   { id: "assistant", label: "Assistant", summary: "Personality, accent colour and agent.", keywords: "personality tone agent model accent colour color" },
   { id: "voice", label: "Voice", summary: "The voice AETHQORIN speaks with.", keywords: "voice speech speak piper sound" },
-  { id: "appearance", label: "Appearance", summary: "What stands behind everything.", keywords: "background scene theme look plain still living" },
+  { id: "appearance", label: "Appearance", summary: "Light or dark, and what stands behind everything.", keywords: "background scene theme look plain still living light dark mode bright windows" },
   { id: "keyboard", label: "Keyboard", summary: "Every shortcut, and the switch for the single-key one.", keywords: "keyboard shortcuts keys hotkeys slash accessibility" },
   { id: "messaging", label: "Texts and email", summary: "Your email account and Phone Link.", keywords: "email smtp texts sms phone link mail" },
   { id: "notifications", label: "Notifications", summary: "Desktop notifications for reminders and schedules.", keywords: "notifications reminders desktop alerts" },
