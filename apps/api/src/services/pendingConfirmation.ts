@@ -1,3 +1,5 @@
+import { recordActivity } from "./activityRecord.js";
+
 // A destructive action the assistant offered to take, waiting on a yes.
 //
 // The permission gate refuses a level 3 tool and tells the model to ask. That
@@ -37,6 +39,9 @@ export function recordPendingConfirmation(
   now: number = Date.now()
 ): void {
   pendingBySession.set(sessionId, { ...pending, askedAt: now });
+  // Every action held for a yes passes here, whether a resolver or the model proposed it,
+  // so this is where the activity record learns of it - in the confirmation's own words.
+  recordActivity(sessionId, { tool: pending.tool, outcome: "held", action: describePendingAction({ ...pending, askedAt: now }).verb }, new Date(now));
 }
 
 /**

@@ -59,6 +59,8 @@ export type HeldCounts = {
   todos: number;
   calendarEvents: number;
   finishedWork: number;
+  /** Entries in the record of what AETHQORIN did (Settings > Activity). Absent from an older service. */
+  activity?: number;
   thisCopy: null | {
     schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean;
     /** Absent from a service older than the file history; then nothing is claimed about it. */
@@ -142,6 +144,8 @@ export function describeErasure(held: HeldCounts | null, scope: EraseScope): str
     lines.push(held
       ? `${plural(held.conversations, "conversation", "conversations")}, ${plural(held.memories, "memory", "memories")}, ${plural(held.documents, "document", "documents")}, ${plural(held.todos, "to-do", "to-dos")}, ${plural(held.calendarEvents, "calendar event", "calendar events")} and ${plural(held.finishedWork, "finished task", "finished tasks")} kept for you`
       : "the conversations, memories, documents, to-dos, calendar events and finished tasks kept for you");
+    if (!held) lines.push("the record of what AETHQORIN did for you");
+    else if (held.activity) lines.push(`the record of what AETHQORIN did for you: ${plural(held.activity, "entry", "entries")}`);
   }
   if (scope.wholeCopy) {
     const copy = held?.thisCopy;

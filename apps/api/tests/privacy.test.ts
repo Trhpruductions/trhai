@@ -589,7 +589,7 @@ test("that an erasure was asked for and done is recorded without a name or an em
   const mine = kept.find((entry) => entry.accountRef === ada.id);
   assert.ok(mine, "this request is recorded");
   assert.equal(mine.complete, true);
-  assert.deepEqual(mine.scope, ["conversations, memories, documents, to-dos and task history", "account"]);
+  assert.deepEqual(mine.scope, ["conversations, memories, documents, to-dos, task history and activity record", "account"]);
   const text = JSON.stringify(kept);
   assert.ok(!text.includes("ada@example.com") && !text.includes("Ada Lovelace") && !text.includes("ADA"), "no name, email or content in the record");
 });
