@@ -54,7 +54,7 @@ import {
   parseNthThingRequest, parsePinRequest,
   parseRemoveScheduleRequest, parseToggleScheduleRequest
 } from "./memoryRequests.js";
-import { matchMemories, withoutForgotten } from "./factWording.js";
+import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
 import { resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
@@ -84,7 +84,7 @@ export type OrchestratorInput = {
   todo?: TodoAccess;
   calendar?: CalendarAccess;
   /** Facts the user asked to forget this session; see ComposerInput.forgottenFacts. */
-  forgottenFacts?: string[];
+  forgottenFacts?: ForgottenFact[];
   /** The file "it" means this turn; see resolveFilePronoun. Set by the orchestrator. */
   impliedFile?: string;
   /**

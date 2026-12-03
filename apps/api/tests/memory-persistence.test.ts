@@ -202,3 +202,39 @@ test("a fact saved through recordSingleMemory survives a restart", () => {
   assert.equal(restored.length, 1);
   assert.match(restored[0].body, /4471/);
 });
+
+test("a file from before the fingerprints loses the forgotten words when it is read (KNOWN_ISSUES #17)", async () => {
+  const { listForgottenFacts } = await import("../src/services/assistMemoryStore.js");
+  const { statesForgotten } = await import("../src/services/factWording.js");
+  resetAssistMemory();
+  const at = new Date().toISOString();
+  writeFileSync(memoryFile, JSON.stringify({
+    version: 1,
+    sessions: [{ key: "older", memories: [] }],
+    audit: [
+      { id: "a1", sessionKey: "older", memoryId: "m1", action: "forgotten", detail: "Api port 9090", createdAt: at },
+      { id: "a2", sessionKey: "older", memoryId: "m2", action: "forgotten", detail: "Replaced by a correction: my printer is on the second floor", createdAt: at },
+      { id: "a3", sessionKey: "older", memoryId: "m3", action: "recorded", detail: "Recorded via explicit: Deploys", createdAt: at }
+    ],
+    forgotten: [{ key: "older", facts: ["my api port is 9090", "my printer is on the second floor"] }]
+  }), "utf8");
+
+  reloadAssistMemoryFromDisk();
+  const prints = listForgottenFacts("older");
+  assert.equal(prints.length, 2);
+  assert.ok(statesForgotten("my api port is 9090", prints[0]), "the fact is still recognised");
+  assert.ok(statesForgotten("my printer is on the second floor", prints[1]));
+
+  // Read back as the app reads it: the file is encrypted, so a raw read would pass for the wrong reason.
+  const { readProtectedJsonFile } = await import("../src/services/protectedJson.js");
+  const onDisk = JSON.stringify(readProtectedJsonFile(memoryFile));
+  assert.match(onDisk, /forgottenSalt/, "the decrypted file is what is checked");
+  assert.doesNotMatch(onDisk, /9090|printer|second floor/, "written again at once, without the words");
+  assert.match(onDisk, /Recorded via explicit: Deploys/, "other records are left as they were");
+  const details = getMemoryAudit("older").map((entry) => entry.detail);
+  assert.ok(details.every((detail) => !/9090|printer/.test(detail)), details.join(" | "));
+
+  // And it stays that way across another restart, with the same salt.
+  reloadAssistMemoryFromDisk();
+  assert.ok(statesForgotten("my api port is 8080", listForgottenFacts("older")[0]), "an older value of the same thing");
+});

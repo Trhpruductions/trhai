@@ -35,7 +35,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 14 | OPEN | No LICENSE file in the repository; no third-party notices file in the installer; llama.cpp, the CUDA runtime and eSpeak NG are missing from the install records; the ffmpeg build is GPL. | docs/29 R8, R19; legal/services.ts:83 |
 | 15 | OPEN | The installer is not code-signed (SmartScreen warns). A certificate is a purchase: the owner's call. | docs/25 l.89 |
 | 16 | OPEN | The engine key is passed on the command line and written to the pid file. | docs/25 F21 |
-| 17 | OPEN | A deleted memory's text stays in the "forgotten" note; a licence payload holds the buyer's email. | docs/29 R7 |
+| 17 | PART FIXED 2026-12-02 | A deleted memory's text stayed in the "forgotten" note and in the record of changes. The note now holds one-way salted fingerprints that still keep the fact from being quoted back (`fingerprintFact`, `statesFingerprint`), records say only that a memory was forgotten, and a file from before is converted and written again the first time it is read. Left: a licence payload holds the buyer's email (changing it needs the signing key, which is on the other PC). | factWording.ts, assistMemoryStore.ts |
 | 18 | FIXED 2026-12-02 | `system_status`, `list_tasks` and `list_events` dropped a value they could not read without a word: "the D drive" measured the workspace's drive, "pending" listed every task, "past" listed only what was to come. They now read the forms a model writes ("the D drive", "D:\games", "pending", "completed", "past", "today", "tomorrow") and refuse anything else with what they take. | `toolArguments.ts` |
 | 19 | OPEN | Four voices of five and two models are not cleared for commercial use (Ryan non-commercial, Alan all rights reserved, Jarvis fan-made); the app downloads them from their makers and shows each licence. Owner's decision pending. | docs/23 l.176-196 |
 | 20 | OPEN | No pass with a real screen reader; no light theme. | docs/29 l.98 |
@@ -44,7 +44,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 
 | # | Status | Issue | Source |
 |---|---|---|---|
-| 21 | STALE | `README.md` is titled "Vexora AI", still describes the professional-advice caveat (removed in #154) and lists Email and Browser as not built (both exist). | README.md |
+| 21 | FIXED 2026-12-02 | `README.md` was titled "Vexora AI", described the professional-advice caveat (removed in #154) and listed Email and Browser as not built. The title and features were corrected in #167; the agents' caveat line and the former name ("Known as AETHQORIN until November" - it was TRH AI) are corrected now. | README.md |
 | 22 | STALE | docs/01-12 describe the August 2026 "Ascend AI" cloud/investor vision (hybrid compute, billing, multi-tenant, a nine-person team), which contradicts the product's hard constraints. docs/04 withdrew three epics; the rest have no status. | docs/01-12 |
 | 23 | STALE | docs/21 says "expect ~2,429 tests" (about 3,600 `test(` calls today); docs/29 says thirteen business facts are unset (the code has 12); docs/20 predates llama.cpp. | docs/20, 21, 29 |
 | 24 | STALE | Three product names in the tree: Vexora (README, docs/13, Launch-Vexora.bat), AETHQORIN (product), Ascend (`@ascend/*` package names, installed icon). Root `package.json` is 0.1.3 while the product is 0.1.12. | repo |
@@ -95,6 +95,6 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 
 | # | Status | Issue | Source |
 |---|---|---|---|
-| 30 | STALE | `toolPermissions.ts:26` says machine access is off by default and `tests/setup/isolate-state.ts` says "access starts off"; `commandRunner.ts:132` makes it on unless `TRHAI_MACHINE_ACCESS=off`. The test isolation should set it off explicitly. | commandRunner.ts, toolPermissions.ts |
+| 30 | FIXED 2026-12-02 | `toolPermissions.ts` said machine access is off by default and `tests/setup/isolate-state.ts` said "access starts off"; it is on unless `TRHAI_MACHINE_ACCESS=off`. Both comments now say so. The test isolation was not switched to off: run that way, eleven tests fail, among them the ones that check the default itself. | toolPermissions.ts, isolate-state.ts |
 | 31 | S4 | Piper and whisper default to `~/Vexora/piper` and `~/Vexora/whisper` (an old name) rather than the runtime folder; Settings installs them to the runtime folder, so the default only matters for a checkout. | piperSpeech.ts:88, whisperTranscribe.ts:41 |
 | 32 | S4 | The trial-start marker and `required-setup.json` are plain files; everything else is encrypted. Neither holds personal data. | licensing.ts:106, requiredSetup.ts:78 |

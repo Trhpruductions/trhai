@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // How a saved fact is worded, and how loosely two wordings are compared.
 //
 // Shared by the tools that act on a memory the model names and by the
@@ -74,6 +76,80 @@ export function statesFact(text: string, fact: string): boolean {
 }
 
 /**
+ * A fact someone asked to forget, kept without its words (KNOWN_ISSUES #17).
+ *
+ * The note of what was forgotten exists so the fact is not quoted back out of
+ * the conversation (see withoutForgotten). It used to hold the fact itself, so
+ * a deleted memory's text stayed on disk. Now it holds one-way hashes, salted
+ * per copy: of the fact's words, and of its subject ("my api port" of "my api
+ * port is 9090") - enough to recognise the fact, or an older value of it, in a
+ * turn, and nothing to read it back from.
+ */
+export type FactFingerprint = {
+  salt: string;
+  /** The hash of the fact's words, and how many words it has. */
+  whole: string;
+  words: number;
+  /** The hash of its subject's words, and how many; null when it has no "is". */
+  subject: string | null;
+  subjectWords: number;
+};
+
+/** A forgotten fact as the composer is handed it: its words (tests, older callers) or its fingerprint. */
+export type ForgottenFact = string | FactFingerprint;
+
+const copulaWords = new Set(["is", "are", "was", "were", "="]);
+
+/** A text's words, as the fingerprints count them: normalised, without punctuation at their edges. */
+export function factTokens(text: string): string[] {
+  return normalizeFact(text)
+    .split(" ")
+    .map((word) => word.replace(/^[^a-z0-9=]+|[^a-z0-9=]+$/g, ""))
+    .filter((word) => word.length > 0);
+}
+
+function hashWords(salt: string, words: string[]): string {
+  return createHash("sha256").update(`${salt}\u0000${words.join(" ")}`).digest("base64url");
+}
+
+/** The fingerprint of a fact, under `salt`. Null for a fact with no words. */
+export function fingerprintFact(fact: string, salt: string): FactFingerprint | null {
+  const words = factTokens(fact);
+  if (words.length === 0) return null;
+  const subject = subjectOf(fact);
+  const subjectWords = subject ? factTokens(subject) : [];
+  return {
+    salt,
+    whole: hashWords(salt, words),
+    words: words.length,
+    subject: subjectWords.length > 0 ? hashWords(salt, subjectWords) : null,
+    subjectWords: subjectWords.length
+  };
+}
+
+/**
+ * Whether a text states the fingerprinted fact - its words in a row, or its subject followed by
+ * "is", "are", "was", "were" or "=" - as statesFact does for a fact's words.
+ */
+export function statesFingerprint(text: string, fingerprint: FactFingerprint): boolean {
+  const words = factTokens(text);
+  for (let at = 0; at + fingerprint.words <= words.length; at += 1) {
+    if (hashWords(fingerprint.salt, words.slice(at, at + fingerprint.words)) === fingerprint.whole) return true;
+  }
+  if (!fingerprint.subject) return false;
+  for (let at = fingerprint.subjectWords; at < words.length; at += 1) {
+    if (!copulaWords.has(words[at])) continue;
+    if (hashWords(fingerprint.salt, words.slice(at - fingerprint.subjectWords, at)) === fingerprint.subject) return true;
+  }
+  return false;
+}
+
+/** Whether a text states a forgotten fact, whichever form it is kept in. */
+export function statesForgotten(text: string, fact: ForgottenFact): boolean {
+  return typeof fact === "string" ? statesFact(text, fact) : statesFingerprint(text, fact);
+}
+
+/**
  * A conversation with every turn that states a forgotten fact taken out, for
  * anything that hands the transcript to the model.
  *
@@ -84,12 +160,12 @@ export function statesFact(text: string, fact: string): boolean {
  * out goes with it - "Saved." answers nothing on its own - and so does any
  * reply that repeated the fact.
  */
-export function withoutForgotten<T extends { role: string; content: string }>(turns: T[], forgotten: string[]): T[] {
+export function withoutForgotten<T extends { role: string; content: string }>(turns: T[], forgotten: ForgottenFact[]): T[] {
   if (forgotten.length === 0) return turns;
   const kept: T[] = [];
   let answeringRemoved = false;
   for (const turn of turns) {
-    if (forgotten.some((fact) => statesFact(turn.content, fact))) {
+    if (forgotten.some((fact) => statesForgotten(turn.content, fact))) {
       answeringRemoved = turn.role === "user";
       continue;
     }

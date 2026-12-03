@@ -189,7 +189,8 @@ export type PersonalDataExport = {
   consents: ConsentRecord[];
   conversations: ExportedConversation[];
   memories: ReturnType<typeof listSessionMemories>;
-  forgottenNotes: string[];
+  /** One-way fingerprints of what was asked to be forgotten: the words are not kept (KNOWN_ISSUES #17). */
+  forgottenNotes: ReturnType<typeof listForgottenFacts>;
   documents: ReturnType<typeof listDocuments>;
   todos: ReturnType<typeof listTasks>;
   calendar: ReturnType<typeof listEvents>;
