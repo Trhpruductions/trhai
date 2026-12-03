@@ -240,8 +240,8 @@ const scheduleNoun = /\b(?:schedules?|reminders?|scheduled (?:tasks?|jobs?|runs?
 /** Removal verbs. Kept apart from the toggle verbs so the two never collide. */
 const removeScheduleVerb = /^(?:cancel|delete|remove|clear|get rid of|call off|kill|wipe|erase|drop) /;
 /** Pause verbs (disable) and resume verbs (enable). */
-const disableScheduleVerb = /^(?:turn off|pause|disable|suspend|mute|deactivate|silence|snooze|halt) /;
-const enableScheduleVerb = /^(?:turn on|resume|enable|unpause|unmute|reactivate|re-?enable|restart|unsnooze) /;
+const disableScheduleVerb = /^(?:turn off|switch off|pause|disable|suspend|mute|deactivate|silence|snooze|halt) /;
+const enableScheduleVerb = /^(?:turn on|switch on|resume|enable|unpause|unmute|reactivate|re-?enable|restart|unsnooze) /;
 
 /** "stop reminding me to water the plants" - a removal in different clothes. */
 const stopRemindingPattern = /^stop (?:reminding|alerting|notifying|telling|nagging|pinging) me (?:to |about |that |when )?(.+)$/;

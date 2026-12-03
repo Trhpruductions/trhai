@@ -45,7 +45,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | NOT STARTED | Last five runs with status visible; test | VS Code |
-| P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | NOT STARTED | Tools and tests | VS Code |
+| P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | DONE | Pause/resume/cancel were already answered in chat; changing the time, days, words or name is `resolveChangeSchedule` + the `change_schedule` tool (tests/schedule-change.test.ts) | VS Code |
 
 ## Phase 6 - security
 
