@@ -8,6 +8,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Invitations on a copy other people sign in to** (KNOWN_ISSUES #9): in Settings, People and access, the owner
+  or an administrator makes an invitation - a one-time code for one email address or for anyone holding it,
+  shown once, good for a week - and passes it on (there is no mail service; *Copy a message to send them* writes
+  the words). The owner can make sign-up invitation-only; the sign-up form then asks for the code. Whoever uses
+  one comes in as an ordinary member. Invitations can be withdrawn, stay listed once used, and every step is in
+  the record of changes. Only on a copy with `TRHAI_AUTHORITY=on`; on your own PC nothing changes.
 - **A built app is not called broken because the PC was busy**: the check every built app runs on itself waited
   only 4 seconds for its server to start, so on a loaded PC a working app could be reported as "failed its own
   checks". It now waits up to 20 seconds (the whole check still has 60). Apps built before keep their old check.
