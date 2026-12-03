@@ -32,12 +32,14 @@ contextBridge.exposeInMainWorld("ascendDesktop", {
   listWorkspaceChecks: () => ipcRenderer.invoke("ascend:list-workspace-checks"),
   runWorkspaceCheck: (payload: { check: string; cwd?: string }) => ipcRenderer.invoke("ascend:run-check", payload),
   // The installed app's own updates (updater.ts): where it stands, and the
-  // three things the window may ask - look, download, restart into it.
+  // things the window may ask - look, download, restart into it, and put off
+  // a required one's restart.
   updates: {
     status: () => ipcRenderer.invoke("ascend:update-get"),
     check: () => ipcRenderer.invoke("ascend:update-check"),
     download: () => ipcRenderer.invoke("ascend:update-download"),
     install: () => ipcRenderer.invoke("ascend:update-install"),
+    postpone: () => ipcRenderer.invoke("ascend:update-postpone"),
     onStatus: (listener: (status: unknown) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, status: unknown) => listener(status);
       ipcRenderer.on("ascend:update-status", handler);
