@@ -257,7 +257,7 @@ function EraseSection({ summary, signedIn, onErased }: { summary: PrivacySummary
           {wholeCopyAllowed ? (
             <label className="privacy-check">
               <input type="checkbox" checked={scope.wholeCopy} disabled={busy} onChange={() => toggle("wholeCopy")} />
-              <span>This copy&rsquo;s schedules, automation flow, preferences and saved email account{held?.thisCopy ? ` (${held.thisCopy.schedules} schedules${held.thisCopy.emailAccount ? ", an email account" : ""})` : ""}</span>
+              <span>This copy&rsquo;s schedules, automation flow, preferences, saved email account, and the history and backup copies of files it changed{held?.thisCopy ? ` (${held.thisCopy.schedules} schedules${held.thisCopy.emailAccount ? ", an email account" : ""})` : ""}</span>
             </label>
           ) : null}
           {wholeCopyAllowed && held?.thisCopy?.license ? (

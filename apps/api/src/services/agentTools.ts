@@ -1964,6 +1964,11 @@ function resolveRunningProject(context: ToolContext, project: string): string {
  * Resolve a loose reference against every BUILT app, running or not (for
  * run_app) - so "run the todo app" starts a stopped app by name.
  */
+/** The sentence saying where the version before a change outside the workspace was kept. */
+function keptCopy(result: { backup?: string }): string {
+  return result.backup ? ` The version before is kept at ${result.backup}.` : "";
+}
+
 function resolveBuiltProject(context: ToolContext, project: string): string {
   return matchProjectName(builtAppNames(context), project);
 }
@@ -3607,7 +3612,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         ok: true,
         content: inWorkspace === result.path
           ? `Wrote ${target} to the workspace.`
-          : `Wrote ${result.path}.`,
+          : `Wrote ${result.path}.${keptCopy(result)}`,
         path: target
       };
     }
@@ -3937,7 +3942,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         noteProjectTouched(context.sessionId, target);
         noteFileTouched(context.sessionId, target);
         const lines = addition.replace(/\n$/, "").split("\n").length;
-        return { ok: true, content: `Added ${lines} line${lines === 1 ? "" : "s"} to the end of ${written.path}.`, path: target };
+        return { ok: true, content: `Added ${lines} line${lines === 1 ? "" : "s"} to the end of ${written.path}.${keptCopy(written)}`, path: target };
       }
 
       const edited = applyEdit(current.content, oldText as string, newText as string);
@@ -3948,7 +3953,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       noteProjectTouched(context.sessionId, target);
       noteFileTouched(context.sessionId, target);
-      return { ok: true, content: `Edited ${written.path} — ${describeEdit(oldText as string, newText as string)}.`, path: target };
+      return { ok: true, content: `Edited ${written.path} — ${describeEdit(oldText as string, newText as string)}.${keptCopy(written)}`, path: target };
     }
 
     case "list_schedules": {

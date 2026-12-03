@@ -14,6 +14,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   given or what it found - so nothing on it is private to show. Each person sees their own; the schedules' runs,
   which happen with nobody watching, are shown to whoever may handle the whole copy. The latest 300 per person
   are kept, encrypted, in `activity-record.json`; the data export includes it and erasing your data removes it.
+- **A file changed outside the workspace can be put back** (TASKS P4-3): with machine access on, AETHQORIN can write and edit files anywhere - a project, a server's config - and until now nothing could undo that (the Files screen's undo is for the workspace). Now, before such a file is overwritten, edited or appended to, the version there is copied into the data folder (`file-backups`, by day) and the reply says where. If no copy can be made, the file is not changed. Copies are kept 30 days, at most 500. Settings, Data and privacy lists them; erasing the whole copy removes them, together with the record of file changes, which until now an erasure left behind. The files themselves are never touched by either.
 - **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
   script, node's test runner, or pytest - is found, shown, and run once you say yes (or straight away while machine
   access is on), and the answer is the runner's own count and the names that failed: *Tests FAILED: 2 passed, 1

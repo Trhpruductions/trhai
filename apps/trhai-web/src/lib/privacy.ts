@@ -61,7 +61,11 @@ export type HeldCounts = {
   finishedWork: number;
   /** Entries in the record of what AETHQORIN did (Settings > Activity). Absent from an older service. */
   activity?: number;
-  thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean };
+  thisCopy: null | {
+    schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean;
+    /** Absent from a service older than the file history; then nothing is claimed about it. */
+    fileChanges?: number; fileBackups?: number;
+  };
 };
 
 export type PrivacySummary = {
@@ -145,9 +149,12 @@ export function describeErasure(held: HeldCounts | null, scope: EraseScope): str
   }
   if (scope.wholeCopy) {
     const copy = held?.thisCopy;
+    const fileHistory = copy && ((copy.fileChanges ?? 0) > 0 || (copy.fileBackups ?? 0) > 0)
+      ? `, the record of ${plural(copy.fileChanges ?? 0, "file change", "file changes")} and ${plural(copy.fileBackups ?? 0, "backup copy", "backup copies")} of files it changed (the files themselves stay)`
+      : "";
     lines.push(copy
-      ? `${plural(copy.schedules, "schedule", "schedules")}${copy.automationFlow ? ", the automation flow" : ""}, the preferences${copy.emailAccount ? ", the saved email account and its password" : ""}`
-      : "the schedules, the automation flow, the preferences and the saved email account");
+      ? `${plural(copy.schedules, "schedule", "schedules")}${copy.automationFlow ? ", the automation flow" : ""}, the preferences${copy.emailAccount ? ", the saved email account and its password" : ""}${fileHistory}`
+      : "the schedules, the automation flow, the preferences, the saved email account, and the history and backup copies of files AETHQORIN changed");
   }
   if (scope.license) lines.push("the key on this PC");
   if (scope.account) lines.push("your account: the email address, name, password, recovery codes and every sign-in");

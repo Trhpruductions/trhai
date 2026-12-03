@@ -17,6 +17,7 @@ import { readChangeJournal, recordChange, removeChangeRecord, type ChangeRecord 
 // One implementation of the containment check, not two. This file had its own
 // copy, identical down to the reasoning; see machinePaths.ts.
 import { isInsidePath } from "./machinePaths.js";
+import { backUpBeforeChange } from "./fileBackups.js";
 
 // The one place on disk the assistant may touch.
 //
@@ -330,7 +331,7 @@ export function readWorkspaceFile(relativePath: string): ReadResult {
   }
 }
 
-export type WriteResult = { ok: true; path: string } | { ok: false, reason: string };
+export type WriteResult = { ok: true; path: string; /** Where the version before was copied, for a file outside the workspace. */ backup?: string } | { ok: false, reason: string };
 
 function textHash(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
@@ -412,6 +413,18 @@ export function writeFileAt(absolutePath: string, content: string): WriteResult 
     return { ok: false, reason: `That is larger than the ${maxWriteBytes / 1000}KB write limit.` };
   }
 
+  // Outside the workspace there is no undo, so the version there now is
+  // copied first, and without a copy the file is not changed (fileBackups.ts).
+  let backup: string | undefined;
+  if (resolveInWorkspace(absolutePath) === null) {
+    try {
+      backup = backUpBeforeChange(absolutePath)?.copy;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      return { ok: false, reason: `A copy of ${absolutePath} as it is now could not be kept (${reason}), and it is not changed without one.` };
+    }
+  }
+
   try {
     mkdirSync(path.dirname(absolutePath), { recursive: true });
     const beforeText = existsSync(absolutePath) ? readFileSync(absolutePath, "utf8") : null;
@@ -425,7 +438,7 @@ export function writeFileAt(absolutePath: string, content: string): WriteResult 
       beforeText,
       afterText
     });
-    return { ok: true, path: absolutePath };
+    return { ok: true, path: absolutePath, ...(backup ? { backup } : {}) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, reason: `Could not write ${absolutePath}: ${reason}` };

@@ -3,6 +3,7 @@ import path from "node:path";
 import { dataRoot } from "./dataDirectory.js";
 import { dataKeyLocation, parseProtectedJson, protectedJsonLooksEncrypted, writeProtectedJsonFile } from "./protectedJson.js";
 import { workspaceRoot } from "./workspace.js";
+import { backupsFolderName, backupsHeld, keepDays } from "./fileBackups.js";
 
 // What AETHQORIN keeps on this PC, file by file, for Settings > Data & privacy:
 // what each store holds, how big it is, when it last changed, and whether it
@@ -117,6 +118,18 @@ export function dataInventory(): { directory: string; keyFile: string; workspace
     } catch {
       continue;
     }
+  }
+  // The copies of files from outside the workspace are a folder, not a store, and still the person's
+  // data: listed with what they hold and how much room they take.
+  const backups = backupsHeld();
+  if (backups.copies > 0) {
+    files.push({
+      name: `${backupsFolderName}/`,
+      about: `${backups.copies} cop${backups.copies === 1 ? "y" : "ies"} of files outside the workspace, each kept from just before AETHQORIN changed it, for ${keepDays} days`,
+      bytes: backups.bytes,
+      modifiedAt: backups.newestAt ?? 0,
+      encrypted: false
+    });
   }
   files.sort((a, b) => a.name.localeCompare(b.name));
   return { directory, keyFile: dataKeyLocation(), workspace: workspaceRoot(), files };

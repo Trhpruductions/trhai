@@ -71,10 +71,14 @@ test("without counts an erasure is still described, and parts that do not exist 
   assert.deepEqual(describeErasure(null, { ownData: true, wholeCopy: true, license: false, account: false }), [
     "the conversations, memories, documents, to-dos, calendar events and finished tasks kept for you",
     "the record of what AETHQORIN did for you",
-    "the schedules, the automation flow, the preferences and the saved email account"
+    "the schedules, the automation flow, the preferences, the saved email account, and the history and backup copies of files AETHQORIN changed"
   ]);
   const bare: HeldCounts = { ...held, thisCopy: { schedules: 1, automationFlow: false, emailAccount: false, license: false } };
   assert.deepEqual(describeErasure(bare, { ownData: false, wholeCopy: true, license: false, account: false }), [
     "1 schedule, the preferences"
+  ]);
+  const edited: HeldCounts = { ...bare, thisCopy: { ...bare.thisCopy!, fileChanges: 7, fileBackups: 1 } };
+  assert.deepEqual(describeErasure(edited, { ownData: false, wholeCopy: true, license: false, account: false }), [
+    "1 schedule, the preferences, the record of 7 file changes and 1 backup copy of files it changed (the files themselves stay)"
   ]);
 });
