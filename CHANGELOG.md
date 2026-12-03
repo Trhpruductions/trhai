@@ -14,6 +14,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   (its history of runs stays with it) and the reply says what it was and what it is. A bare "10" is read as the
   nearer of 10 am and 10 pm (and asked about when both are as near); a one-time reminder keeps its day. Anything worded differently reaches the model with
   only the new `change_schedule` tool in reach, never `add_schedule`.
+- **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
+  (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
+  and changes with it while the app is open. Applied before the first frame, like the accent. Every text and
+  status colour in it is measured at 4.97:1 or more in all four accents, and Windows' high-contrast themes still
+  win over it.
 - **Invitations on a copy other people sign in to** (KNOWN_ISSUES #9): in Settings, People and access, the owner
   or an administrator makes an invitation - a one-time code for one email address or for anyone holding it,
   shown once, good for a week - and passes it on (there is no mail service; *Copy a message to send them* writes

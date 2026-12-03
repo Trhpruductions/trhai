@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { defaultPersonality, type PersonalityId } from "@ascend/shared";
 import { AccountPanel } from "../../components/AccountPanel";
 import { AccessPanel } from "../../components/AccessPanel";
@@ -25,8 +25,8 @@ import { readStoredPersonality, writeStoredPersonality } from "../../lib/persona
 import { aboutVersion, filterSections, isSectionId, sections, type SectionId } from "../../lib/settings";
 import { KeyboardPanel } from "../../components/KeyboardPanel";
 import {
-  defaultAccent, defaultBackdrop, readStoredAccent, readStoredBackdrop, writeStoredAccent, writeStoredBackdrop,
-  type Accent, type BackdropMode
+  applyTheme, defaultAccent, defaultBackdrop, defaultTheme, readStoredAccent, readStoredBackdrop, readStoredTheme, resolveTheme, writeStoredAccent,
+  writeStoredBackdrop, writeStoredTheme, type Accent, type BackdropMode, type Theme, type ThemeChoice
 } from "../../lib/theme";
 import { chooseAgent } from "../../lib/agents";
 import { Icon } from "../ui/Icon";
@@ -51,8 +51,63 @@ const backgrounds: Array<{ id: BackdropMode; label: string; detail: string }> = 
   { id: "plain", label: "Plain", detail: "A quiet dark field. Lightest on a slower machine." }
 ];
 
+const themes: Array<{ id: ThemeChoice; label: string; detail: string }> = [
+  { id: "dark", label: "Dark", detail: "The system as it was drawn: light words on a dark field." },
+  { id: "light", label: "Light", detail: "Dark words on a pale field, for a bright room or easier reading. The background is a plain light field." },
+  { id: "system", label: "Match Windows", detail: "Light or dark as Windows is set, and it changes when Windows does." }
+];
+
+/** Settings > Appearance: light or dark, then what stands behind the whole shell. */
+function AppearancePanel() {
+  const [choice, setChoice] = useState<ThemeChoice>(defaultTheme);
+  const [showing, setShowing] = useState<Theme>("dark");
+  const chosen = useRef<ThemeChoice>(defaultTheme);
+  useEffect(() => {
+    const stored = readStoredTheme(optionalStorage());
+    chosen.current = stored;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a stored preference, unknowable on the server
+    setChoice(stored);
+    setShowing(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+    // While "Match Windows" is chosen the page follows Windows (applyTheme's own watch); this keeps the words
+    // here in step. Worked out from the change itself, not read off the page: the two watches fire in no set order.
+    const watch = window.matchMedia?.("(prefers-color-scheme: light)");
+    const follow = (event: MediaQueryListEvent) => {
+      if (chosen.current === "system") setShowing(resolveTheme("system", event.matches));
+    };
+    watch?.addEventListener("change", follow);
+    return () => watch?.removeEventListener("change", follow);
+  }, []);
+  const current = themes.find((option) => option.id === choice) ?? themes[0];
+  return (
+    <>
+      <section className="os-panel">
+        <header className="os-panel-head"><h3 className="os-panel-title">Theme</h3>
+          {choice === "system" ? <span className="os-chip">Now {showing}</span> : null}
+        </header>
+        <div className="os-panel-body os-stack">
+          <div className="os-choice" role="radiogroup" aria-label="Theme">
+            {themes.map((option) => (
+              <button key={option.id} type="button" role="radio" aria-checked={choice === option.id} className={choice === option.id ? "on" : ""}
+                onClick={() => {
+                  setChoice(option.id);
+                  chosen.current = option.id;
+                  writeStoredTheme(optionalStorage(), option.id);
+                  setShowing(applyTheme(option.id));
+                }}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="os-faint os-small">{current.detail}</p>
+        </div>
+      </section>
+      <BackgroundPanel light={showing === "light"} />
+    </>
+  );
+}
+
 /** Settings > Appearance: what stands behind the whole shell. */
-function BackgroundPanel() {
+function BackgroundPanel({ light }: { light: boolean }) {
   const [mode, setMode] = useState<BackdropMode>(defaultBackdrop);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a stored preference, unknowable on the server
@@ -75,7 +130,7 @@ function BackgroundPanel() {
             </button>
           ))}
         </div>
-        <p className="os-faint os-small">{current.detail}</p>
+        <p className="os-faint os-small">{light ? "Used when the theme is dark. The light theme always stands on a plain light field." : current.detail}</p>
       </div>
     </section>
   );
@@ -322,7 +377,7 @@ export function SettingsView() {
             <VoicePicker choice={speech.voice} voices={speech.installedVoices} speaking={speech.speaking || speech.preparing}
               onChange={speech.setVoice} onPreview={(line) => speech.speak(line)} />
           ) : null}
-          {shownSection === "appearance" ? <BackgroundPanel /> : null}
+          {shownSection === "appearance" ? <AppearancePanel /> : null}
           {shownSection === "keyboard" ? <KeyboardPanel /> : null}
           {shownSection === "messaging" ? <MessagingPanel /> : null}
           {shownSection === "notifications" ? <NotificationsPanel /> : null}

@@ -1,0 +1,232 @@
+/* The light theme (Settings > Appearance, lib/theme.ts): the same shell, dark words on a pale field.
+
+   Everything here is under :root[data-theme="light"] .os, so the dark theme - the system as it was drawn -
+   is not touched by a single rule, and the sign-in gate (which is not inside .os) keeps its own dark key art.
+   The palette is set on the .os element itself rather than on :root, because the older names further down
+   (--bg-0, --text, --accent ...) are worked out where they are declared: set on :root they would still read
+   the dark values.
+
+   Contrast, measured against the page (#f3f6fa): body text 16.4:1, secondary 9.1:1, faint 5.5:1, every
+   accent and status colour 4.97:1 or more as text (more on a white panel), white on a filled accent 5.5:1 or
+   more, a field's edge 3.9:1 on white. */
+
+:root[data-theme="light"] { color-scheme: light; }
+
+:root[data-theme="light"] .os {
+  /* Surfaces */
+  --os-void: #e8edf4;
+  --os-bg: #f3f6fa;
+  --os-bg-2: #e9eef5;
+  --os-surface: rgba(255, 255, 255, 0.86);
+  --os-surface-2: rgba(255, 255, 255, 0.95);
+  --os-surface-solid: #ffffff;
+  --os-surface-hover: rgba(20, 50, 100, 0.06);
+  --os-scrim: rgba(18, 28, 48, 0.34);
+
+  /* Lines */
+  --os-line: rgba(20, 45, 90, 0.12);
+  --os-line-2: rgba(20, 45, 90, 0.2);
+  --os-line-3: rgba(20, 45, 90, 0.32);
+  --os-line-field: rgba(20, 45, 90, 0.6);
+
+  /* Text */
+  --os-text: #0d1828;
+  --os-text-2: #34445c;
+  --os-text-3: #55647c;
+
+  /* Accent (cyan, the default) and the rest, each dark enough to be read as text on white */
+  --os-accent: #00709a;
+  --os-accent-hi: #005678;
+  --os-accent-soft: rgba(0, 112, 154, 0.1);
+  --os-accent-line: rgba(0, 112, 154, 0.45);
+  --os-violet: #5b3fd1;
+  --os-violet-soft: rgba(91, 63, 209, 0.1);
+  --os-ok: #0a7a4c;
+  --os-ok-soft: rgba(10, 122, 76, 0.1);
+  --os-warn: #8a5200;
+  --os-warn-soft: rgba(176, 106, 0, 0.12);
+  --os-danger: #c0283f;
+  --os-danger-soft: rgba(192, 40, 63, 0.09);
+  --os-info: #1f5fbf;
+
+  /* Depth: shadows instead of glow */
+  --os-shadow-1: 0 1px 2px rgba(15, 30, 60, 0.12);
+  --os-shadow-2: 0 10px 28px rgba(15, 30, 60, 0.12);
+  --os-shadow-3: 0 24px 64px rgba(15, 30, 60, 0.2);
+  --os-inner: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --os-glow: 0 0 0 3px rgba(0, 112, 154, 0.12);
+
+  /* The older panels' names, worked out again here so they read the light values. */
+  --bg-0: var(--os-bg);
+  --bg-1: var(--os-surface-solid);
+  --bg-2: #eef2f8;
+  --bg-3: #e3e9f2;
+  --line-subtle: var(--os-line);
+  --line: var(--os-line-2);
+  --line-strong: var(--os-line-3);
+  --text: var(--os-text);
+  --text-muted: var(--os-text-2);
+  --text-faint: var(--os-text-3);
+  --accent: var(--os-accent);
+  --accent-strong: var(--os-accent-hi);
+  --accent-quiet: var(--os-accent-soft);
+  --ok: var(--os-ok);
+  --warn: var(--os-warn);
+  --danger: var(--os-danger);
+  --ok-quiet: var(--os-ok-soft);
+  --warn-quiet: var(--os-warn-soft);
+  --danger-quiet: var(--os-danger-soft);
+  --glow: var(--os-glow);
+  --glow-soft: 0 0 0 2px rgba(0, 112, 154, 0.1);
+  --shadow-1: var(--os-shadow-1);
+  --shadow-2: var(--os-shadow-2);
+}
+
+:root[data-theme="light"][data-accent="violet"] .os {
+  --os-accent: #5b3fd1;
+  --os-accent-hi: #47309f;
+  --os-accent-soft: rgba(91, 63, 209, 0.1);
+  --os-accent-line: rgba(91, 63, 209, 0.45);
+  --os-glow: 0 0 0 3px rgba(91, 63, 209, 0.12);
+  --glow-soft: 0 0 0 2px rgba(91, 63, 209, 0.1);
+}
+:root[data-theme="light"][data-accent="emerald"] .os {
+  --os-accent: #00795a;
+  --os-accent-hi: #005c44;
+  --os-accent-soft: rgba(0, 121, 90, 0.1);
+  --os-accent-line: rgba(0, 121, 90, 0.45);
+  --os-glow: 0 0 0 3px rgba(0, 121, 90, 0.12);
+  --glow-soft: 0 0 0 2px rgba(0, 121, 90, 0.1);
+}
+:root[data-theme="light"][data-accent="amber"] .os {
+  --os-accent: #8a5200;
+  --os-accent-hi: #6b3f00;
+  --os-accent-soft: rgba(176, 106, 0, 0.12);
+  --os-accent-line: rgba(138, 82, 0, 0.45);
+  --os-glow: 0 0 0 3px rgba(138, 82, 0, 0.12);
+  --glow-soft: 0 0 0 2px rgba(138, 82, 0, 0.1);
+}
+
+/* Windows' high-contrast themes keep their own rules (os.css): everything below is colour, so it steps aside. */
+@media (forced-colors: none) {
+  /* The room: no key art (it is a night scene, and words were never meant to sit on it without the dark
+     scrims), only a pale field with a little depth - the "Plain" background, in daylight. */
+  :root[data-theme="light"] .os-ambient,
+  :root[data-theme="light"] .os-art,
+  :root[data-theme="light"] .os-scrim { display: none; }
+  :root[data-theme="light"] .os-backdrop {
+    background:
+      radial-gradient(1100px 680px at 58% 38%, rgba(60, 130, 220, 0.1), transparent 70%),
+      radial-gradient(700px 500px at 88% 92%, rgba(110, 80, 210, 0.06), transparent 70%),
+      radial-gradient(900px 600px at 10% 100%, rgba(20, 110, 170, 0.07), transparent 70%),
+      var(--os-bg);
+  }
+  :root[data-theme="light"] .os-status-block::before,
+  :root[data-theme="light"] .coregl::before { background: none; }
+
+  /* The bars around the work */
+  :root[data-theme="light"] .os-sidebar { background: rgba(255, 255, 255, 0.88); }
+  :root[data-theme="light"] .os-topbar,
+  :root[data-theme="light"] .os-commandbar { background: rgba(255, 255, 255, 0.86); }
+
+  /* Things that open over the work */
+  :root[data-theme="light"] .os-palette,
+  :root[data-theme="light"] .os-notice-center,
+  :root[data-theme="light"] .os-more-sheet,
+  :root[data-theme="light"] .os-convos { background: #ffffff; }
+  :root[data-theme="light"] .os-notice-center li:hover { background: var(--os-surface-hover); }
+  :root[data-theme="light"] .os-more-scrim,
+  :root[data-theme="light"] .os-chat-shell.list-open .os-convos-scrim { background: var(--os-scrim); }
+
+  /* Fields, buttons and chips that had a dark fill of their own */
+  :root[data-theme="light"] .os-input,
+  :root[data-theme="light"] .os .field,
+  :root[data-theme="light"] .os-browser-input,
+  :root[data-theme="light"] .os-convos-search,
+  :root[data-theme="light"] .os-search-trigger,
+  :root[data-theme="light"] .account-field input,
+  :root[data-theme="light"] .persona-select,
+  :root[data-theme="light"] .voicepick-select { background: #ffffff; }
+  :root[data-theme="light"] select.os-input,
+  :root[data-theme="light"] .os-sched-time { color-scheme: light; }
+  :root[data-theme="light"] .os-chip,
+  :root[data-theme="light"] .os-kbd,
+  :root[data-theme="light"] .os-identity-btn,
+  :root[data-theme="light"] .os-core-chip,
+  :root[data-theme="light"] .os-mic,
+  :root[data-theme="light"] .os-attachment button,
+  :root[data-theme="light"] .os-mv-seg button,
+  :root[data-theme="light"] .os-mv-palette { background: rgba(255, 255, 255, 0.85); }
+  :root[data-theme="light"] .os-attachment button { color: var(--os-text); }
+  :root[data-theme="light"] .os-choice { background: rgba(20, 45, 90, 0.05); }
+  :root[data-theme="light"] .os-switch { background: rgba(20, 45, 90, 0.14); }
+  :root[data-theme="light"] .os-brand-mark,
+  :root[data-theme="light"] .os-msg-mark { background: radial-gradient(circle at 50% 35%, var(--os-accent-soft), transparent 70%), #ffffff; }
+
+  /* Cards and lists inside the views */
+  :root[data-theme="light"] .os-app,
+  :root[data-theme="light"] .os-cmd,
+  :root[data-theme="light"] .os-tool,
+  :root[data-theme="light"] .os-tool-instructions p,
+  :root[data-theme="light"] .os-sched,
+  :root[data-theme="light"] .os-sched-form,
+  :root[data-theme="light"] .os-hist,
+  :root[data-theme="light"] .os-mem,
+  :root[data-theme="light"] .os-flow-step,
+  :root[data-theme="light"] .os-flow-add-option,
+  :root[data-theme="light"] .os-data-files li,
+  :root[data-theme="light"] .os-models li,
+  :root[data-theme="light"] .os-mv-card,
+  :root[data-theme="light"] .os-mv-drop,
+  :root[data-theme="light"] .os-mv-notice,
+  :root[data-theme="light"] .os-starter,
+  :root[data-theme="light"] .documents-list li,
+  :root[data-theme="light"] .liveops,
+  :root[data-theme="light"] .sub { background: rgba(255, 255, 255, 0.78); }
+
+  /* Code and output: a faint grey well, so it reads as something apart from the prose */
+  :root[data-theme="light"] .os-code,
+  :root[data-theme="light"] .os-cmd-out,
+  :root[data-theme="light"] .os-app-output pre,
+  :root[data-theme="light"] .os-hist-result,
+  :root[data-theme="light"] .os-flow-outline,
+  :root[data-theme="light"] .os-markdown pre:not(.md-pre),
+  :root[data-theme="light"] .os-markdown .md-block { background: #eef2f7; }
+  :root[data-theme="light"] .os-file-media { background: #e6ebf2; }
+
+  /* The core's readouts on Home sit on small plates */
+  :root[data-theme="light"] .os .hud-note { background: rgba(255, 255, 255, 0.8); box-shadow: var(--os-shadow-1); }
+
+  /* A failure panel, and the placeholder while a view loads */
+  :root[data-theme="light"] .os-alert { background: var(--os-danger-soft); }
+  :root[data-theme="light"] .os-skeleton {
+    background: linear-gradient(90deg, rgba(20, 45, 90, 0.06), rgba(20, 45, 90, 0.12), rgba(20, 45, 90, 0.06));
+    background-size: 200% 100%;
+  }
+
+  /* Words on a filled accent: white on the darker accents of this theme */
+  :root[data-theme="light"] .os-btn-primary,
+  :root[data-theme="light"] .os .btn-primary,
+  :root[data-theme="light"] .os-bell-count,
+  :root[data-theme="light"] .os-mic.live,
+  :root[data-theme="light"] .os-nav-badge,
+  :root[data-theme="light"] .os-voice-button.live { color: #ffffff; }
+
+  /* Colours that were written as pale tints for a dark field */
+  :root[data-theme="light"] .os-chip.violet,
+  :root[data-theme="light"] .os-state-word.think,
+  :root[data-theme="light"] .os-state-word.work,
+  :root[data-theme="light"] .os-voice-word.processing,
+  :root[data-theme="light"] .os-voice-word.thinking { color: var(--os-violet); text-shadow: none; }
+  :root[data-theme="light"] .account-note.ok { color: var(--os-ok); }
+  :root[data-theme="light"] .account-note.bad { color: var(--os-danger); }
+
+  /* Glow was light on dark; on a pale field it is a smudge */
+  :root[data-theme="light"] .os [class*="state-word"],
+  :root[data-theme="light"] .os-brand-name { text-shadow: none; }
+
+  /* Scroll bars */
+  :root[data-theme="light"] .os ::-webkit-scrollbar-thumb { background: rgba(20, 45, 90, 0.22); background-clip: padding-box; }
+  :root[data-theme="light"] .os ::-webkit-scrollbar-thumb:hover { background: rgba(20, 45, 90, 0.36); background-clip: padding-box; }
+  :root[data-theme="light"] .os * { scrollbar-color: rgba(20, 45, 90, 0.28) transparent; }
+}
