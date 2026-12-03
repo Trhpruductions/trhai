@@ -1,3 +1,4 @@
+import { recordActivity } from "./activityRecord.js";
 import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
 import { checkAvailability, pinnedModel, readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
@@ -242,6 +243,19 @@ export async function runAssistantOrchestrator(
       || (approvesTheSend(input.userMessage) && sendingTools.has(getPendingConfirmation(input.sessionId)?.tool ?? "")))
     ? consumePendingConfirmation(input.sessionId)
     : null;
+
+  // The person's answer to a held action goes in the activity record (activityRecord.ts): which
+  // action, in the confirmation's own words, never its target.
+  if (input.sessionId) {
+    const answered = approving ?? (isDecline(input.userMessage) ? getPendingConfirmation(input.sessionId) : null);
+    if (answered) {
+      recordActivity(input.sessionId, {
+        tool: answered.tool,
+        outcome: approving ? "approved" : "declined",
+        action: describePendingAction(answered).verb
+      });
+    }
+  }
 
   // A continuation carries no content of its own — "do it" is two words with
   // nothing to act on. What it means is entirely in the task it refers back

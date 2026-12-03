@@ -170,7 +170,7 @@ function ExportSection({ signedIn }: { signedIn: boolean }) {
       <div className="os-panel-body os-stack">
         <p className="os-small os-dim">
           One file, in plain words, with everything AETHQORIN holds for {signedIn ? "your account" : "this browser"}: conversations, memories,
-          documents, to-dos, calendar and finished work{signedIn ? ", your account details and what you agreed to" : ""}. It is written on this PC and
+          documents, to-dos, calendar, finished work and the record of what it did{signedIn ? ", your account details and what you agreed to" : ""}. It is written on this PC and
           sent nowhere. The file itself lists what it leaves out, and why.
         </p>
         <div>

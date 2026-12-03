@@ -22,6 +22,7 @@ const about: Array<[RegExp, string]> = [
   [/^tasks\.json$/, "The work in progress \"continue\" resumes"],
   [/^task-history\.json$/, "Finished work, with the steps it took"],
   [/^tool-usage\.json$/, "How often each tool has run - counts and times only"],
+  [/^activity-record\.json$/, "Which tools ran for you and when, and your answers to held actions - never what they were given"],
   [/^assist-flow\.json$/, "The automation flow"],
   [/^preferences\.json$/, "Preferences"],
   [/^command-arm\.json$/, "The machine-access switch"],
