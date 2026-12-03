@@ -1,5 +1,7 @@
 # TRHAI — Architecture Upgrade Plan
 
+> **Historical (2026-12-02).** Written before the model engine moved to llama.cpp's own server (#84, October 2026) and before the rename to AETHQORIN. For the architecture as it is, read `ARCHITECTURE.md` at the root.
+
 Written against the repository as it stands, not against a description of it.
 
 ## 0. What I know, and how

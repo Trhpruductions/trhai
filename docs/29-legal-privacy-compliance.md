@@ -104,9 +104,10 @@ Set these in `packages/shared/src/legalFacts.ts`; each shows as "to be supplied"
 
 legal entity name; company registration number (or that there is none); business postal
 address; country or state where the business is established; official website; support,
-privacy and business email addresses; governing law; dispute venue; minimum age; years the
-list of issued keys is kept. (Thirteen. The payment provider, its privacy address and the
-refund window went when TRH AI became free on 2026-11-05.)
+privacy and business email addresses; governing law; dispute venue; years the list of issued
+keys is kept. (Eleven, as of 2026-12-02. The minimum age, 18, was supplied on 2026-11-16; the
+payment provider, its privacy address and the refund window went when TRH AI became free on
+2026-11-05.)
 
 Changing any of them changes the words of a text, so `legal-texts.test.ts` then asks for the
 text's version date to be raised and its fingerprint recorded, and people who agreed to the

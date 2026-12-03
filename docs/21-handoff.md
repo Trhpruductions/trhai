@@ -675,7 +675,7 @@ the card (docs/21 above, docs/23), not from names, and a new model needs a run b
 ```
 npm run lint          # eslint, trhai-web only - expect 0 problems
 npm run typecheck     # all workspaces - expect 0 errors
-npm test              # expect ~2,429 tests, 0 failures
+npm test              # 0 failures; on 2026-12-02 about 2,780 API and 360 web tests (see TESTING.md)
 npm run build         # all workspaces
 ```
 
