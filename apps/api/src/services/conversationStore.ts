@@ -69,14 +69,19 @@ export type ConversationSummary = {
   match?: string;
 };
 
-/** Turns kept per conversation (the name predates there being more than one). */
-export const maxTurnsPerKey = 200;
-/** Conversations kept per key; past it the least recently used unpinned one goes. */
-export const maxConversationsPerKey = 300;
+/**
+ * Turns kept per conversation (the name predates there being more than one). Was 200, which cut the
+ * start off a long conversation; the model is only ever sent the newest few (assistContext.ts), so
+ * keeping more costs disk, not prompt.
+ */
+export const maxTurnsPerKey = 5000;
+/** Conversations kept per key; past it the least recently used unpinned one goes. Was 300. */
+export const maxConversationsPerKey = 3000;
 /** Keys kept at all, so anonymous callers cannot grow the file forever. */
 export const maxTrackedConversations = 500;
 export const maxTitleLength = 80;
-const maxContentLength = 8000;
+/** A message is kept whole up to this: a long piece of writing (3,000 words is about 18,000 characters) was cut at 8,000. */
+const maxContentLength = 200_000;
 const untitled = "New conversation";
 
 const conversationFilePath = process.env.ASSIST_CONVERSATION_FILE
@@ -418,6 +423,16 @@ export function listConversations(
   }
 
   return results.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/**
+ * Every saved conversation of `key`, archived ones too, with its turns - for searching what was said
+ * before (search_conversation). Newest first.
+ */
+export function savedConversations(key: string): Array<{ id: string; title: string; updatedAt: string; turns: StoredTurn[] }> {
+  return listFor(key)
+    .map((conversation) => ({ id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt, turns: [...conversation.turns] }))
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
 export function getConversation(key: string, conversationId: string): (ConversationSummary & { turns: StoredTurn[] }) | null {

@@ -883,7 +883,7 @@ test("a conversation search says plainly when nothing matches", async () => {
   );
 
   assert.equal(result.ok, false);
-  assert.match(result.content, /Nothing earlier in this conversation matches/);
+  assert.match(result.content, /Nothing said before matches/);
 });
 
 test("an empty conversation says so rather than looking like a miss", async () => {

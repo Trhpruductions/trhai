@@ -91,6 +91,15 @@ const extractionRules: ExtractionRule[] = [
     pattern: /^(my\s+(?:name|first name|last name|surname|nickname|email|e-mail|phone(?:\s+number)?|address|birthday|date of birth|time ?zone|company|employer|team|manager|boss|role|job(?:\s+title)?|title|city|country|location|website|github|handle|username|pronouns)\s+(?:is|are)\s+.+)$/i
   },
   {
+    // "I live in Providence", "I work at the hospital as a nurse", "I'm 34 years old", "I'm allergic to
+    // peanuts", "I have a dog named Rex": facts about the person, said in passing, that the profile rule
+    // missed because they do not start "my ... is". Never a question ("I live in Ohio?").
+    name: "about-me",
+    kind: "fact",
+    confidence: 0.8,
+    pattern: /^(?!.*\?\s*$)((?:i\s+(?:live|grew\s+up)\s+in|i\s+was\s+born\s+(?:in|on)|i\s+work\s+(?:at|for|as)|i(?:'m|\s+am)\s+allergic\s+to|i\s+have\s+(?:a|an|one|two|three|four|\d+)\s+[a-z][a-z ]{0,30}?\s+(?:called|named))\s+\S.*|i(?:'m|\s+am)\s+\d{1,3}\s+years?\s+old\b.*)$/i
+  },
+  {
     name: "introduction",
     kind: "fact",
     confidence: 0.75,
