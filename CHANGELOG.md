@@ -8,6 +8,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A required update can be postponed** (KNOWN_ISSUES #11): the two-minute restart countdown has *Postpone 30
+  minutes*, up to four times. The window steps aside and comes back for the last two minutes, and the desktop
+  shell's own restart is moved with it. Quitting installs the update too.
 - **It makes pictures** (KNOWN_ISSUES #6): "make me a picture of a lighthouse at sunset" makes a PNG on this PC's graphics
   card with stable-diffusion.cpp and Z-Image Turbo (both free to use, no account), about 23 seconds for 1024 by 1024 on an 8 GB
   card, read back and checked before it is reported, and shown in the reply. Install Pictures in Settings, Engine and models

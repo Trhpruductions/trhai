@@ -18,6 +18,8 @@ export type DesktopUpdater = {
   check: () => Promise<DesktopUpdateStatus>;
   download: () => Promise<DesktopUpdateStatus>;
   install: () => Promise<DesktopUpdateStatus>;
+  /** Puts off a required update's restart in the desktop shell too. Absent in a shell from before 0.1.13. */
+  postpone?: () => Promise<{ postponed: boolean }>;
   onStatus: (listener: (status: DesktopUpdateStatus) => void) => () => void;
 };
 
