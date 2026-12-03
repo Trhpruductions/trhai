@@ -79,6 +79,8 @@ test("a truthful failure does not imply anything happened", async () => {
   assert.match(result.text, /No tool was executed during this attempt/i);
   assert.doesNotMatch(result.text, /\bdone\b|\bsuccessfully\b|\bcompleted\b/i);
   assert.equal(result.actionAudit?.outcome, "no-tool-failure");
+  // Marked, so the orchestrator can give the request to another model (hand-on-not-done.test.ts).
+  assert.equal(result.notDone, true);
 });
 
 test("the retry happens exactly once, and says why", async () => {
@@ -165,6 +167,7 @@ test("an action that ran a tool is left alone entirely", async () => {
   assert.equal(result.actionAudit?.forcedRetry, false);
   assert.equal(result.actionAudit?.firstTurnToolCalls, 1);
   assert.equal(received.length, 2, "no extra generation when the model calls a tool");
+  assert.equal(result.notDone, undefined, "acted on: nothing for another model to do");
 });
 
 test("the audit records what was decided", async () => {

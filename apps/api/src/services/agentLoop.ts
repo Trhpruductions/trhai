@@ -114,6 +114,12 @@ export type AgentResult =
     awaitingConfirmation?: { tool: string; arguments: Record<string, unknown> };
     /** See ActionAudit. Present on every result, success or failure. */
     actionAudit?: ActionAudit;
+    /**
+     * True when the model was told to act, was reminded once, and still called none of the tools that
+     * would have done it - so the text is an honest "that did not get done". The caller may give the
+     * request to another model (orchestrator.ts), which may not share this one's habit.
+     */
+    notDone?: true;
   }
   | {
     ok: false;
@@ -2340,6 +2346,7 @@ export async function runAgent(
             + "produced. No tool was executed during this attempt.",
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
+          notDone: true,
           actionAudit: auditFor("no-tool-failure")
         };
       }
@@ -2432,6 +2439,7 @@ export async function runAgent(
             + "their number or email address - and what to say.",
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
+          notDone: true,
           actionAudit: auditFor("no-tool-failure")
         };
       }
@@ -2564,6 +2572,7 @@ export async function runAgent(
           text: notDoneReply,
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
+          notDone: true,
           actionAudit: auditFor("prose")
         };
       }
