@@ -233,10 +233,11 @@ function buildAssistInput(
     memoryContext: Array<{ id: string; title: string; body: string; pinned: boolean; createdAt: string }>;
     history: Array<{ role: "user" | "assistant"; content: string }>;
     onToken?: (text: string) => void;
+    onReset?: () => void;
     cancel?: AbortSignal;
   }
 ) {
-  const { mode, message, sessionId, savedMemories, memoryContext, history, onToken, cancel } = options;
+  const { mode, message, sessionId, savedMemories, memoryContext, history, onToken, onReset, cancel } = options;
 
   return {
     mode,
@@ -325,6 +326,7 @@ function buildAssistInput(
     generateText: generateWithModel,
     images: parseImages(req.body?.images),
     ...(onToken ? { onToken } : {}),
+    ...(onReset ? { onReset } : {}),
     ...(cancel ? { cancel } : {})
   };
 }
@@ -1684,6 +1686,8 @@ export function createApp(options: AppOptions = {}) {
         buildAssistInput(req, {
           mode, message, ...turn,
           onToken: (text) => send("token", { text }),
+          // A model declined and is being asked again: what streamed is not the reply.
+          onReset: () => send("reset", {}),
           cancel: stopping.signal
         })
       );

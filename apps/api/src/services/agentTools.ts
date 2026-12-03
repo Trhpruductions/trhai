@@ -198,6 +198,13 @@ export type ToolContext = {
    */
   request?: string;
   /**
+   * Asked as a writer, with no tools: a short system message that says to write the piece in full,
+   * instead of the assistant's rules and tool manual. Set only when a model has declined a piece of
+   * writing and is asked again (declines.ts) - on the card on 2026-12-03 both models that write
+   * declined a 3000-word history again when asked with the full rules, which end "be brief".
+   */
+  writingOnly?: boolean;
+  /**
    * The agent the user has made active, from the shared catalogue.
    *
    * A lens, not a capability: it changes what the assistant keeps in view and

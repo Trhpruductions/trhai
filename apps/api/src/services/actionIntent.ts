@@ -741,9 +741,14 @@ const replyOnly =
  * poem, a description, a function. The thing asked for has to come soon
  * after the verb, in the same sentence: "create the config. Then write a
  * note about it" is not an order for a note.
+ *
+ * Histories, chapters, books and the like added on 2026-12-03 (not reports or papers: those are how
+ * a Word document is asked for, see wantsAFileMade): on the card, "Write a very
+ * long, detailed 3000-word history of the printing press, chapter by chapter" was taken for file
+ * work, the model was pressed to call a writer, and the reply was "nothing was written".
  */
 const composesWords =
-  /^(?:please\s+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:write|compose|draft|tell|give|make\s+up|come\s+up\s+with|create|generate)\b[^.?!\n]{0,80}?\b(?:stor(?:y|ies)|tales?|poems?|haikus?|limericks?|sonnets?|essays?|paragraphs?|sentences?|descriptions?|slogans?|taglines?|headlines?|captions?|jokes?|riddles?|speech(?:es)?|toasts?|letters?|emails?|messages?|texts?|repl(?:y|ies)|responses?|summar(?:y|ies)|outlines?|lists?|checklists?|bios?|blurbs?|reviews?|tweets?|posts?|articles?|introductions?|conclusions?|dialogues?|lyrics|songs?|pitch(?:es)?|explanations?|definitions?|translations?|names?|titles?|plans?|recipes?|functions?|snippets?|regex(?:es)?|regular\s+expressions?|one-liners?|announcements?|invitations?|greetings?|wishes|apolog(?:y|ies)|memos?|notices?|quotes?|mottos?|adverts?|advertisements?|eulog(?:y|ies)|vows|cards?)\b/i;
+  /^(?:please\s+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:write|compose|draft|tell|give|make\s+up|come\s+up\s+with|create|generate)\b[^.?!\n]{0,80}?\b(?:stor(?:y|ies)|tales?|poems?|haikus?|limericks?|sonnets?|essays?|paragraphs?|sentences?|descriptions?|slogans?|taglines?|headlines?|captions?|jokes?|riddles?|speech(?:es)?|toasts?|letters?|emails?|messages?|texts?|repl(?:y|ies)|responses?|summar(?:y|ies)|outlines?|lists?|checklists?|bios?|blurbs?|reviews?|tweets?|posts?|articles?|introductions?|conclusions?|dialogues?|lyrics|songs?|pitch(?:es)?|explanations?|definitions?|translations?|names?|titles?|plans?|recipes?|functions?|snippets?|regex(?:es)?|regular\s+expressions?|one-liners?|announcements?|invitations?|greetings?|wishes|apolog(?:y|ies)|memos?|notices?|quotes?|mottos?|adverts?|advertisements?|eulog(?:y|ies)|vows|cards?|histor(?:y|ies)|chapters?|novels?|novellas?|books?|guides?|narratives?|pieces?|overviews?|biograph(?:y|ies)|chronicles?|fables?|sagas?|screenplays?|monologues?|verses?)\b/i;
 
 /**
  * A note written to someone is a piece of writing too: "a thank-you note",
@@ -798,7 +803,8 @@ export function asksForWordsInTheReply(message: string): boolean {
   const composes = composesWords.test(text) || composesANote.test(text)
     // Its opening word may be capitalised or not; the name after "to" has to be.
     || composesANoteToAName.test(text.charAt(0).toLowerCase() + text.slice(1));
-  return composes && !keepsTheWords.test(text) && !namesAPlaceOnDisk.test(text);
+  // A file named by its path ("... to rome.md") is a place to keep the words, as "a file" is.
+  return composes && !keepsTheWords.test(text) && !namesAPlaceOnDisk.test(text) && !namesAFilePath(text);
 }
 
 /**
