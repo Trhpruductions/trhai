@@ -8,6 +8,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
+  script, node's test runner, or pytest - is found, shown, and run once you say yes (or straight away while machine
+  access is on), and the answer is the runner's own count and the names that failed: *Tests FAILED: 2 passed, 1
+  failed (3 in all). Failed: divides by zero*, not "exit code 1". Counts are read from node, Jest, Vitest, Mocha,
+  pytest and a built app's own check. A yes is to that folder and that command: if the project's test command has
+  changed since, nothing runs. Workspace projects only; never on a scheduled run; stopped after 10 minutes.
 - **A built app is not called broken because the PC was busy**: the check every built app runs on itself waited
   only 4 seconds for its server to start, so on a loaded PC a working app could be reported as "failed its own
   checks". It now waits up to 20 seconds (the whole check still has 60). Apps built before keep their old check.

@@ -10,6 +10,8 @@ import type { TodoAccess } from "./todoTools.js";
 import type { CalendarAccess } from "./calendarTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import { workspaceRoot } from "./workspace.js";
+import { readdirSync } from "node:fs";
+import { asksToRunTests } from "./testRunner.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -56,7 +58,7 @@ import {
 } from "./memoryRequests.js";
 import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
 import { savedConversations } from "./conversationStore.js";
-import { resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
+import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
@@ -273,6 +275,10 @@ export async function runAssistantOrchestrator(
   // A text or an email the user has just approved, or turned down.
   const sending = await resolveSendMessage(input, approving, effectiveMessage);
   if (sending) return sending;
+
+  // A project's tests the user has just approved running, or turned down.
+  const testing = await resolveRunTests(input, approving, effectiveMessage);
+  if (testing) return testing;
 
   // Images sent with the message go to the vision model with the question.
   const looking = !approving && !resuming ? await resolveImages(input) : null;
@@ -888,6 +894,95 @@ async function resolveSendMessage(
     return reply("Not sent. Nothing went out.");
   }
   return null;
+}
+
+/** "run the tests", "re-run its tests again", "do the tests pass?" - asking about no project in particular. */
+const bareRunTests = /^(?:please\s+|can you\s+|could you\s+)?(?:(?:run|re-?run|execute)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+|these\s+|those\s+)?(?:unit\s+)?(?:tests?|test suite|smoke tests?|specs?)(?:\s+again)?|(?:do|are)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+)?tests\s+(?:pass|passing|still pass|still passing)(?:\s+now)?)(?:\s+(?:please|now))?\s*[.!?]*$/i;
+
+/**
+ * The workspace folder a request names, whole: "tip-calculator" in "run the
+ * tests for the tip calculator". The longest wins, so "tip-calculator" beats
+ * "calculator". A part of a folder's name is not the folder.
+ */
+function folderNamedIn(folders: string[], request: string): string | null {
+  const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const said = words(request);
+  const named = folders
+    // A folder called "tests" or "app" is not named by "run the tests" or "the app's tests".
+    .filter((folder) => words(folder).trim().length > 0 && !/^ (?:tests?|specs?|app|apps|project|src|lib) $/.test(words(folder)))
+    .filter((folder) => said.includes(words(folder)))
+    .sort((a, b) => words(b).length - words(a).length);
+  return named[0] ?? null;
+}
+
+/** The top-level folders of the workspace: the projects a request can name. */
+function workspaceFolders(): string[] {
+  try {
+    return readdirSync(workspaceRoot(), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Running a project's tests, decided here rather than left to the model:
+ * "run the tests for the calculator" finds the folder and its test command,
+ * and asks - naming both - before anything runs (or runs it, when machine
+ * access is on, which is the authorisation for commands). A yes runs the
+ * held call itself, the folder and the command that were shown, not a fresh
+ * model call that could name another project; the handler checks the
+ * project's command is still that one. See testRunner.ts.
+ */
+async function resolveRunTests(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const context = {
+    memories: [], knowledge: [], sessionId,
+    ...(input.listApps ? { listApps: input.listApps } : {})
+  };
+
+  if (approving?.tool === "run_tests") {
+    const result = await runTool(
+      { name: "run_tests", arguments: approving.arguments },
+      { ...context, request: approving.request, confirmedActions: new Set(["run_tests"]) }
+    );
+    return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
+  }
+  if (approving) return null;
+  if (isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "run_tests") {
+    clearPendingConfirmation(sessionId);
+    return deterministicResult(effectiveMessage, "Not run. No tests were started.", "tests");
+  }
+  if (!asksToRunTests(effectiveMessage)) return null;
+
+  // Which project: a workspace folder the request names in full, or - only for
+  // a bare "run the tests" - the one worked on most recently. Anything else
+  // ("the calculator tests" with no folder called that, "the tests in my-lib")
+  // is the model's to sort out: a loose match ran a folder called no-tests for
+  // "run the tests", which is the wrong project with a confident face.
+  const named = folderNamedIn(workspaceFolders(), effectiveMessage);
+  if (!named && !(bareRunTests.test(effectiveMessage.trim()) && activeProject(sessionId))) return null;
+
+  const call = { name: "run_tests", arguments: (named ? { project: named } : {}) as Record<string, unknown> };
+  const result = await runTool(call, { ...context, request: effectiveMessage });
+  if (result.needsConfirmation) {
+    const pending = { tool: "run_tests", arguments: call.arguments, request: effectiveMessage };
+    recordPendingConfirmation(sessionId, pending);
+    return deterministicResult(
+      effectiveMessage,
+      `This would run \`${String(call.arguments.command)}\` in ${String(call.arguments.project)} - the project's own tests, which can do `
+        + "anything its test script says. Say yes to run them, or no to leave them.",
+      "confirm",
+      { tool: "run_tests", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
+    );
+  }
+  return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "

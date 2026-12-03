@@ -83,6 +83,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   build_app: { area: "Apps", title: "Build an app", summary: "Builds a small working app from a description, starts it and runs its own tests." },
   change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app AETHQORIN built." },
   run_app: { area: "Apps", title: "Run an app", summary: "Starts an app AETHQORIN built and gives you its address." },
+  run_tests: { area: "Apps", title: "Run a project's tests", summary: "Runs a project's own tests (npm test, node --test or pytest) after you approve the command, and says how many passed and which failed." },
   stop_app: { area: "Apps", title: "Stop an app", summary: "Stops an app that is running." },
   web_search: { area: "Web", title: "Search the web", summary: "Searches the web and brings back real result pages." },
   fetch_url: { area: "Web", title: "Read a web page", summary: "Reads the text of a web page." },

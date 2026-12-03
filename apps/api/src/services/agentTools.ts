@@ -62,6 +62,7 @@ import {
   addSchedule, calendarWords, describeAction, describeCadence, listSchedules, type Cadence
 } from "./scheduleStore.js";
 import { parseOnceTime } from "./onceTime.js";
+import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
 } from "./calendarTools.js";
@@ -1326,6 +1327,25 @@ export const toolDefinitions: ToolDefinition[] = [
       }
     }
   },
+  // "run its tests" had only run_command, offered only with machine access on,
+  // and reporting an exit code. See testRunner.ts.
+  {
+    type: "function",
+    function: {
+      name: "run_tests",
+      description:
+        "Run a project's own tests - its npm \"test\" script, node's test runner, or pytest - and report how many "
+        + "passed and failed, and which failed. Use it when the user asks to run, re-run or check the tests, or whether "
+        + "they pass. The person is shown the command and asked before it runs. Not run_command, and not run_app.",
+      parameters: {
+        type: "object",
+        properties: {
+          project: { type: "string", description: "The project's folder in the workspace. Omit for the project worked on most recently." }
+        },
+        required: []
+      }
+    }
+  },
   {
     type: "function",
     function: {
@@ -1561,6 +1581,8 @@ const memoryWritingTools = new Set(["remember"]);
 
 /** Offered only when the request names a clock time; see looksLikeClockMath. */
 const clockTools = new Set(["shift_time"]);
+/** Offered only when the request asks for tests to be run; see asksToRunTests. */
+const testTools = new Set(["run_tests"]);
 /** Offered only when the request is about something recurring; see mentionsScheduling. */
 const scheduleTools = new Set(["add_schedule"]);
 /** Offered only when the request is about the user's own to-do list; see wantsTodo. */
@@ -1638,7 +1660,7 @@ export function availableTools(
   options: {
     scaffolding?: boolean; changes?: boolean; arithmetic?: boolean; dates?: boolean; clock?: boolean;
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
-    schedules?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
+    schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
     presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean;
   } = {}
@@ -1657,6 +1679,7 @@ export function availableTools(
   const allowFileWrites = options.files ?? true;
   const allowMemory = options.memory ?? true;
   const allowSchedules = options.schedules ?? true;
+  const allowTests = options.tests ?? true;
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
   const allowVideo = options.video ?? true;
@@ -1691,6 +1714,7 @@ export function availableTools(
     if (!allowWrites && writingTools.has(name)) return false;
     if (!allowMemory && memoryWritingTools.has(name)) return false;
     if (!allowSchedules && scheduleTools.has(name)) return false;
+    if (!allowTests && testTools.has(name)) return false;
     // The to-do list only when the request is about it; see wantsTodo.
     if (!allowTasks && taskTools.has(name)) return false;
     if (!allowCalendar && calendarTools.has(name)) return false;
@@ -1866,6 +1890,37 @@ function matchProjectName(candidates: string[], project: string): string {
 /** The folders of the apps running right now. */
 function runningAppNames(context: ToolContext): string[] {
   return (context.runningApps?.() ?? []).map((app) => app.project);
+}
+
+/**
+ * The folder whose tests run_tests runs, and its test command: the one named
+ * (loosely, as run_app reads it), else the project worked on most recently.
+ * Inside the workspace only, like every other tool that touches a project.
+ */
+function testTarget(call: ToolCall, context: ToolContext):
+  { ok: true; project: string; dir: string; command: TestCommand } | { ok: false; content: string } {
+  const given = requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null;
+  const asked = appTheUserNamed(builtAppNames(context), given, context.request) ?? activeProject(context.sessionId);
+  if (!asked) {
+    return { ok: false, content: "run_tests needs project: the folder in the workspace whose tests to run. Nothing was run." };
+  }
+  const folderAt = (name: string): string | null => {
+    const resolved = resolveInWorkspace(name);
+    try {
+      return resolved && statSync(resolved).isDirectory() ? resolved : null;
+    } catch {
+      return null;
+    }
+  };
+  // A folder named exactly is that folder; otherwise the loose name is read against the built apps.
+  const project = folderAt(asked) ? asked : resolveBuiltProject(context, asked);
+  const dir = folderAt(project);
+  if (!dir) {
+    return { ok: false, content: `There is no project folder called "${project}" in the workspace, so no tests were run.` };
+  }
+  const found = detectTestCommand(dir);
+  if (!found.ok) return { ok: false, content: `No tests were run in ${project}: ${found.reason}.` };
+  return { ok: true, project, dir, command: found.command };
 }
 
 /** Every built app, running or not; the running list when no built-app list is wired. */
@@ -2262,7 +2317,28 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     if (problem) return { ok: false, content: problem };
   }
 
-  const preAuthorised = call.name === "run_command" && commandsArmed();
+  // run_tests runs whatever the project's test script says, so it is held like
+  // a command - and the command is worked out here, before it is held, and put
+  // into the call: what the person approves names the folder and the exact
+  // command, and the handler refuses if that has changed since. A project with
+  // no tests, or a folder that is not there, is said now, not after a "yes".
+  if (isRegistered && call.name === "run_tests") {
+    if (context.unattended) {
+      return { ok: false, content: "Nothing was run. A scheduled run has nobody to approve running a project's tests, so it cannot run them." };
+    }
+    const target = testTarget(call, context);
+    if (!target.ok) return { ok: false, content: target.content };
+    // An approved call carries the command that was approved; it is kept, for the
+    // handler to check against the project's command as it is now. On a first
+    // call it is always the one found here: a command the model put in itself is
+    // not what the person would be shown. (Either way, only the command found in
+    // the project ever runs.)
+    const approvedCommand = context.confirmedActions?.has("run_tests") ? requireString(call.arguments.command) : null;
+    call.arguments = { ...call.arguments, project: target.project, command: approvedCommand ?? target.command.label };
+  }
+
+  // Machine access on is the authorisation for commands, a project's test command included.
+  const preAuthorised = (call.name === "run_command" || call.name === "run_tests") && commandsArmed();
 
   if (isRegistered && requiresConfirmation(call.name)
     && !preAuthorised && !context.confirmedActions?.has(call.name)) {
@@ -3122,6 +3198,22 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       noteProjectTouched(context.sessionId, `${project}/server.js`);
       const was = started.alreadyRunning ? "was already running" : "is now running";
       return { ok: true, content: `"${project}" ${was} at ${started.app.url} - open that to use it.` };
+    }
+
+    case "run_tests": {
+      const target = testTarget(call, context);
+      if (!target.ok) return { ok: false, content: target.content };
+      // Approved for one command: if the project's test command is not that one now, nothing runs.
+      const approved = requireString(call.arguments.command);
+      if (approved && approved !== target.command.label) {
+        return {
+          ok: false,
+          content: `Nothing was run: the tests in ${target.project} would now run \`${target.command.label}\`, not the \`${approved}\` that was approved. Ask again to see the new command.`
+        };
+      }
+      noteProjectTouched(context.sessionId, `${target.project}/package.json`);
+      const run = await runProjectTests(target.dir, target.command);
+      return describeTestRun(target.project, target.command, run);
     }
 
     case "stop_app": {

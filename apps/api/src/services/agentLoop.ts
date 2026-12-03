@@ -1,3 +1,4 @@
+import { asksToRunTests } from "./testRunner.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   cardTooBusy, contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
@@ -166,6 +167,8 @@ export type AgentResult =
 export const maxToolRounds = 4;
 
 const untrustedRetrievedContentTools = new Set([
+  // A project's test output is the project's words, not the user's.
+  "run_tests",
   "fetch_url", "list_documents", "list_files", "list_memories", "list_schedules", "look_at_image",
   "read_document", "read_file", "run_command", "search_conversation", "search_documents", "search_files",
   "search_memory", "summarize_document", "system_status", "web_search"
@@ -566,6 +569,10 @@ const mutatingTools = new Set([
   // own line - Scheduled "Build Check": Every weekday at 8:00 AM - is what
   // the user needs to check it against what they asked.
   "add_schedule",
+  // "All tests pass" said over a run that had two failures is the claim this
+  // list exists to stop: the run's own line - counts, and the names that
+  // failed - is what the user needs.
+  "run_tests",
   // The rendering succeeded and the model still answered "I'm sorry, I can't
   // complete that request." Its own line - Rendered "Login Flow" - is the truth
   // the user needs, and the contradictory refusal is dropped below.
@@ -1870,6 +1877,8 @@ export async function runAgent(
         // And a schedule only when the request is about something recurring,
         // and a video only when it mentions one.
         schedules: mentionsScheduling(question),
+        // A project's tests only when the request asks for them to be run; see asksToRunTests.
+        tests: asksToRunTests(question),
         // (Not for converting a file: "extract the audio from clip.mp4" names a video, and wants neither video tool.)
         video: mentionsVideo(question) && !wantsMediaConverted(question),
         // A music video, the one made from a song, when the request is about one.

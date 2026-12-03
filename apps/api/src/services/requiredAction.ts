@@ -3,6 +3,7 @@ import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
+import { asksToRunTests } from "./testRunner.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
 //
@@ -36,6 +37,8 @@ const moment = ["current_datetime"];
 
 export function actionAskedFor(question: string): ActionFamily | null {
   const text = question ?? "";
+  // "run the tests" with run_command and an exit code left in reach was answered from memory of the code.
+  if (asksToRunTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };
