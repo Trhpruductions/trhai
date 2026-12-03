@@ -5,6 +5,7 @@ import {
 } from "./localModel.js";
 import { firstWordAllowanceMs, knownHardware } from "./modelRouting.js";
 import { letGoOfStuckModel, loadEngineModel } from "./modelEngine.js";
+import { recordModelCall, recordModelToolCall, type ModelCallOutcome } from "./modelUsage.js";
 import { engineError, readCompletion, toWireMessages } from "./engineChat.js";
 import { recordContextUse } from "./contextUse.js";
 import { estimateTokens, fitPromptToWindow, fitToolResult, promptBudgetTokens, requestTokens } from "./contextBudget.js";
@@ -1982,8 +1983,14 @@ export async function runAgent(
     const stallTimer = firstWordMs !== null && firstWordMs < config.timeoutMs
       ? setTimeout(() => { stalled = true; deadline.abort(); }, firstWordMs)
       : null;
+    // How this request ended and how it went, for the model's record (modelUsage.ts, KNOWN_ISSUES #8).
+    const askedAt = Date.now();
+    let firstWordAt: number | null = null;
+    let callOutcome: ModelCallOutcome | null = null;
+    let replyCharacters = 0;
     const firstWord = () => {
       begun = true;
+      firstWordAt ??= Date.now();
       if (stallTimer) clearTimeout(stallTimer);
     };
     try {
@@ -2019,6 +2026,7 @@ export async function runAgent(
         // give way already has, so this is the request itself, and neither
         // another try nor another model's turn at it is any use.
         const tooLong = !unusable && /exceeds the available context size|exceed_context_size/i.test(detail);
+        callOutcome = "failed";
 
         // Not handed to another model once something has changed: it would
         // start over and change it again.
@@ -2072,7 +2080,11 @@ export async function runAgent(
           ...(reply.finishReason ? { done_reason: reply.finishReason } : {})
         } as ChatResponse;
       }
+      callOutcome = response.done_reason === "length" ? "cut-off" : "ok";
+      replyCharacters = typeof response.message?.content === "string" ? response.message.content.length : 0;
     } catch (error) {
+      callOutcome = cancel?.aborted ? "stopped"
+        : stalled || (error instanceof Error && error.name === "AbortError") ? "no-reply" : "failed";
       // Stopped on purpose is not a fault. Both arrive here as an AbortError,
       // and reporting a cancellation as "the model did not reply" would blame
       // the machine for a decision the user made — so the caller's own signal
@@ -2107,6 +2119,15 @@ export async function runAgent(
     } finally {
       deadline.release();
       if (stallTimer) clearTimeout(stallTimer);
+      if (callOutcome) {
+        const endedAt = Date.now();
+        recordModelCall(config.model, {
+          outcome: callOutcome,
+          firstWordMs: firstWordAt === null ? null : firstWordAt - askedAt,
+          writingMs: endedAt - (firstWordAt ?? askedAt),
+          characters: replyCharacters
+        });
+      }
     }
 
     // Cut off at the reply limit, not finished (see replyLimit). None of it is
@@ -2953,6 +2974,7 @@ export async function runAgent(
         );
       }
 
+      if (!result.needsConfirmation) recordModelToolCall(config.model, result.ok);
       increment("trhai_tool_calls_total", {
         tool: call.name,
         // Three outcomes, because a refusal is neither a success nor a

@@ -156,6 +156,7 @@ import { normalizeSessionId, resolveMemoryKey } from "./services/sessionKey.js";
 import { accessLogFormat, pathOnly } from "./services/accessLog.js";
 import { refuseCrossSite } from "./services/requestOrigin.js";
 import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requireSignInOnSharedCopy } from "./services/access.js";
+import { modelUsageSummaries } from "./services/modelUsage.js";
 import { errorReply } from "./services/errorReply.js";
 
 type AssistRouteMode = "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -1267,6 +1268,12 @@ export function createApp(options: AppOptions = {}) {
   app.get("/v1/models", async (_req, res) => {
     const { models, defaultModel, reason } = await listChatModels(readLocalModelConfig());
     res.json({ data: { models, defaultModel, ...(reason ? { reason } : {}) }, traceId: "trace-local" });
+  });
+
+  // How each model has done on this PC: answered, cut off, no reply, declined, its tool calls, how long
+  // its first word takes and how fast it writes (modelUsage.ts, KNOWN_ISSUES #8). Counts and times only.
+  app.get("/v1/models/usage", (_req, res) => {
+    res.json({ data: { models: modelUsageSummaries() }, traceId: "trace-local" });
   });
 
   app.get("/v1/assist/model", async (_req, res) => {
