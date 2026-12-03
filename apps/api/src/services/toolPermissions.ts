@@ -139,6 +139,7 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // Creating a schedule changes what this machine will do later, unattended.
   // That is a change, not a read - level 2, the same as writing a file.
   add_schedule: 2,
+  change_schedule: 2,
   // Adding to the to-do list, or ticking something off, changes what is written down: a change, not a read.
   add_task: 2,
   complete_task: 2,

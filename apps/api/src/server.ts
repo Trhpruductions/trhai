@@ -1,3 +1,4 @@
+import { changeScheduleFromRequest, type RequestedScheduleChange } from "./services/scheduleChange.js";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -289,6 +290,7 @@ function buildAssistInput(
     })),
     removeSchedule: (id: string) => removeSchedule(id),
     setScheduleEnabled: (id: string, enabled: boolean) => Boolean(setScheduleEnabled(id, enabled)),
+    changeSchedule: (id: string, change: RequestedScheduleChange) => changeScheduleFromRequest(id, change),
     documents: sessionId
       ? listDocuments(sessionId).map((document) => ({
         id: document.id,
@@ -781,6 +783,7 @@ export function createApp(options: AppOptions = {}) {
         })),
         removeSchedule: (id: string) => removeSchedule(id),
         setScheduleEnabled: (id: string, enabled: boolean) => Boolean(setScheduleEnabled(id, enabled)),
+        changeSchedule: (id: string, change: RequestedScheduleChange) => changeScheduleFromRequest(id, change),
         documents: sessionId
           ? listDocuments(sessionId).map((document) => ({
             id: document.id,

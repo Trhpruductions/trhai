@@ -8,6 +8,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
+  "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The
+  model's answer to "move" was to add a second reminder and keep the first; now the one there is changes in place
+  (its history of runs stays with it) and the reply says what it was and what it is. A bare "10" keeps the half of
+  the day the reminder is in; a one-time reminder keeps its day. Anything worded differently reaches the model with
+  only the new `change_schedule` tool in reach, never `add_schedule`.
 - **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
   reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
   message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
