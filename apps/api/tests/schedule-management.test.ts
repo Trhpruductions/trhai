@@ -50,8 +50,11 @@ test("parseToggleScheduleRequest reads pause and resume, the whole-list case, an
   assert.deepEqual(parseToggleScheduleRequest("pause the nightly backup schedule"), { kind: "one", target: "nightly backup", enabled: false });
   assert.deepEqual(parseToggleScheduleRequest("resume my server logs reminder"), { kind: "one", target: "server logs", enabled: true });
   assert.deepEqual(parseToggleScheduleRequest("turn on all reminders"), { kind: "all", enabled: true });
+  assert.deepEqual(parseToggleScheduleRequest("switch off my water reminder"), { kind: "one", target: "water", enabled: false });
+  assert.deepEqual(parseToggleScheduleRequest("switch on the backup schedule"), { kind: "one", target: "backup", enabled: true });
   // A toggle needs to be about schedules at all.
   assert.equal(parseToggleScheduleRequest("turn off the lights"), null);
+  assert.equal(parseToggleScheduleRequest("switch off the lights"), null);
 });
 
 test("cancelling a schedule offers a confirmation and only removes on yes", async () => {

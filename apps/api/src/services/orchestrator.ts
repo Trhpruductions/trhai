@@ -1,3 +1,4 @@
+import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
 import { checkAvailability, pinnedModel, readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { withChosenModel } from "./modelCatalog.js";
@@ -115,6 +116,8 @@ export type OrchestratorInput = {
   removeSchedule?: (id: string) => boolean;
   /** Pauses or resumes a schedule by id, for "turn off the 9am reminder". */
   setScheduleEnabled?: (id: string, enabled: boolean) => boolean;
+  /** Changes a schedule in place, for "move my 9am reminder to 10". */
+  changeSchedule?: (id: string, change: RequestedScheduleChange) => ScheduleChangeOutcome;
   /** Documents in this session, for the document tools. */
   documents?: Array<{ id: string; title: string; body: string }>;
   /** Saves a new document, for the "write_document" tool. */
@@ -347,6 +350,11 @@ export async function runAssistantOrchestrator(
 
   const togglingSchedule = resolveToggleSchedule(input, approving, effectiveMessage);
   if (togglingSchedule) return togglingSchedule;
+
+  // "move my 9am reminder to 10" made a second reminder at 10 and kept the
+  // one at 9. Changed in place here; see scheduleChange.ts.
+  const changingSchedule = resolveChangeSchedule(input, approving, effectiveMessage);
+  if (changingSchedule) return changingSchedule;
 
   // "every day at 9:15 am remind me to drink water" - saved here when the
   // words and the timing are all there; see resolveCreateReminder.
@@ -1752,6 +1760,57 @@ function resolveToggleSchedule(
     return reply(`Several schedules match that:\n${listSchedulesBrief(match.candidates)}\n\nSay which one to ${verb}, by name.`);
   }
   return reply(`No schedule matches "${target}", so nothing was changed. Your schedules:\n${listSchedulesBrief(schedules)}`);
+}
+
+/**
+ * Changing a schedule's time, days, words or name. No confirmation, like a
+ * pause: nothing is lost, and the reply says what it was and what it is now,
+ * so a wrong reading is seen at once and is one sentence to put back.
+ */
+function resolveChangeSchedule(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): OrchestratorResult | null {
+  if (approving || !input.changeSchedule || !input.listSchedules) return null;
+  const parsed = parseChangeScheduleRequest(effectiveMessage);
+  if (!parsed) return null;
+
+  const reply = (text: string) => deterministicResult(effectiveMessage, text, "schedule");
+  const schedules = input.listSchedules();
+  if (schedules.length === 0) return reply("No schedules are set, so there is nothing to change. Ask me to set one up.");
+
+  let schedule: ScheduleSummary;
+  if (!parsed.target.trim()) {
+    if (schedules.length > 1) return reply(`Which schedule should I change? Your schedules:\n${listSchedulesBrief(schedules)}`);
+    schedule = schedules[0];
+  } else {
+    const match = matchSchedule(parsed.target, schedules);
+    if (match.kind === "several") {
+      return reply(`Several schedules match that:\n${listSchedulesBrief(match.candidates)}\n\nSay which one to change, by name.`);
+    }
+    if (match.kind === "none") {
+      return reply(`No schedule matches "${parsed.target}", so nothing was changed. Your schedules:\n${listSchedulesBrief(schedules)}`);
+    }
+    schedule = match.schedule;
+  }
+
+  const outcome = input.changeSchedule(schedule.id, parsed);
+  if (!outcome.ok) {
+    switch (outcome.reason) {
+      case "unchanged": return reply(`"${schedule.name}" is already set that way (${schedule.cadenceLabel}), so nothing was changed.`);
+      case "in-the-past": return reply(`That time has already passed, so "${schedule.name}" was left as it is (${schedule.cadenceLabel}). Say a time still ahead.`);
+      case "needs-half": return reply(`"${schedule.name}" runs ${schedule.cadenceLabel.toLowerCase()}, so a bare hour could be morning or evening. Say am or pm, and I will move it.`);
+      case "needs-time": return reply(`What time should "${schedule.name}" run? Say it with the change, like "move it to 9 am".`);
+      case "not-found": return reply("That schedule is no longer set, so nothing was changed.");
+      default: return reply("That change could not be made, so the schedule was left as it is.");
+    }
+  }
+
+  const { before, after } = outcome;
+  if (parsed.kind === "name") return reply(`Renamed "${before.name}" to "${after.name}". It still runs ${after.cadenceLabel.toLowerCase()}.`);
+  if (parsed.kind === "words") return reply(`"${after.name}" now says "${after.words}" (it said "${before.words}"). It still runs ${after.cadenceLabel.toLowerCase()}.`);
+  return reply(`Moved "${after.name}" from ${before.cadenceLabel.toLowerCase()} to ${after.cadenceLabel.toLowerCase()}.`);
 }
 
 /**

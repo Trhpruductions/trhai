@@ -568,7 +568,7 @@ const mutatingTools = new Set([
   // "I added the schedule for you." said nothing about when. The tool's
   // own line - Scheduled "Build Check": Every weekday at 8:00 AM - is what
   // the user needs to check it against what they asked.
-  "add_schedule",
+  "add_schedule", "change_schedule",
   // "All tests pass" said over a run that had two failures is the claim this
   // list exists to stop: the run's own line - counts, and the names that
   // failed - is what the user needs.
@@ -1725,7 +1725,7 @@ export async function runAgent(
   const changesAsked = new Set<string>();
   // Tools that make one thing per request, whatever the arguments: a second
   // schedule, app or video in the same turn is never what was asked for.
-  const oncePerTurn = new Set(["add_schedule", "build_app", "change_app", "make_video", "make_music_video", "render_mockup"]);
+  const oncePerTurn = new Set(["add_schedule", "change_schedule", "build_app", "change_app", "make_video", "make_music_video", "render_mockup"]);
   const madeThisTurn = new Set<string>();
 
   // How many times each exact call has actually been run, across every round
