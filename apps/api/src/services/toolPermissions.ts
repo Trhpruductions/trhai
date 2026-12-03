@@ -63,6 +63,10 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   list_documents: 1,
   read_document: 1,
   list_files: 1,
+  // Reading a repository's state and history changes nothing (gitTools.ts).
+  git_status: 1,
+  git_log: 1,
+  git_diff: 1,
   read_file: 1,
   calculate: 1,
   current_datetime: 1,
@@ -117,6 +121,10 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   remove_event: 3,
   transcribe_file: 2,
   write_file: 2,
+  // A commit or a branch is ordinary development and undoable with git itself; nothing here pushes,
+  // resets or deletes (gitTools.ts).
+  git_commit: 2,
+  git_branch: 2,
   // Targeted rather than wholesale, so if anything it is the safer of the two:
   // it changes the text it was given and cannot silently drop the rest of a file.
   edit_file: 2,

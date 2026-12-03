@@ -28,7 +28,7 @@ import { whisperStatus } from "./whisperTranscribe.js";
 // them, rather than repeated on every tool.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolReadiness = {
   state: "ready" | "off" | "needs-setup";
@@ -75,6 +75,11 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   update_document: { area: "Documents", title: "Update a document", summary: "Adds to or changes a document already in your knowledge base." },
   delete_document: { area: "Documents", title: "Delete a document", summary: "Deletes a document from your knowledge base." },
   list_files: { area: "Files", title: "List files", summary: "Lists what is in a folder." },
+  git_status: { area: "Git", title: "Git status", summary: "Shows a repository's branch and which files are staged, changed or new." },
+  git_log: { area: "Git", title: "Git history", summary: "Lists a repository's recent commits, or the ones that changed a file." },
+  git_diff: { area: "Git", title: "Git changes", summary: "Shows exactly what changed: unstaged, staged, or in one commit." },
+  git_commit: { area: "Git", title: "Commit", summary: "Commits the files you name, or every change, with a message. Never pushes." },
+  git_branch: { area: "Git", title: "Branches", summary: "Lists, creates and switches branches, never throwing uncommitted work away." },
   search_files: { area: "Files", title: "Search files", summary: "Finds which files contain some text, with the lines that match." },
   read_file: { area: "Files", title: "Read a file", summary: "Opens a file to read it." },
   write_file: { area: "Files", title: "Write a file", summary: "Creates or replaces a file, making folders as needed." },
@@ -131,7 +136,7 @@ export type ToolProbe = {
   pdfPrinter?: boolean;
 };
 
-const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file"]);
+const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_branch"]);
 
 function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   const ready = (note: string | null = null): ToolReadiness => ({ state: "ready", note });

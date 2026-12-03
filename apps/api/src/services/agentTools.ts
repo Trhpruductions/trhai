@@ -68,6 +68,7 @@ import {
 import { describeTranscript, parseTranscriptFormat, transcribeFile, transcriptFormatList } from "./fileTranscriber.js";
 import type { TaskItem } from "./taskListStore.js";
 import { describeTasks, findTask, maxTaskLength, sameTask, type TodoAccess } from "./todoTools.js";
+import { gitBranch, gitCommit, gitDiff, gitLog, gitStatus, refusalForProgramSettings, repositoryAt, type Repository } from "./gitTools.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 
 // What the assistant can actually do.
@@ -690,6 +691,99 @@ export const toolDefinitions: ToolDefinition[] = [
             type: "boolean",
             description: "true to list inside the folders as well. Default: the folder's own entries only."
           }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_status",
+      description:
+        "Show a git repository's state: the branch, how far it is ahead of or behind its upstream, and "
+        + "which files are staged, changed or new. Use before committing, or when asked what has changed.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: {
+            type: "string",
+            description: "The project folder: a workspace folder name, or a full path. Omit for the project being worked on."
+          }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_log",
+      description: "List a git repository's recent commits, newest first: short hash, date, author and message.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
+          count: { type: "number", description: "How many commits, 1 to 50. Default 10." },
+          file: { type: "string", description: "Only the commits that changed this file (a path inside the repository)." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_diff",
+      description:
+        "Show the exact changes in a git repository: by default the changes not yet staged; staged=true for "
+        + "what the next commit will contain; commit to see what one commit changed.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
+          staged: { type: "boolean", description: "true for the staged changes (what will be committed)." },
+          file: { type: "string", description: "Only this file's changes." },
+          commit: { type: "string", description: "A commit hash, branch or HEAD~1, to show that commit's changes instead." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_commit",
+      description:
+        "Commit changes in a git repository with a message. Pass files to commit just those files, or all=true "
+        + "to commit every change, new files included. With neither, commits only what is already staged. "
+        + "Never pushes. Look at git_status first so the message describes what is actually committed.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
+          message: { type: "string", description: "The commit message: one line saying what changed and why." },
+          files: { type: "string", description: "The files to commit, as paths inside the repository, separated by commas." },
+          all: { type: "boolean", description: "true to commit every change in the repository, new files included." }
+        },
+        required: ["message"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_branch",
+      description:
+        "List a git repository's branches, create a branch (and switch to it), or switch to another branch. "
+        + "Uncommitted changes are never thrown away: a switch that would lose them is refused.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
+          action: { type: "string", description: "One of: list (the default), create, switch." },
+          name: { type: "string", description: "The branch to create or switch to." },
+          from: { type: "string", description: "For create: the branch or commit to start from. Default: the current commit." }
         },
         required: []
       }
@@ -1540,7 +1634,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch"
 ]);
 
 /**
@@ -1606,6 +1700,8 @@ const renderTools = new Set(["render_mockup"]);
 const timeTools = new Set(["current_datetime"]);
 /** Offered only when the request is about the machine's own readings; see asksAboutMachineState. */
 const statusTools = new Set(["system_status"]);
+/** Offered only when the request is about git; see asksAboutGit. */
+const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_branch"]);
 /** Offered only when the request asks for something to be started; see asksToStartSomething. */
 const launchTools = new Set(["run_app"]);
 
@@ -1640,7 +1736,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1675,6 +1771,7 @@ export function availableTools(
   const allowSpeech = options.speech ?? true;
   const allowTranscripts = options.transcripts ?? true;
   const allowPictures = options.pictures ?? true;
+  const allowGit = options.git ?? true;
 
   return toolDefinitions.filter((definition) => {
     const name = definition.function.name;
@@ -1726,6 +1823,8 @@ export function availableTools(
     if (!allowTranscripts && transcriptTools.has(name)) return false;
     // Only when the request asks for a picture to be made; see wantsAPictureMade.
     if (!allowPictures && pictureTools.has(name)) return false;
+    // Only when the request is about git; see asksAboutGit.
+    if (!allowGit && gitTools.has(name)) return false;
     return true;
   }).sort((a, b) => (offerOrder.get(a.function.name) ?? 0) - (offerOrder.get(b.function.name) ?? 0));
 }
@@ -1885,6 +1984,58 @@ function resolveRunningProject(context: ToolContext, project: string): string {
 function resolveBuiltProject(context: ToolContext, project: string): string {
   return matchProjectName(builtAppNames(context), project);
 }
+
+/**
+ * The repository a git tool works in, as far as this request may reach.
+ *
+ * The folder is what the call named, else the project being worked on, else
+ * the workspace. A loose name ("the todo app") is read against the built apps;
+ * a path is a path. Reach follows the machine-access switch exactly as the
+ * file tools do: without it, the workspace only, and a workspace folder that
+ * is not a repository is not answered for by one its parent folder is in.
+ */
+async function gitTarget(
+  call: ToolCall,
+  context: ToolContext,
+  intent: "read" | "write"
+): Promise<{ ok: true; repo: Repository } | { ok: false; content: string }> {
+  const asked = requireString(call.arguments.repository)?.trim() || activeProject(context.sessionId) || ".";
+  const isFolder = (candidate: string): boolean => {
+    const resolved = resolveInWorkspace(candidate);
+    try {
+      return Boolean(resolved && statSync(resolved).isDirectory());
+    } catch {
+      return false;
+    }
+  };
+  const candidate = asked === "." || /[\\/:]/.test(asked) || isFolder(asked) ? asked : resolveBuiltProject(context, asked);
+  const granted = commandsArmed() && !context.unattended;
+  const access = (where: string) => resolveForAccess(expandKnownFolder(where) ?? where, {
+    granted, intent, insideWorkspace: resolveInWorkspace
+  });
+  const verdict = access(candidate);
+  if (!verdict.ok) return { ok: false, content: verdict.reason };
+
+  const ceiling = granted ? undefined : path.dirname(path.resolve(workspaceRoot()));
+  const found = await repositoryAt(verdict.path, ceiling);
+  if (!found.ok) return found;
+  // The repository's own top folder must be somewhere this request may reach too.
+  if (!access(found.repo.top).ok) {
+    return { ok: false, content: `${verdict.path} is not in a git repository of its own, so there is nothing for git to show or record there.` };
+  }
+  const refusal = await refusalForProgramSettings(found.repo);
+  if (refusal) return { ok: false, content: refusal };
+  return { ok: true, repo: found.repo };
+}
+
+/** A list of paths as a model sends it: an array, or one string. */
+function pathList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.trim() !== "").map((item) => item.trim());
+  if (typeof value === "string" && value.trim()) return value.split(/\r?\n|,\s*/).map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+const truthy = (value: unknown): boolean => value === true || value === "true";
 
 /**
  * The app the user's own words name, when a call left the project out.
@@ -4199,6 +4350,36 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const saved = saveRendering(extracted.title || description, kind, extracted.html);
       return { ok: true, content: `Rendered "${saved.title}" — it is on screen now.` };
+    }
+
+    case "git_status":
+    case "git_log":
+    case "git_diff":
+    case "git_commit":
+    case "git_branch": {
+      const action = String(call.arguments.action ?? "list").trim().toLowerCase();
+      const writes = call.name === "git_commit" || (call.name === "git_branch" && action !== "list");
+      const target = await gitTarget(call, context, writes ? "write" : "read");
+      if (!target.ok) return target;
+      const repo = target.repo;
+      const file = requireString(call.arguments.file)?.trim() || undefined;
+      if (call.name === "git_status") return gitStatus(repo);
+      if (call.name === "git_log") return gitLog(repo, { count: Number(call.arguments.count) || undefined, file });
+      if (call.name === "git_diff") {
+        return gitDiff(repo, { staged: truthy(call.arguments.staged), file, commit: requireString(call.arguments.commit)?.trim() || undefined });
+      }
+      if (call.name === "git_commit") {
+        return gitCommit(repo, {
+          message: requireString(call.arguments.message) ?? "",
+          files: pathList(call.arguments.files),
+          all: truthy(call.arguments.all)
+        });
+      }
+      return gitBranch(repo, {
+        action,
+        name: requireString(call.arguments.name) ?? undefined,
+        from: requireString(call.arguments.from) ?? undefined
+      });
     }
 
     case "run_command": {

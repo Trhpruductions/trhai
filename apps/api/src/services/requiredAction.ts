@@ -3,6 +3,7 @@ import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
+import { asksForABranchChange, asksToCommit } from "./gitTools.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
 //
@@ -36,6 +37,9 @@ const moment = ["current_datetime"];
 
 export function actionAskedFor(question: string): ActionFamily | null {
   const text = question ?? "";
+  // "commit my changes" answered "Committed!" with nothing run is the failure this file exists for.
+  if (asksToCommit(text)) return { tools: ["git_commit"], lookups: ["git_status", "git_diff"] };
+  if (asksForABranchChange(text)) return { tools: ["git_branch"], lookups: ["git_status"] };
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };
