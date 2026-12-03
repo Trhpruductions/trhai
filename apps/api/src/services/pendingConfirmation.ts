@@ -164,6 +164,9 @@ export function describePendingAction(pending: PendingConfirmation): {
         target: subject ? `Subject: ${subject}\n\n${argument("body")}` : argument("body")
       };
     }
+    // The folder and the exact command, so a yes is to that command and nothing else.
+    case "run_tests":
+      return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}` };
     case "delete_app":
       if (pending.arguments?.clearStopped === true) {
         const count = pending.arguments?.count;

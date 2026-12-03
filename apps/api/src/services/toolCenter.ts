@@ -83,6 +83,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   build_app: { area: "Apps", title: "Build an app", summary: "Builds a small working app from a description, starts it and runs its own tests." },
   change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app AETHQORIN built." },
   run_app: { area: "Apps", title: "Run an app", summary: "Starts an app AETHQORIN built and gives you its address." },
+  run_tests: { area: "Apps", title: "Run a project's tests", summary: "Runs a project's own tests (npm test, node --test or pytest) after you approve the command, and says how many passed and which failed." },
   stop_app: { area: "Apps", title: "Stop an app", summary: "Stops an app that is running." },
   web_search: { area: "Web", title: "Search the web", summary: "Searches the web and brings back real result pages." },
   fetch_url: { area: "Web", title: "Read a web page", summary: "Reads the text of a web page." },
@@ -140,6 +141,11 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
     return probe.machineAccess.armed
       ? ready("Machine access is on, which is the permission: commands run without asking while it lasts.")
       : { state: "off", note: "Machine access is off. Switch it on below to let AETHQORIN run commands." };
+  }
+  if (name === "run_tests") {
+    return ready(probe.machineAccess.armed
+      ? "Machine access is on, which is the permission: a project's tests run without asking while it lasts."
+      : "Asks first, showing the folder and the exact command. Projects in the workspace only.");
   }
   if (fileTools.has(name)) {
     return ready(probe.machineAccess.armed
@@ -230,7 +236,8 @@ export function describeTools(probe: ToolProbe): ToolEntry[] {
         level,
         levelLabel: permissionLabels[level],
         // Machine access is run_command's permission; it never asks per command.
-        asksFirst: requiresConfirmation(name) && name !== "run_command",
+        // run_tests asks too, unless machine access is on, which authorises it as it does commands.
+        asksFirst: requiresConfirmation(name) && name !== "run_command" && !(name === "run_tests" && probe.machineAccess.armed),
         readiness: readinessOf(name, probe),
         usage: toolUsage(name)
       };
