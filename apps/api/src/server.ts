@@ -66,6 +66,7 @@ import { readPreferences, updatePreferences } from "./services/preferences.js";
 import { getBuildInfo } from "./services/buildInfo.js";
 import { activateLicense, licenseStatus, removeLicense } from "./services/licensing.js";
 import { effectiveRole, featureGate, mayUse, resolvePrincipal } from "./services/access.js";
+import { issueMediaTicket } from "./services/mediaTicket.js";
 import { featureCatalogue, featureIds } from "./services/entitlements.js";
 import { registerAccessRoutes } from "./accessRoutes.js";
 import { registerPrivacyRoutes } from "./privacyRoutes.js";
@@ -2069,10 +2070,19 @@ export function createApp(options: AppOptions = {}) {
     res.json({ data: page, traceId: "trace-local" });
   });
 
+  // A pass the window puts in the address of a picture, video or sound, which
+  // send no headers (mediaTicket.ts). For the signed-in account asking; none
+  // without one, where none is needed - only a shared copy asks for a sign-in.
+  app.post("/v1/files/ticket", (req, res) => {
+    const principal = resolvePrincipal(req);
+    res.json({ data: principal.account ? issueMediaTicket(principal.account.id) : { ticket: null, expiresAt: null }, traceId: "trace-local" });
+  });
+
   // A picture, a sound or a video from the workspace, for its preview. Media
   // only - see workspaceMedia - and served so that even opened on its own it
   // can run nothing: sandboxed, and its type never guessed from the bytes.
   // Same-site, because the page showing it is on another port of this machine.
+  // On a shared copy its address carries a media pass (requireSignInOnSharedCopy).
   app.get("/v1/files/raw", (req, res) => {
     const media = workspaceMedia(typeof req.query.path === "string" ? req.query.path : "");
     if (!media.ok) {

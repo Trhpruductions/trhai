@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiBaseUrl, apiFetch } from "../lib/api";
+import { apiBaseUrl, apiFetch, requestHeaders } from "../lib/api";
 import { concatSamples, encodeWav, resampleMono } from "../lib/wav";
 import { whyNotListen } from "../lib/speechInput";
 
@@ -90,7 +90,7 @@ export function useMicrophone(): MicrophoneState {
   // be the exact overclaim this feature exists to avoid.
   useEffect(() => {
     let cancelled = false;
-    fetch(`${apiBaseUrl}/v1/transcribe`)
+    fetch(`${apiBaseUrl}/v1/transcribe`, { headers: requestHeaders() })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (cancelled) return;
@@ -167,7 +167,7 @@ export function useMicrophone(): MicrophoneState {
 
       const response = await apiFetch(`${apiBaseUrl}/v1/transcribe`, {
         method: "POST",
-        headers: { "Content-Type": "audio/wav" },
+        headers: requestHeaders({ "Content-Type": "audio/wav" }),
         body: wav
       });
 
@@ -223,7 +223,7 @@ export function useMicrophone(): MicrophoneState {
       const wav = encodeWav(resampleMono(slice, rate));
       const response = await apiFetch(`${apiBaseUrl}/v1/transcribe`, {
         method: "POST",
-        headers: { "Content-Type": "audio/wav" },
+        headers: requestHeaders({ "Content-Type": "audio/wav" }),
         body: wav
       });
       const payload = await response.json().catch(() => null);

@@ -4,6 +4,7 @@
 // screen so they can be tested without one.
 
 import { apiBaseUrl, apiFetch, apiGet, apiPost, requestHeaders, type ApiResult } from "./api";
+import { withMediaPass } from "./mediaPass";
 
 export type Palette = { id: string; label: string; top: string; bottom: string };
 
@@ -144,8 +145,8 @@ export function hasExtension(fileName: string, extensions: string[]): boolean {
   return dot >= 0 && extensions.includes(fileName.slice(dot).toLowerCase());
 }
 
-/** The address a finished video, or its thumbnail, is played from. */
-export const mediaUrl = (path: string) => `${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(path)}`;
+/** The address a finished video, or its thumbnail, is played from; with the media pass where one is needed. */
+export const mediaUrl = (path: string, pass?: string | null) => withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(path)}`, pass);
 
 export type VideoRequest = {
   audio: string;

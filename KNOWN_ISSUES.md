@@ -76,6 +76,12 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 38 | FIXED 2026-12-02 | With OBS open, qwen2.5-coder 7B took about seven minutes to read a 2,048-token prompt (it reads over 3,000 tokens a second on that card). The turn ran out its whole three minutes, the reply said only "the local model did not manage to carry it out", and the engine held the card for four more minutes after it was stopped. Now: a model on a card that has not written a word in a minute (plus a second per 200 prompt tokens) is given up on, one small model gets the turn, new requests go to a small model first for ten minutes, the reply says the card is busy and to close the other program, the engine reads 512 tokens at a time so a stop lands quickly, and it runs below normal priority. Why the card crawled (memory spilled to the PC, or OBS taking the card's time) was not measured: that needs a run on the card with OBS open (ask first). | `modelRouting.ts`, `agentLoop.ts`, `orchestrator.ts`, `modelEngine.ts` |
 | 39 | FIXED 2026-12-02 | The core and the particle field drew 30 frames a second while the window sat behind another program, on the card a game or OBS was using. They now draw 10 while the window is not in front. | `frameRate.ts` |
 
+## A copy that needs an account (2026-12-02)
+
+| # | Status | Issue | Source |
+|---|---|---|---|
+| 40 | FIXED 2026-12-02 | On a copy run with `TRHAI_AUTHORITY=on` (the owner's), three things were refused for want of the account: "Continue without an account" was offered and led to an app that refused everything; the microphone's and the speaker's requests were plain `fetch()` calls without the token, so voice in and spoken replies failed every time; and music videos, thumbnails and file previews are `<img>`/`<video>`/`<audio>` addresses, which send no headers. Fixed with `signInRequired` in build-info, `requestHeaders()` on the voice calls (a test now reads every call to the service), and a media pass (`mediaTicket.ts`) good only for `GET /v1/files/raw`. | `access.ts`, `useSpeech.ts`, `useMicrophone.ts`, `mediaPass.ts` |
+
 ## Not issues (checked)
 
 - No TODO/FIXME/XXX/HACK markers in `apps/` or `packages/` source.

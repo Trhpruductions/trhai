@@ -94,6 +94,28 @@ test("the build info, open to anyone, says whether this copy is used only with a
   }
 });
 
+test("on a shared copy, a picture's address carries a media pass, which opens reading a file and nothing else", async () => {
+  process.env.TRHAI_AUTHORITY = "on";
+  try {
+    const { member } = people();
+    const asked = await fetch(`${base}/v1/files/ticket`, { method: "POST", headers: { Authorization: `Bearer ${member}` } });
+    const { ticket } = ((await asked.json()) as { data: { ticket: string } }).data;
+    assert.equal(typeof ticket, "string");
+    assert.equal((await fetch(`${base}/v1/files/ticket`, { method: "POST" })).status, 401, "no pass without a sign-in");
+
+    const raw = `/v1/files/raw?path=${encodeURIComponent("no-such-picture.png")}`;
+    assert.equal((await call("GET", raw)).status, 401, "a picture with no pass");
+    const passed = await call("GET", `${raw}&ticket=${encodeURIComponent(ticket)}`);
+    assert.notEqual(passed.status, 401, "with the pass, the request reaches the file (which is not there)");
+    assert.equal(passed.code, "NOT_FOUND");
+    assert.equal((await call("GET", `${raw}&ticket=${encodeURIComponent(`${ticket}x`)}`)).status, 401, "an altered pass");
+    assert.equal((await call("GET", `/v1/files?ticket=${encodeURIComponent(ticket)}`)).status, 401, "the pass opens nothing else");
+    assert.equal((await call("GET", `/v1/conversations?ticket=${encodeURIComponent(ticket)}`)).status, 401);
+  } finally {
+    delete process.env.TRHAI_AUTHORITY;
+  }
+});
+
 test("on a shared copy, a change to the copy itself is the owner's, not a member's", async () => {
   process.env.TRHAI_AUTHORITY = "on";
   try {

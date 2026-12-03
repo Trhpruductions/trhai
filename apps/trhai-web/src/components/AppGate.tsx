@@ -8,6 +8,7 @@ import {
   browserStores, chooseGuest, clearGuest, clearStoredAuth, isGuestThisSession, readStoredAuth, renewStoredAuth, signOutRequest,
   writeStoredAuth, type SignedInAccount, type StoredAuth
 } from "../lib/auth";
+import { forgetMediaPass } from "../lib/mediaPass";
 import "./gate.css";
 
 // What stands between opening the app and the dashboard: the loading screen,
@@ -74,6 +75,8 @@ export function AppGate({ children }: { children: ReactNode }) {
   const signedIn = useCallback((auth: StoredAuth) => {
     const { local, session } = browserStores();
     writeStoredAuth(local, session, auth);
+    // A pass belongs to the account it was given to.
+    forgetMediaPass();
     enter(auth.account);
   }, [enter]);
 
@@ -86,6 +89,7 @@ export function AppGate({ children }: { children: ReactNode }) {
     const { local, session } = browserStores();
     const current = readStoredAuth(local, session);
     clearStoredAuth(local, session);
+    forgetMediaPass();
     clearGuest(session);
     setAccount(null);
     setStage("signin");

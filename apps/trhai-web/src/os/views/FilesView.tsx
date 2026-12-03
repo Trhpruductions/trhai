@@ -13,6 +13,8 @@ import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
 import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
+import { useMediaPass } from "../../hooks/useMediaPass";
+import { withMediaPass } from "../../lib/mediaPass";
 import { useNotify } from "../state/notify";
 import { detailFromHash } from "../views";
 import "./views.css";
@@ -42,7 +44,8 @@ function ago(at: number, now: Date): string {
   return /^\d+[mh]$/.test(said) ? `${said} ago` : said;
 }
 
-const rawUrl = (path: string) => `${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(path)}`;
+/** A picture, video or sound from the workspace; with the media pass where one is needed (lib/mediaPass.ts). */
+const rawUrl = (path: string, pass: string | null) => withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(path)}`, pass);
 
 function kindIcon(kind: FileKind): string {
   if (kind === "image") return "M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 8.5h.01";
@@ -97,6 +100,7 @@ function Sheets({ text }: { text: string }) {
 }
 
 function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; onAsk: (text: string) => void }) {
+  const pass = useMediaPass();
   const { notify } = useNotify();
   const kind = fileKind(entry.name);
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -180,9 +184,9 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
       <div className="os-file-preview-body">
         {kind === "image"
           // eslint-disable-next-line @next/next/no-img-element -- a file from this PC's disk, served by the local API: nothing for Next to optimise
-          ? <img className="os-file-media" src={rawUrl(entry.path)} alt={entry.name} />
-          : kind === "video" ? <video className="os-file-media" src={rawUrl(entry.path)} controls preload="metadata" />
-            : kind === "audio" ? <audio className="os-file-audio" src={rawUrl(entry.path)} controls preload="metadata" />
+          ? <img className="os-file-media" src={rawUrl(entry.path, pass)} alt={entry.name} />
+          : kind === "video" ? <video className="os-file-media" src={rawUrl(entry.path, pass)} controls preload="metadata" />
+            : kind === "audio" ? <audio className="os-file-audio" src={rawUrl(entry.path, pass)} controls preload="metadata" />
               : kind === "document" && readable ? (
                 wordsFailed ? <p className="os-task-alert"><Icon name="alert" size={14} />{wordsFailed}</p>
                   : !words ? <p className="os-faint">Reading…</p>
