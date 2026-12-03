@@ -800,7 +800,7 @@ export const toolDefinitions: ToolDefinition[] = [
         properties: {
           repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
           action: { type: "string", description: "One of: list (the default), create, switch." },
-          name: { type: "string", description: "The branch to create or switch to." },
+          branch: { type: "string", description: "The branch to create or switch to." },
           from: { type: "string", description: "For create: the branch or commit to start from. Default: the current commit." }
         },
         required: []
@@ -4600,7 +4600,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       }
       return gitBranch(repo, {
         action,
-        name: requireString(call.arguments.name) ?? undefined,
+        // "branch", as the definition says; "name" too, the word a model often reaches for.
+        name: requireString(call.arguments.branch) ?? requireString(call.arguments.name) ?? undefined,
         from: requireString(call.arguments.from) ?? undefined
       });
     }

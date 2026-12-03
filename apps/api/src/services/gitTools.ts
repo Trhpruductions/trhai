@@ -560,7 +560,7 @@ export async function gitBranch(
 
   if (action === "create" || action === "switch") {
     if (!(await validBranchName(repo, name))) {
-      return { ok: false, content: name ? `"${name}" cannot be a branch name.` : `git_branch ${action} needs the branch name.` };
+      return { ok: false, content: name ? `"${name}" cannot be a branch name.` : `git_branch ${action} needs the branch (its name).` };
     }
   }
 
@@ -711,4 +711,41 @@ export function asksForABranchChange(message: string): boolean {
   return /\b(?:create|make|start|open)\s+(?:a\s+)?(?:new\s+)?branch\b/i.test(text)
     || /\b(?:switch|change|move|go)\s+(?:back\s+)?(?:over\s+)?to\s+(?:the\s+)?(?:\S+\s+)?branch\b/i.test(text)
     || /\b(?:check\s?out|switch to)\s+(?:the\s+)?branch\b/i.test(text);
+}
+
+// --- plain lookups, answered without a model -------------------------------------
+
+export type GitLookup = {
+  tool: "git_status" | "git_log" | "git_branch" | "git_diff";
+  args: Record<string, unknown>;
+  /** The words after "in", "of", "for" or "on": where the request says to look, or null. */
+  where: string | null;
+};
+
+const politeLead = /^(?:(?:please|ok(?:ay)?|hey|so)[\s,]+)*(?:(?:can|could|would) you\s+)?(?:please\s+)?/i;
+const showLead = /^(?:show(?:\s+me)?|give\s+me|tell\s+me|list|run|what(?:'s|\s+is|\s+are))\s+/i;
+const whereClause = /\s+(?:of|in|for|on)\s+(?:the\s+|my\s+)?(.+)$/i;
+
+/**
+ * "git status", "show me the git log for my-app", "list the branches in todo-app",
+ * "git diff --staged": a request that is nothing but one of these reads, answered
+ * by the tool itself rather than by a model choosing it. Anything worded
+ * otherwise ("what changed since yesterday and why") is the model's.
+ */
+export function parseGitLookup(message: string): GitLookup | null {
+  let text = (message ?? "").trim().replace(/[?.!]+$/, "").replace(politeLead, "").replace(showLead, "").replace(/^(?:the|my)\s+/i, "").trim();
+  const clause = whereClause.exec(text);
+  const where = clause ? clause[1].trim() : null;
+  if (clause) text = text.slice(0, clause.index).trim();
+
+  if (/^git\s+status$/i.test(text) || /^(?:git\s+)?(?:uncommitted|unstaged)\s+(?:changes|files)$/i.test(text)) {
+    return { tool: "git_status", args: {}, where };
+  }
+  const commits = /^(?:git\s+log|git\s+history|commit\s+history|(?:last|latest|recent)\s+(\d{1,2})?\s*commits?)$/i.exec(text);
+  if (commits) return { tool: "git_log", args: commits[1] ? { count: Number(commits[1]) } : {}, where };
+  if (/^(?:git\s+)?branch(?:es)?$/i.test(text)) return { tool: "git_branch", args: { action: "list" }, where };
+  const diff = /^(?:git\s+)?diff(\s+--(?:staged|cached))?$/i.exec(text);
+  if (diff) return { tool: "git_diff", args: diff[1] ? { staged: true } : {}, where };
+  if (/^staged\s+(?:changes|diff)$/i.test(text)) return { tool: "git_diff", args: { staged: true }, where };
+  return null;
 }

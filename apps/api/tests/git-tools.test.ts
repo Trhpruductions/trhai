@@ -213,7 +213,7 @@ test("git_branch creates and switches, and refuses a switch that would overwrite
   const dir = repository("branch-app", { "a.txt": "main\n" });
   commitAll(dir, "first");
 
-  const made = await call("git_branch", { repository: "branch-app", action: "create", name: "feature/login" });
+  const made = await call("git_branch", { repository: "branch-app", action: "create", branch: "feature/login" });
   assert.equal(made.ok, true, made.content);
   assert.match(made.content, /Created branch feature\/login from the current commit and switched to it/);
   assert.equal(git(dir, "branch", "--show-current").trim(), "feature/login");
@@ -222,19 +222,19 @@ test("git_branch creates and switches, and refuses a switch that would overwrite
   commitAll(dir, "feature work");
   writeFileSync(path.join(dir, "a.txt"), "unsaved work\n");
 
-  const blocked = await call("git_branch", { repository: "branch-app", action: "switch", name: "main" });
+  const blocked = await call("git_branch", { repository: "branch-app", action: "switch", branch: "main" });
   assert.equal(blocked.ok, false);
   assert.match(blocked.content, /Still on the same branch: switching to main would overwrite uncommitted changes to a\.txt/);
   assert.equal(git(dir, "branch", "--show-current").trim(), "feature/login");
   assert.equal(readFileSync(path.join(dir, "a.txt"), "utf8"), "unsaved work\n");
 
-  const again = await call("git_branch", { repository: "branch-app", action: "create", name: "feature/login" });
+  const again = await call("git_branch", { repository: "branch-app", action: "create", branch: "feature/login" });
   assert.match(again.content, /already a branch called feature\/login/);
-  const bad = await call("git_branch", { repository: "branch-app", action: "create", name: "-f" });
+  const bad = await call("git_branch", { repository: "branch-app", action: "create", branch: "-f" });
   assert.match(bad.content, /cannot be a branch name/);
-  const nope = await call("git_branch", { repository: "branch-app", action: "switch", name: "nowhere" });
+  const nope = await call("git_branch", { repository: "branch-app", action: "switch", branch: "nowhere" });
   assert.match(nope.content, /There is no branch called nowhere\. Branches: feature\/login, main\./);
-  const deleting = await call("git_branch", { repository: "branch-app", action: "delete", name: "main" });
+  const deleting = await call("git_branch", { repository: "branch-app", action: "delete", branch: "main" });
   assert.match(deleting.content, /not one of those/);
 
   const list = await call("git_branch", { repository: "branch-app" });
@@ -453,4 +453,43 @@ test("a push said to be done is dropped; a push said not to be done, or offered,
   ]) {
     assert.equal(withoutPushClaims(honest), honest, honest);
   }
+});
+
+// ------------------------------------------------------------------ plain lookups, no model
+
+test("a request that is only a git read is recognised, with where it says to look", async () => {
+  const { parseGitLookup } = await import("../src/services/gitTools.js");
+  assert.deepEqual(parseGitLookup("git status"), { tool: "git_status", args: {}, where: null });
+  assert.deepEqual(parseGitLookup("what's the git status?"), { tool: "git_status", args: {}, where: null });
+  assert.deepEqual(parseGitLookup("show me the git log for my-app"), { tool: "git_log", args: {}, where: "my-app" });
+  assert.deepEqual(parseGitLookup("last 5 commits in todo-app"), { tool: "git_log", args: { count: 5 }, where: "todo-app" });
+  assert.deepEqual(parseGitLookup("list the branches"), { tool: "git_branch", args: { action: "list" }, where: null });
+  assert.deepEqual(parseGitLookup("git diff --staged"), { tool: "git_diff", args: { staged: true }, where: null });
+  assert.deepEqual(parseGitLookup("staged changes"), { tool: "git_diff", args: { staged: true }, where: null });
+  assert.deepEqual(parseGitLookup("uncommitted changes in my-app"), { tool: "git_status", args: {}, where: "my-app" });
+  // Anything more than the lookup is the model's.
+  for (const message of ["commit my changes", "what changed since yesterday and why", "branch out into new ideas", "explain the diff", "git push"]) {
+    assert.equal(parseGitLookup(message), null, message);
+  }
+});
+
+test("'git status in <folder>' is answered by git, with no model; an unknown place goes to the model", async () => {
+  const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+  const dir = repository("lookup-app", { "index.js": "console.log(1);\n" });
+  commitAll(dir, "First commit");
+  writeFileSync(path.join(dir, "index.js"), "console.log(2);\n");
+  disarmCommands();
+
+  const status = await runAssistantOrchestrator({ mode: "general", userMessage: "git status in lookup-app", sessionId: "git-lookup" });
+  assert.equal(status.strategy, "git", status.assistantMessage);
+  assert.match(status.assistantMessage, /On branch main/);
+  assert.match(status.assistantMessage, /index\.js \(modified\)/);
+
+  const log = await runAssistantOrchestrator({ mode: "general", userMessage: "show me the last 3 commits in lookup-app", sessionId: "git-lookup" });
+  assert.equal(log.strategy, "git", log.assistantMessage);
+  assert.match(log.assistantMessage, /First commit/);
+
+  // "on origin" names no workspace folder: not answered here (the model, absent in tests, gets it).
+  const elsewhere = await runAssistantOrchestrator({ mode: "general", userMessage: "list the branches on origin", sessionId: "git-lookup" });
+  assert.notEqual(elsewhere.strategy, "git");
 });
