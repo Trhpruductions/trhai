@@ -51,7 +51,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 | 25 | FIXED 2026-12-02 | `machineChangingTools` and the "check" action verbs named `run_script`, which is not a tool (the second reached the model: "Call run_script or run_command now"); `toolPermissions.ts`'s header named only forget and delete_document as level 3. Both corrected. | agentTools.ts; actionIntent.ts; toolPermissions.ts |
 | 26 | OPEN | Only `apps/trhai-web` has a linter; the API, desktop and shared workspaces echo "No linter configured yet". | package.json scripts |
 | 27 | OPEN | `apps/web` (the superseded Vite client) is still a workspace; `localCalendar.ts` and part of `knowledgeImport.ts` have no consumer. Owner's decision whether they go. | docs/21 Task 3-4 |
-| 28 | OPEN | The graphics-card battery (`gpu-eval.mjs`), the release check and the installed-window reader live in a session scratchpad, not in the repo. | TESTING.md |
+| 28 | FIXED 2026-11-29 | The graphics-card battery (`gpu-eval.mjs`), the release check and the installed-window reader lived in a session scratchpad. They are in `scripts/verify/` since #164, run by `npm run gpu-eval`, `npm run release:check` and `npm run verify:window` (TESTING.md); this row was not updated then. | scripts/verify |
 | 29 | OPEN | The main checkout `D:\trhai` is on a commit from 2026-10-06; its Desktop shortcut "VEXORA" starts that old stack on ports 4000/3210/4040 and clashes with the installed app. Work happens in the worktree. | this audit |
 
 ## The rename (2026-11-29)
