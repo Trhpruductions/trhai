@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { childEnvironment } from "./childEnv.js";
@@ -124,6 +124,25 @@ function failureText(run: GitRun & { ok: false }): string {
 export type Repository = { top: string; gitDir: string };
 
 /**
+ * A path git reported, spelled the way the caller spelled the folder it asked about.
+ *
+ * Git answers with the long, real form of a path; the caller may hold the same
+ * folder under another spelling - a Windows 8.3 short name (C:\Users\RUNNER~1),
+ * a junction, a different case. Compared as text the two never match: on CI a
+ * workspace folder that was itself the repository was reported as "inside the
+ * repository at" itself, and as "not in a repository of its own" because the
+ * long spelling was not inside the short-spelled workspace. Re-expressed from
+ * the caller's folder, both checks compare like with like.
+ */
+export function inCallersSpelling(dir: string, reported: string): string {
+  try {
+    return path.resolve(dir, path.relative(realpathSync.native(dir), realpathSync.native(reported)));
+  } catch {
+    return path.resolve(reported);
+  }
+}
+
+/**
  * The repository a folder is in, if it is in one.
  *
  * `ceiling` stops git looking above a folder: without access to the rest of
@@ -152,7 +171,7 @@ export async function repositoryAt(dir: string, ceiling?: string): Promise<{ ok:
     // A bare repository, or the inside of a .git folder: no working tree to talk about.
     return { ok: false, content: `${dir} is inside a repository's own .git folder, not its files.` };
   }
-  return { ok: true, repo: { top: path.resolve(top), gitDir: path.resolve(gitDir) } };
+  return { ok: true, repo: { top: inCallersSpelling(dir, top), gitDir: inCallersSpelling(dir, gitDir) } };
 }
 
 type ConfigEntry = { scope: string; key: string; value: string };
@@ -630,7 +649,7 @@ export async function gitInit(dir: string, ceiling?: string): Promise<{ ok: bool
   }
   const existing = await runGit(dir, ["rev-parse", "--show-toplevel"], { ceiling });
   if (existing.ok) {
-    const top = path.resolve(existing.stdout.trim());
+    const top = inCallersSpelling(dir, existing.stdout.trim());
     return {
       ok: false,
       content: top === path.resolve(dir)

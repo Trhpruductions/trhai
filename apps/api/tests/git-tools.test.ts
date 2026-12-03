@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -510,4 +510,35 @@ test("a lookup's answer reads well in the chat: lines kept apart, a diff shown a
   assert.ok(diff.startsWith("In **demo-app**:\n\n````diff\n"), diff);
   assert.ok(diff.endsWith("\n````"), "a fence longer than any run of backticks inside");
   assert.equal(gitReplyForChat("git_diff", "Repository: /w/demo-app\nNothing is staged."), "In **demo-app**:\n\nNothing is staged.");
+});
+
+// ------------------------------------------------------------------ one folder, two spellings
+
+/** The Windows 8.3 short name of a folder, or null where there is none (another OS, or short names off). */
+function shortNameOf(long: string): string | null {
+  if (process.platform !== "win32") return null;
+  try {
+    // Verbatim, so the quotes reach cmd as written rather than escaped again.
+    const short = spawnSync("cmd.exe", ["/d", "/s", "/c", `for %I in ("${long}") do @echo %~sI`], { encoding: "utf8", windowsVerbatimArguments: true }).stdout.trim();
+    return short && short.toLowerCase() !== long.toLowerCase() && existsSync(short) ? short : null;
+  } catch {
+    return null;
+  }
+}
+
+test("a repository asked about by its short Windows name is still that repository (seen on CI)", async (t) => {
+  const { repositoryAt, gitInit, inCallersSpelling } = await import("../src/services/gitTools.js");
+  const long = mkdtempSync(path.join(tmpdir(), "trhai-git-a-long-folder-name-"));
+  const short = shortNameOf(long);
+  if (!short) {
+    t.skip("this file system gives no short names");
+    return;
+  }
+  git(long, "init", "-q", "-b", "main");
+  const found = await repositoryAt(short);
+  assert.ok(found.ok, found.ok ? "" : found.content);
+  assert.equal(found.repo.top, path.resolve(short), "git's long spelling is put back in the caller's");
+  assert.equal(inCallersSpelling(short, long), path.resolve(short));
+  const again = await gitInit(short);
+  assert.match(again.content, /is already a git repository\. Nothing was changed\./);
 });
