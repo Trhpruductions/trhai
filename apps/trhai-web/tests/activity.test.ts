@@ -44,7 +44,10 @@ test("filters keep what asked first, or what ran on a schedule", () => {
   assert.equal(filterActivity(entries, "all").length, 4);
   assert.deepEqual(filterActivity(entries, "asked").map((entry) => entry.outcome), ["held", "declined"]);
   assert.deepEqual(filterActivity(entries, "schedules").map((entry) => entry.tool), ["web_search"]);
-  assert.equal(activitySummary(entries), "2 tool runs, 1 held for your yes.");
+  assert.equal(activitySummary(entries), "2 tool runs, 1 action held for your yes.");
+  // Seen live: "0 tool runs, 1 held for your yes." - a count of nothing is left out.
+  assert.equal(activitySummary(entries.slice(1, 2)), "1 action held for your yes.");
+  assert.equal(activitySummary(entries.slice(2, 3)), "1 answer to held actions.");
   assert.match(activitySummary([]), /^Nothing yet/);
 });
 

@@ -141,6 +141,14 @@ test("GET /v1/activity gives the session its own record, with the schedules' on 
     const limited = await read("/v1/activity?sessionId=person-f&limit=1");
     assert.equal(limited.data.entries.length, 1);
 
+    // A fact saved from the person's own words in chat is listed too, though no tool call made it.
+    const said = await fetch(`${base}/v1/assist`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "person-i", message: "remember that my bike is green" })
+    });
+    assert.equal(said.status, 200, await said.text());
+    assert.ok((await read("/v1/activity?sessionId=person-i")).data.entries.some((entry) => entry.tool === "remember"));
+
     const nobody = await read("/v1/activity");
     assert.deepEqual(nobody.data.entries.filter((entry) => entry.tool === "delete_file"), [], "no session sees no one else's");
   } finally {

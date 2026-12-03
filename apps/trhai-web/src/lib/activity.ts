@@ -104,5 +104,8 @@ export function activitySummary(entries: ActivityEntry[]): string {
   if (entries.length === 0) return "Nothing yet. Each tool AETHQORIN runs for you is listed here as it happens.";
   const asked = entries.filter((entry) => entry.outcome === "held").length;
   const ran = entries.filter((entry) => entry.outcome === "ran" || entry.outcome === "no-result").length;
-  return `${ran} tool run${ran === 1 ? "" : "s"}${asked > 0 ? `, ${asked} held for your yes` : ""}.`;
+  const runs = ran > 0 ? `${ran} tool run${ran === 1 ? "" : "s"}` : "";
+  const held = asked > 0 ? `${asked} action${asked === 1 ? "" : "s"} held for your yes` : "";
+  if (!runs && !held) return `${entries.length} answer${entries.length === 1 ? "" : "s"} to held actions.`;
+  return `${[runs, held].filter(Boolean).join(", ")}.`.replace(/^./, (first) => first.toUpperCase());
 }
