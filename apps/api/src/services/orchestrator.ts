@@ -2247,6 +2247,10 @@ async function answerWithLocalModel(
   let asked = question;
   // The first reply that only declined, kept: if asking again fails outright, it is still an answer.
   let declined: { text: string; model: string; toolsUsed: ToolOutcome[] } | null = null;
+  // A piece of writing that was declined is asked for again as a writer, with no tools and none of
+  // the rules about brevity (declines.ts). Only writing: a declined question about this machine,
+  // asked without its tools, would be answered from nothing.
+  let writingOnly = false;
 
   while (queue.length > 0) {
     const model = queue.shift()!;
@@ -2316,7 +2320,8 @@ async function answerWithLocalModel(
     // build_app. Naming an app from that produced folders called
     // calculator-call-build-app and snake-game-call-build-app - right at the
     // front, wrong from there on.
-    request: input.userMessage
+    request: input.userMessage,
+    ...(writingOnly ? { writingOnly: true } : {})
   }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel);
 
     // Declined rather than done: asked once more, told to do it in full - by the next model for this
@@ -2327,6 +2332,7 @@ async function answerWithLocalModel(
       console.warn(`[assist] ${model} declined the request; asking again, told to do it in full`);
       declined = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
       asked = `${question}\n\n${insistOnTheTask}`;
+      writingOnly = routing.kind === "creative";
       input.onReset?.();
       // The rest of the order stays behind it, as the fallback if the next one will not load.
       if (queue.length === 0) queue.push(model);

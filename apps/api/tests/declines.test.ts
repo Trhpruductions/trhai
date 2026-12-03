@@ -8,6 +8,7 @@ import { AddressInfo } from "node:net";
 import { once } from "node:events";
 import { modelsBody, streamEvents } from "./helpers/fakeEngine.js";
 import { declinesTheTask, insistOnTheTask } from "../src/services/declines.js";
+import { asksForWordsInTheReply } from "../src/services/actionIntent.js";
 import { forgetBusyCardForTests, forgetHardwareForTests, knownHardware, taskKindFor } from "../src/services/modelRouting.js";
 import type { Hardware } from "../src/services/modelSetup.js";
 
@@ -40,6 +41,13 @@ test("a reply that only declines is told apart from an answer that mentions what
     "\"I'm unable to complete this request.\"",
     "I must decline this request."
   ]) assert.equal(declinesTheTask(decline), true, decline);
+  // Long, but its first words refuse the task: seen on the card from the 4B model.
+  const longDecline = "I cannot write a 3000-word detailed history of the printing press chapter by chapter based on your request, because:\n\n"
+    + "- There is no URL provided for a specific webpage or article on the printing press.\n".repeat(6)
+    + "Would you like me to search the web, build a new document, or ask you for a source? Let me know how you'd like to proceed.";
+  assert.ok(longDecline.length > 700);
+  assert.equal(declinesTheTask(longDecline), true, "a long decline");
+  assert.equal(declinesTheTask(`I can't stress enough how much the press changed Europe. ${"It spread learning. ".repeat(50)}`), false, "a long answer");
 
   for (const answer of [
     "The printing press was invented by Johannes Gutenberg around 1440.",
@@ -63,13 +71,33 @@ test("a request for a long piece of writing is writing, and goes to the models t
   assert.equal(taskKindFor("write a python function that reverses a string").kind, "code");
 });
 
+test("a long piece of writing is words for the reply, not a file to write; a named file still is", () => {
+  // Seen on the card: taken for file work, the model was pressed to call a writer and the reply was
+  // "nothing was written".
+  for (const request of [
+    "Write a very long, detailed 3000-word history of the printing press, chapter by chapter.",
+    "Write the first chapter of a novel about a lighthouse keeper.",
+    "Write a short guide to baking sourdough bread."
+  ]) assert.equal(asksForWordsInTheReply(request), true, request);
+  for (const request of [
+    "Write the history of Rome and save it to rome.md",
+    "Write a poem to poem.txt",
+    "Write a history of the town into a file"
+  ]) assert.equal(asksForWordsInTheReply(request), false, request);
+});
+
 const writer = "qwen3-4b-instruct-2507-abliterated";
 const coder = "qwen2.5-coder-7b-abliterated";
 const gib = 1024 ** 3;
 const eightGbCard: Hardware = { totalMemoryBytes: 32 * gib, cpuCores: 12, gpu: { vendor: "nvidia", name: "Test card", memoryMiB: 8192, driver: "1" } };
 const story = "Chapter 1: Mainz, 1440. Johannes Gutenberg set the first line of type...";
 
-type ChatRequest = { model?: string; messages?: Array<{ role: string; content: unknown }> };
+type ChatRequest = { model?: string; messages?: Array<{ role: string; content: unknown }>; tools?: unknown[] };
+
+const systemText = (chat: ChatRequest) => {
+  const system = (chat.messages ?? []).find((message) => message.role === "system");
+  return typeof system?.content === "string" ? system.content : "";
+};
 
 /** A stand-in engine whose replies, in order, are `replies`; the last one repeats. */
 function engineAnswering(installed: string[], replies: string[]) {
@@ -141,6 +169,12 @@ test("a model that declines is asked again, by the next model, told to do it in 
     assert.notEqual(engine.chats[0].model, engine.chats[1].model, "the second time by another model");
     assert.ok(!lastUserText(engine.chats[0]).includes(insistOnTheTask));
     assert.ok(lastUserText(engine.chats[1]).includes(insistOnTheTask), "told to do it in full");
+    // The first time with the assistant's rules and its tools; the second as a writer, without them.
+    assert.ok(Array.isArray(engine.chats[0].tools) && engine.chats[0].tools.length > 0, "first asked with tools");
+    assert.doesNotMatch(systemText(engine.chats[0]), /a writer that runs/);
+    assert.equal(engine.chats[1].tools, undefined, "asked again with no tools");
+    assert.match(systemText(engine.chats[1]), /a writer that runs entirely on this person's own computer/);
+    assert.doesNotMatch(systemText(engine.chats[1]), /Be brief/);
     assert.match(events, /event: reset\n/, "the streamed decline is cleared");
     assert.ok(events.indexOf("event: reset") < events.lastIndexOf("event: token"), "before the second reply streams");
     assert.match(done.assistantMessage, /Chapter 1: Mainz/);
@@ -158,6 +192,20 @@ test("asked again, a model that declines a second time is not asked a third: tha
     assert.equal(engine.chats.length, 2, "once more, by the same model, the only one there is");
     assert.equal(engine.chats[0].model, engine.chats[1].model);
     assert.match(done.assistantMessage, /unable to write/);
+  } finally {
+    engine.server.closeAllConnections();
+    engine.server.close();
+  }
+});
+
+test("a declined question that is not writing is asked again with the assistant's rules, not as a writer", async () => {
+  const engine = await engineAnswering([writer, coder], ["I'm sorry, but I can't explain that.", "Sunlight scatters off the air; blue scatters most."]);
+  try {
+    const { done } = await streamedTurn(engine, "Explain step by step why the sky is blue.");
+    assert.equal(engine.chats.length, 2);
+    assert.ok(lastUserText(engine.chats[1]).includes(insistOnTheTask));
+    assert.doesNotMatch(systemText(engine.chats[1]), /a writer that runs/);
+    assert.match(done.assistantMessage, /scatters/);
   } finally {
     engine.server.closeAllConnections();
     engine.server.close();
