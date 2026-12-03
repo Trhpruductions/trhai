@@ -60,11 +60,16 @@ const answer = "1. Read the description.\n2. Run the tests.\n";
 
 type ChatRequest = { model?: string; stream?: boolean };
 
-/** A stand-in engine with `installed`; the big model opens its reply and writes nothing. */
+/**
+ * A stand-in engine with `installed`; the big model opens its reply and writes nothing. Like the
+ * real one's router, a dropped connection does not end the big model's work - only unloading it
+ * does (KNOWN_ISSUES #41) - and while it is at work no other model can be loaded.
+ */
 function busyCardEngine(installed: string[]) {
   const chats: ChatRequest[] = [];
-  let abandonedCount = 0;
-  return new Promise<{ server: Server; baseUrl: string; chats: ChatRequest[]; abandoned: () => number }>((resolve) => {
+  const unloaded: string[] = [];
+  let working: { end: () => void } | null = null;
+  return new Promise<{ server: Server; baseUrl: string; chats: ChatRequest[]; unloaded: string[]; stillWorking: () => boolean }>((resolve) => {
     const server = createServer((incoming, response) => {
       const chunks: Buffer[] = [];
       incoming.on("data", (chunk) => chunks.push(chunk as Buffer));
@@ -74,13 +79,28 @@ function busyCardEngine(installed: string[]) {
           response.end(JSON.stringify(modelsBody(installed)));
           return;
         }
+        if (incoming.url === "/models/unload") {
+          const { model } = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { model: string };
+          unloaded.push(model);
+          if (model === big) { working?.end(); working = null; }
+          response.writeHead(200, { "Content-Type": "application/json" });
+          response.end(JSON.stringify({ success: true }));
+          return;
+        }
+        if (incoming.url === "/models/load") {
+          // One model at a time, and not while one is at work: what the router answers.
+          response.writeHead(working ? 503 : 200, { "Content-Type": "application/json" });
+          response.end(JSON.stringify(working ? { error: { message: "Try again later" } } : { success: true }));
+          return;
+        }
         const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as ChatRequest;
         chats.push(body);
         response.writeHead(200, { "Content-Type": "text/event-stream" });
         if (body.model === big) {
-          response.on("close", () => { if (!response.writableEnded) abandonedCount += 1; });
-          // The stream is open; the model is still reading the prompt, and never gets past it.
+          // The stream is open; the model is still reading the prompt, and never gets past it -
+          // whether or not anyone is still listening.
           response.write(streamEvent(big, { role: "assistant", content: null }));
+          working = { end: () => response.destroy() };
           return;
         }
         for (const event of streamEvents(body.model ?? "", { message: { role: "assistant", content: answer } })) response.write(event);
@@ -88,7 +108,7 @@ function busyCardEngine(installed: string[]) {
       });
     });
     server.listen(0, "127.0.0.1", () => {
-      resolve({ server, baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, chats, abandoned: () => abandonedCount });
+      resolve({ server, baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, chats, unloaded, stillWorking: () => working !== null });
     });
   });
 }
@@ -149,7 +169,8 @@ test("a big model that writes nothing on a busy card hands the turn to a small o
       assert.ok(Date.now() - started < 10_000, "given up on early, not after the whole time limit");
       assert.deepEqual(engine.chats.map((chat) => chat.model), [big, small], "the big model first, then the small one");
       assert.match(first.assistantMessage, /Read the description/, "the small model's answer is the reply");
-      assert.equal(engine.abandoned(), 1, "and the big model's request was let go of, so the card is not held");
+      assert.deepEqual(engine.unloaded, [big], "and the big model was let go, so its work on the card ended");
+      assert.equal(engine.stillWorking(), false);
       assert.equal(cardRecentlyBusy(), true);
 
       // The next turn does not find it out again: the small model is asked first.
@@ -168,6 +189,7 @@ test("with no smaller model to hand it to, the reply says the card is busy and w
     await withApi(engine, async (base) => {
       const reply = await turn(base, "busy-card-only-big");
       assert.deepEqual(engine.chats.map((chat) => chat.model), [big], "asked once");
+      assert.deepEqual(engine.unloaded, [big], "let go even with nothing to hand the turn to");
       assert.equal(reply.strategy, "failed");
       assert.match(reply.assistantMessage, /graphics card is too busy/);
       assert.match(reply.assistantMessage, /OBS or a game/);

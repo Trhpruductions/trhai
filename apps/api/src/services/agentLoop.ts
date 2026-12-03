@@ -4,7 +4,7 @@ import {
   type LocalModelConfig
 } from "./localModel.js";
 import { firstWordAllowanceMs, knownHardware } from "./modelRouting.js";
-import { loadEngineModel } from "./modelEngine.js";
+import { letGoOfStuckModel, loadEngineModel } from "./modelEngine.js";
 import { engineError, readCompletion, toWireMessages } from "./engineChat.js";
 import { recordContextUse } from "./contextUse.js";
 import { estimateTokens, fitPromptToWindow, fitToolResult, promptBudgetTokens, requestTokens } from "./contextBudget.js";
@@ -1953,7 +1953,8 @@ export async function runAgent(
     // should have is given up on there and then (see firstWordAllowanceMs),
     // instead of holding the card - and the PC - for the whole time limit.
     // Streamed requests only: the first word is what the stream shows.
-    const firstWordMs = onToken ? firstWordAllowanceMs(promptSize, knownHardware()) : null;
+    const cardAllowanceMs = firstWordAllowanceMs(promptSize, knownHardware());
+    const firstWordMs = onToken ? cardAllowanceMs : null;
     let stalled = false;
     const stallTimer = firstWordMs !== null && firstWordMs < config.timeoutMs
       ? setTimeout(() => { stalled = true; deadline.abort(); }, firstWordMs)
@@ -2055,6 +2056,14 @@ export async function runAgent(
       // is checked before the timeout is assumed.
       if (cancel?.aborted) {
         return { ok: false, reason: "Stopped.", toolsUsed, stopped: true };
+      }
+
+      // Given up on, the request is - but not the model's work on it: the engine reads on, holding
+      // the card and the one request a model takes at a time, the fallback's load included (see
+      // letGoOfStuckModel). On a card only: without one, what it goes on reading is kept and the
+      // next try reuses it, which on those PCs is most of the wait.
+      if (cardAllowanceMs !== null && (stalled || (error instanceof Error && error.name === "AbortError"))) {
+        await letGoOfStuckModel(config.baseUrl, config.model, stalled ? "the graphics card was too busy for it" : "it ran out of time", fetchImpl);
       }
 
       // A model that stalls after making a change has still made it.

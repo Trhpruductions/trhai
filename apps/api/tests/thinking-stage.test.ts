@@ -84,6 +84,12 @@ function scriptedEngine(steps: Step[]) {
       const chunks: Buffer[] = [];
       request.on("data", (chunk) => chunks.push(chunk as Buffer));
       request.on("end", () => {
+        // Letting a model go (letGoOfStuckModel) is not a chat: a PC with a graphics card does it when time runs out.
+        if (request.url === "/models/unload" || request.url === "/models/load") {
+          response.writeHead(200, { "Content-Type": "application/json" });
+          response.end(JSON.stringify({ success: true }));
+          return;
+        }
         if (request.url === "/models") {
           response.writeHead(200, { "Content-Type": "application/json" });
           response.end(JSON.stringify(modelsBody([model])));

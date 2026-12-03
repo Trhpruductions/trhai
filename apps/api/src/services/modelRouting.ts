@@ -119,7 +119,7 @@ export function forgetBusyCardForTests(): void {
  * the model on its processor, where tens of tokens a second is normal, so it is left to the request's
  * own time limit. TRHAI_FIRST_WORD_MS sets it outright (and is how the tests make it short).
  */
-export function firstWordAllowanceMs(promptTokens: number, hardware: Hardware | null, env: NodeJS.ProcessEnv = process.env): number | null {
+export function firstWordAllowanceMs(promptTokens: number, hardware: Pick<Hardware, "gpu"> | null, env: NodeJS.ProcessEnv = process.env): number | null {
   const asked = Number(env.TRHAI_FIRST_WORD_MS);
   if (asked > 0) return asked;
   if (!hardware?.gpu) return null;

@@ -112,7 +112,7 @@ test("the preset file fits every model to the card, and gives each model its fil
   for (const line of [
     "fit = on", "fit-target = 1024", "fit-ctx = 8192", "jinja = true", "parallel = 1",
     "reasoning-format = deepseek", "sleep-idle-seconds = 300",
-    // Read 512 tokens at a time, so a stopped request lets go of the card within one of them.
+    // Read 512 tokens at a time rather than 2,048 (a request given up on is ended by unloading: KNOWN_ISSUES #41).
     "batch-size = 512"
   ]) {
     assert.ok(shared.includes(line), `every model gets "${line}"`);

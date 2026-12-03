@@ -15,6 +15,13 @@
 // else is loaded, so it never pushes out the model a conversation is using.
 // TRHAI_WARM_UP=off switches it off.
 //
+// On a graphics card it is held to the same allowance as a reply's first word
+// (firstWordAllowanceMs): a card another program is using read it at 3 tokens a
+// second, and it held the card at 99% for a quarter of an hour beside OBS. Past
+// the allowance it is given up on and the model let go (letGoOfStuckModel - the
+// engine does not stop on its own), and for a while after that, or after any
+// reply stalled on the card, there is no warm-up at all.
+//
 // A model is in memory only while it is needed (the owner's rule, 2026-11-05).
 // Someone clicking into the ask box needs it in a moment, so that always warms
 // it. AETHQORIN merely starting is not a need: see loadsAtStart for the one kind
@@ -22,7 +29,8 @@
 
 import { engineFetch } from "./engineFetch.js";
 import { checkAvailability, readLocalModelConfig, type LocalModelConfig } from "./localModel.js";
-import { claimWarmUp, listEngineModels, loadEngineModel, releaseWarmUp, sameModel, stopWarmUp } from "./modelEngine.js";
+import { claimWarmUp, letGoOfStuckModel, listEngineModels, loadEngineModel, releaseWarmUp, sameModel, stopWarmUp } from "./modelEngine.js";
+import { cardRecentlyBusy, firstWordAllowanceMs, knownHardware, noteBusyCard } from "./modelRouting.js";
 import { readHardware, type Hardware } from "./modelSetup.js";
 import { alwaysOfferedTools, availableTools } from "./agentTools.js";
 import { dateLine, systemMessageFor } from "./agentLoop.js";
@@ -124,6 +132,12 @@ async function warm(options: {
   if (options.reason === "start" && !loadsAtStart(options.hardware ?? readHardware())) {
     return { state: "skipped", reason: "Nothing has been asked yet, so no model is loaded: it loads when the ask box is clicked into, or a question arrives.", at: at() };
   }
+  // A card found too busy a few minutes ago is most likely busy still: loading a model ahead of
+  // time would take its memory from the program using it, for a question nobody has asked.
+  const hardware = options.hardware ?? knownHardware();
+  if (hardware.gpu && cardRecentlyBusy()) {
+    return { state: "skipped", reason: "The graphics card was too busy a few minutes ago, so no model is loaded ahead of time: a question asked now loads its own.", at: at() };
+  }
   const config = options.config ?? readLocalModelConfig();
   const fetchImpl = options.fetchImpl ?? engineFetch;
 
@@ -156,14 +170,21 @@ async function warm(options: {
   status = { state: "warming", model, since: at() };
   const started = Date.now();
   const stopped = (): WarmUpState => ({ state: "stopped", reason: "A request needed the model engine.", at: at() });
+  // The reading's allowance on a card: as for a reply's first word, which is all this asks for.
+  const allowanceMs = firstWordAllowanceMs(Math.ceil(JSON.stringify(body).length / 4), hardware);
+  const tooBusy = new AbortController();
+  let stallTimer: ReturnType<typeof setTimeout> | null = null;
+  let modelId = model;
   try {
     const ready = await loadEngineModel(config.baseUrl, model, { fetchImpl, signal: controller.signal, timeoutMs: config.timeoutMs, forWarmUp: true });
     if (!ready.ok) return controller.signal.aborted ? stopped() : { state: "failed", reason: ready.reason, at: at() };
+    modelId = ready.id;
+    if (allowanceMs !== null && allowanceMs < config.timeoutMs) stallTimer = setTimeout(() => tooBusy.abort(), allowanceMs);
     const response = await fetchImpl(`${config.baseUrl}/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...body, model: ready.id }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(config.timeoutMs)])
+      signal: AbortSignal.any([controller.signal, tooBusy.signal, AbortSignal.timeout(config.timeoutMs)])
     });
     if (!response.ok) {
       return { state: "failed", reason: `The model engine answered ${response.status} to the warm-up.`, at: at() };
@@ -186,8 +207,23 @@ async function warm(options: {
     };
   } catch (error) {
     if (controller.signal.aborted) return stopped();
+    // Given up on, on a card: the engine would read on regardless, so the model is let go.
+    const gaveUp = tooBusy.signal.aborted || (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"));
+    if (allowanceMs !== null && gaveUp) {
+      if (tooBusy.signal.aborted) noteBusyCard();
+      await letGoOfStuckModel(config.baseUrl, modelId, tooBusy.signal.aborted ? "the warm-up found the graphics card too busy" : "the warm-up ran out of time", fetchImpl);
+    }
+    if (tooBusy.signal.aborted) {
+      return {
+        state: "stopped",
+        reason: `The graphics card was too busy: ${model} had not read the start of the prompt after ${(allowanceMs ?? 0) >= 1000 ? `${Math.round((allowanceMs ?? 0) / 1000)} s` : `${allowanceMs} ms`}. `
+          + "Another program is most likely using the card - OBS or a game, for example.",
+        at: at()
+      };
+    }
     return { state: "failed", reason: error instanceof Error ? error.message : String(error), at: at() };
   } finally {
+    if (stallTimer) clearTimeout(stallTimer);
     releaseWarmUp(controller);
   }
 }
@@ -204,7 +240,7 @@ export function describeWarmUp(result: WarmUpState): string {
     case "skipped":
       return `model warm-up skipped: ${result.reason}`;
     case "stopped":
-      return "model warm-up stopped: a request needed the model engine";
+      return `model warm-up stopped: ${result.reason}`;
     case "failed":
       return `model warm-up failed: ${result.reason}`;
     default:
