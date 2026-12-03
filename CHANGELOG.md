@@ -15,6 +15,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   about something said before, it now searches every earlier conversation too, and says which one and
   when. Facts said in passing are saved without "remember": "I live in...", "I work at...", "I'm 34 years
   old", "I'm allergic to...", "I have a dog named...".
+- **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
+  often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
+  tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:
+  nothing that was asked or answered is kept. Also at `GET /v1/models/usage`, and labelled by model in
+  `/v1/metrics`.
 - **A required update can be postponed** (KNOWN_ISSUES #11): the two-minute restart countdown has *Postpone 30
   minutes*, up to four times. The window steps aside and comes back for the last two minutes, and the desktop
   shell's own restart is moved with it. Quitting installs the update too.

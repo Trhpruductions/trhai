@@ -61,6 +61,7 @@ import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
 import { declinesTheTask, insistOnTheTask } from "./declines.js";
+import { recordModelDecline } from "./modelUsage.js";
 
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -2336,7 +2337,10 @@ async function answerWithLocalModel(
     // kind of task when there is one, which may not share this one's reasons, else by the same one.
     // Not a step of a plan (the plan reports a step that was not done), not once a tool has run,
     // and only once: a second decline is the answer.
-    if (result.ok && !declined && !input.partOfPlan && result.toolsUsed.length === 0 && declinesTheTask(result.text)) {
+    const declinedThis = result.ok && result.toolsUsed.length === 0 && declinesTheTask(result.text);
+    // Counted against the model however it is handled (modelUsage.ts): a second decline is the answer, and still a decline.
+    if (declinedThis) recordModelDecline(model);
+    if (declinedThis && !declined && !input.partOfPlan) {
       console.warn(`[assist] ${model} declined the request; asking again, told to do it in full`);
       declined = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
       asked = `${question}\n\n${insistOnTheTask}`;

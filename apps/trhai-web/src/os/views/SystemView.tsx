@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiPost } from "../../lib/api";
 import { formatBytes } from "../../lib/files";
-import { idleWords, reachWords, windowWords, type LoadedModel, type Listening } from "../../lib/systemMonitor";
+import { idleWords, modelRecordWords, reachWords, windowWords, type LoadedModel, type Listening, type ModelRecord } from "../../lib/systemMonitor";
 import { Icon } from "../ui/Icon";
 import { Trend, type TrendTone } from "../ui/Trend";
 import { ViewFrame } from "../ui/ViewFrame";
@@ -71,12 +71,16 @@ export function SystemView() {
   const { notify } = useNotify();
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [operations, setOperations] = useState<Operations | null>(null);
+  const [records, setRecords] = useState<ModelRecord[] | null>(null);
   const [unloading, setUnloading] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [result, ops] = await Promise.all([apiGet<Runtime>("/v1/system/runtime"), apiGet<Operations>("/v1/system/operations")]);
+    const [result, ops, usage] = await Promise.all([
+      apiGet<Runtime>("/v1/system/runtime"), apiGet<Operations>("/v1/system/operations"), apiGet<{ models: ModelRecord[] }>("/v1/models/usage")
+    ]);
     if (result.ok) setRuntime(result.data);
     if (ops.ok) setOperations(ops.data);
+    if (usage.ok) setRecords(usage.data.models);
   }, []);
 
   useEffect(() => {
@@ -189,6 +193,34 @@ export function SystemView() {
                   </ul>
                 </details>
               ) : null}
+            </div>
+          </section>
+
+          <section className="os-panel" aria-label="How each model has done">
+            <header className="os-panel-head">
+              <h3 className="os-panel-title">How each model has done</h3>
+              {records?.length ? <span className="os-chip">{records.length} {records.length === 1 ? "model" : "models"}</span> : null}
+            </header>
+            <div className="os-panel-body os-stack">
+              {records === null ? <p className="os-faint">Reading…</p>
+                : records.length === 0 ? <p className="os-faint os-small">Nothing yet. Each model&rsquo;s record starts the first time it answers here.</p>
+                  : (
+                    <ul className="os-models">
+                      {records.map((record) => {
+                        const words = modelRecordWords(record);
+                        return (
+                          <li key={record.name}>
+                            <div className="os-models-text">
+                              <strong className="os-mono">{record.name}</strong>
+                              {words.facts.length ? <span className="os-faint os-small">{words.facts.join(" · ")}</span> : null}
+                            </div>
+                            <span className={`os-chip ${words.tone}`}>{words.headline}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+              <p className="os-faint os-small">Measured on this PC: counts since each model was first used here, times from its latest 50 replies. Counts and times only - nothing that was asked or answered is kept.</p>
             </div>
           </section>
 
