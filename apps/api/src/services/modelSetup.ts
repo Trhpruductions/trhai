@@ -25,7 +25,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statfsSync, statSync
+  createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statfsSync, statSync
 } from "node:fs";
 import { once } from "node:events";
 import os from "node:os";
@@ -100,6 +100,37 @@ export const engineArchives: Record<EngineVariant, PinnedFile[]> = {
     release("cudart-llama-bin-win-cuda-13.4-x64.zip", 423_535_356, "738f8c251ac22b70c3ae6f83a10cf222725df0395246a2cf58f32bdb85fbe668")
   ]
 };
+
+/** A part of the engine, with the licence it comes under, for the install screen (KNOWN_ISSUES #14). */
+export type EnginePart = { label: string; license: { name: string; url: string; commercialUse: boolean } };
+
+export const llamaCppPart: EnginePart = {
+  label: "llama.cpp",
+  license: { name: "MIT", url: "https://github.com/ggml-org/llama.cpp/blob/master/LICENSE", commercialUse: true }
+};
+
+/** The second archive of a CUDA build: NVIDIA's runtime, which its licence lets an application ship. */
+export const cudaRuntimePart: EnginePart = {
+  label: "NVIDIA CUDA runtime (graphics-card build only)",
+  license: { name: "NVIDIA CUDA Toolkit licence", url: "https://docs.nvidia.com/cuda/eula/index.html", commercialUse: true }
+};
+
+/**
+ * What the engine is made of: llama.cpp, and NVIDIA's runtime with a CUDA build. For an engine
+ * already installed that is read from its folder (the runtime's cudart DLL); for one still to
+ * install, from the build this PC would get.
+ */
+export function engineParts(engineExe: string | null, variant: EngineVariant): EnginePart[] {
+  let cuda = variant !== "cpu";
+  if (engineExe) {
+    try {
+      cuda = readdirSync(path.dirname(engineExe)).some((name) => /^cudart.*\.dll$/i.test(name));
+    } catch {
+      cuda = false;
+    }
+  }
+  return cuda ? [llamaCppPart, cudaRuntimePart] : [llamaCppPart];
+}
 
 /** CUDA 13 needs NVIDIA's 580 drivers or later; an older driver gets the CUDA 12 build. */
 export function engineVariantFor(hardware: Pick<Hardware, "gpu">): EngineVariant {
@@ -391,6 +422,8 @@ export type SetupStatus = {
     reason: string | null;
     recommendedVariant: EngineVariant;
     downloadBytes: number;
+    /** What it is made of, each with its licence. */
+    parts: EnginePart[];
   };
   catalog: Array<Omit<CatalogModel, "files"> & { sizeBytes: number; installed: boolean; recommended: boolean }>;
   installed: InstalledModel[];
@@ -454,7 +487,8 @@ export function setupStatus(env: NodeJS.ProcessEnv = process.env): SetupStatus {
       running: engine.status !== "off",
       reason: engine.status === "off" ? engine.reason : null,
       recommendedVariant: variant,
-      downloadBytes: engineArchives[variant].reduce((sum, file) => sum + file.sizeBytes, 0)
+      downloadBytes: engineArchives[variant].reduce((sum, file) => sum + file.sizeBytes, 0),
+      parts: engineParts(paths.exe, variant)
     },
     catalog: modelCatalog.map(({ files, ...model }) => ({
       ...model,

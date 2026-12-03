@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { legalDocument, legalFacts, type LegalBlock } from "@ascend/shared";
-import { modelCatalog } from "../src/services/modelSetup.js";
-import { piperVoices } from "../src/services/toolCatalog.js";
+import { cudaRuntimePart, llamaCppPart, modelCatalog } from "../src/services/modelSetup.js";
+import { espeakNgPart, piperVoices } from "../src/services/toolCatalog.js";
 
 // The "Services and licences" text repeats the install records' licence for every voice
 // and model. This keeps the two the same: a voice added, dropped or relicensed in the
@@ -38,4 +38,13 @@ test("every model the app can install is in the text with the licence its record
     assert.equal(row[1], model.license.name, `${model.label}'s licence reads as the record states it`);
     assert.equal(row[2] === "Yes", model.license.commercialUse, `${model.label}'s commercial-use column matches the record`);
   }
+});
+
+test("the engine, NVIDIA's runtime and eSpeak NG are in the text with the licences their records state", () => {
+  // KNOWN_ISSUES #14: the text gave these three licences that the install records did not.
+  const rows = table("Downloaded programs");
+  const licenceOf = (start: string) => rows.find((row) => row[0].startsWith(start))?.[2];
+  assert.equal(licenceOf("llama.cpp"), llamaCppPart.license.name);
+  assert.equal(licenceOf("NVIDIA CUDA runtime"), cudaRuntimePart.license.name);
+  assert.match(licenceOf("Piper") ?? "", new RegExp(`eSpeak NG, which is ${espeakNgPart.license.name}`));
 });

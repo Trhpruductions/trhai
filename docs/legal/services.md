@@ -50,12 +50,12 @@ These are fetched from GitHub and Hugging Face when you install them in **Settin
 | Program | What it does here | Licence |
 | --- | --- | --- |
 | llama.cpp (llama-server) | Runs the AI model. | MIT |
-| NVIDIA CUDA runtime (only with an NVIDIA graphics card) | Lets the engine use the graphics card. | NVIDIA's own licence |
+| NVIDIA CUDA runtime (only with an NVIDIA graphics card) | Lets the engine use the graphics card. | NVIDIA CUDA Toolkit licence |
 | Piper | Turns text into speech. | MIT; it includes eSpeak NG, which is GPL 3 |
 | whisper.cpp and the Whisper base.en model | Turns speech into text. | MIT |
 | ffmpeg (Windows build by gyan.dev) | Makes and converts audio and video. | GPL 3 |
 
-> **For legal review:** The install records in the app name a licence for Piper, whisper.cpp and ffmpeg but not yet for llama.cpp, the CUDA runtime or eSpeak NG; the licences above for those three are as their makers publish them and should be added to the records. Distributing a GPL program by having the app download it is a question for a lawyer.
+> **For legal review:** The install screen shows each of these licences beside what it installs, as above. Distributing a GPL program (ffmpeg, and eSpeak NG inside Piper) by having the app download it is a question for a lawyer.
 
 ## 4. Voices
 

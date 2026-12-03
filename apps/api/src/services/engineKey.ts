@@ -5,8 +5,9 @@
 // it allows every origin, so a site you visit could use your model, load and
 // unload models, and keep this PC busy. Started with --api-key, it refuses
 // everything but /health without the key. The key is made fresh at each start,
-// written beside the engine's process id so a second copy of the app on this PC
-// can use the same engine, and never leaves the PC.
+// handed to the engine in a file beside its process id (engine.key, read with
+// --api-key-file) rather than on its command line, where a second copy of the
+// app on this PC reads it too, and never leaves the PC.
 //
 // TRHAI_ENGINE_API_KEY gives the key of an engine someone else runs
 // (TRHAI_ENGINE_URL).

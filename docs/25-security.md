@@ -49,7 +49,7 @@ The camera could not be tried, because this PC has none.
 |---|---|---|
 | The API answered any `Host` header | Only requests addressed to this PC's names (or, with other devices let in, a numeric address) are answered; anything else gets 421 before any other code runs, preflight included (`isAllowedHost`) | **DNS rebinding**: a site you visit can point its own name at 127.0.0.1, and its page's requests then reach the API as its own origin, where CORS never applies. It could have read memory, conversations and documents, and posted requests |
 | CORS allowed this PC's addresses on any port | Only the web app's own port (`ASCEND_WEB_PORT`, default 3210) | The apps TRH AI builds, whose code the model writes, run on other ports on this PC and could read the API |
-| The model engine (llama.cpp, port 4040) answered any request from any origin; llama.cpp warns about this itself at start | Started with a fresh random `--api-key` each time; every engine request carries it (`engineKey.ts`); `/health` stays open. A second copy of the app reads the key from the engine's pid file | Any web page could use the model, load and unload models, and keep the PC busy |
+| The model engine (llama.cpp, port 4040) answered any request from any origin; llama.cpp warns about this itself at start | Started with a fresh random key each time, handed over in a file (`engine.key`, `--api-key-file`) rather than on its command line; every engine request carries it (`engineKey.ts`); `/health` stays open. A second copy of the app reads the key from that file | Any web page could use the model, load and unload models, and keep the PC busy |
 | A second copy recognised the first's API only if its process was `node` | `node` or `TRH AI` | An installed copy's API runs as `TRH AI.exe`, so a second copy would have ended the first's engine mid-reply |
 
 The web app on port 3210 has no server routes, only pages, so a rebound
@@ -76,8 +76,7 @@ A read-only audit of the code on 2026-11-01 (its findings are listed in
 | A failure inside the service answered with the error's own message | One sentence to the caller; the message goes to the service's log (`errorReply.ts`) | A message can carry a file path, a user name or a line of a stack |
 
 Still open from that audit, on purpose or for later: machine access on by default
-(the owner's decision), the engine key on the engine's command line and in its pid
-file (a second copy reads it from there), the unverified email on a role key, the
+(the owner's decision), the unverified email on a role key, the
 audit record's emails on a shared copy (taken out when an account is erased), and
 the Chromium spell-check question.
 
