@@ -274,6 +274,32 @@ Cori), with Piper, on the processor, with no account. MP3, WAV, M4A, FLAC, Ogg o
   by name (the model reads it and passes the text). It has been run for real with the installed voices and the real ffmpeg; an MP3 or
   other format needs ffmpeg, and without it a WAV is made and another format is refused in words.
 
+## Making a picture - `make_picture`
+
+A new picture from a description - a photo, a painting, an illustration, a wallpaper - made on this PC's graphics card with
+stable-diffusion.cpp running Z-Image Turbo (Apache 2.0), with no account. `pictureMaker.ts`. Installed from Settings, Engine and
+models (Pictures): never by the first-run download, since it is 4.8 GB, or 7.2 GB on a PC with no Qwen3 4B to chat with. Offered
+on PCs with an NVIDIA card only, because only the CUDA build was proven.
+
+- **Asked for like this:** "make me a picture of a lighthouse at sunset", "paint a cat in a spacesuit", "generate a wallpaper of a
+  forest", "draw a dragon on a pile of gold". `wantsAPictureMade` decides. Not a diagram, a chart or a mock-up of a screen
+  (`render_mockup` draws those), and not a picture already there ("what is in this photo?", "describe cat.png"). A request for one
+  goes to the model that calls tools, not the one that looks at pictures.
+- **How it is made:** one run of `sd-cli` per picture, which then exits: 8 steps, guidance 1.0, the weights kept in memory and
+  moved to the card as needed (`--offload-to-cpu`). The chat model is let go of first - an 8 GB card holds one or the other - and
+  the next chat loads it again. The words are read by Qwen3 4B: the chat copy when it is installed, else the Pictures tool's own.
+  The Qwen3-VL 4B a one-model install chats with did not work as the reader in its only test, which ran while a game held most of
+  the memory, so it is not used until it is proven.
+- **Size:** 1024 by 1024 unless asked; 256 to 1536 a side, rounded to 64. A seed can be given to make the same picture again.
+- **Where it goes:** the documents folder, or where the user said, with the same rules as the other file tools. Named for the
+  title or the first words of the description, never replacing a file.
+- **Checked before it is reported:** read back - a PNG, the size asked for, and not one flat colour (a run that went wrong on the
+  card comes out black). Anything else is removed and said, with the engine's last error. A stopped request ends the run and keeps
+  nothing. The reply shows the picture.
+- **Limits:** one picture at a time, about 23 seconds for 1024 by 1024 on an RTX 4060 Ti 8 GB with the card otherwise idle (much
+  slower when a game or a recorder is using it); no editing an existing picture, no inpainting, no styles beyond what the words
+  say; an automation cannot make one yet (KNOWN_ISSUES #6).
+
 ## Writing out a recording - `transcribe_file`
 
 The speech in an audio or video file, written out and saved: a plain transcript (`txt`, the
@@ -332,6 +358,9 @@ in view, and shows the words of a PDF, Word or PowerPoint file in its preview.
 
 ## Tests
 
+For pictures: `picture-maker.test.ts` (a PNG read back, sizes, and every way a run can go wrong against a stand-in for `sd-cli`,
+nothing left behind) and `make-picture-tool.test.ts` (which requests it is offered to, where they are sent, the tool list, and that
+with nothing installed it says so); `tool-setup.test.ts` pins its five files. A real picture was made on the card while building it.
 For reading text into audio: `speech-file-maker.test.ts` (cutting the text, choosing a voice, WAV files, every way it can go wrong against
 stand-ins for the voice and the converter, and real speech with the installed voices and the real ffmpeg - skipped where there are none),
 `wants-speech-file.test.ts` (which requests it is offered to, and that the converter and the voice are never offered for each other's) and

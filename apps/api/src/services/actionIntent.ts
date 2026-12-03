@@ -690,6 +690,32 @@ export function mentionsAnImage(message: string): boolean {
     .test(message ?? "");
 }
 
+const pictureNoun = String.raw`(?:pictures?|images?|photos?|photographs?|paintings?|illustrations?|artworks?|drawings?|portraits?|wallpapers?|posters?|album\s+covers?|cover\s+art|concept\s+art|digital\s+art|fan\s*art|pixel\s+art|art)`;
+const makesAPicture = new RegExp(
+  String.raw`\b(?:make|makes|making|create|generate|draw|paint|render|produce|design|sketch|illustrate|imagine|give\s+me|show\s+me|need|want|get\s+me)\b[^.?!\n]{0,40}?\b` + pictureNoun + String.raw`\b`,
+  "i"
+);
+/** "Draw a cat", "paint me a sunset": the verb alone, at the start, is a picture to make. */
+const drawsSomething = /^(?:please\s+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:draw|paint|illustrate)\s+(?:me\s+|us\s+)?(?:a|an|the|some|my|our|two|three|\d+)\b/i;
+/** What render_mockup draws (screens, layouts, diagrams, charts), not a picture. */
+const aDiagram = /\b(?:mock\s?ups?|wire-?frames?|diagrams?|flow\s?charts?|charts?|graphs?|blueprints?|layouts?|dashboards?|interfaces?|ui|screens?|web\s?pages?|websites?|landing\s+pages?|org\s+charts?|svg|uml|schematics?)\b/i;
+/** A picture there already: to look at, describe or change, not to make. */
+const aPictureThereAlready = /\b(?:this|that|the\s+attached|attached|my|in\s+the|in\s+this|from\s+(?:the|this|my))\s+(?:pictures?|images?|photos?|screenshots?)\b|\.(?:png|jpe?g|gif|webp|bmp)\b/i;
+
+/**
+ * Whether a request asks for a new picture made from words - "make me a picture of a lighthouse at
+ * sunset", "paint a cat in a spacesuit", "generate a wallpaper of a forest" - so make_picture is
+ * worth offering, and the request goes to it rather than to the model that looks at pictures.
+ *
+ * Not a diagram, a chart or a mock-up of a screen: render_mockup draws those, as a drawing it can
+ * reason about. And not a picture already there ("what is in this photo?", "describe cat.png").
+ */
+export function wantsAPictureMade(message: string): boolean {
+  const text = (message ?? "").trim();
+  if (!text || aDiagram.test(text) || aPictureThereAlready.test(text)) return false;
+  return makesAPicture.test(text) || drawsSomething.test(text);
+}
+
 /**
  * Whether a request asks for a summary - of a document, a file, a report -
  * so summarize_document is worth offering. It reads every part of a long

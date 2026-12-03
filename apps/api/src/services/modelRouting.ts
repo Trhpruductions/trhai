@@ -1,4 +1,4 @@
-import { isExplanatoryQuestion, mentionsAnImage, mentionsWeb, wantsSomethingBuilt, wantsWebSearch } from "./actionIntent.js";
+import { isExplanatoryQuestion, mentionsAnImage, mentionsWeb, wantsAPictureMade, wantsSomethingBuilt, wantsWebSearch } from "./actionIntent.js";
 import { isCodeWork } from "./machinePaths.js";
 import { isModelOrSize } from "./modelEngine.js";
 import { hasRoomForSevenB, readHardware, type Hardware } from "./modelSetup.js";
@@ -44,6 +44,8 @@ const longRequest = 600;
 /** Which kind of task a request is, from its words alone, so the model that suits it answers. */
 export function taskKindFor(request: string, context: { mode?: string; hasImage?: boolean } = {}): Routing {
   const text = (request ?? "").trim();
+  // A picture to make goes to the model that calls tools, not the one that looks at pictures (pictureMaker.ts).
+  if (!context.hasImage && wantsAPictureMade(text)) return { kind: "actions", reason: "a picture to make" };
   if (context.hasImage || mentionsAnImage(text)) return { kind: "pictures", reason: "a picture to look at" };
   if (isCodeWork(context.mode ?? "general", text) || wantsSomethingBuilt(text) || codeWords.test(text)) return { kind: "code", reason: "code" };
   if (actionAskedFor(text)) return { kind: "actions", reason: "something to do with a tool" };

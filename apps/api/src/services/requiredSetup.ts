@@ -123,8 +123,9 @@ export function requiredRequest(hardware: Hardware, tools: ToolDef[] = toolCatal
   return {
     engine: true,
     models: hasPictures ? [] : [...new Set([recommendedModel(hardware, env), recommendedVisionModel(hardware)])],
-    // The tools are built for Windows; a PC that is not one is asked for none.
-    tools: process.platform === "win32" ? tools.map((tool) => tool.id) : []
+    // The tools are built for Windows; a PC that is not one is asked for none. One that is only
+    // installed when asked for (Pictures) is not part of it.
+    tools: process.platform === "win32" ? tools.filter((tool) => !tool.optional).map((tool) => tool.id) : []
   };
 }
 

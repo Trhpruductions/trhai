@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **It makes pictures** (KNOWN_ISSUES #6): "make me a picture of a lighthouse at sunset" makes a PNG on this PC's graphics
+  card with stable-diffusion.cpp and Z-Image Turbo (both free to use, no account), about 23 seconds for 1024 by 1024 on an 8 GB
+  card, read back and checked before it is reported, and shown in the reply. Install Pictures in Settings, Engine and models
+  (NVIDIA cards; 4.8 GB, or 7.2 GB with its own Qwen3 4B to read the words). It is not part of the first-run download.
 - **The installer lists every open-source package it carries** (KNOWN_ISSUES #14): `THIRD-PARTY-NOTICES.txt`
   in the installed program's resources folder names each package the service, the screens and the desktop
   shell ship - 163 of them, the libraries next carries compiled included - with its version, licence and

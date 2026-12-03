@@ -7,6 +7,7 @@ import { resolveElectronBinary } from "./frameRenderer.js";
 import { checkAvailability, readLocalModelConfig } from "./localModel.js";
 import { linkedPhone, phoneLinkStatus } from "./messaging.js";
 import { piperStatus } from "./piperSpeech.js";
+import { pictureEngine } from "./pictureMaker.js";
 import { permissionLabels, permissionLevelOf, requiresConfirmation, type PermissionLevel } from "./toolPermissions.js";
 import { toolUsage, type ToolUsage } from "./toolUsage.js";
 import { findVisionModel, visionModelName } from "./vision.js";
@@ -69,6 +70,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   make_presentation: { area: "Documents", title: "Make a PowerPoint file", summary: "Makes a presentation from an outline - a PowerPoint file, a PDF of its slides, or both - with speaker notes if you ask for them, and saves it where you can open it in PowerPoint." },
   convert_media: { area: "Files", title: "Convert audio and video", summary: "Changes a song, a recording or a video into another format (MP3, WAV, M4A, FLAC, Ogg, Opus, MP4), pulls the sound out of a video, or cuts it down to a part. Saves a new file and leaves the original alone." },
   transcribe_file: { area: "Files", title: "Write out a recording", summary: "Turns the speech in an audio or video file into a text transcript or subtitles (TXT, SRT or VTT), on this PC, and saves it beside the recording." },
+  make_picture: { area: "Files", title: "Make a picture", summary: "Makes a new picture from a description - a photo, a painting, an illustration, a wallpaper - on this PC's graphics card, and saves it as a PNG." },
   speak_to_file: { area: "Files", title: "Read text into an audio file", summary: "Reads text aloud into an audio file (MP3, WAV, M4A, FLAC, Ogg or Opus) in one of the voices on this PC, such as Jarvis or Alan, and saves it where you can play or send it." },
   update_document: { area: "Documents", title: "Update a document", summary: "Adds to or changes a document already in your knowledge base." },
   delete_document: { area: "Documents", title: "Delete a document", summary: "Deletes a document from your knowledge base." },
@@ -118,6 +120,8 @@ export type ToolProbe = {
   ffmpeg: boolean;
   piper: boolean;
   whisper: boolean;
+  /** Picture making (stable-diffusion.cpp and Z-Image) is installed; optional for older callers. */
+  pictures?: boolean;
   phoneLink: "linked" | "not-linked" | "missing";
   /** The phone linked in Phone Link, once the user has said which; optional for older callers. */
   phone?: "iphone" | "android" | null;
@@ -159,6 +163,10 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
     if (!probe.whisper) return { state: "needs-setup", note: "Needs Listening installed - it does the hearing." };
     if (!probe.ffmpeg) return { state: "needs-setup", note: "Needs ffmpeg installed - it reads the recording." };
     return ready("Heard with whisper.cpp on this PC's processor, with no account, and nothing leaves the PC. The model installed with AETHQORIN hears English.");
+  }
+  if (name === "make_picture") {
+    if (!probe.pictures) return { state: "needs-setup", note: "Needs Pictures installed (Settings, Engine and models) - the picture engine and its model." };
+    return ready("Made on this PC's graphics card with Z-Image Turbo, with no account, in about half a minute; nothing leaves the PC.");
   }
   if (name === "speak_to_file") {
     if (!probe.piper) return { state: "needs-setup", note: "Needs a Piper voice installed - it does the speaking." };
@@ -267,6 +275,7 @@ export async function probeTools(): Promise<ToolProbe> {
     ffmpeg,
     piper: piperStatus().available,
     whisper: whisperStatus().available,
+    pictures: pictureEngine().available,
     phoneLink: phoneLinkStatus(),
     phone: linkedPhone(),
     emailAccount: readEmailAccount()?.address ?? null,
