@@ -5,7 +5,7 @@
 A local-first AI assistant: a desktop/web shell that builds working software from a
 description, remembers what you tell it, answers from documents you add, keeps your
 to-do list and calendar, makes documents, audio and video, and runs automation flows.
-Known as AETHQORIN until November 2026; the installed program, its folders and the release
+Known as TRH AI until November 2026; the installed program, its folders and the release
 files keep that identity until the rename ships (see DECISIONS.md #17).
 
 **Working on it?** The shared truth is the set of root documents: `PROJECT_STATUS.md`
@@ -69,7 +69,7 @@ a document, or written by the model — and with which tools ran.
 | **Memory** | "remember that ..." stores a fact; pin, rename and forget from the Memory panel. Survives restarts. |
 | **Knowledge** | Paste or import text files; questions are answered by quoting the matching passage with its source. |
 | **Automation** | Block canvas — IF / ELSE / WAIT / RUN SCRIPT and more. Dry run performs nothing; a live run executes control flow and scripts, and skips anything needing credentials with the reason stated. |
-| **Agents** | Ten agents - programmer, designer, researcher and more - chosen in the settings rail. The active one shapes how the model answers, not what it can do. The doctor, lawyer and financial-advisor agents add a professional-advice caveat to every reply, the same way the matching personalities do. |
+| **Agents** | Ten agents - programmer, designer, researcher and more - chosen in the settings rail. The active one shapes how the model answers, not what it can do. Since 0.1.10 none adds a professional-advice caveat: the owner chose replies without them. |
 | **Machine readings** | Asked how the computer is doing, the assistant answers from the same readings as the dashboard - processor, memory and the programs using it, graphics card and its temperature margin, disk, network, uptime - and never estimates one. |
 | **Personalities** | Ten profiles that change tone and suggestions. Since 0.1.10 none appends a professional-advice note: the owner chose replies without caveats. |
 | **Widgets** | Draggable, resizable dashboard widgets. Widgets with no real data source say so instead of showing a plausible number. |

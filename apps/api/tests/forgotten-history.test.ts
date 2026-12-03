@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fakeEngine } from "./helpers/fakeEngine.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
-import { withoutForgotten } from "../src/services/factWording.js";
+import { factTokens, fingerprintFact, statesFact, statesFingerprint, withoutForgotten } from "../src/services/factWording.js";
 
 // Forgetting has to reach the model too. Live, from the battery on
 // 2026-10-18: "forget that my favourite colour is teal" deleted the memory,
@@ -63,4 +63,35 @@ test("after a forget, the question that goes to the model carries no trace of th
     else process.env.TRHAI_ENGINE_URL = previous;
     await engine.close();
   }
+});
+
+// KNOWN_ISSUES #17: the note of what was forgotten held the deleted memory's words. It holds
+// fingerprints now, which have to do everything the words did.
+test("a fingerprint finds the fact wherever the words did, and holds none of them", () => {
+  const print = fingerprintFact("my favourite colour is teal", "test-salt");
+  assert.ok(print);
+  assert.doesNotMatch(JSON.stringify(print), /favourite|colour|teal/);
+  // The same transcript, filtered by the fingerprint, comes out as it did by the words.
+  assert.deepEqual(withoutForgotten(transcript, [print]), withoutForgotten(transcript, forgotten));
+  assert.deepEqual(withoutForgotten([{ role: "user", content: "my favourite colour is blue" }], [print]), []);
+
+  // Every case statesFact decides, decided the same way.
+  for (const [text, fact] of [
+    ["actually correction: my api port is 9090", "my api port is 9090"],
+    ["my api port is 8080", "my api port is 9090"],
+    ["my web port is 3210", "my api port is 9090"],
+    ["what is my api port?", "my api port is 9090"],
+    ["Hi. My printer is on the second floor. Thanks!", "my printer is on the second floor"],
+    ["the printer = HP", "the printer is HP"],
+    ["nothing to see here", "my api port is 9090"]
+  ] as const) {
+    const fingerprint = fingerprintFact(fact, "s");
+    assert.ok(fingerprint, fact);
+    assert.equal(statesFingerprint(text, fingerprint), statesFact(text, fact), `${text} / ${fact}`);
+  }
+
+  // A different salt, a different fingerprint: one copy's cannot be looked up against another's.
+  assert.notEqual(fingerprintFact("my api port is 9090", "a")?.whole, fingerprintFact("my api port is 9090", "b")?.whole);
+  assert.equal(fingerprintFact("  ...  ", "s"), null, "no words, nothing to keep");
+  assert.deepEqual(factTokens("\"My  API port\" is 9090."), ["my", "api", "port", "is", "9090"]);
 });

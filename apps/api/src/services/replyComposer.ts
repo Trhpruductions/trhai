@@ -10,7 +10,7 @@
 // boilerplate.
 
 import { analyzeRequest, isContinuationRequest, looksDeclarative, type RequestAnalysis } from "./requestAnalysis.js";
-import { statesFact } from "./factWording.js";
+import { statesForgotten, type ForgottenFact } from "./factWording.js";
 import { classifyIntent } from "./actionIntent.js";
 import { actionAskedFor } from "./requiredAction.js";
 import { selectRelevantMemories, type ScorableMemory, type ScoredMemory } from "./memoryRelevance.js";
@@ -93,7 +93,7 @@ export type ComposerInput = {
    * 9090" straight back out of the conversation. Forgotten means not quoted
    * from anywhere.
    */
-  forgottenFacts?: string[];
+  forgottenFacts?: ForgottenFact[];
 };
 
 /** A knowledge passage the reply may quote, carrying the document it came from. */
@@ -164,13 +164,13 @@ function resolveQuery(message: string, history: ConversationTurn[]): string {
  * evidence — grounding an answer on them would let a guess from one turn harden
  * into a cited fact on the next.
  */
-function searchableHistory(history: ConversationTurn[], forgotten: string[] = []): ComposerMemory[] {
+function searchableHistory(history: ConversationTurn[], forgotten: ForgottenFact[] = []): ComposerMemory[] {
   return history
     .filter((turn) => turn.role === "user" && turn.content.trim().length > 0)
     // A fact the user asked to forget is not quoted back from the turn that
     // stated it, nor from an earlier turn that gave the same thing an older
     // value. See ComposerInput.forgottenFacts.
-    .filter((turn) => !forgotten.some((fact) => statesFact(turn.content, fact)))
+    .filter((turn) => !forgotten.some((fact) => statesForgotten(turn.content, fact)))
     // Only what the user asserted. A question holds no answer, and neither does
     // a request for work — "In one sentence, what is TypeScript?" was answered
     // by quoting the earlier "Explain what a REST API is in two sentences",

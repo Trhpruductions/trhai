@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { extractMemoryCandidates, suppressDuplicateMemories, type MemoryCandidate } from "./memoryExtraction.js";
-import { statesFact, subjectOf } from "./factWording.js";
+import { factTokens, fingerprintFact, statesFingerprint, subjectOf, type FactFingerprint } from "./factWording.js";
 import { dataFile } from "./dataDirectory.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { evictableKey } from "./storeEviction.js";
@@ -73,9 +74,26 @@ type PersistedShape = {
   version: 1;
   sessions: Array<{ key: string; memories: StoredMemory[] }>;
   audit: MemoryAuditEntry[];
-  /** What each session has asked to forget; see forgottenBySession. Absent in older files. */
-  forgotten?: Array<{ key: string; facts: string[] }>;
+  /**
+   * What each session has asked to forget; see forgottenBySession. Absent in older files, and
+   * in files before KNOWN_ISSUES #17 the facts are their words, which are fingerprinted on load.
+   */
+  forgotten?: Array<{ key: string; facts: Array<FactFingerprint | string> }>;
+  /** The salt of this copy's fingerprints. */
+  forgottenSalt?: string;
 };
+
+/** A fingerprint as read from the file: every field the right type. */
+function isFingerprint(value: unknown): value is FactFingerprint {
+  const entry = value as FactFingerprint | null;
+  return Boolean(entry) && typeof entry === "object" && typeof entry!.salt === "string" && typeof entry!.whole === "string"
+    && typeof entry!.words === "number" && (entry!.subject === null || typeof entry!.subject === "string")
+    && typeof entry!.subjectWords === "number";
+}
+
+/** What a record of a forgotten memory says: that it was forgotten, never what it said (KNOWN_ISSUES #17). */
+const forgottenDetail = "A memory was forgotten; what it said is not kept.";
+const correctedDetail = "Replaced by a correction; what it said is not kept.";
 
 function isStoredMemory(value: unknown): value is StoredMemory {
   if (!value || typeof value !== "object") return false;
@@ -106,10 +124,20 @@ function loadFromDisk(): void {
       if (memories.length) memoriesBySession.set(session.key, memories);
     }
 
+    if (typeof parsed.forgottenSalt === "string" && parsed.forgottenSalt) forgottenSalt = parsed.forgottenSalt;
+    let hadWords = false;
     if (Array.isArray(parsed.forgotten)) {
       for (const entry of parsed.forgotten) {
         if (!entry || typeof entry.key !== "string" || !Array.isArray(entry.facts)) continue;
-        const facts = entry.facts.filter((fact): fact is string => typeof fact === "string" && fact.trim().length > 0);
+        // A file from before the fingerprints holds the facts' words: fingerprinted here, and the
+        // file is written again below without them.
+        const facts = entry.facts.flatMap((fact): FactFingerprint[] => {
+          if (isFingerprint(fact)) return [fact];
+          if (typeof fact !== "string" || !fact.trim()) return [];
+          hadWords = true;
+          const print = fingerprintFact(fact, saltForForgotten());
+          return print ? [print] : [];
+        });
         if (facts.length) forgottenBySession.set(entry.key, facts.slice(-maxForgottenPerSession));
       }
     }
@@ -117,7 +145,15 @@ function loadFromDisk(): void {
     if (Array.isArray(parsed.audit)) {
       auditLog.push(...parsed.audit.filter((entry): entry is MemoryAuditEntry =>
         Boolean(entry) && typeof entry === "object" && typeof (entry as MemoryAuditEntry).id === "string"));
+      // Records of forgotten memories written before KNOWN_ISSUES #17 carry the memory's words.
+      for (const entry of auditLog) {
+        if (entry.action !== "forgotten" || entry.detail === forgottenDetail || entry.detail === correctedDetail) continue;
+        entry.detail = entry.detail.startsWith("Replaced by a correction") ? correctedDetail : forgottenDetail;
+        hadWords = true;
+      }
     }
+    // Written again at once, so the words are gone from the file and not only from memory.
+    if (hadWords) saveToDisk();
   } catch {
     // A corrupt file must never take the API down; start clean instead.
   }
@@ -156,7 +192,8 @@ function saveToDisk(): void {
     version: 1,
     sessions: [...memoriesBySession.entries()].map(([key, memories]) => ({ key, memories })),
     audit: auditLog,
-    forgotten: [...forgottenBySession.entries()].map(([key, facts]) => ({ key, facts }))
+    forgotten: [...forgottenBySession.entries()].map(([key, facts]) => ({ key, facts })),
+    ...(forgottenSalt ? { forgottenSalt } : {})
   };
   const tempPath = `${memoryFilePath}.tmp`;
 
@@ -261,7 +298,7 @@ export function recordMemoriesFromMessage(sessionKey: string, message: string): 
     if (superseded.length > 0) {
       memoriesBySession.set(sessionKey, current.filter((entry) => !superseded.includes(entry)));
       for (const old of superseded) {
-        recordAudit(sessionKey, old.id, "forgotten", `Replaced by a correction: ${old.body}`);
+        recordAudit(sessionKey, old.id, "forgotten", correctedDetail);
       }
     }
   }
@@ -475,13 +512,24 @@ export function relabelMemory(sessionKey: string, memoryId: string, title: strin
  * port is 9090" straight back out of the conversation. A fact the user has
  * asked to forget is not quoted from anywhere until they state it again.
  */
-const forgottenBySession = new Map<string, string[]>();
+const forgottenBySession = new Map<string, FactFingerprint[]>();
 const maxForgottenPerSession = 50;
+let forgottenSalt: string | null = null;
 
+/** This copy's salt for the fingerprints, made the first time one is needed. */
+function saltForForgotten(): string {
+  forgottenSalt ??= randomBytes(16).toString("base64url");
+  return forgottenSalt;
+}
+
+/** Kept as fingerprints, never as the words (see FactFingerprint). */
 function recordForgotten(sessionKey: string, bodies: string[]): void {
   const current = forgottenBySession.get(sessionKey) ?? [];
-  const next = [...current, ...bodies.map((body) => body.trim()).filter((body) => body.length > 0)];
-  forgottenBySession.set(sessionKey, next.slice(-maxForgottenPerSession));
+  const prints = bodies.flatMap((body) => {
+    const print = fingerprintFact(body, saltForForgotten());
+    return print ? [print] : [];
+  });
+  forgottenBySession.set(sessionKey, [...current, ...prints].slice(-maxForgottenPerSession));
 }
 
 /** Stating a fact again is the end of having asked to forget it. */
@@ -489,10 +537,12 @@ function unforget(sessionKey: string, bodies: string[]): void {
   const current = forgottenBySession.get(sessionKey);
   if (!current || current.length === 0) return;
 
-  const restated = (forgotten: string): boolean => bodies.some((body) => {
-    if (statesFact(body, forgotten)) return true;
+  const restated = (forgotten: FactFingerprint): boolean => bodies.some((body) => {
+    if (statesFingerprint(body, forgotten)) return true;
+    // The same subject given another way ("my api port = 8080").
     const subject = subjectOf(body);
-    return subject !== null && subject === subjectOf(forgotten);
+    if (subject === null || forgotten.subject === null) return false;
+    return fingerprintFact(`${factTokens(subject).join(" ")} is x`, forgotten.salt)?.subject === forgotten.subject;
   });
   const remaining = current.filter((forgotten) => !restated(forgotten));
 
@@ -500,8 +550,8 @@ function unforget(sessionKey: string, bodies: string[]): void {
   else forgottenBySession.set(sessionKey, remaining);
 }
 
-/** The facts this session has asked to forget and not stated since. */
-export function listForgottenFacts(sessionKey: string): string[] {
+/** The facts this session has asked to forget and not stated since, as fingerprints. */
+export function listForgottenFacts(sessionKey: string): FactFingerprint[] {
   loadFromDisk();
   return [...(forgottenBySession.get(sessionKey) ?? [])];
 }
@@ -521,7 +571,7 @@ export function forgetMemory(sessionKey: string, memoryId: string): boolean {
 
   const [removed] = entries.splice(index, 1);
   recordForgotten(sessionKey, [removed.body]);
-  recordAudit(sessionKey, memoryId, "forgotten", removed.title);
+  recordAudit(sessionKey, memoryId, "forgotten", forgottenDetail);
   saveToDisk();
   return true;
 }
@@ -543,8 +593,8 @@ export function forgetAllMemories(sessionKey: string): number {
 
 /**
  * Everything kept for a key, removed for good: its memories, the note of what it
- * asked to forget (a deleted memory's words stay in that note so they are not
- * quoted back out of the transcript - erasing the person ends that too), and the
+ * asked to forget (fingerprints of deleted memories, so they are not quoted back
+ * out of the transcript - erasing the person ends that too), and the
  * record of what was done to its memories. For erasing a person's data
  * (privacy.ts). How many of each there were.
  */

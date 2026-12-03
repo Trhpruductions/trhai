@@ -22,8 +22,10 @@ import path from "node:path";
 //     result depends on whether somebody used the app that afternoon is not
 //     testing the code.
 //
-// A throwaway file per run settles both. It is empty, so access starts off,
-// which is the state every test that cares about it expects.
+// A throwaway file per run settles both. It is empty, so nothing has been
+// decided and access starts at the product's default - on, unless
+// TRHAI_MACHINE_ACCESS=off (commandRunner.ts). It is not forced off here: tests
+// check that default itself, and a test that needs access off switches it off.
 process.env.TRHAI_ARM_FILE = path.join(
   mkdtempSync(path.join(tmpdir(), "trhai-test-arm-")),
   "command-arm.json"

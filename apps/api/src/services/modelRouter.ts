@@ -4,6 +4,7 @@ import {
   type ComposerMemory,
   type MemoryWriteOutcome
 } from "./replyComposer.js";
+import type { ForgottenFact } from "./factWording.js";
 
 export type { MemoryWriteOutcome, ComposerKnowledge };
 
@@ -51,7 +52,7 @@ export type ModelPrompt = {
   /** Knowledge passages available to ground an answer. */
   knowledge?: ComposerKnowledge[];
   /** Facts the user asked to forget this session; see ComposerInput.forgottenFacts. */
-  forgottenFacts?: string[];
+  forgottenFacts?: ForgottenFact[];
 };
 
 export class ModelRouter {

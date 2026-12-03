@@ -23,9 +23,10 @@
 // the machine-access switch: with it on, write_file and edit_file reach the
 // whole disk.
 //
-// The bound is now that switch. It is off by default, granted deliberately for
-// a fixed window, not inherited by unattended runs, and refuses writes to
-// system locations even when on. That is a real boundary — but it is a
+// The bound is now that switch. It is on by default (commandRunner.ts; the
+// owner's choice - TRHAI_MACHINE_ACCESS=off restores the closed default), can
+// be granted for a fixed window when it is off, is not inherited by unattended
+// runs, and refuses writes to system locations even when on. That is a real boundary — but it is a
 // different one, and a comment claiming the old guarantee would be describing
 // an app that no longer exists.
 //

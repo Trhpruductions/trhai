@@ -8,6 +8,10 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A forgotten memory is forgotten on disk too** (KNOWN_ISSUES #17): the note that keeps a forgotten fact
+  from being quoted back out of the conversation holds one-way fingerprints, not the fact; the record of
+  changes says only that a memory was forgotten; a memory file from before is converted the first time it
+  is read. Stale comments about machine access (#30) and two README lines (#21) are corrected.
 - **A model given up on is let go** (KNOWN_ISSUES #41): the engine does not stop a model's work when a
   request is dropped, so a warm-up or a reply given up on beside OBS went on holding the card for a quarter
   of an hour, and the small model a stalled turn falls back to could not be loaded. On a PC with a card the

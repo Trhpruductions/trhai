@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runTool } from "../src/services/agentTools.js";
 import { composeReply } from "../src/services/replyComposer.js";
-import { contentWords, normalizeFact, statesFact, subjectOf } from "../src/services/factWording.js";
+import { contentWords, normalizeFact, statesFact, statesForgotten, subjectOf } from "../src/services/factWording.js";
 import type { ScorableMemory } from "../src/services/memoryRelevance.js";
 
 // Third intelligence sweep: forgetting. Every case was found by asking the
@@ -149,7 +149,11 @@ test("asking to forget is recorded until the fact is stated again", async () => 
 
   const forgotten = store.listForgottenFacts(session);
   assert.equal(forgotten.length, 1, JSON.stringify(forgotten));
-  assert.match(forgotten[0], /9090/);
+  // Kept as a fingerprint, not the words (KNOWN_ISSUES #17) - and it still knows the fact.
+  assert.doesNotMatch(JSON.stringify(forgotten), /9090|api|port/);
+  assert.equal(statesForgotten("by the way my api port is 9090.", forgotten[0]), true);
+  assert.equal(statesForgotten("my api port is 7000", forgotten[0]), true, "an older value of the same thing");
+  assert.equal(statesForgotten("my web port is 3210", forgotten[0]), false);
 
   // Stated again, with a new value: the user wants it kept after all.
   store.recordMemoriesFromMessage(session, "remember that my api port is 8080");
@@ -166,9 +170,11 @@ test("clearing every memory forgets each of them", async () => {
   store.recordMemoriesFromMessage(session, "remember that my printer is on the second floor");
   assert.equal(store.forgetAllMemories(session), 2);
 
-  const forgotten = store.listForgottenFacts(session).join(" | ");
-  assert.match(forgotten, /9090/);
-  assert.match(forgotten, /second floor/);
+  const forgotten = store.listForgottenFacts(session);
+  assert.equal(forgotten.length, 2);
+  assert.doesNotMatch(JSON.stringify(forgotten), /9090|second floor|printer/);
+  assert.ok(forgotten.some((print: Parameters<typeof statesForgotten>[1]) => statesForgotten("my api port is 9090", print)));
+  assert.ok(forgotten.some((print: Parameters<typeof statesForgotten>[1]) => statesForgotten("My printer is on the second floor!", print)));
 });
 
 // ---------------------------------------------------------------------------
