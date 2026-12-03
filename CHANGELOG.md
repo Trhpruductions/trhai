@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The installer lists every open-source package it carries** (KNOWN_ISSUES #14): `THIRD-PARTY-NOTICES.txt`
+  in the installed program's resources folder names each package the service, the screens and the desktop
+  shell ship - 163 of them, the libraries next carries compiled included - with its version, licence and
+  licence text. `scripts/third-party-notices.mjs` writes it at packaging, from what the API bundle took in
+  and what Next's build traced.
 - **Every part the app downloads shows its licence** (KNOWN_ISSUES #14): the install screen lists llama.cpp
   (MIT) and, with the graphics-card build, NVIDIA's CUDA runtime under the model engine, and eSpeak NG
   (GPL 3, inside Piper) among the voice tool's parts. The "Services and licences" text no longer says the

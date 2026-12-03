@@ -9,7 +9,7 @@
 // noEmit, the type check.
 
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,7 +18,7 @@ const root = path.resolve(here, "..");
 const out = path.join(root, "dist");
 mkdirSync(out, { recursive: true });
 
-await build({
+const result = await build({
   entryPoints: [path.join(root, "src", "index.ts")],
   bundle: true,
   platform: "node",
@@ -29,8 +29,22 @@ await build({
   // The bundled CommonJS dependencies call require(); an ES module has to be
   // given one.
   banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
-  logLevel: "warning"
+  logLevel: "warning",
+  metafile: true
 });
+
+// The packages that went into the bundle, for the installer's third-party notices
+// (scripts/third-party-notices.mjs). Kept outside dist, which ships as it is.
+const packages = new Set();
+for (const input of Object.keys(result.metafile.inputs)) {
+  const parts = input.split(/[\\/]+/);
+  const at = parts.lastIndexOf("node_modules");
+  if (at < 0 || at + 1 >= parts.length) continue;
+  const take = parts[at + 1].startsWith("@") ? 2 : 1;
+  packages.add(path.relative(path.resolve(root, "../.."), path.resolve(process.cwd(), parts.slice(0, at + 1 + take).join("/"))).split(path.sep).join("/"));
+}
+mkdirSync(path.join(root, ".bundle"), { recursive: true });
+writeFileSync(path.join(root, ".bundle", "packages.json"), `${JSON.stringify([...packages].sort(), null, 2)}\n`);
 
 for (const beside of ["loopbackOnly.cjs", "frameRendererElectron.mjs"]) {
   copyFileSync(path.join(root, "src", "services", beside), path.join(out, beside));

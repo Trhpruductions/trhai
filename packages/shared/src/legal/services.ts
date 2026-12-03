@@ -44,7 +44,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
         id: "shipped",
         heading: "2. Software that ships with AETHQORIN",
         blocks: [
-          { kind: "p", text: "The installer contains the app and the open-source libraries it is built with. Their licence texts are inside the installed program, and the most important are:" },
+          { kind: "p", text: "The installer contains the app and the open-source libraries it is built with. Every one of them is listed, with its version and its licence text, in THIRD-PARTY-NOTICES.txt in the installed program's resources folder; the most important are:" },
           {
             kind: "table",
             caption: "Shipped software",
@@ -60,7 +60,7 @@ export function servicesDocument(facts: LegalFacts): LegalDocument {
               ["Geist, Geist Mono, Orbitron and Oxanium fonts", "The app's lettering, stored with the app.", "SIL Open Font License 1.1"]
             ]
           },
-          { kind: "note", tone: "review", text: "A single third-party notices file for the installer (every library with its licence text) does not exist yet and should be added before public release; the LGPL parts of sharp and the project's own LICENSE file (the repository has none) need a lawyer's word." }
+          { kind: "note", tone: "review", text: "The LGPL parts of sharp and the project's own LICENSE file (the repository has none) need a lawyer's word." }
         ]
       },
       {
