@@ -8,6 +8,16 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A model given up on is let go** (KNOWN_ISSUES #41): the engine does not stop a model's work when a
+  request is dropped, so a warm-up or a reply given up on beside OBS went on holding the card for a quarter
+  of an hour, and the small model a stalled turn falls back to could not be loaded. On a PC with a card the
+  model is now unloaded when that happens, the warm-up gets the same allowance as a reply's first word, and
+  there is no warm-up for ten minutes after the card was found busy.
+- **Tools say when they cannot read what they were given** (KNOWN_ISSUES #18, #12, #25): reading this
+  PC, the task list and the calendar understand "the D drive", "pending", "past", "today" and "tomorrow",
+  and refuse anything else instead of quietly answering a different question. Settings > About shows one
+  version, and a legal text's address reads `#settings/legal/privacy`. A tool that does not exist is no
+  longer named to the model.
 - **A copy that needs an account works whole** (KNOWN_ISSUES #40): a copy run with `TRHAI_AUTHORITY=on`
   answers only a signed-in account. Its sign-in screen no longer offers to go on without one (`/v1/build-info`
   says `signInRequired`); speaking a request and hearing the reply now send the account like every other
@@ -15,8 +25,8 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   pass in their address, good only for reading a file, since a picture or video sends no headers.
 - **A busy graphics card no longer stalls the app or the PC** (KNOWN_ISSUES #38, #39): a model that has
   not written a word long after it should have is stopped and a small model answers instead, the next ten
-  minutes start with a small model, the reply says the card is busy and what to do, a stop ends the
-  engine's work within one 512-token chunk, the engine runs below normal priority, and the animations
+  minutes start with a small model, the reply says the card is busy and what to do, the engine reads a
+  prompt 512 tokens at a time, the engine runs below normal priority, and the animations
   drop to 10 frames a second while the window is behind another program.
 - **Keep me signed in lasts while the app is used**: a session past half of its 30 days is given a
   fresh 30 days when it is used, and the window saves the new date; one left unused for 30 days still

@@ -36,9 +36,9 @@ when a request plainly asks for it.
 | 16 | fetch_url | 1 | no | web | webFetch.ts (pinned fetch) | yes | 7 | **yes** |
 | 17 | web_search | 1 | no | web | webSearch.ts (DuckDuckGo html) | yes | 2 | **yes** |
 | 18 | list_schedules | 1 | no | always | scheduleStore.ts | n/a | 2 | no |
-| 19 | list_tasks | 1 | no | tasks | todoTools.ts, taskListStore.ts | partial | 3 | no |
-| 20 | list_events | 1 | no | calendar | calendarTools.ts, calendarStore.ts | partial | 2 | no |
-| 21 | system_status | 1 | no | status | systemTelemetry.ts | **no** (optional drive unchecked) | 2 | no |
+| 19 | list_tasks | 1 | no | tasks | todoTools.ts, taskListStore.ts | yes (toolArguments.ts) | 3 | no |
+| 20 | list_events | 1 | no | calendar | calendarTools.ts, calendarStore.ts | yes (toolArguments.ts) | 2 | no |
+| 21 | system_status | 1 | no | status | systemTelemetry.ts | yes (toolArguments.ts) | 2 | no |
 | 22 | summarize_document | 1 | no | summaries | summarize.ts (local model) | yes | 2 | no |
 | 23 | look_at_image | 1 | no | images | vision.ts (local picture model) | yes | 3 | no |
 | 24 | stop_app | 1 | no | always | appRunner.ts | yes | 2 | no |
@@ -91,11 +91,8 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 
 ## Found while auditing (tracked in KNOWN_ISSUES.md)
 
-- `machineChangingTools` names `run_script`, which is not a tool (harmless, stale).
-- `toolPermissions.ts`'s header comment names only forget and delete_document as unrecoverable; four tools are
-  level 3 now besides run_command.
-- `system_status` does not validate its optional `drive` argument; `list_events` and `list_tasks` validate only
-  partially (they refuse when there is no store).
+- Fixed 2026-12-02 (KNOWN_ISSUES #18, #25): `run_script`, which is not a tool, is no longer named; the
+  level-3 comment lists all five; `system_status`, `list_tasks` and `list_events` check their arguments.
 - `complete_task` has no body of its own and falls through into `remove_task`'s (intended, one handler for both).
 - Thin test coverage: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory,
   music_video_status, list_memories, list_documents, search_conversation are each named by one test file.

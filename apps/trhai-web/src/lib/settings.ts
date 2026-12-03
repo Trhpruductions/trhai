@@ -36,3 +36,24 @@ export function filterSections(query: string): Section[] {
     return words.every((word) => text.includes(word));
   });
 }
+
+/**
+ * Settings > About's version: one number, the app's - what an update names and
+ * what a person quotes (KNOWN_ISSUES #12: it showed three). An installed copy
+ * stamps all three parts with it; only a copy running from source has parts
+ * that differ, and only then are they listed, so a mismatch is never hidden.
+ */
+export function aboutVersion(build: { apiVersion: string; webVersion: string; desktopVersion: string }): {
+  version: string;
+  parts: string | null;
+} {
+  const version = build.desktopVersion || build.apiVersion || build.webVersion;
+  const differing = [
+    ["service", build.apiVersion],
+    ["interface", build.webVersion]
+  ].filter(([, part]) => part && part !== version);
+  return {
+    version: `v${version}`,
+    parts: differing.length > 0 ? differing.map(([name, part]) => `${name} v${part}`).join(", ") : null
+  };
+}

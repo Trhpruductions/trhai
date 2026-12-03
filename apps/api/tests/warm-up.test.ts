@@ -16,6 +16,7 @@ const { alwaysOfferedTools, availableTools, toolDefinitions } = await import("..
 const { loadsAtStart, warmUpEngine, warmUpRequest, warmUpStatus, resetWarmUpForTests } = await import("../src/services/warmUp.js");
 const { loadEngineModel } = await import("../src/services/modelEngine.js");
 const { fakeEngine } = await import("./helpers/fakeEngine.js");
+const { cardRecentlyBusy, forgetBusyCardForTests, noteBusyCard } = await import("../src/services/modelRouting.js");
 type LocalModelConfig = import("../src/services/localModel.js").LocalModelConfig;
 
 const front = [...alwaysOfferedTools] as string[];
@@ -223,6 +224,61 @@ test("the setting reaches the warm-up itself: on brings the load at start back o
   } finally {
     delete process.env.TRHAI_WARM_UP_AT_START;
     await engine.close();
+    resetWarmUpForTests();
+  }
+});
+
+// A card another program is using (KNOWN_ISSUES #41). Beside OBS the 7B read the warm-up at 3
+// tokens a second and held the card at 99% for a quarter of an hour - long after the API had given
+// up on it, since the engine does not stop when a request is dropped.
+test("on a busy card the warm-up gives up at the first-word allowance, lets the model go, and the next one is skipped", async () => {
+  resetWarmUpForTests();
+  forgetBusyCardForTests();
+  const saved = process.env.TRHAI_FIRST_WORD_MS;
+  process.env.TRHAI_FIRST_WORD_MS = "300";
+  const engine = await fakeEngine({ reply: () => "hang" });
+  try {
+    const started = Date.now();
+    const result = await warmUpEngine({ reason: "composer", config: configFor(engine.baseUrl), now: () => now, hardware: withCard });
+    assert.ok(Date.now() - started < 3000, "given up on at the allowance, not the four-second time limit");
+    assert.equal(result.state, "stopped");
+    const reason = result.state === "stopped" ? result.reason : "";
+    assert.ok(reason.startsWith("The graphics card was too busy: llama3.2"), reason);
+    assert.ok(reason.includes("had not read the start of the prompt after 300 ms."), reason);
+    assert.match(reason, /OBS or a game/);
+    assert.ok(engine.urls.includes("/models/unload"), "the model was let go, so its reading ended");
+    assert.equal(cardRecentlyBusy(), true, "the next turns start on a small model");
+
+    // Clicking into the ask box again loads nothing while the card is still taken to be busy.
+    const before = engine.urls.length;
+    const again = await warmUpEngine({ reason: "composer", config: configFor(engine.baseUrl), now: () => now, hardware: withCard });
+    assert.equal(again.state, "skipped");
+    assert.match(again.state === "skipped" ? again.reason : "", /too busy a few minutes ago/);
+    assert.equal(engine.urls.length, before, "the engine was not asked for anything");
+  } finally {
+    if (saved === undefined) delete process.env.TRHAI_FIRST_WORD_MS;
+    else process.env.TRHAI_FIRST_WORD_MS = saved;
+    await engine.close();
+    forgetBusyCardForTests();
+    resetWarmUpForTests();
+  }
+});
+
+test("without a card the warm-up is left to read on, and a busy card noted elsewhere does not stop it", async () => {
+  resetWarmUpForTests();
+  forgetBusyCardForTests();
+  noteBusyCard();
+  const engine = await fakeEngine({ reply: () => "hang" });
+  try {
+    // The time limit, not an allowance: on the processor the reading is the wait, and what the
+    // engine goes on reading is kept for the first question.
+    const result = await warmUpEngine({ reason: "composer", config: { ...configFor(engine.baseUrl), timeoutMs: 400 }, now: () => now, hardware: noCard });
+    assert.equal(result.state, "failed");
+    assert.equal(engine.chats.length, 1, "warmed, though a card was noted busy: there is no card here");
+    assert.ok(!engine.urls.includes("/models/unload"), "not let go");
+  } finally {
+    await engine.close();
+    forgetBusyCardForTests();
     resetWarmUpForTests();
   }
 });

@@ -228,8 +228,8 @@ export function presetsText(models: EngineModelFile[], options: { contextTokens?
     "parallel = 1",
     "; A thinking model's thoughts go in reasoning_content, never into its answer.",
     "reasoning-format = deepseek",
-    "; The prompt is read 512 tokens at a time, and a stopped request ends between two of them:",
-    "; at the engine's 2,048 it went on holding the card for four minutes after it was stopped.",
+    "; The prompt is read 512 tokens at a time rather than the engine's 2,048. A request given up on",
+    "; is not stopped through the router: the API unloads the model instead (KNOWN_ISSUES #41).",
     "batch-size = 512",
     `sleep-idle-seconds = ${idleUnloadSeconds()}`
   ];
@@ -641,8 +641,9 @@ export async function loadEngineModel(
   options: { fetchImpl?: FetchLike; signal?: AbortSignal; timeoutMs?: number; forWarmUp?: boolean } = {}
 ): Promise<LoadedModel> {
   // Every reply the engine gives starts here, so this is where a warm-up gives
-  // way to one (see warmUp.ts). The engine stops the warm-up's reading at the
-  // end of the batch it is on, and the request that follows keeps what it read.
+  // way to one (see warmUp.ts). Through the router that ends only the API's wait:
+  // the engine finishes the reading (KNOWN_ISSUES #41), and the request that
+  // follows keeps what it read - on a card, a second or so.
   if (!options.forWarmUp) stopWarmUp();
   const fetchImpl = options.fetchImpl ?? engineFetch;
   const allowed = options.timeoutMs ?? 120_000;
@@ -722,6 +723,23 @@ export function stopWarmUp(): void {
   const running = warmUpInProgress;
   warmUpInProgress = null;
   running?.abort(new Error("A request needs the model engine."));
+}
+
+/**
+ * Ends work on the graphics card that nothing is waiting for any more (KNOWN_ISSUES #41).
+ *
+ * Giving up on a request does not end the model's work on it. The engine's router hands each
+ * request to the model's own process and does not pass a dropped connection on: a warm-up the API
+ * had given up on after three minutes was still being read fifteen minutes later, at 3 tokens a
+ * second with OBS on the card, the card at 99%. With one request at a time per model, and one
+ * model at a time, that also holds up whatever is asked next - the small model a stalled turn
+ * falls back to cannot even be loaded. Letting the model go ends it; the next request that needs
+ * the model loads it again.
+ */
+export async function letGoOfStuckModel(baseUrl: string, name: string, why: string, fetchImpl: FetchLike = engineFetch): Promise<boolean> {
+  const result = await unloadEngineModel(baseUrl, name, fetchImpl);
+  console.warn(`[engine] ${name} let go (${why}): ${result.ok ? "unloaded, so its work on the card ended" : `could not be unloaded - ${result.reason}`}`);
+  return result.ok;
 }
 
 /** Lets a model go now, rather than when it has sat idle. The next request that needs it loads it again. */

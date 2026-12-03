@@ -57,6 +57,17 @@ test("an address carries a folder within its view, and survives the round trip",
   assert.equal(detailFromHash("#files/%E0%A4%A"), null, "a broken address is no place, not a crash");
 });
 
+test("a slash in an address stays a slash, and everything else is still encoded", () => {
+  // Settings > Legal > Privacy showed "#settings/legal%2Fprivacy" (KNOWN_ISSUES #12).
+  assert.equal(hashFor("settings", "legal/privacy"), "settings/legal/privacy");
+  assert.equal(hashFor("files", "app2/src lib/a#b?.txt"), "files/app2/src%20lib/a%23b%3F.txt");
+  for (const detail of ["legal/privacy", "app2/src lib", "https://example.com/a?b=c#d", "a//b/", "100%/x"]) {
+    const hash = `#${hashFor("files", detail)}`;
+    assert.equal(viewFromHash(hash), "files", detail);
+    assert.equal(detailFromHash(hash), detail, detail);
+  }
+});
+
 test("summarising is offered only for the documents AETHQORIN can read", () => {
   for (const name of ["report.pdf", "notes.DOCX", "deck.pptx", "sheet.xlsx", "Budget.XLSX"]) assert.equal(readableDocument(name), true, name);
   // Documents to the file list, but the API has nothing that reads them.

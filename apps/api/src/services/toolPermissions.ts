@@ -31,8 +31,10 @@
 //
 // Level 3 is about recoverability, not importance. write_file overwrites and
 // is still level 2, because overwriting is the ordinary way of working on
-// files. forget and delete_document destroy the only copy of something the
-// user deliberately saved, and nothing in this app can bring it back.
+// files. forget, delete_document, remove_task and remove_event destroy the
+// only copy of something the user deliberately saved or wrote down, and
+// nothing in this app can bring it back. run_command is level 3 for the other
+// reason the ladder gives: it reaches outside the workspace entirely.
 
 export type PermissionLevel = 1 | 2 | 3 | 4;
 
