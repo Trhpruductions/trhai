@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
+  often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
+  tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:
+  nothing that was asked or answered is kept. Also at `GET /v1/models/usage`, and labelled by model in
+  `/v1/metrics`.
 - **Mute voice playback from any screen**: a speaker button in the top bar, beside notifications, turns
   reading aloud off and on. Muting stops anything being read at once; replies and reminders are not read
   while it is off. It is the same switch as "Read replies aloud" on the Voice screen, and it is kept with

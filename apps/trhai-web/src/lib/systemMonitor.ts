@@ -66,3 +66,54 @@ export function visibleAddresses<T extends { address: string; family: string; in
   if (all) return list;
   return list.filter((entry) => !entry.internal && !entry.address.toLowerCase().startsWith("fe80:") && !entry.address.startsWith("169.254."));
 }
+
+/** How one model has done on this PC, as the API keeps it (apps/api modelUsage.ts, KNOWN_ISSUES #8). */
+export type ModelRecord = {
+  name: string;
+  calls: number;
+  answeredShare: number | null;
+  cutOff: number;
+  noReply: number;
+  failed: number;
+  stopped: number;
+  declined: number;
+  toolCalls: number;
+  toolCallsOkShare: number | null;
+  medianFirstWordMs: number | null;
+  medianCharsPerSecond: number | null;
+  lastUsedAt: string | null;
+  lastOutcome: "ok" | "cut-off" | "no-reply" | "failed" | "stopped" | null;
+};
+
+const share = (value: number) => `${Math.round(value * 100)}%`;
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** "1.2 s", "850 ms". */
+export function shortDuration(ms: number): string {
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
+}
+
+/**
+ * A model's record in words: a headline (how often it answered) with a tone, and the facts beneath -
+ * only what was measured, and nothing for what was not.
+ */
+export function modelRecordWords(record: ModelRecord): { headline: string; tone: "ok" | "warn" | "danger" | ""; facts: string[] } {
+  const headline = record.answeredShare === null
+    ? `Asked ${plural(record.calls, "time")}, stopped each time`
+    : `Answered ${share(record.answeredShare)} of ${plural(record.calls - record.stopped, "request")}`;
+  const tone = record.answeredShare === null ? "" : record.answeredShare >= 0.9 ? "ok" : record.answeredShare >= 0.6 ? "warn" : "danger";
+  const misses = [
+    record.noReply ? `${record.noReply} with no reply in time` : null,
+    record.cutOff ? `${plural(record.cutOff, "reply", "replies")} cut off at the limit` : null,
+    record.failed ? `${record.failed} refused by the engine` : null
+  ].filter((entry): entry is string => entry !== null);
+  const facts = [
+    record.medianFirstWordMs !== null ? `First word in ${shortDuration(record.medianFirstWordMs)} (typical)` : null,
+    // About six characters to an English word, with its space.
+    record.medianCharsPerSecond !== null ? `Writes about ${plural(Math.max(1, Math.round(record.medianCharsPerSecond / 6)), "word")} a second` : null,
+    record.toolCalls ? `${plural(record.toolCalls, "tool call")}, ${share(record.toolCallsOkShare ?? 0)} with a result` : null,
+    record.declined ? `Declined ${plural(record.declined, "task")}` : null,
+    misses.length ? misses.join(", ") : null
+  ].filter((entry): entry is string => entry !== null);
+  return { headline, tone, facts };
+}
