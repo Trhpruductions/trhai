@@ -111,7 +111,9 @@ test("a conversation opened again finds its files in the reply's own lines, and 
   ]);
   // A recording written out: the transcript and the subtitles are files a reply can offer to open.
   assert.deepEqual(madeFilesInText("- documents/Meeting.txt (text file)\n- documents/Clip.srt (SRT subtitles)\n- documents/Clip.vtt (WebVTT subtitles)"), ["documents/Meeting.txt", "documents/Clip.srt", "documents/Clip.vtt"]);
-  assert.deepEqual(madeFilesInText("- documents/A.pdf (PDF, 1 page)\r\n* documents/B.docx (Word document)"), ["documents/A.pdf", "documents/B.docx"], "one page, and the other bullet and line end");
+  // A picture made from a description, with its size.
+  assert.deepEqual(madeFilesInText("Made a 1024 by 768 picture in 23 seconds. It is saved here:\n- documents/A lighthouse.png (PNG picture, 1024 by 768)"), ["documents/A lighthouse.png"]);
+  assert.deepEqual(madeFilesInText("- documents/A.pdf (PDF, 1 page)\r\n* documents/B.docx (Word document)"),["documents/A.pdf", "documents/B.docx"], "one page, and the other bullet and line end");
   // A file outside the workspace is told by its whole path, and is not offered; nor is a line the tools did not write.
   assert.deepEqual(madeFilesInText("- C:\\Users\\Sam\\Desktop\\Report.docx (Word document)"), []);
   assert.deepEqual(madeFilesInText("- notes.txt (my own notes)\n- see documents/Report.docx (Word document) for more\nWord document: documents/Report.docx"), []);

@@ -22,7 +22,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsSpeechFile, wantsTodo, wantsCalendar, wantsTranscript, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsSpeechFile, wantsTodo, wantsCalendar, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -554,7 +554,7 @@ const mutatingTools = new Set([
   // "I added that to your list." said nothing about what; the tool's own line names the task.
   "add_task", "complete_task", "remove_task", "add_event", "remove_event",
   "remember", "forget", "write_document", "update_document", "delete_document",
-  "pin_memory", "write_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "transcribe_file",
+  "pin_memory", "write_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file",
   // "I added the schedule for you." said nothing about when. The tool's
   // own line - Scheduled "Build Check": Every weekday at 8:00 AM - is what
   // the user needs to check it against what they asked.
@@ -1831,7 +1831,7 @@ export async function runAgent(
         // But "extract the audio from clip.mp4 as an mp3" has no verb the classifier knows and is taken for a statement,
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
-        writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question),
+        writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsAPictureMade(question),
         memory: asksToRemember(question),
         // A question does not get to scaffold a project. Decided from the
         // request rather than from the reply, because a build has already
@@ -1879,6 +1879,8 @@ export async function runAgent(
         speech: wantsSpeechFile(question),
         // A recording written out as text; see wantsTranscript.
         transcripts: wantsTranscript(question),
+        // A new picture made from words; see wantsAPictureMade.
+        pictures: wantsAPictureMade(question),
         // The user's own to-do list, when the request is about it; see wantsTodo.
         tasks: wantsTodo(question),
         // The user's own calendar, when the request is about it; see wantsCalendar.

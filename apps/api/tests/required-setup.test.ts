@@ -118,19 +118,21 @@ const total = (fixture: Fixture) => Object.values(fixture.files).reduce((sum, bo
 
 // ---------------------------------------------------------------- what is required
 
-test("the bundle is the engine, the model to chat with, the one that looks at pictures, and every tool", () => {
+test("the bundle is the engine, the model to chat with, the one that looks at pictures, and every tool but Pictures", () => {
   // A runtime folder with nothing in it: this PC's real one may hold a picture model, which changes the answer.
   const nothing = { TRHAI_RUNTIME_DIR: path.join(tmpdir(), "trhai-nothing-here") } as NodeJS.ProcessEnv;
   const pair = { ...nothing, TRHAI_ONE_MODEL: "off" } as NodeJS.ProcessEnv;
   assert.deepEqual(requiredRequest(smallPc, toolCatalogue, pair), {
     engine: true, models: ["qwen3-4b-instruct-2507-abliterated", "qwen3-vl-4b-abliterated"],
-    tools: process.platform === "win32" ? toolCatalogue.map((tool) => tool.id) : []
+    tools: process.platform === "win32" ? ["speech", "listening", "video"] : []
   });
   // An 8 GB card gets the 4B picture model (modelSetup.ts, recommendedVisionModel).
   assert.deepEqual(requiredRequest(bigPc, toolCatalogue, pair).models, ["qwen2.5-coder-7b-abliterated", "qwen3-vl-4b-abliterated"]);
   // By default one model does both, named once.
   assert.deepEqual(requiredRequest(smallPc, toolCatalogue, nothing).models, ["qwen3-vl-4b-abliterated"]);
+  // Pictures is 5 to 7 GB, so it is installed when asked for, never by the first-run download.
   if (process.platform === "win32") assert.deepEqual(requiredRequest(smallPc, toolCatalogue, pair).tools, ["speech", "listening", "video"]);
+  assert.deepEqual(toolCatalogue.filter((tool) => tool.optional).map((tool) => tool.id), ["pictures"]);
   assert.equal(requiredSetupGeneration, 1);
 });
 
