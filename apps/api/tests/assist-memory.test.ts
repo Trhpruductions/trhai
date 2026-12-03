@@ -19,6 +19,7 @@ process.env.ASCEND_PREFERENCES_FILE = path.join(dataDir, "preferences.json");
 
 const { createApp } = await import("../src/server.js");
 const {
+  applyCap,
   maxMemoriesPerSession,
   recordMemoriesFromMessage,
   resetAssistMemory,
@@ -71,18 +72,27 @@ test("retrieval returns most recent memories first and respects the limit", () =
   assert.match(retrieved[1].body, /beta/i);
 });
 
-test("caps stored memories per session, dropping the oldest", () => {
-  resetAssistMemory("s3");
+test("caps stored memories per session, dropping the oldest unpinned, and never a pinned one", () => {
+  // The rule itself, at the real cap: writing 2,000 memories one at a time through the store rewrites
+  // the file each time, which is right for a person and minutes long for a test.
+  assert.ok(maxMemoriesPerSession >= 2000, "years of facts for one person, not 50");
+  const entries = Array.from({ length: maxMemoriesPerSession + 10 }, (_, index) => ({ index, pinned: index === 3 }));
+  const kept = applyCap(entries);
+  assert.equal(kept.length, maxMemoriesPerSession);
+  assert.equal(kept.at(-1)?.index, maxMemoriesPerSession + 9, "the newest stays");
+  assert.ok(kept.some((entry) => entry.index === 3), "a pinned one is never dropped");
+  assert.deepEqual(kept.slice(0, 2).map((entry) => entry.index), [3, 11], "the ten oldest unpinned went");
+  assert.equal(applyCap(entries.slice(0, 5)).length, 5, "under the cap, nothing goes");
 
-  for (let index = 0; index < maxMemoriesPerSession + 10; index += 1) {
+  // And through the store: every one kept, all of them returned to search.
+  resetAssistMemory("s3");
+  for (let index = 0; index < 60; index += 1) {
     recordMemoriesFromMessage("s3", `Remember that item number ${index} exists.`);
   }
-
-  const all = retrieveSessionMemories("s3", 1000);
-  assert.equal(all.length, maxMemoriesPerSession);
-  // Newest survives, oldest evicted.
-  assert.match(all[0].body, new RegExp(`item number ${maxMemoriesPerSession + 9}\\b`));
-  assert.ok(!all.some((entry) => /item number 0\b/.test(entry.body)));
+  const all = retrieveSessionMemories("s3", maxMemoriesPerSession);
+  assert.equal(all.length, 60, "the 51st no longer deletes the first");
+  assert.match(all[0].body, /item number 59\b/);
+  assert.ok(all.some((entry) => /item number 0\b/.test(entry.body)), "the oldest is still there");
 });
 
 async function startTestServer() {

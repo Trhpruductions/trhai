@@ -40,8 +40,12 @@ export type MemoryAuditEntry = {
   createdAt: string;
 };
 
-/** Cap per session so an anonymous caller cannot grow memory without bound. */
-export const maxMemoriesPerSession = 50;
+/**
+ * Cap per session so an anonymous caller cannot grow memory without bound. It was 50, and the 51st
+ * fact quietly deleted the oldest: a person's name, told on the first day, was gone by the second
+ * week. 2,000 is years of facts for one person, and every one is searched (server.ts).
+ */
+export const maxMemoriesPerSession = 2000;
 /** How many memories are fed back into a single reply. */
 export const memoryRetrievalLimit = 5;
 /** The endpoint is unauthenticated, so session count is capped too. */
@@ -418,7 +422,7 @@ export function recordSingleMemory(sessionKey: string, fact: string): SaveOutcom
  * Trim to the cap by dropping the oldest *unpinned* entries. Pinning is an explicit
  * user instruction to keep something, so eviction must never override it.
  */
-function applyCap(entries: StoredMemory[]): StoredMemory[] {
+export function applyCap<T extends { pinned: boolean }>(entries: T[]): T[] {
   if (entries.length <= maxMemoriesPerSession) {
     return entries;
   }

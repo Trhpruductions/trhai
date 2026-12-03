@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **It remembers much more, and finds old things again**: each person now keeps up to 2,000 saved memories
+  (it was 50, and the 51st quietly deleted the oldest), and every one of them is searched for a reply, not
+  only the 25 newest. Conversations keep 5,000 messages each (was 200) and 3,000 conversations (was 300),
+  and a long message is kept whole (it was cut at 8,000 characters, the end of a 3,000-word piece). Asked
+  about something said before, it now searches every earlier conversation too, and says which one and
+  when. Facts said in passing are saved without "remember": "I live in...", "I work at...", "I'm 34 years
+  old", "I'm allergic to...", "I have a dog named...".
 - **How each model has done** (KNOWN_ISSUES #8): the System screen lists every model used on this PC, with how
   often it answered, how often it ran out of time, was cut off or was refused, how often it declined, how its
   tool calls went, how long its first word typically takes and how fast it writes. Counts and times only:

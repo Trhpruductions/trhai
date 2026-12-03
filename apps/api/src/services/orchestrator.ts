@@ -55,6 +55,7 @@ import {
   parseRemoveScheduleRequest, parseToggleScheduleRequest
 } from "./memoryRequests.js";
 import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
+import { savedConversations } from "./conversationStore.js";
 import { resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
@@ -2313,6 +2314,13 @@ async function answerWithLocalModel(
     // user has asked to forget (see withoutForgotten). Both the model's
     // history and search_conversation read this.
     conversation: withoutForgotten(input.history ?? [], input.forgottenFacts ?? []),
+    // And every saved conversation, this one in full and the earlier ones, for search_conversation to
+    // reach back into - less what the user asked to forget, as above.
+    ...(sessionId ? {
+      pastConversations: () => savedConversations(sessionId).map((saved) => ({
+        ...saved, turns: withoutForgotten(saved.turns, input.forgottenFacts ?? [])
+      }))
+    } : {}),
     // The user's own words, so a built app is named after what they asked for
     // rather than after the model's paraphrase of it.
     //
