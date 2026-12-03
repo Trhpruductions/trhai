@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Every part the app downloads shows its licence** (KNOWN_ISSUES #14): the install screen lists llama.cpp
+  (MIT) and, with the graphics-card build, NVIDIA's CUDA runtime under the model engine, and eSpeak NG
+  (GPL 3, inside Piper) among the voice tool's parts. The "Services and licences" text no longer says the
+  records lack them, and a test keeps the two the same.
+- **The engine's key is off its command line** (KNOWN_ISSUES #16): the key that keeps web pages from using
+  the model engine is handed to it in a file of its own (`engine.key`, read with `--api-key-file`), so it no
+  longer shows in every program that lists processes, nor on the command line of each model the engine
+  starts. The pid file holds only process ids; a copy that finds an engine an older copy started still
+  reads that one's key from its pid file.
 - **A forgotten memory is forgotten on disk too** (KNOWN_ISSUES #17): the note that keeps a forgotten fact
   from being quoted back out of the conversation holds one-way fingerprints, not the fact; the record of
   changes says only that a memory was forgotten; a memory file from before is converted the first time it

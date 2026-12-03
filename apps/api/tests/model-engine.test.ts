@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os, { tmpdir } from "node:os";
 import path from "node:path";
 import {
   defaultEnginePort, discoverModels, engineOffReason, enginePaths, enginePort, engineState, engineUrl, findEngineModel,
-  isModelOrSize, leftoverEngine, listEngineModels, loadEngineModel, lowerPriority, modelKey, presetsText, processName, reviveEngine,
+  isModelOrSize, leftoverEngine, listEngineModels, recordedEngineKey, loadEngineModel, lowerPriority, modelKey, presetsText, processName, reviveEngine,
   runtimeDir, sameModel, samplingFor, startEngine, stopEngine, unloadEngineModel
 } from "../src/services/modelEngine.js";
 import { engineError, readCompletion, toWireMessages } from "../src/services/engineChat.js";
@@ -185,8 +185,9 @@ test("the newest engine in the engine folder is the one used", () => {
   const usual = enginePaths(env({ TRHAI_RUNTIME_DIR: root }));
   const other = enginePaths(env({ TRHAI_RUNTIME_DIR: root, TRHAI_ENGINE_PORT: "4140" }));
   assert.equal(usual.pidFile, path.join(root, "engine.pid"));
-  assert.deepEqual([other.presetsFile, other.pidFile, other.logFile],
-    [path.join(root, "presets-4140.ini"), path.join(root, "engine-4140.pid"), path.join(path.dirname(root), "engine-4140.log")]);
+  assert.equal(usual.keyFile, path.join(root, "engine.key"));
+  assert.deepEqual([other.presetsFile, other.pidFile, other.keyFile, other.logFile],
+    [path.join(root, "presets-4140.ini"), path.join(root, "engine-4140.pid"), path.join(root, "engine-4140.key"), path.join(path.dirname(root), "engine-4140.log")]);
   assert.equal(other.modelsDir, usual.modelsDir, "the models are the same ones");
 });
 
@@ -206,6 +207,19 @@ test("only a process that is an engine is ever taken for one left running", () =
   assert.equal(leftoverEngine(file), null);
   writeFileSync(file, "");
   assert.equal(leftoverEngine(file), null);
+});
+
+test("a running engine's key is read from its key file, or from an older copy's pid file", () => {
+  // KNOWN_ISSUES #16: the key left the engine's command line for a file of its own. A copy that
+  // finds an engine running reads it there - or, for an engine a copy from before the change
+  // started, from the third word of the pid file, where those copies kept it.
+  assert.equal(recordedEngineKey("abc123\n", "100 200"), "abc123");
+  assert.equal(recordedEngineKey("\r\n  abc123  \r\n", "100 200"), "abc123", "blank lines and a Windows line end");
+  assert.equal(recordedEngineKey("abc123\n", "100 200 old-key"), "abc123", "the key file wins");
+  assert.equal(recordedEngineKey(null, "100 200 old-key"), "old-key", "an engine an older copy started");
+  assert.equal(recordedEngineKey("", "100 200 old-key"), "old-key");
+  assert.equal(recordedEngineKey(null, "100 200"), null);
+  assert.equal(recordedEngineKey(null, ""), null);
 });
 
 // ---------------------------------------------------------- starting it
@@ -562,4 +576,26 @@ test("an error from the engine is read down to its sentence", () => {
   assert.equal(engineError("not JSON at all\nwith a second line"), "not JSON at all");
   assert.equal(engineError(""), "");
   assert.equal(engineError("x".repeat(500)).length, 200, "never a page of it");
+});
+
+// Last: it leaves this process having tried to start an engine, which the tests above assume it has not.
+test("the engine is handed its key in a file, and the pid file holds process ids only", async () => {
+  // Node stands in for the engine: it refuses the engine's options and exits at once, after the
+  // start has written what it writes before the engine answers.
+  const root = path.join(scratch, "keyed");
+  const values = env({ TRHAI_RUNTIME_DIR: root, TRHAI_ENGINE_EXE: process.execPath, TRHAI_ENGINE_PORT: "4998" });
+  const paths = enginePaths(values);
+  try {
+    const state = await startEngine(values);
+    assert.equal(state.status, "off", "the stand-in does not answer");
+    const key = readFileSync(paths.keyFile, "utf8");
+    assert.match(key, /^[0-9a-f]{48}\n$/, "one fresh key, alone on its line, as --api-key-file reads it");
+    const recorded = readFileSync(paths.pidFile, "utf8");
+    assert.match(recorded, /^\d+ \d+$/, "the engine's id and this process's");
+    assert.equal(recorded.split(" ")[1], String(process.pid));
+    assert.ok(!recorded.includes(key.trim()), "the key is not in the pid file");
+  } finally {
+    stopEngine();
+  }
+  assert.ok(existsSync(paths.keyFile), "left for the next start to replace: the engine ended itself, nothing here stopped it");
 });

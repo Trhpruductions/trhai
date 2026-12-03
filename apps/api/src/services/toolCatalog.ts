@@ -210,6 +210,12 @@ export const piperVoices: PiperVoiceDef[] = [
   }
 ];
 
+/** The pronunciation library inside Piper's archive. */
+export const espeakNgPart: IncludedPart = {
+  label: "eSpeak NG (inside Piper, for pronunciation)",
+  license: { name: "GPL 3", url: "https://github.com/espeak-ng/espeak-ng/blob/master/COPYING", commercialUse: true }
+};
+
 /** Every voice file, two to a voice. */
 export const piperVoiceFiles: PinnedFile[] = piperVoices.flatMap((voice) => voice.files);
 
@@ -221,7 +227,8 @@ const speech: ToolDef = {
   summary: "Lets AETHQORIN read its answers aloud in a natural voice, with five to choose from: Alan, Amy, Cori, Ryan and Jarvis. Installs Piper and all five.",
   needs: "speakers or headphones",
   license: { name: "Piper is MIT; each voice has a licence of its own, listed below", url: "https://github.com/rhasspy/piper/blob/master/LICENSE.md", commercialUse: false },
-  included: piperVoices.map(({ label, license }) => ({ label, license })),
+  // Piper pronounces words with eSpeak NG, which comes inside its archive under a licence of its own (KNOWN_ISSUES #14).
+  included: [espeakNgPart, ...piperVoices.map(({ label, license }) => ({ label, license }))],
   files: [piperArchive, ...piperVoiceFiles],
   // Every voice that is not there yet, whether or not Piper can speak with one already: a copy
   // that had only Cori is brought up to all five, and a voice a person put there themselves stays.

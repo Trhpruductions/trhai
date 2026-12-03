@@ -8,7 +8,7 @@ import { ffmpegAvailable, ffmpegHome, ffmpegProgram, ffmpegRunsPatiently, ffmpeg
 import { resetSetupForTests, setupJob, setupStatus, startSetup, type Hardware, type PinnedFile } from "../src/services/modelSetup.js";
 import { defaultVoiceId, describeVoiceFile, installedVoices, piperStatus } from "../src/services/piperSpeech.js";
 import {
-  catalogueTool, ffmpegArchive, piperArchive, piperVoiceFiles, piperVoices, toolCatalogue, toolStatuses, whisperArchive, whisperModel,
+  catalogueTool, espeakNgPart, ffmpegArchive, piperArchive, piperVoiceFiles, piperVoices, toolCatalogue, toolStatuses, whisperArchive, whisperModel,
   type ToolDef
 } from "../src/services/toolCatalog.js";
 
@@ -134,9 +134,11 @@ test("the voice tool says it is not all free to use commercially, and lists each
   for (const tool of toolCatalogue) assert.equal(tool.license.commercialUse, tool.id !== "speech", tool.id);
   const speech = catalogueTool("speech") as ToolDef;
   assert.match(speech.license.name, /licence of its own/);
-  assert.deepEqual((speech.included ?? []).map((part) => part.label), piperVoices.map((voice) => voice.label));
+  // eSpeak NG, inside Piper's archive (KNOWN_ISSUES #14), then each voice.
+  assert.deepEqual((speech.included ?? []).map((part) => part.label), [espeakNgPart.label, ...piperVoices.map((voice) => voice.label)]);
+  assert.equal(espeakNgPart.license.name, "GPL 3");
   const shown = toolStatuses({ TRHAI_RUNTIME_DIR: path.join(tmpdir(), "trhai-nothing-here") } as NodeJS.ProcessEnv);
-  assert.deepEqual(shown.map((tool) => tool.included.length), [5, 0, 0], "only the voice tool has parts of its own");
+  assert.deepEqual(shown.map((tool) => tool.included.length), [6, 0, 0], "only the voice tool has parts of its own");
 });
 
 test("the tools say what they are for, what they need, and what they cost to download", () => {

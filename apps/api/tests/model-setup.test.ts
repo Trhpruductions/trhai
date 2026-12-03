@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  cancelSetup, downloadVerified, engineArchives, engineVariantFor, hardwareDefaults, modelCatalog, planSetup, readHardware,
+  cancelSetup, cudaRuntimePart, downloadVerified, engineArchives, engineParts, engineVariantFor, hardwareDefaults, llamaCppPart, modelCatalog, planSetup, readHardware,
   recommendedModel, recommendedVisionModel, removeModel, resetSetupForTests, SetupCancelled, setupJob, setupStatus, startSetup,
   type CatalogModel, type EngineVariant, type Hardware, type PinnedFile
 } from "../src/services/modelSetup.js";
@@ -472,4 +472,23 @@ test("removing a model deletes only that model, while the engine is stopped", as
 
   const missing = await removeModel("nothing-here", { env, restart });
   assert.equal(missing.ok, false);
+});
+
+test("the engine's parts are listed with their licences: llama.cpp, and NVIDIA's runtime only with a card build", () => {
+  // KNOWN_ISSUES #14: the install records named no licence for the engine or the CUDA runtime.
+  assert.equal(llamaCppPart.license.name, "MIT");
+  assert.deepEqual(engineParts(null, "cpu"), [llamaCppPart], "to be installed for the processor");
+  assert.deepEqual(engineParts(null, "cuda-13.4"), [llamaCppPart, cudaRuntimePart], "to be installed for the card");
+
+  // Installed: what its folder holds says which build it is, whatever this PC would get now.
+  const root = mkdtempSync(path.join(tmpdir(), "trhai-engine-parts-"));
+  const cpuDir = path.join(root, "cpu"), cudaDir = path.join(root, "cuda");
+  mkdirSync(cpuDir);
+  mkdirSync(cudaDir);
+  writeFileSync(path.join(cpuDir, "llama-server.exe"), "");
+  writeFileSync(path.join(cudaDir, "llama-server.exe"), "");
+  writeFileSync(path.join(cudaDir, "cudart64_13.dll"), "");
+  assert.deepEqual(engineParts(path.join(cpuDir, "llama-server.exe"), "cuda-13.4"), [llamaCppPart]);
+  assert.deepEqual(engineParts(path.join(cudaDir, "llama-server.exe"), "cpu"), [llamaCppPart, cudaRuntimePart]);
+  assert.deepEqual(engineParts(path.join(root, "gone", "llama-server.exe"), "cuda-13.4"), [llamaCppPart], "a folder that cannot be read lists only llama.cpp");
 });

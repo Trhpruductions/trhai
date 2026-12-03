@@ -85,7 +85,11 @@ export type RequiredStatus = {
 
 export type SetupStatus = {
   hardware: Hardware;
-  engine: { installed: boolean; build: string | null; running: boolean; reason: string | null; recommendedVariant: string; downloadBytes: number };
+  engine: {
+    installed: boolean; build: string | null; running: boolean; reason: string | null; recommendedVariant: string; downloadBytes: number;
+    /** What the engine is made of, each with its licence. Absent from a service older than the list. */
+    parts?: Array<{ label: string; license: { name: string; url: string; commercialUse: boolean } }>;
+  };
   catalog: CatalogEntry[];
   installed: Array<{ id: string; sizeBytes: number; vision: boolean; inCatalog: boolean }>;
   tools: ToolEntry[];

@@ -31,6 +31,7 @@ import { setEngineKey } from "./engineKey.js";
 //   <runtime>/presets.ini                       written here at every start
 //   <runtime>/engine.pid                        the running engine, and the API
 //                                               that started it
+//   <runtime>/engine.key                        the running engine's key (engineKey.ts)
 //
 // Two copies of the app on one PC share the engine: the second finds the
 // first's still in use and asks it too, rather than ending it (leftoverEngine).
@@ -249,6 +250,8 @@ export type EnginePaths = {
   modelsDir: string;
   presetsFile: string;
   pidFile: string;
+  /** The running engine's key, one line: the engine reads it from here (--api-key-file), and so does a second copy of the app. */
+  keyFile: string;
   logFile: string;
   /** The engine's program, or null when none is installed. */
   exe: string | null;
@@ -288,6 +291,7 @@ export function enginePaths(env: NodeJS.ProcessEnv = process.env): EnginePaths {
     modelsDir: path.join(root, "models"),
     presetsFile: path.join(root, `presets${tag}.ini`),
     pidFile: path.join(root, `engine${tag}.pid`),
+    keyFile: path.join(root, `engine${tag}.key`),
     logFile: path.join(path.dirname(root), `engine${tag}.log`),
     exe: engine?.exe ?? null,
     build: engine?.build ?? null
@@ -306,8 +310,9 @@ export type EngineState =
   | { status: "off"; url: string; reason: string };
 
 let child: ChildProcess | null = null;
-/** Where the running engine's process id was written, to take it away again when it stops. */
+/** Where the running engine's process id and key were written, to take them away again when it stops. */
 let pidFileWritten: string | null = null;
+let keyFileWritten: string | null = null;
 let attempted = false;
 let state: EngineState = { status: "off", url: engineUrl(), reason: "The model engine has not been started." };
 
@@ -361,15 +366,29 @@ export function processName(pid: number): string | null {
  * Null when the file names no engine. Process ids are reused, so one that now
  * belongs to some other program is not an engine and is never touched.
  */
-export function leftoverEngine(pidFile: string): { pid: number; ownerRunning: boolean; key: string | null } | null {
+export function leftoverEngine(pidFile: string, keyFile?: string): { pid: number; ownerRunning: boolean; key: string | null } | null {
   let recorded: string;
   try { recorded = readFileSync(pidFile, "utf8"); } catch { return null; }
-  const [pidText, ownerText, key] = recorded.trim().split(/\s+/);
+  const [pidText, ownerText] = recorded.trim().split(/\s+/);
   const pid = Number(pidText), owner = Number(ownerText);
   if (!/llama-server/i.test(processName(pid) ?? "")) return null;
+  let keyText: string | null = null;
+  if (keyFile) {
+    try { keyText = readFileSync(keyFile, "utf8"); } catch { /* an engine an older copy started: the key is in the pid file */ }
+  }
   // An installed copy's API runs as "TRH AI.exe" (its own Electron, as Node); a checkout's as node.
   const ownerName = processName(owner) ?? "";
-  return { pid, ownerRunning: owner !== process.pid && /^(node|trh ai)/i.test(ownerName), key: key ?? null };
+  return { pid, ownerRunning: owner !== process.pid && /^(node|trh ai)/i.test(ownerName), key: recordedEngineKey(keyText, recorded) };
+}
+
+/**
+ * The key of an engine already running, from its key file, or - for an engine a copy from before
+ * KNOWN_ISSUES #16 started - from the third word of its pid file. Null when neither has one.
+ */
+export function recordedEngineKey(keyFileText: string | null, pidFileText: string): string | null {
+  const fromFile = keyFileText?.split(/\r?\n/).map((line) => line.trim()).find((line) => line.length > 0);
+  if (fromFile) return fromFile;
+  return pidFileText.trim().split(/\s+/)[2] || null;
 }
 
 /** Whether the engine answers within `withinMs`. Gives up early once `waitingFor` says there is nothing left to wait for. */
@@ -449,7 +468,7 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
     mkdirSync(paths.modelsDir, { recursive: true });
     const models = discoverModels(paths.modelsDir);
     const forced = Number(env.TRHAI_CONTEXT_TOKENS);
-    const leftover = leftoverEngine(paths.pidFile);
+    const leftover = leftoverEngine(paths.pidFile, paths.keyFile);
     if (leftover?.ownerRunning) {
       // Another copy of the API started the engine on this port and is still
       // running. Its engine is used as it is, with its key, and is its to stop.
@@ -463,8 +482,13 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
       return state;
     }
     if (leftover) killTree(leftover.pid);
-    // Fresh for every start; see engineKey.ts.
+    // Fresh for every start; see engineKey.ts. Handed over in a file, not on the command line
+    // (KNOWN_ISSUES #16): a command line is shown to every program that lists processes, and
+    // the engine passes its own on to each model it starts. Kept until the engine stops - a
+    // model is started, and reads it, long after the engine itself has.
     const key = randomBytes(24).toString("hex");
+    writeFileSync(paths.keyFile, `${key}\n`, { mode: 0o600 });
+    keyFileWritten = paths.keyFile;
     writeFileSync(paths.presetsFile, presetsText(models, { contextTokens: Number.isFinite(forced) && forced > 0 ? forced : undefined }));
 
     // The log of the engine that ran before is kept beside the new one: when
@@ -481,7 +505,7 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
       "--host", "127.0.0.1",
       "--port", String(enginePort(env)),
       // Only requests carrying this key are answered, so no web page can use it.
-      "--api-key", key
+      "--api-key-file", paths.keyFile
     ], { cwd: path.dirname(paths.exe), windowsHide: true, stdio: ["ignore", log, log] });
     child = started;
     setEngineKey(key);
@@ -490,10 +514,11 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
     // engine starts for each model inherit it: Windows gives a process started
     // by a below-normal one the same class.
     lowerPriority(started.pid);
-    // The engine's process id, this one's (who to ask whether it is still in
-    // use), and its key, for another copy of the app on this PC to use it too.
+    // The engine's process id and this one's (who to ask whether it is still in
+    // use), for another copy of the app on this PC to find it; the key it reads
+    // from the key file.
     if (started.pid) {
-      writeFileSync(paths.pidFile, `${started.pid} ${process.pid} ${key}`);
+      writeFileSync(paths.pidFile, `${started.pid} ${process.pid}`);
       pidFileWritten = paths.pidFile;
     }
     started.once("exit", (code) => {
@@ -527,10 +552,12 @@ function endEngine(): void {
   child = null;
   if (!running?.pid) return;
   killTree(running.pid);
-  if (pidFileWritten) {
-    try { rmSync(pidFileWritten, { force: true }); } catch { /* nothing to remove */ }
-    pidFileWritten = null;
+  for (const written of [pidFileWritten, keyFileWritten]) {
+    if (!written) continue;
+    try { rmSync(written, { force: true }); } catch { /* nothing to remove */ }
   }
+  pidFileWritten = null;
+  keyFileWritten = null;
   state = { status: "off", url: state.url, reason: "The model engine was stopped." };
 }
 

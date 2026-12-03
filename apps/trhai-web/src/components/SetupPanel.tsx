@@ -112,6 +112,13 @@ export function SetupPanel({ mode, focus = "everything", onDone }: { mode: "firs
                 ? status.engine.running ? "Running." : status.engine.reason ?? "Not running."
                 : `llama.cpp, the program that runs the models, built ${status.engine.recommendedVariant === "cpu" ? "for this PC's processor" : "for the NVIDIA card"}. It comes from llama.cpp's own releases.`}
             </p>
+            {(status.engine.parts ?? []).length > 0 ? (
+              <ul className="setup-parts os-faint os-small" aria-label="Licences of the model engine">
+                {(status.engine.parts ?? []).map((part) => (
+                  <li key={part.label}>{part.label}: <a href={part.license.url} target="_blank" rel="noreferrer">{part.license.name}</a></li>
+                ))}
+              </ul>
+            ) : null}
           </section>
 
           <section className="setup-block" aria-label="Models">

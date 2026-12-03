@@ -42,8 +42,8 @@ script instead.
 
 The engine (`apps/api/src/services/modelEngine.ts`): runtime folder `%LOCALAPPDATA%\TRHAI\runtime`
 (`engine\<build>\llama-server.exe` pinned at b11366 in cpu / cuda-12.4 / cuda-13.4 variants, `models\`,
-`presets.ini` rewritten at every start, `engine.pid`, the engine log). Started as a router with
-`--models-max 1`, a random API key, `fit=on` (the largest window that leaves 1 GB of card memory),
+`presets.ini` rewritten at every start, `engine.pid`, `engine.key`, the engine log). Started as a router with
+`--models-max 1`, a random API key read from `engine.key` (never on the command line), `fit=on` (the largest window that leaves 1 GB of card memory),
 `parallel=1`, idle unload after 300 s (1800 s without a card). A second copy of the app reuses a live
 engine; an orphaned one is found through the pid file. `TRHAI_ENGINE_URL` points at an external engine;
 `TRHAI_ENGINE=off` starts none.
