@@ -8,6 +8,7 @@ import {
   browserStores, chooseGuest, clearGuest, clearStoredAuth, isGuestThisSession, readStoredAuth, renewStoredAuth, signOutRequest,
   writeStoredAuth, type SignedInAccount, type StoredAuth
 } from "../lib/auth";
+import { forgetMediaPass } from "../lib/mediaPass";
 import "./gate.css";
 
 // What stands between opening the app and the dashboard: the loading screen,
@@ -44,6 +45,8 @@ export function AppGate({ children }: { children: ReactNode }) {
   // Bumped on every arrival at the dashboard, so it mounts fresh for whoever
   // is now signed in rather than carrying the last account's state.
   const [visit, setVisit] = useState(0);
+  // A copy that answers only a signed-in account (TRHAI_AUTHORITY): no going on without one.
+  const [signInRequired, setSignInRequired] = useState(false);
 
   const enter = useCallback((next: SignedInAccount | null) => {
     setAccount(next);
@@ -53,13 +56,16 @@ export function AppGate({ children }: { children: ReactNode }) {
 
   const booted = useCallback((result: BootResult) => {
     const { local, session } = browserStores();
+    setSignInRequired(result.signInRequired === true);
     if (result.sessionExpired) clearStoredAuth(local, session);
     if (result.account && result.sessionExpiresAt) renewStoredAuth(local, session, result.sessionExpiresAt);
     if (result.account) {
       enter(result.account);
       return;
     }
-    if (isGuestThisSession(session)) {
+    // An earlier "continue without an account" does not stand on a copy that
+    // answers only an account: every request after it would be refused.
+    if (isGuestThisSession(session) && !result.signInRequired) {
       enter(null);
       return;
     }
@@ -69,6 +75,8 @@ export function AppGate({ children }: { children: ReactNode }) {
   const signedIn = useCallback((auth: StoredAuth) => {
     const { local, session } = browserStores();
     writeStoredAuth(local, session, auth);
+    // A pass belongs to the account it was given to.
+    forgetMediaPass();
     enter(auth.account);
   }, [enter]);
 
@@ -81,6 +89,7 @@ export function AppGate({ children }: { children: ReactNode }) {
     const { local, session } = browserStores();
     const current = readStoredAuth(local, session);
     clearStoredAuth(local, session);
+    forgetMediaPass();
     clearGuest(session);
     setAccount(null);
     setStage("signin");
@@ -98,7 +107,7 @@ export function AppGate({ children }: { children: ReactNode }) {
     <AccountContext.Provider value={controls}>
       {stage === "app" ? <div key={visit} className="gate-app">{children}</div> : null}
       {stage === "boot" ? <BootScreen onReady={booted} /> : null}
-      {stage === "signin" ? <SignInScreen onSignedIn={signedIn} onGuest={guest} /> : null}
+      {stage === "signin" ? <SignInScreen onSignedIn={signedIn} onGuest={guest} allowGuest={!signInRequired} /> : null}
     </AccountContext.Provider>
   );
 }

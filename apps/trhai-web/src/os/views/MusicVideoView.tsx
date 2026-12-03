@@ -9,6 +9,7 @@ import { onSongHandedOver, songExtensions, takeHandedSong } from "../../lib/song
 import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
 import { useNav } from "../state/nav";
+import { useMediaPass } from "../../hooks/useMediaPass";
 import "./views.css";
 
 // A song in, a finished music video out. The song is loaded into AETHQORIN's
@@ -51,6 +52,8 @@ function madeWhen(iso: string, now: Date): string {
 }
 
 export function MusicVideoView() {
+  // Videos and thumbnails send no headers: their addresses carry this on a copy that needs a sign-in.
+  const pass = useMediaPass();
   const { go } = useNav();
   const formTop = useRef<HTMLElement>(null);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -320,7 +323,7 @@ export function MusicVideoView() {
 
             {!running && shownEntry ? (
               <div className="os-mv-result">
-                <video key={shownEntry.video} className="os-mv-player" controls preload="metadata" poster={shownEntry.thumbnail ? mediaUrl(shownEntry.thumbnail) : undefined} src={mediaUrl(shownEntry.video)} />
+                <video key={shownEntry.video} className="os-mv-player" controls preload="metadata" poster={shownEntry.thumbnail ? mediaUrl(shownEntry.thumbnail, pass) : undefined} src={mediaUrl(shownEntry.video, pass)} />
                 <div className="os-mv-meta">
                   <div>
                     <strong>{shownEntry.title}</strong>
@@ -367,7 +370,7 @@ export function MusicVideoView() {
                   <button type="button" className="os-mv-thumb" onClick={() => { setShown(shownFromEntry(entry)); formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-label={`Play ${entry.title}`}>
                     {entry.thumbnail
                       // eslint-disable-next-line @next/next/no-img-element -- a picture from this PC's disk, served by the local API: nothing for Next to optimise
-                      ? <img src={mediaUrl(entry.thumbnail)} alt="" loading="lazy" />
+                      ? <img src={mediaUrl(entry.thumbnail, pass)} alt="" loading="lazy" />
                       : <span className="os-mv-nothumb" />}
                     <span className="os-mv-time os-mono">{formatClock(entry.seconds)}</span>
                   </button>

@@ -18,7 +18,9 @@ import { PUBLIC_BRAND } from "@ascend/shared";
 // codes themselves. Those codes exist in plaintext for exactly that moment;
 // the server keeps only their hashes, so this screen does not let them go by
 // unseen. Signing in is a choice, not a wall: "Continue without an account"
-// is always there, and the app works the same way either way.
+// is there, and the app works the same way either way - except on a copy that
+// answers only a signed-in account (TRHAI_AUTHORITY), where going on without
+// one would leave every screen refused, so it is not offered.
 
 type Mode = "signin" | "register" | "recover" | "codes";
 type Field = "name" | "email" | "password" | "confirm" | "code" | "consent";
@@ -54,10 +56,12 @@ function Spinner() {
   return <span className="gate-spinner" aria-hidden="true" />;
 }
 
-export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
+export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin", allowGuest = true }: {
   onSignedIn: (auth: StoredAuth) => void;
   onGuest: () => void;
   initialMode?: "signin" | "register";
+  /** False on a copy that answers only a signed-in account. */
+  allowGuest?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
@@ -454,11 +458,17 @@ export function SignInScreen({ onSignedIn, onGuest, initialMode = "signin" }: {
                 {busy ? null : <Icon name="arrow" />}
               </button>
 
-              <div className="gate-divider" aria-hidden="true">OR</div>
-              <button type="button" className="gate-ghost" onClick={() => { setLeaving(true); window.setTimeout(onGuest, exitMs); }} disabled={busy}>
-                Continue without an account
-              </button>
-              <p className="gate-ghost-note">Everything works the same; your memory just stays in this browser.</p>
+              {allowGuest ? (
+                <>
+                  <div className="gate-divider" aria-hidden="true">OR</div>
+                  <button type="button" className="gate-ghost" onClick={() => { setLeaving(true); window.setTimeout(onGuest, exitMs); }} disabled={busy}>
+                    Continue without an account
+                  </button>
+                  <p className="gate-ghost-note">Everything works the same; your memory just stays in this browser.</p>
+                </>
+              ) : (
+                <p className="gate-ghost-note">This copy of {PUBLIC_BRAND.name} is used with an account.</p>
+              )}
             </form>
           )}
 

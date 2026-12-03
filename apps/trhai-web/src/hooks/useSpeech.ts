@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiBaseUrl } from "../lib/api";
+import { apiBaseUrl, requestHeaders } from "../lib/api";
 import { speakableFrom } from "../lib/speech";
 import {
   defaultVoice, readStoredVoice, writeStoredVoice, type VoiceChoice
@@ -189,7 +189,7 @@ export function useSpeech() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${apiBaseUrl}/v1/speech`)
+    fetch(`${apiBaseUrl}/v1/speech`, { headers: requestHeaders() })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (cancelled) return;
@@ -293,7 +293,7 @@ export function useSpeech() {
 
       fetch(`${apiBaseUrl}/v1/speech`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: requestHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ text: spoken, ...voiceRef.current }),
         signal: controller.signal
       })

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
-import { accountForToken, bearerToken, storedRoleOf, type Account } from "./accounts.js";
+import { accountForToken, bearerToken, findAccount, storedRoleOf, type Account } from "./accounts.js";
+import { accountIdForMediaTicket } from "./mediaTicket.js";
 import {
   decide, decideAll, defaultPlans, featureCatalogue, featureIds, hasPermission, permissionList,
   type AccessFacts, type AccountStatus, type Decision, type EffectivePlan, type FeatureId, type LockReason,
@@ -283,6 +284,21 @@ function underAny(path: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => path === prefix || path === prefix.replace(/\/$/, "") || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`));
 }
 
+/** The one route a media pass opens (mediaTicket.ts): reading a workspace file. It changes nothing. */
+export const mediaPassRoute = "/v1/files/raw";
+
+/**
+ * The account a picture, video or sound address speaks for: its media pass, on the one
+ * route a pass opens. Null for anything else, for a pass that is not good, and for an
+ * account that is gone - so the request is treated as anyone else's without a sign-in.
+ */
+export function mediaPassPrincipal(req: { method: string; path: string; query: Request["query"] }): Principal | null {
+  if ((req.method !== "GET" && req.method !== "HEAD") || req.path !== mediaPassRoute) return null;
+  const accountId = accountIdForMediaTicket(req.query.ticket);
+  const account = accountId ? findAccount(accountId) : null;
+  return account ? principalFor(account) : null;
+}
+
 /** On a shared copy, a sign-in for every route but the ones a sign-in needs. */
 export function requireSignInOnSharedCopy() {
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -295,7 +311,8 @@ export function requireSignInOnSharedCopy() {
       next();
       return;
     }
-    const principal = resolvePrincipal(req);
+    // A picture, video or sound cannot send a header; its address carries a media pass instead.
+    const principal = mediaPassPrincipal(req) ?? resolvePrincipal(req);
     if (!principal.signedIn) {
       res.status(401).json({ code: "UNAUTHORIZED", message: "Sign in to use this copy of AETHQORIN.", traceId: "trace-local" });
       return;
