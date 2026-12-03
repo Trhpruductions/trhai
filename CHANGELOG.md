@@ -13,6 +13,31 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   and changes with it while the app is open. Applied before the first frame, like the accent. Every text and
   status colour in it is measured at 4.97:1 or more in all four accents, and Windows' high-contrast themes still
   win over it.
+- **Invitations on a copy other people sign in to** (KNOWN_ISSUES #9): in Settings, People and access, the owner
+  or an administrator makes an invitation - a one-time code for one email address or for anyone holding it,
+  shown once, good for a week - and passes it on (there is no mail service; *Copy a message to send them* writes
+  the words). The owner can make sign-up invitation-only; the sign-up form then asks for the code. Whoever uses
+  one comes in as an ordinary member. Invitations can be withdrawn, stay listed once used, and every step is in
+  the record of changes. Only on a copy with `TRHAI_AUTHORITY=on`; on your own PC nothing changes.
+- **A built app is not called broken because the PC was busy**: the check every built app runs on itself waited
+  only 4 seconds for its server to start, so on a loaded PC a working app could be reported as "failed its own
+  checks". It now waits up to 20 seconds (the whole check still has 60). Apps built before keep their old check.
+- **Automations make pictures** (KNOWN_ISSUES #6): the GENERATE IMAGE step, until now shown in a dry run only,
+  makes the picture on this PC - from the Automation window and from a schedule - with the same make_picture
+  tool a chat request uses, into Documents. The next step can branch on whether it worked (`ok`) and read where
+  it went (`picture`). Without Pictures installed the step fails with that reason and the run stops there; it
+  is never reported as made. A step with no description is refused before the flow runs.
+- **An administrator can let a locked-out person back in** (KNOWN_ISSUES #9): People and access has *Give a
+  reset code*. The owner or an administrator gets a one-time code, shown once, to pass on in person or by
+  message (there is no mail service); the person enters it where a recovery code goes, with a new password, and
+  is signed out everywhere else. It works once, for a day; a newer one replaces it, and setting a password of
+  their own cancels it. Only its hash is kept, and the record of changes says a code was given, not what it was.
+  Nobody resets the owner, their own account or a suspended one.
+- **Told to do something, it gets a second model before it says it could not** (KNOWN_ISSUES #3): the 7B coder
+  answers "Task added." with no tool called in about a third of requests. It was already reminded once and then said
+  plainly "That did not get done". Now, before that, the request is given once to the next installed model for the
+  task (the 4B model called the tool 20 times in 21), and the chat window clears what the first one streamed. Not
+  when something was already changed on the way, and never a third model; with one model installed nothing changes.
 - **It remembers much more, and finds old things again**: each person now keeps up to 2,000 saved memories
   (it was 50, and the 51st quietly deleted the oldest), and every one of them is searched for a reply, not
   only the 25 newest. Conversations keep 5,000 messages each (was 200) and 3,000 conversations (was 300),

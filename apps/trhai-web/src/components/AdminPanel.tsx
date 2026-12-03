@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../os/ui/Icon";
 import { useEntitlements } from "../hooks/useEntitlements";
 import {
-  auditLine, endUserSessions, listUsers, mayManage, readAudit, roleLabel, setUserRole, setUserStatus,
-  type AdminUser, type AuditView
+  auditLine, endUserSessions, giveResetCode, invitationMessage, invitationState, listUsers, makeInvitation, mayManage, readAudit,
+  readInvitations, resetCodeMessage, roleLabel, setSignUpPolicy, setUserRole, setUserStatus, withdrawInvitation,
+  type AdminUser, type AuditView, type InvitationView
 } from "../lib/access";
 import { useAccount } from "./AppGate";
 import "./access.css";
@@ -13,8 +14,9 @@ import "./access.css";
 // People and access, in settings - shown only to the owner and the administrators.
 //
 // The accounts this copy holds, who each one is, and what an owner or
-// administrator may do to them: suspend or reactivate, sign out everywhere, and
-// (for the owner) make or remove an administrator. The record underneath is the
+// administrator may do to them: suspend or reactivate, sign out everywhere, give a
+// one-time reset code to someone locked out, and (for the owner) make or remove an
+// administrator. The record underneath is the
 // audit log of every such change. Which buttons show follows the same rule the
 // service applies, but the service decides on every request: a button that
 // should not have been offered is refused, not obeyed. No password, hash or
@@ -35,9 +37,18 @@ export function AdminPanel() {
   const [audit, setAudit] = useState<AuditView | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  // Invitations, on a copy other people sign in to: the sign-up setting, the list, and a new code shown once.
+  const [invites, setInvites] = useState<{ shared: boolean; policy: "open" | "invitation"; invitations: InvitationView[] } | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [newInvite, setNewInvite] = useState<{ code: string; email: string | null; expiresAt: string } | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  // A reset code just given out: shown here once, never fetched again (the service keeps only its hash).
+  const [handedOut, setHandedOut] = useState<{ email: string; code: string; expiresAt: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
-    const [found, trail] = await Promise.all([listUsers(query), readAudit()]);
+    const [found, trail, invited] = await Promise.all([listUsers(query), readAudit(), readInvitations()]);
+    if (invited.ok) setInvites(invited.data);
     if (found.ok) {
       setUsers(found.data.users);
       setTotal(found.data.total);
@@ -73,6 +84,66 @@ export function AdminPanel() {
     void act(() => endUserSessions(user.id), `${user.email} is signed out everywhere.`);
   };
 
+  const invite = async () => {
+    setBusy(true);
+    setNote(null);
+    setInviteCopied(false);
+    const result = await makeInvitation(inviteEmail);
+    setBusy(false);
+    if (!result.ok) {
+      setNote({ tone: "bad", text: result.reason });
+      return;
+    }
+    setNewInvite({ code: result.data.code, email: result.data.invitation.email, expiresAt: result.data.invitation.expiresAt });
+    setInviteEmail("");
+    await load();
+  };
+
+  const withdraw = (entry: InvitationView) => {
+    if (!window.confirm(`Withdraw the invitation${entry.email ? ` for ${entry.email}` : ""}? Its code stops working.`)) return;
+    void act(() => withdrawInvitation(entry.id), "The invitation is withdrawn.");
+  };
+
+  const changePolicy = (policy: "open" | "invitation") => {
+    void act(() => setSignUpPolicy(policy), policy === "invitation" ? "New accounts now need an invitation." : "Anyone can make an account again.");
+  };
+
+  const copyInvite = async () => {
+    if (!newInvite) return;
+    try {
+      await navigator.clipboard.writeText(invitationMessage(newInvite.code, newInvite.email, newInvite.expiresAt));
+      setInviteCopied(true);
+    } catch {
+      setNote({ tone: "bad", text: "Could not copy. Select the code and copy it yourself." });
+    }
+  };
+
+  const giveCode = async (user: AdminUser) => {
+    if (!window.confirm(`Give ${user.email} a one-time reset code? With it they set a new password and are signed out everywhere else. `
+      + "It works once, for a day; a newer code replaces it.")) return;
+    setBusy(true);
+    setNote(null);
+    setCopied(false);
+    const result = await giveResetCode(user.id);
+    setBusy(false);
+    if (!result.ok) {
+      setNote({ tone: "bad", text: result.reason });
+      return;
+    }
+    setHandedOut({ email: user.email, ...result.data });
+    await load();
+  };
+
+  const copyMessage = async () => {
+    if (!handedOut) return;
+    try {
+      await navigator.clipboard.writeText(resetCodeMessage(handedOut.email, handedOut.code, handedOut.expiresAt));
+      setCopied(true);
+    } catch {
+      setNote({ tone: "bad", text: "Could not copy. Select the code and copy it yourself." });
+    }
+  };
+
   const changeRole = (user: AdminUser) => {
     const making = user.role !== "admin";
     if (!window.confirm(making ? `Make ${user.email} an administrator? They get everything, free, and can look after other accounts.` : `Remove ${user.email} as an administrator?`)) return;
@@ -95,6 +166,21 @@ export function AdminPanel() {
           </label>
 
           {note ? <p className={`access-note ${note.tone}`} role={note.tone === "bad" ? "alert" : "status"}>{note.text}</p> : null}
+
+          {handedOut ? (
+            <div className="access-reset" role="status" aria-label={`Reset code for ${handedOut.email}`}>
+              <p>
+                Reset code for <strong>{handedOut.email}</strong>. Pass it on yourself - in person or by message. It is shown only now,
+                works once, and stops working at {new Date(handedOut.expiresAt).toLocaleString()}.
+              </p>
+              <p className="access-reset-code os-mono">{handedOut.code}</p>
+              <p className="os-faint os-small">They choose &ldquo;Forgot it? Use a recovery code&rdquo; on the sign-in screen and enter their email, this code and a new password.</p>
+              <div className="access-user-actions">
+                <button type="button" className="os-btn os-btn-sm" onClick={() => { void copyMessage(); }}>{copied ? "Copied" : "Copy a message to send them"}</button>
+                <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => setHandedOut(null)}>Done</button>
+              </div>
+            </div>
+          ) : null}
 
           {users.length === 0 ? <p className="os-faint">{query ? "No account matches." : "No accounts yet."}</p> : (
             <ul className="access-users">
@@ -121,6 +207,9 @@ export function AdminPanel() {
                       {manageable || self ? (
                         <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => signOut(user)}>Sign out everywhere</button>
                       ) : null}
+                      {manageable && user.status === "active" ? (
+                        <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => { void giveCode(user); }}>Give a reset code</button>
+                      ) : null}
                       {canMakeAdmins && manageable && me.authority ? (
                         <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => changeRole(user)}>
                           {user.role === "admin" ? "Remove administrator" : "Make administrator"}
@@ -142,6 +231,62 @@ export function AdminPanel() {
         </div>
       </section>
 
+      {invites?.shared ? (
+        <section className="os-panel access-panel" aria-label="Invitations">
+          <header className="os-panel-head">
+            <h3 className="os-panel-title">Invitations</h3>
+            <span className={`os-chip ${invites.policy === "invitation" ? "accent" : ""}`}>{invites.policy === "invitation" ? "Sign-up by invitation" : "Sign-up open"}</span>
+          </header>
+          <div className="os-panel-body">
+            <p className="os-faint os-small">
+              There is no mail service, so an invitation is a one-time code you pass on yourself. It works once, for a week,
+              and can be tied to one email address. Whoever uses it comes in as an ordinary member.
+            </p>
+            {canMakeAdmins ? (
+              <div className="access-user-actions">
+                <button type="button" className={`os-btn os-btn-sm ${invites.policy === "open" ? "" : "os-btn-ghost"}`} disabled={busy || invites.policy === "open"} onClick={() => changePolicy("open")}>Anyone can sign up</button>
+                <button type="button" className={`os-btn os-btn-sm ${invites.policy === "invitation" ? "" : "os-btn-ghost"}`} disabled={busy || invites.policy === "invitation"} onClick={() => changePolicy("invitation")}>Only with an invitation</button>
+              </div>
+            ) : null}
+            <div className="access-invite-new">
+              <label className="os-field">
+                <span className="os-label">Email address (optional)</span>
+                <input className="os-input" type="email" value={inviteEmail} placeholder="Leave empty for anyone holding the code" onChange={(event) => setInviteEmail(event.target.value)} />
+              </label>
+              <button type="button" className="os-btn os-btn-sm" disabled={busy} onClick={() => { void invite(); }}>Make an invitation</button>
+            </div>
+
+            {newInvite ? (
+              <div className="access-invite-shown" role="status" aria-label="New invitation code">
+                <p>
+                  Invitation{newInvite.email ? <> for <strong>{newInvite.email}</strong></> : " for anyone holding the code"}. Pass it on yourself.
+                  It is shown only now, works once, and stops working at {new Date(newInvite.expiresAt).toLocaleString()}.
+                </p>
+                <p className="access-invite-code os-mono">{newInvite.code}</p>
+                <div className="access-user-actions">
+                  <button type="button" className="os-btn os-btn-sm" onClick={() => { void copyInvite(); }}>{inviteCopied ? "Copied" : "Copy a message to send them"}</button>
+                  <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => setNewInvite(null)}>Done</button>
+                </div>
+              </div>
+            ) : null}
+
+            {invites.invitations.length === 0 ? <p className="os-faint">No invitations yet.</p> : (
+              <ul className="access-audit">
+                {invites.invitations.map((entry) => (
+                  <li key={entry.id}>
+                    <span className="os-mono os-faint">{new Date(entry.createdAt).toLocaleDateString()}</span>
+                    <span>
+                      {entry.email ?? "anyone with the code"} - by {entry.createdBy} - {invitationState(entry)}
+                      {entry.state === "waiting" ? <> <button type="button" className="os-btn os-btn-sm os-btn-ghost" disabled={busy} onClick={() => withdraw(entry)}>Withdraw</button></> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      ) : null}
+
       <section className="os-panel access-panel">
         <header className="os-panel-head">
           <h3 className="os-panel-title">Record of changes</h3>
@@ -150,7 +295,7 @@ export function AdminPanel() {
             : <span className="os-chip danger"><Icon name="alert" size={13} />Altered at entry {audit.chain.brokenAtSeq}</span>) : null}
         </header>
         <div className="os-panel-body">
-          {!audit || audit.entries.length === 0 ? <p className="os-faint">Nothing has been changed yet. Every suspension, sign-out and change of role is written here, with who did it.</p> : (
+          {!audit || audit.entries.length === 0 ? <p className="os-faint">Nothing has been changed yet. Every suspension, sign-out, reset code and change of role is written here, with who did it.</p> : (
             <ul className="access-audit">
               {audit.entries.map((entry) => (
                 <li key={entry.seq}>

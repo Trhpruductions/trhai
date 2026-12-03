@@ -6,7 +6,7 @@
 // is allowed: a screen that hid a button the API would have allowed, or showed
 // one it would refuse, is a wrong screen, not a wrong permission.
 
-import { apiDelete, apiGet, apiPatch, apiPut } from "./api";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./api";
 
 export type Role = "owner" | "admin" | "user";
 
@@ -121,6 +121,66 @@ export const setUserStatus = (id: string, status: "active" | "suspended") =>
 
 export const endUserSessions = (id: string) => apiDelete(`/v1/admin/users/${encodeURIComponent(id)}/sessions`);
 
+// ------------------------------------------------------------ invitations (a copy other people sign in to)
+
+export type InvitationView = {
+  id: string;
+  email: string | null;
+  createdAt: string;
+  expiresAt: string;
+  createdBy: string;
+  state: "waiting" | "used" | "withdrawn" | "expired";
+  redeemedAt: string | null;
+  redeemedBy: string | null;
+};
+
+export const readInvitations = () =>
+  apiGet<{ shared: boolean; policy: "open" | "invitation"; invitations: InvitationView[] }>("/v1/admin/invitations");
+
+/** A one-time invitation code, shown once. Empty email: anyone holding the code may use it. */
+export const makeInvitation = (email: string) =>
+  apiPost<{ invitation: InvitationView; code: string }>("/v1/admin/invitations", email.trim() ? { email: email.trim() } : {});
+
+export const withdrawInvitation = (id: string) => apiDelete(`/v1/admin/invitations/${encodeURIComponent(id)}`);
+
+export const setSignUpPolicy = (policy: "open" | "invitation") =>
+  apiPut<{ policy: "open" | "invitation" }>("/v1/admin/registration", { policy });
+
+/** What an invitation's state reads as in the list. */
+export function invitationState(entry: Pick<InvitationView, "state" | "redeemedBy">): string {
+  switch (entry.state) {
+    case "used": return entry.redeemedBy ? `used by ${entry.redeemedBy}` : "used";
+    case "withdrawn": return "withdrawn";
+    case "expired": return "ran out";
+    default: return "waiting";
+  }
+}
+
+/** What to send the person: where the code goes, that it works once, until when, and for which address. */
+export function invitationMessage(code: string, email: string | null, expiresAt: string): string {
+  const until = new Date(expiresAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const forWhom = email ? ` with the email address ${email}` : "";
+  return `You're invited to AETHQORIN. On the sign-in screen choose "Create account"${forWhom}, and enter this invitation code: ${code}. `
+    + `It works once, until ${until}.`;
+}
+
+/** A one-time code for someone locked out (KNOWN_ISSUES #9): shown once, here, to hand over. */
+export const giveResetCode = (id: string) =>
+  apiPost<{ code: string; expiresAt: string }>(`/v1/admin/users/${encodeURIComponent(id)}/password-reset`, {});
+
+/**
+ * What to tell the person, ready to copy into a message. There is no mail service, so the owner or
+ * administrator passes it on themselves; it says where the code goes and that it works once, for a day.
+ */
+export function resetCodeMessage(email: string, code: string, expiresAt: string, now = new Date()): string {
+  const until = new Date(expiresAt);
+  const sameDay = until.toDateString() === now.toDateString();
+  const time = until.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = sameDay ? "today" : until.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  return `To get back into your account (${email}): on the sign-in screen choose "Forgot it? Use a recovery code", `
+    + `enter your email, this code and a new password. Code: ${code}. It works once, until ${time} ${day}.`;
+}
+
 export const setUserRole = (id: string, role: "admin" | "user") =>
   apiPut<{ user: AdminUser }>(`/v1/admin/users/${encodeURIComponent(id)}/role`, { role });
 
@@ -153,6 +213,7 @@ const actionWords: Record<string, string> = {
   "invitation.created": "invited",
   "invitation.revoked": "invitation withdrawn",
   "invitation.redeemed": "accepted an invitation",
+  "registration.policy_changed": "changed who may sign up",
   "access.granted": "given access",
   "access.revoked": "access removed"
 };

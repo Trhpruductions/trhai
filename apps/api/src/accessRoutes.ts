@@ -1,11 +1,12 @@
 import type { Express, Request, Response } from "express";
-import { findAccount, listAccounts, revokeSessions, setAccountStatus, setStoredRole, type Account, type AccountListing } from "./services/accounts.js";
+import { findAccount, issueResetCode, listAccounts, revokeSessions, setAccountStatus, setStoredRole, type Account, type AccountListing } from "./services/accounts.js";
 import {
   accessFacts, authorityMode, effectiveRole, entitlementView, principalFor, principalOf, requirePermission, resolvePrincipal,
   type Principal
 } from "./services/access.js";
 import { listAudit, recordAudit, verifyAuditChain, type AuditActor } from "./services/audit.js";
 import { canManageRole, defaultPlans, featureCatalogue, featureIds } from "./services/entitlements.js";
+import { createInvitation, listInvitations, registrationPolicy, setRegistrationPolicy, withdrawInvitation } from "./services/invitations.js";
 
 // The routes that tell a person what they may do, and the ones an owner or
 // administrator uses to look after accounts. Who may call each is decided by
@@ -124,6 +125,44 @@ export function registerAccessRoutes(app: Express): void {
     res.json({ data: { revoked }, traceId });
   });
 
+  // A one-time reset code for someone who cannot sign in and has no recovery code left (KNOWN_ISSUES
+  // #9). There is no mail service: the code is shown here once, to be handed over in person or by
+  // message, and the person enters it where a recovery code goes. It works for a day; a new one
+  // replaces the last. Not for your own account: signed in, you change your password instead.
+  app.post("/v1/admin/users/:id/password-reset", requirePermission("users.reset_password"), (req: Request, res: Response) => {
+    const principal = principalOf(res) as Principal;
+    const target = findAccount(singleParam(req.params.id));
+    if (!target) {
+      refuse(res, 404, "NOT_FOUND", "There is no such account.");
+      return;
+    }
+    if (target.id === (principal.account as Account).id) {
+      refuse(res, 400, "INVALID_REQUEST", "That is your own account: change your password in Settings instead.");
+      return;
+    }
+    if (!canManageRole(principal.role, effectiveRole(target))) {
+      refuse(res, 403, "FORBIDDEN", "Your role cannot change that account.");
+      return;
+    }
+    if (target.status === "suspended") {
+      refuse(res, 409, "ACCOUNT_SUSPENDED", "That account is suspended. Reactivate it first, or a reset code will not let them in.");
+      return;
+    }
+    const result = issueResetCode(target.id);
+    if (!result.ok) {
+      refuse(res, 404, "NOT_FOUND", result.error);
+      return;
+    }
+    // The code itself is never written to the audit record, only that one was given and until when.
+    recordAudit({
+      actor: actorOf(res),
+      action: "account.password_reset_issued",
+      target: { id: target.id, email: target.email },
+      detail: `works once, until ${result.expiresAt}`
+    });
+    res.status(201).json({ data: { code: result.code, expiresAt: result.expiresAt }, traceId });
+  });
+
   // Only the owner makes or removes administrators, and only where this copy's
   // own records are believed (authorityMode). Elsewhere an administrator is a
   // signed key - a stored "admin" would be one anybody could write.
@@ -162,6 +201,61 @@ export function registerAccessRoutes(app: Express): void {
       detail: `role ${before} to ${role}`
     });
     res.json({ data: { user: userView(result.account) }, traceId });
+  });
+
+  // Invitations (invitations.ts, KNOWN_ISSUES #9): only where this copy holds its own accounts, since
+  // anywhere else sign-up is the one person whose PC it is.
+  const onlyOnSharedCopy = (res: Response): boolean => {
+    if (authorityMode()) return false;
+    refuse(res, 409, "ONLY_ON_SHARED_COPY", "Invitations are for a copy other people sign in to (TRHAI_AUTHORITY=on). On your own PC there is nobody to invite.");
+    return true;
+  };
+
+  app.get("/v1/admin/invitations", requirePermission("users.invite"), (_req: Request, res: Response) => {
+    res.json({ data: { shared: authorityMode(), policy: registrationPolicy(), invitations: listInvitations() }, traceId });
+  });
+
+  // Shown once: the code is in this reply and nowhere else. Optionally for one email address.
+  app.post("/v1/admin/invitations", requirePermission("users.invite"), (req: Request, res: Response) => {
+    if (onlyOnSharedCopy(res)) return;
+    const actor = actorOf(res);
+    const result = createInvitation({ email: req.body?.email, by: { id: actor.kind === "account" ? actor.id : "", email: actor.kind === "account" ? actor.email : "" } });
+    if (!result.ok) {
+      refuse(res, 400, "INVALID_REQUEST", result.error);
+      return;
+    }
+    recordAudit({
+      actor,
+      action: "invitation.created",
+      target: { id: result.invitation.id, email: result.invitation.email ?? "anyone with the code" },
+      detail: `works once, until ${result.invitation.expiresAt.slice(0, 10)}`
+    });
+    res.status(201).json({ data: { invitation: result.invitation, code: result.code }, traceId });
+  });
+
+  app.delete("/v1/admin/invitations/:id", requirePermission("users.invite"), (req: Request, res: Response) => {
+    const withdrawn = withdrawInvitation(singleParam(req.params.id));
+    if (!withdrawn) {
+      refuse(res, 404, "NOT_FOUND", "There is no waiting invitation with that id.");
+      return;
+    }
+    recordAudit({ actor: actorOf(res), action: "invitation.revoked", target: { id: withdrawn.id, email: withdrawn.email ?? "anyone with the code" } });
+    res.json({ data: { invitation: withdrawn }, traceId });
+  });
+
+  // Who may make an account here: anyone, or only someone with an invitation. The owner's call.
+  app.put("/v1/admin/registration", requirePermission("settings.manage"), (req: Request, res: Response) => {
+    if (onlyOnSharedCopy(res)) return;
+    const before = registrationPolicy();
+    const after = setRegistrationPolicy(req.body?.policy);
+    if (!after) {
+      refuse(res, 400, "INVALID_REQUEST", "policy must be \"open\" or \"invitation\".");
+      return;
+    }
+    if (after !== before) {
+      recordAudit({ actor: actorOf(res), action: "registration.policy_changed", detail: after === "invitation" ? "now by invitation only" : "now open to anyone" });
+    }
+    res.json({ data: { policy: after }, traceId });
   });
 
   app.get("/v1/admin/audit", requirePermission("audit.read"), (req: Request, res: Response) => {

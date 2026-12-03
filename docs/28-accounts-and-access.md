@@ -133,8 +133,24 @@ allows:
 - **Make / Remove administrator** (owner only, and only on a copy that holds its own
   accounts; elsewhere an administrator is a signed key, and the screen says so).
 
+On a copy that holds its own accounts there is also **Invitations**:
+
+- **Make an invitation**, for one email address or for anyone holding the code. There
+  is no mail service, so the code is shown once, on that screen, for the owner or
+  administrator to pass on themselves (*Copy a message to send them* writes the
+  words). It works once, for a week, and whoever uses it comes in as an ordinary
+  member. Only a hash of it is kept.
+- **Withdraw** one that is still waiting. Used, withdrawn and run-out invitations stay
+  in the list, so the owner can see who came in how.
+- **Who may sign up** (owner only): *Anyone can sign up*, as before, or *Only with an
+  invitation*. With the second, the sign-up form asks for an invitation code and the
+  service refuses an account without a good one. The very first account can always be
+  made - there is nobody yet to invite anyone. A code given on an open copy is still
+  checked.
+
 Below the list is the **record of changes**: every suspension, sign-out and change of
-role, with who did it, to whom and when. It is append-only and hash-chained - each
+role, and every invitation made, withdrawn or used and every change to who may sign
+up, with who did it, to whom and when. It is append-only and hash-chained - each
 entry carries the hash of the one before - so taking an entry out or changing one is
 reported ("Intact" or "Altered at entry N"). It never holds a password, a token, a
 recovery code or a key. (Someone with the data key can still rewrite the whole file;
@@ -175,8 +191,13 @@ Said plainly, so nothing here is mistaken for working:
 
 - **Email verification, password-reset links, invitations by email.** There is no
   email service: TRH AI sends no mail of its own. Recovery codes cover a forgotten
-  password; an administrator cannot yet issue a reset or an expiring single-use
-  invitation. These need a mail provider's credentials.
+  password, and since 2026-12-03 an owner or administrator can give someone who has
+  none left a one-time reset code (People and access, "Give a reset code"): shown
+  once, handed over in person or by message, entered where a recovery code goes. It
+  works once, for a day, only the latest one works, and only its hash is kept; giving
+  one is in the record of changes, the code is not. Nobody resets the owner, nor their
+  own account, nor a suspended one. Invitations are codes passed on by hand (above).
+  Sending either by mail needs a mail provider's credentials.
 - **Subscriptions and a payment provider.** There is no provider and no checkout
   session, webhook, billing portal or cancellation flow, and the app holds no payment
   credentials. TRH AI is free, so none of it is wanted now. Were that to change, taking

@@ -2253,6 +2253,10 @@ async function answerWithLocalModel(
   // the rules about brevity (declines.ts). Only writing: a declined question about this machine,
   // asked without its tools, would be answered from nothing.
   let writingOnly = false;
+  // The first reply that said plainly the work was not done (the model was told to act, reminded,
+  // and called no tool): kept while the next model is given the request, as the answer if that one
+  // cannot be used.
+  let notDone: { text: string; model: string; toolsUsed: ToolOutcome[] } | null = null;
 
   while (queue.length > 0) {
     const model = queue.shift()!;
@@ -2351,6 +2355,20 @@ async function answerWithLocalModel(
       continue;
     }
 
+    // Told to act, reminded once, and still no tool called: what came back is an honest "that did not
+    // get done" (agentLoop.ts). Known issue #3 - the 7B coder answers in words instead of calling the
+    // tool in about a third of requests - and the owner's rule is that AETHQORIN does what it is told.
+    // So the next model for this kind of task is given the request once; it may not share the habit.
+    // Not the same model again (it has already been reminded), not once something was changed on the
+    // way (doing part of it twice is worse than saying it was not done), and only once.
+    if (result.ok && result.notDone && !notDone && queue.length > 0
+      && !result.toolsUsed.some((used) => used.ok && changesSomething(used.name))) {
+      console.warn(`[assist] ${model} did not act on the request; giving it to ${queue[0]}`);
+      notDone = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
+      input.onReset?.();
+      continue;
+    }
+
     if (result.ok) {
       return {
         ok: true,
@@ -2370,6 +2388,13 @@ async function answerWithLocalModel(
     if (declined) {
       console.warn(`[assist] asking ${model} again after a decline did not work (${result.reason}); keeping the first reply`);
       return { ok: true, text: inOwnName(declined.text), model: `local/${declined.model}`, toolsUsed: declined.toolsUsed, routing };
+    }
+
+    // Given to the next model after the first did not act, and that one could not be used: the first
+    // model's plain "not done" is still the true answer, rather than a failure the user did not cause.
+    if (notDone) {
+      console.warn(`[assist] giving the request to ${model} did not work (${result.reason}); keeping "not done"`);
+      return { ok: true, text: inOwnName(notDone.text), model: `local/${notDone.model}`, toolsUsed: notDone.toolsUsed, routing };
     }
 
     // Had not written a word long after it should have: the graphics card is

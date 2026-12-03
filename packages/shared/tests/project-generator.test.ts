@@ -1163,3 +1163,11 @@ test("a real name starting with a similar word is untouched", () => {
   // Only the lead-in form is stripped, and it needs the person it serves.
   assert.equal(deriveTitle("helpdesk tickets"), "Helpdesk Tickets");
 });
+
+test("a built app's own check gives its server up to 20 seconds to start, so a busy PC does not fail a working app", () => {
+  for (const request of ["Build an app to track books with a title and author", "Build me a calculator"]) {
+    const smoke = generateProject(planProject(request)).find((file) => file.path === "smoke.js");
+    assert.ok(smoke, request);
+    assert.match(smoke.content, /attempt < 200; attempt \+= 1\) \{\s*\n\s*try \{ await fetch\(base \+ "\/health"\); break; \} catch \{ await delay\(100\); \}/, request);
+  }
+});

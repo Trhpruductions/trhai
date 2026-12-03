@@ -1,6 +1,7 @@
 import { executeFlow } from "@ascend/shared";
 import { runAssistantOrchestrator } from "./orchestrator.js";
 import { getFlow } from "./flowStore.js";
+import { flowPictureMaker } from "./flowPicture.js";
 import { claimRun, dueVerdict, listSchedules, recordRun, type ScheduleAction } from "./scheduleStore.js";
 
 // The thing that makes a schedule real.
@@ -50,7 +51,8 @@ async function runFlowAction(): Promise<{ status: "ok" | "failed"; detail: strin
     return { status: "failed", detail: "No flow is saved, so there was nothing to run." };
   }
 
-  const run = await executeFlow(flow, { dryRun: false });
+  // GENERATE IMAGE is made on this PC, by the same tool a chat request for a picture uses (flowPicture.ts).
+  const run = await executeFlow(flow, { dryRun: false, makePicture: flowPictureMaker() });
   const counts = run.steps.reduce<Record<string, number>>((tally, step) => {
     tally[step.status] = (tally[step.status] ?? 0) + 1;
     return tally;
