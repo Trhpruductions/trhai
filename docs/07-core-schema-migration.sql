@@ -1,3 +1,4 @@
+-- August 2026 plan, not the product: the "Ascend AI" vision (hybrid cloud, billing, multi-tenant, a team). The product as built is local-only, free and single-user by default - see ARCHITECTURE.md at the repository root. Kept for history.
 -- Project Ascend AI / TRH AI
 -- Core schema migration draft (PostgreSQL)
 -- Date: 2026-08-01

@@ -179,5 +179,6 @@ That builds `TRH-AI-Setup-<version>.exe` and a portable build in
 
 ## Notes
 
-- Route stubs are aligned with `docs/08-openapi-v1.yaml`.
-- The complete product vision is `docs/12-ascend-ai-complete-product-vision.md`.
+- `docs/01` to `docs/12` are the August 2026 "Ascend AI" plan (cloud, billing, a team), kept
+  for history; the product as built is local-only and free. Its routes are in `apps/api/src/server.ts` and the `*Routes.ts` beside it,
+  its shape in `ARCHITECTURE.md` - not in `docs/08-openapi-v1.yaml`.
