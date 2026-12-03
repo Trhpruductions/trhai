@@ -8,6 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Told to do something, it gets a second model before it says it could not** (KNOWN_ISSUES #3): the 7B coder
+  answers "Task added." with no tool called in about a third of requests. It was already reminded once and then said
+  plainly "That did not get done". Now, before that, the request is given once to the next installed model for the
+  task (the 4B model called the tool 20 times in 21), and the chat window clears what the first one streamed. Not
+  when something was already changed on the way, and never a third model; with one model installed nothing changes.
 - **It remembers much more, and finds old things again**: each person now keeps up to 2,000 saved memories
   (it was 50, and the 51st quietly deleted the oldest), and every one of them is searched for a reply, not
   only the 25 newest. Conversations keep 5,000 messages each (was 200) and 3,000 conversations (was 300),

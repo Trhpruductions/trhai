@@ -172,7 +172,11 @@ test("a question about a page is answered by the conversation's own model, and a
   try {
     const forThePage = await ask("web-address-page", page);
     assert.ok(forThePage.length > 0, "the model was asked");
-    assert.deepEqual([...new Set(forThePage)], ["qwen3-8b"], "the model the conversation chose, and only that one");
+    // The model the conversation chose, first and until it gave up. The stand-in answers without reading
+    // the page, so after one reminder the request goes to the next model (hand-on-not-done.test.ts) - the
+    // chosen one was still asked first, and the coder only once it would not act.
+    assert.deepEqual(forThePage.slice(0, 2), ["qwen3-8b", "qwen3-8b"], "the model the conversation chose, asked and reminded");
+    assert.ok(forThePage.slice(2).every((model) => model === "qwen2.5-coder-7b"), "then only the next one, never back again");
 
     // A file on a drive is code work, which the coder suits - but the conversation chose its model,
     // and a choice a person made is kept whatever the task (modelRouting.ts, 2026-11-23). The coder
