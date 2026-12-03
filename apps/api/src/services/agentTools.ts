@@ -154,6 +154,12 @@ export type ToolContext = {
   saveMemory?: (fact: string) => "saved" | "duplicate" | "empty";
   /** Removes a saved memory by its id. Returns false when nothing was removed. */
   forgetMemory?: (id: string) => boolean;
+  /**
+   * Every saved conversation of this person, this one included, with anything they asked to forget
+   * already taken out - so search_conversation can reach further back than the few messages the
+   * model is sent, and into earlier conversations.
+   */
+  pastConversations?: () => Array<{ id: string; title: string; updatedAt: string; turns: Array<{ role: string; content: string; createdAt: string }> }>;
   /** Documents in this session, newest first. */
   documents?: Array<{ id: string; title: string; body: string }>;
   /** Saves a new document. Returns false when it could not be stored. */
@@ -569,9 +575,10 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "search_conversation",
       description:
-        "Search what has already been said in this conversation, further back than the last few "
-        + "messages you can already see. Use this when the user refers back to something earlier "
-        + "that was never saved to memory.",
+        "Search what has already been said - in this conversation, further back than the last few "
+        + "messages you can already see, and in the user's earlier conversations. Use this when the user "
+        + "refers back to something said before (\"what did we talk about last week\", \"the name I gave you "
+        + "earlier\") that was never saved to memory.",
       parameters: {
         type: "object",
         properties: {
@@ -2678,15 +2685,27 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const query = requireString(call.arguments.query);
       if (!query) return { ok: false, content: "search_conversation needs a query." };
 
+      // The saved conversations when there are any - every turn of this one and of earlier ones -
+      // else the few messages the request carried. The question being asked now is not an answer to itself.
+      const asking = (context.request ?? "").trim();
+      const saved = (context.pastConversations?.() ?? []).flatMap((conversation) => conversation.turns
+        .filter((turn) => turn.content.trim() !== asking)
+        .map((turn, index) => ({
+          id: `${conversation.id}-${index}`,
+          title: `${turn.role === "user" ? "the user said" : "you said"} (in "${conversation.title}", ${turn.createdAt.slice(0, 10)})`,
+          body: turn.content,
+          pinned: false,
+          createdAt: turn.createdAt
+        })));
       const turns = context.conversation ?? [];
-      if (turns.length === 0) {
-        return { ok: false, content: "Nothing has been said in this conversation yet." };
+      if (saved.length === 0 && turns.length === 0) {
+        return { ok: false, content: "Nothing has been said before this." };
       }
 
       // Scored with the same relevance code as everything else, so a search of
       // the transcript behaves like a search of memory rather than like a
       // separate, differently-behaved feature.
-      const scorable = turns.map((turn, index) => ({
+      const scorable = saved.length > 0 ? saved : turns.map((turn, index) => ({
         id: `turn-${index}`,
         title: turn.role === "user" ? "the user said" : "you said",
         body: turn.content,
@@ -2694,9 +2713,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         createdAt: new Date(index).toISOString()
       }));
 
-      const matches = selectRelevantMemories(query, scorable, searchLimit);
+      const matches = selectRelevantMemories(query, scorable, saved.length > 0 ? 5 : searchLimit);
       if (matches.length === 0) {
-        return { ok: false, content: `Nothing earlier in this conversation matches "${query}".` };
+        return { ok: false, content: `Nothing said before matches "${query}".` };
       }
 
       return {

@@ -161,7 +161,9 @@ import { errorReply } from "./services/errorReply.js";
 type AssistRouteMode = "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
 
 /** Candidates handed to the composer for relevance scoring. */
-const memoryCandidateLimit = 25;
+// Every saved memory, not the newest few: the composer and search_memory pick by relevance, so an
+// old fact that answers is found, and only the few that match reach the model's prompt.
+const memoryCandidateLimit = maxMemoriesPerSession;
 
 /** A schedule as the screens see it: its words, and whether it is running now. */
 function scheduleView(schedule: Schedule) {
