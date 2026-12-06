@@ -29,7 +29,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 |---|---|---|---|---|
 | P3-1 | Memory categories and project tags (personal, business, TRH Development, Retreats Community, Nexus Forge, AETHQORIN, Free City RP, Ruin Gate Studios, active projects, technical configuration, decisions) with a filter in the Memory view | NOT STARTED | A memory carries a category; search can be narrowed; migration keeps old memories | VS Code |
 | P3-2 | Proposed memories: the assistant proposes what to keep from a conversation; the person accepts or declines | NOT STARTED | Nothing is saved without a yes; test | VS Code |
-| P3-3 | Conflicting or outdated memories flagged when a new one contradicts an old one | NOT STARTED | The newer one asks which to keep; test | VS Code |
+| P3-3 | Conflicting or outdated memories flagged when a new one contradicts an old one | DONE (conflictingMemories + resolveMemoryConflict; tests/memory-conflicts.test.ts) | The newer one asks which to keep; test | VS Code |
 
 ## Phase 4 - development workflows
 

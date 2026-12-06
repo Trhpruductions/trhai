@@ -148,6 +148,13 @@ export function describePendingAction(pending: PendingConfirmation): {
         : { verb: "Forget this saved memory", target: argument("fact") };
     case "delete_document":
       return { verb: "Delete this document", target: argument("title") };
+    // Which older memory goes, and what stays in its place.
+    case "replace_memory": {
+      const older = Array.isArray(pending.arguments?.older)
+        ? (pending.arguments.older as Array<{ body?: unknown }>).map((memory) => typeof memory?.body === "string" ? `"${memory.body}"` : "").filter(Boolean)
+        : [];
+      return { verb: "Replace an older memory", target: `${older.join(" and ")} with "${argument("fresh")}"` };
+    }
     case "delete_schedule":
       return pending.arguments?.all === true
         ? { verb: "Cancel every schedule", target: "all of them" }

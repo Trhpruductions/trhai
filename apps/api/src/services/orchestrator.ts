@@ -22,7 +22,7 @@ import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
 import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
 import { enterStage } from "./reasoningStage.js";
-import { isContinuationRequest, looksLikeScheduleRequest } from "./requestAnalysis.js";
+import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
 import { asksForAReading, asksForWordsInTheReply, classifyIntent, wantsASummary, wantsToStopAnApp, wantsWebSearch } from "./actionIntent.js";
 import { asksForAPlan, detectTaskType } from "./taskPlanning.js";
@@ -88,6 +88,8 @@ export type OrchestratorInput = {
   saveMemory?: (fact: string) => "saved" | "duplicate" | "empty";
   /** Removes a saved memory by id, for the "forget" tool. */
   forgetMemory?: (id: string) => boolean;
+  /** Removes an older memory the person said a newer one replaces; see replaceOlderMemory. */
+  replaceMemory?: (id: string) => boolean;
   /** The Tasks screen's list, for the to-do tools; absent without a session. */
   todo?: TodoAccess;
   calendar?: CalendarAccess;
@@ -324,6 +326,11 @@ export async function runAssistantOrchestrator(
   // request names one, and the only decision is the user's.
   const forgetting = resolveForget(input, approving, effectiveMessage);
   if (forgetting) return forgetting;
+
+  // "my api port is 9090" saved while "my api port is 8080" was already there:
+  // asked which stands, never replaced on a guess (TASKS P3-3).
+  const conflicting = resolveMemoryConflict(input, approving, effectiveMessage);
+  if (conflicting) return conflicting;
 
   // "delete my Scratch document" - a destructive doc op. Left to the model it
   // called delete_document, got "needs confirmation", retried with placeholder
@@ -1920,6 +1927,70 @@ const listedWhenUnmatched = 8;
  * approval rather than trusted as an id - the list may have changed between
  * the question and the answer.
  */
+/**
+ * A memory just saved that says something different from an older one about the
+ * same subject. Saved either way - the person said it - and then asked whether it
+ * replaces the older one. A yes drops the older; a no keeps both, for a subject
+ * that really has two values. Only for a turn that was a statement of fact: a
+ * request that also asks for work is not interrupted by a question about memory.
+ */
+function resolveMemoryConflict(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): OrchestratorResult | null {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const reply = (text: string, strategy = "acknowledge", pending?: { tool: string; verb: string; target: string }) =>
+    deterministicResult(effectiveMessage, text, strategy, pending);
+  const quoted = (bodies: string[]) => bodies.map((body) => `"${body}"`).join(" and ");
+  const olderOf = (pending: { arguments?: Record<string, unknown> } | null): Array<{ id: string; body: string }> =>
+    Array.isArray(pending?.arguments?.older)
+      ? (pending.arguments.older as unknown[]).filter((entry): entry is { id: string; body: string } =>
+        typeof (entry as { id?: unknown })?.id === "string" && typeof (entry as { body?: unknown })?.body === "string")
+      : [];
+
+  if (approving?.tool === "replace_memory") {
+    const fresh = typeof approving.arguments?.fresh === "string" ? approving.arguments.fresh : "";
+    const older = olderOf(approving);
+    const removed = older.filter((memory) => input.replaceMemory?.(memory.id) ?? false);
+    if (removed.length === 0) {
+      return reply(`${quoted(older.map((memory) => memory.body))} ${older.length === 1 ? "was" : "were"} already gone, so nothing else changed. Saved: "${fresh}".`);
+    }
+    return reply(`Replaced. Saved: "${fresh}" - and ${quoted(removed.map((memory) => memory.body))} ${removed.length === 1 ? "is" : "are"} no longer kept.`);
+  }
+  if (approving) return null;
+
+  const standing = getPendingConfirmation(sessionId);
+  if (isDecline(effectiveMessage) && standing?.tool === "replace_memory") {
+    clearPendingConfirmation(sessionId);
+    const fresh = typeof standing.arguments?.fresh === "string" ? standing.arguments.fresh : "";
+    return reply(`Kept both: ${quoted([...olderOf(standing).map((memory) => memory.body), fresh])}.`);
+  }
+
+  const write = input.memoryWrite;
+  const conflict = write?.conflicts?.[0];
+  if (!conflict || write?.persistError) return null;
+  const message = input.userMessage.trim();
+  const statement = /^(?:please\s+)?(?:remember|note)\b/i.test(message)
+    || (looksDeclarative(message) && !classifyIntent(message).action);
+  if (!statement) return null;
+
+  const pending = {
+    tool: "replace_memory",
+    arguments: { fresh: conflict.fresh.body, older: conflict.older },
+    request: effectiveMessage
+  };
+  recordPendingConfirmation(sessionId, pending);
+  const older = conflict.older.map((memory) => memory.body);
+  return reply(
+    `Saved: "${conflict.fresh.body}". I also have ${quoted(older)} from before. `
+      + `Should the new one replace ${older.length === 1 ? "it" : "them"}? Say yes to drop the old, or no to keep both.`,
+    "confirm",
+    { tool: "replace_memory", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
+  );
+}
+
 function resolveForget(
   input: OrchestratorInput,
   approving: PendingConfirmation | null,

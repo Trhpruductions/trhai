@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { extractMemoryCandidates, suppressDuplicateMemories, type MemoryCandidate } from "./memoryExtraction.js";
-import { factTokens, fingerprintFact, statesFingerprint, subjectOf, type FactFingerprint } from "./factWording.js";
+import { factTokens, fingerprintFact, normalizeFact, statesFingerprint, subjectOf, type FactFingerprint } from "./factWording.js";
 import { dataFile } from "./dataDirectory.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { evictableKey } from "./storeEviction.js";
@@ -558,6 +558,58 @@ function unforget(sessionKey: string, bodies: string[]): void {
 export function listForgottenFacts(sessionKey: string): FactFingerprint[] {
   loadFromDisk();
   return [...(forgottenBySession.get(sessionKey) ?? [])];
+}
+
+/** Subjects too vague to say two memories are about the same thing: "it is cold", "that is fine". */
+const vagueSubjects = new Set(["it", "this", "that", "there", "here", "he", "she", "they", "i", "we", "you", "which", "what", "who"]);
+
+/** A just-written memory and the older ones that give its subject a different value. */
+export type MemoryConflict = { fresh: { id: string; body: string }; older: StoredMemory[] };
+
+/**
+ * Older memories that say something different about the same subject as one
+ * just written (TASKS P3-3).
+ *
+ * "remember that my api port is 8080", and later "remember that my api port
+ * is 9090", kept both: asked the port, the answer depended on which one the
+ * retrieval happened to rank first. A correction ("actually, it's 9090")
+ * already replaces the old one, because the person said so. A plain second
+ * statement may be a change or may be a second value ("my kid's name is
+ * Sam", "my kid's name is Alex"), and only the person knows which - so these
+ * are found here and asked about, never replaced on a guess.
+ */
+export function conflictingMemories(sessionKey: string, fresh: Array<{ id: string; body: string }>): MemoryConflict[] {
+  loadFromDisk();
+  const all = memoriesBySession.get(sessionKey) ?? [];
+  const freshIds = new Set(fresh.map((memory) => memory.id));
+  const conflicts: MemoryConflict[] = [];
+  for (const memory of fresh) {
+    const subject = subjectOf(memory.body);
+    if (!subject || vagueSubjects.has(subject)) continue;
+    const wording = normalizeFact(memory.body);
+    const older = all.filter((entry) => !freshIds.has(entry.id)
+      && subjectOf(entry.body) === subject
+      && normalizeFact(entry.body) !== wording);
+    if (older.length > 0) conflicts.push({ fresh: memory, older });
+  }
+  return conflicts;
+}
+
+/**
+ * The person said a newer memory replaces an older one: the older goes, the
+ * way a correction's does. Not through forgetMemory, which also keeps the old
+ * wording as a forgotten fact - and a forgotten fact is matched by its subject,
+ * so the new value would be hidden along with the old one.
+ */
+export function replaceOlderMemory(sessionKey: string, memoryId: string): boolean {
+  loadFromDisk();
+  const entries = memoriesBySession.get(sessionKey);
+  const index = entries?.findIndex((entry) => entry.id === memoryId) ?? -1;
+  if (!entries || index === -1) return false;
+  entries.splice(index, 1);
+  recordAudit(sessionKey, memoryId, "forgotten", correctedDetail);
+  saveToDisk();
+  return true;
 }
 
 /** Deletion takes effect immediately, so the next retrieval cannot return it. */
