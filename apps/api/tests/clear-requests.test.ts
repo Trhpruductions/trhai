@@ -266,6 +266,8 @@ test("a reading question is answered from the readings, not by the model", async
     const asked = await runAssistantOrchestrator({ mode: "general", sessionId: `clear-reading-same-${index}`, userMessage, readTelemetry: readings });
     assert.equal(asked.strategy, "reading", userMessage);
     assert.match(asked.assistantMessage, /^Graphics card: .*48°C/m, userMessage);
+    // Chat joins lines a single break separates: seen live as one run-on paragraph of every reading.
+    assert.doesNotMatch(asked.assistantMessage, /[^\n]\n[^\n]/, `${userMessage}: each reading is a paragraph of its own`);
   }
 });
 

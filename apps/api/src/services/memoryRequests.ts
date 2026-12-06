@@ -211,7 +211,10 @@ const listWorkspacePatterns = [
   /^(?:list|show(?: me)?|display) (?:my |the )?workspace(?: files| folder| folders| contents)?$/,
   /^what(?:'s| is) (?:in|inside) (?:my |the )?workspace(?: folder)?$/,
   /^what (?:files|folders|files and folders) (?:are|do i have) (?:there )?(?:in|inside) (?:my |the )?workspace$/,
-  /^what (?:files|folders|files and folders) do i have$/
+  /^what (?:files|folders|files and folders) do i have$/,
+  // "list my files" - seen live as the first step of "list my files and read notes.txt", sent to a model
+  // that was not there when the app holds the answer itself.
+  /^(?:list|show(?: me)?|display) (?:all )?(?:of )?my (?:files|folders|files and folders|folders and files)$/
 ];
 
 export function isListWorkspaceRequest(message: unknown): boolean {
