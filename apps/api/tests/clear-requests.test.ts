@@ -259,6 +259,14 @@ test("a reading question is answered from the readings, not by the model", async
     mode: "general", sessionId: "clear-reading-2", userMessage: "why is my computer using so much memory?", readTelemetry: readings
   });
   assert.notEqual(advice.strategy, "reading", "advice about a reading is still the model's");
+
+  // However the machine's state is asked for - in a person's words or by the tool's own name - the
+  // answer is the same real readings, never the model's guess at them.
+  for (const [index, userMessage] of ["Is my computer running hot?", "check my system status", "run system_status"].entries()) {
+    const asked = await runAssistantOrchestrator({ mode: "general", sessionId: `clear-reading-same-${index}`, userMessage, readTelemetry: readings });
+    assert.equal(asked.strategy, "reading", userMessage);
+    assert.match(asked.assistantMessage, /^Graphics card: .*48°C/m, userMessage);
+  }
 });
 
 // ------------------------------------------------------------- found by the evaluation

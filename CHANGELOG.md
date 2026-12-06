@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **One question is one question**: "Explain the difference between artificial intelligence, machine learning,
+  and large language models. Give me a clear explanation with examples." was cut at its list's last "and" into two
+  "steps", each sent to the model alone, and came back as *Done 0 of 2 steps*. An "and" that ends a list of things
+  is no longer a step boundary, and the half after an "and" has to open as a request itself. An explanation now
+  goes to the model that writes best (Qwen3 8B, or the small Qwen3 4B when the graphics card is busy) instead of
+  the coding model; a model you picked yourself still answers. "run system_status" is answered from the machine's
+  own readings, the same as "Is my computer running hot?".
 - **A file changed outside the workspace can be put back** (TASKS P4-3): with machine access on, AETHQORIN can write and edit files anywhere - a project, a server's config - and until now nothing could undo that (the Files screen's undo is for the workspace). Now, before such a file is overwritten, edited or appended to, the version there is copied into the data folder (`file-backups`, by day) and the reply says where. If no copy can be made, the file is not changed. Copies are kept 30 days, at most 500. Settings, Data and privacy lists them; erasing the whole copy removes them, together with the record of file changes, which until now an erasure left behind. The files themselves are never touched by either.
 - **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
   script, node's test runner, or pytest - is found, shown, and run once you say yes (or straight away while machine

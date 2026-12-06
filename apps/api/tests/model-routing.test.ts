@@ -31,6 +31,9 @@ test("each kind of task is read from the words", () => {
   assert.equal(kind("why does my sourdough collapse after the second rise? think it through step by step"), "reasoning");
   assert.equal(kind(`${"I have a long situation to explain. ".repeat(20)}What should I do?`), "reasoning", "a long request");
   assert.equal(kind("what's the difference between a stock and a bond and how do dividends work for each of them?"), "general");
+  assert.equal(kind("Explain the difference between artificial intelligence, machine learning, and large language models. Give me a clear explanation with examples."),
+    "explanation", "the owner's question went to the coding model as a general question");
+  assert.equal(kind("how does a car engine turn petrol into motion, from the spark plug to the wheels?"), "explanation");
   assert.equal(taskKindFor("what is in this?", { hasImage: true }).kind, "pictures");
   assert.equal(kind("what does this screenshot say?"), "pictures");
 });
@@ -52,6 +55,11 @@ test("on a PC with room, each kind goes to the model that suits it, and every ot
   assert.equal(first("creative"), "qwen3-8b");
   assert.equal(first("pictures"), "qwen3-vl-8b-abliterated");
   assert.equal(first("general"), "qwen2.5-coder-7b-abliterated", "as before");
+  assert.equal(first("explanation"), "qwen3-8b", "an answer in words: the model that talks best");
+  assert.equal(modelOrderFor("explanation", everything, { hardware: bigPc, busy: true })[0], "qwen3-4b-instruct-2507-abliterated",
+    "a busy card: the small one that talks well, not a big model");
+  assert.equal(modelOrderFor("explanation", everything, { hardware: bigPc, pinned: "qwen2.5-coder-7b" })[0], "qwen2.5-coder-7b",
+    "a model the person chose is left alone");
   const order = modelOrderFor("reasoning", everything, { hardware: bigPc });
   assert.equal(new Set(order).size, everything.length, "every installed model is in the order once");
   assert.equal(order.length, everything.length);
