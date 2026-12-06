@@ -37,6 +37,8 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   (its history of runs stays with it) and the reply says what it was and what it is. A bare "10" is read as the
   nearer of 10 am and 10 pm (and asked about when both are as near); a one-time reminder keeps its day. Anything worded differently reaches the model with
   only the new `change_schedule` tool in reach, never `add_schedule`.
+- **A step's report reads cleanly**: a step that answered with a file or code ("read notes.txt" in a plan) was
+  summed up with stray backticks around its first words; its fence marks are left out of the summary now.
 - **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
   (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
   and changes with it while the app is open. Applied before the first frame, like the accent. Every text and
