@@ -44,6 +44,18 @@ test("a request with several things in order is split into steps, and one thing 
   assert.deepEqual(planSteps("the sky is blue and then it is dark"), [], "statements are not steps");
 });
 
+test("a list of things joined by 'and' is one request, however its later sentences read", () => {
+  // The owner's question, cut at its list's last "and", came back as "Done 0 of 2 steps".
+  const owners = "Explain the difference between artificial intelligence, machine learning, and large language models. Give me a clear explanation with examples.";
+  assert.deepEqual(planSteps(owners), []);
+  assert.deepEqual(planSteps("Explain AI, ML and LLMs"), [], "a list without the last comma");
+  assert.deepEqual(planSteps("compare Python, Rust, and Go for a web server"), []);
+  assert.deepEqual(planSteps("summarise docker and kubernetes. Keep it short."), [], "the half after the and opens with a noun");
+  // Two things that each open as a request are still two steps.
+  assert.deepEqual(planSteps("check my disk space and list my files"), ["check my disk space", "list my files"]);
+  assert.deepEqual(planSteps("make a folder called demo and list my files"), ["make a folder called demo", "list my files"]);
+});
+
 test("a step counts as done only when it answered, and the report says each step's fate", () => {
   assert.equal(stepSucceeded({ strategy: "generated", assistantMessage: "Added to your tasks: buy milk" }), true);
   assert.equal(stepSucceeded({ strategy: "generated", assistantMessage: notDoneReply }), false);

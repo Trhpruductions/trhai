@@ -1918,6 +1918,14 @@ export async function readMachineStatus(context: Pick<ToolContext, "readTelemetr
 }
 
 /**
+ * Readings as a reply, each on its own line. Chat joins lines that a single line break separates, so
+ * "Is my computer running hot?" came back as one run-on paragraph of processor, memory, card and drive.
+ */
+export function readingsOnTheirOwnLines(readings: string): string {
+  return readings.split(/\r?\n/).filter((line) => line.trim()).join("\n\n");
+}
+
+/**
  * The lines of the machine's readings a question is about - memory for "how
  * much RAM am I using", the drive for "how much space is left" - or all of
  * them when it names nothing in particular ("how's my PC doing?").

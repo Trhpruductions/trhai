@@ -38,6 +38,40 @@ function standsAlone(piece: string): boolean {
   return shape === "command" || shape === "question";
 }
 
+/** What a piece opens with, up to its first full stop, question mark or exclamation mark. */
+function firstSentence(piece: string): string {
+  return piece.split(/(?<=[.!?])\s+/)[0] ?? piece;
+}
+
+function lastSentence(piece: string): string {
+  return piece.split(/(?<=[.!?])\s+/).pop() ?? piece;
+}
+
+/**
+ * "list my files and read notes.txt": an "and" between two things that each stand alone, from their
+ * first words. Otherwise the piece is left whole.
+ *
+ * "Explain the difference between artificial intelligence, machine learning, and large language
+ * models. Give me a clear explanation with examples." was cut at its list's last "and" into two
+ * steps - "Explain the difference between artificial intelligence, machine learning" and "large
+ * language models. Give me ..." - because the second half's later sentence made it read as a
+ * question. Each step then went to the model on its own, and the owner got "Done 0 of 2 steps" for
+ * one plain question. An "and" after a comma in the same sentence ends a list of things, not a
+ * request; and the half after an "and" has to open as a request itself, not borrow one from a
+ * sentence further on.
+ */
+function splitAtAnd(piece: string): string[] {
+  const joins = [...piece.matchAll(/\s*,?\s+and\s+(?=[a-z])/gi)];
+  if (joins.length !== 1) return [piece];
+  const at = joins[0].index ?? 0;
+  const before = piece.slice(0, at);
+  const after = piece.slice(at + joins[0][0].length);
+  if (lastSentence(before).includes(",")) return [piece];
+  const halves = [tidy(before), tidy(after)];
+  if (!halves.every((half) => half && standsAlone(half) && standsAlone(firstSentence(half)))) return [piece];
+  return halves;
+}
+
 /**
  * The steps a request asks for, in order; empty when it is one thing (the ordinary path takes it).
  * Never more than maxPlanSteps: a longer list is one request to be talked through, not a plan.
@@ -64,10 +98,7 @@ export function planSteps(request: string): string[] {
   } else {
     pieces = text.split(softSeparator).map(tidy).filter(Boolean);
     // "list my files and read notes.txt": an "and" between two things that each stand alone.
-    pieces = pieces.flatMap((piece) => {
-      const halves = piece.split(/\s*,?\s+and\s+(?=[a-z])/i).map(tidy).filter(Boolean);
-      return halves.length === 2 && halves.every(standsAlone) ? halves : [piece];
-    });
+    pieces = pieces.flatMap(splitAtAnd);
   }
 
   if (pieces.length < 2 || pieces.length > maxPlanSteps) return [];

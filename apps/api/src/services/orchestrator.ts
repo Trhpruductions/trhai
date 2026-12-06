@@ -6,7 +6,7 @@ import { cardRecentlyBusy, isBigModel, knownHardware, modelOrderFor, noteBusyCar
 import { buildCapabilityReply, trailingRequest } from "./replyComposer.js";
 import { runAgent, type ToolOutcome } from "./agentLoop.js";
 import { inOwnName } from "./requiredAction.js";
-import { appNamedIn, driveNamedIn, readingsFor, readMachineStatus, runTool, type AgentLens } from "./agentTools.js";
+import { appNamedIn, driveNamedIn, readingsFor, readingsOnTheirOwnLines, readMachineStatus, runTool, type AgentLens } from "./agentTools.js";
 import type { TodoAccess } from "./todoTools.js";
 import type { CalendarAccess } from "./calendarTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
@@ -436,7 +436,7 @@ export async function runAssistantOrchestrator(
   // the model, with the readings - see asksForAReading.
   if (!approving && asksForAReading(effectiveMessage)) {
     const readings = await readMachineStatus(input.readTelemetry ? { readTelemetry: input.readTelemetry } : {}, driveNamedIn(effectiveMessage));
-    return deterministicResult(effectiveMessage, readingsFor(effectiveMessage, readings), "reading");
+    return deterministicResult(effectiveMessage, readingsOnTheirOwnLines(readingsFor(effectiveMessage, readings)), "reading");
   }
 
   // "search my documents for X" — left to the model it ran search_files and
