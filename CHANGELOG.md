@@ -28,7 +28,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   left out, or "[your data here]" in place of data, and a workbook was made, checked and reported as done. Now
   nothing is made, and the model is told which cell holds the gap or the stand-in, to send every row or to ask for
   the real values. Values that only look like it - "1..10", "<5", "[kg]", "Wait... then go" - are data as before.
-  And "read notes.txt", "show me todo.md" or "what's in notes.txt?" shows the workspace file as it is, with no model
+  And "read notes.txt", "show me todo.md" or "what's in notes.txt?" shows that text file from the workspace as it is, with no model
   needed; a file that is not there is said so.
 - **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
   "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The

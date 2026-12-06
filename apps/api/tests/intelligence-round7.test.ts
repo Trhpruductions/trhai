@@ -315,7 +315,8 @@ test("a workspace file asked for by name is shown by the app, as it is", async (
     assert.equal(parseReadFileRequest(request), file, request);
   }
   for (const request of ["read notes.txt and summarise it", "read example.com", "read https://example.com/page.html",
-    "read C:/Windows/win.ini", "read ../secrets.txt", "print notes.txt", "read my notes", "show me the weather"]) {
+    "read C:/Windows/win.ini", "read ../secrets.txt", "print notes.txt", "read my notes", "show me the weather",
+    "what's in cat.png?", "what's in song.mp3?", "read report.docx", "what is in budget.xlsx"]) {
     assert.equal(parseReadFileRequest(request), null, request);
   }
 

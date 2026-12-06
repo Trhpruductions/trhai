@@ -1460,8 +1460,9 @@ export function parseReadFileRequest(message: string): string | null {
     ?? new RegExp(String.raw`^what(?:'s|\s+is)\s+in\s+(?:the\s+file\s+|my\s+)?${name}$`, "i").exec(text);
   if (!asked) return null;
   const file = asked[1].trim();
-  // "read example.com" is a web page, not a file.
-  if (/\.(?:com|org|net|io|ai|co|gov|edu|uk|us|info|biz|me|tv|ly|gg|xyz|site|online|news|blog)$/i.test(file)) return null;
+  // Plain text only. "what's in cat.png?" is for the model that sees, a song or a video for the tools that
+  // listen, a document for one that reads it to answer about it - and "read example.com" is a web page.
+  if (!/\.(?:txt|text|md|markdown|csv|tsv|json|jsonl|log|ini|cfg|conf|toml|ya?ml|xml|html?|css|scss|[cm]?[jt]sx?|py|rb|go|rs|java|cs|cpp|c|h|hpp|php|sh|ps1|bat|cmd|sql|env|gitignore|lua|kt|swift)$/i.test(file)) return null;
   return /\.\.|\s{2}/.test(file) ? null : file;
 }
 
