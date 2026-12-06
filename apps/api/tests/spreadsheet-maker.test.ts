@@ -281,3 +281,26 @@ test("data written as JSON or as tables becomes the same sheets", async () => {
   assert.ok(oneRow.ok);
   if (oneRow.ok) assert.equal(workOutFormulas(oneRow.sheets, ["Sheet1"], undefined).sheets[0].header, false, "a row with nothing under it is not a header");
 });
+
+test("a spreadsheet is not made from stand-ins: a gap where rows were left out, or words in place of data", async () => {
+  // Both were made, read back and reported as checked when make_spreadsheet was probed.
+  for (const [content, cell, words] of [
+    ["a,b\n1,2\n...\n9,9", "A3", "..."],
+    ["name,score\n[your data here]", "A2", "[your data here]"],
+    ["Month,Sales\nJanuary,120\n…,…\nDecember,310", "A3", "…"],
+    ["Name,Email\n<insert name>,<insert email>", "A2", "<insert name>"],
+    ["Item,Notes\nTea,Lorem ipsum dolor sit amet", "B2", "Lorem ipsum dolor sit amet"],
+    ["Item,Qty\nTea,2\netc.,", "A3", "etc."]
+  ] as const) {
+    const directory = fresh();
+    const result = await makeSpreadsheet({ content, language: "en-US" }, directory);
+    assert.equal(result.ok, false, content);
+    if (result.ok) continue;
+    assert.ok(result.reason.startsWith(`Nothing was made: ${cell} holds "${words}"`), `${content}: ${result.reason}`);
+    assert.throws(() => readdirSync(directory), "no folder, no file");
+  }
+
+  // Data that only looks like it: a range, a comparison, a value in brackets, an ellipsis inside a sentence.
+  const { result } = await made("Range,Limit,Note,Unit\n1..10,<5,Wait... then go,[kg]\nA-Z,>= 3,Ends here,(USD)");
+  assert.equal(result.files.length, 1);
+});
