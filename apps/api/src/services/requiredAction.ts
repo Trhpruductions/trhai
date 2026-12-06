@@ -3,6 +3,7 @@ import {
   mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsCalendar, wantsMediaConverted,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
+import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
 import { asksToChangeASchedule } from "./scheduleChange.js";
 import { asksToRunTests } from "./testRunner.js";
 
@@ -42,6 +43,10 @@ export function actionAskedFor(question: string): ActionFamily | null {
   if (asksToRunTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
   // "move my water reminder to 10" is a change to the one there is: add_schedule made a second.
   if (asksToChangeASchedule(text)) return { tools: ["change_schedule"], lookups: ["list_schedules", "current_datetime"] };
+  // "commit my changes" answered "Committed!" with nothing run is the failure this file exists for.
+  if (asksToStartARepository(text)) return { tools: ["git_init"], lookups: [] };
+  if (asksToCommit(text)) return { tools: ["git_commit"], lookups: ["git_status", "git_diff"] };
+  if (asksForABranchChange(text)) return { tools: ["git_branch"], lookups: ["git_status"] };
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };
