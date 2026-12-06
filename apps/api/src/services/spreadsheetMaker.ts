@@ -5,7 +5,7 @@ import { systemLocale } from "./documentMaker.js";
 import { withoutForbiddenCharacters } from "./docxWriter.js";
 import { evaluate, isError, NotCalculated, parseFormula, type Node, type Resolver, type Value, cellName } from "./formulas.js";
 import { claimNames, fileStem } from "./madeFileNames.js";
-import { dateOfSerial, formatNumber, parseDelimited, parseSheetContent, type SheetData } from "./sheetData.js";
+import { dateOfSerial, formatNumber, mostRows, parseDelimited, parseSheetContent, type SheetData } from "./sheetData.js";
 import { readWorkbook } from "./xlsxReader.js";
 import { sheetNames, xlsxFile, type WriteCell, type WriteSheet } from "./xlsxWriter.js";
 
@@ -275,6 +275,39 @@ function firstDifference(sheets: WriteSheet[], names: string[], bytes: Buffer): 
 }
 
 /** Make a spreadsheet into `directory`, in every format asked for, and say what was made. */
+/** A gap where rows or values were left out: "...", "…", "etc.", "and so on". */
+const elision = /^[[(<]?\s*(?:\.{2,}|…+|⋮|etc\.?|and so on|and so forth)\s*[\])>]?$/i;
+/** Words a model writes in place of data: "[your data here]", "<insert value>", "{{name}}", "lorem ipsum". */
+const standIn = /^(?:\[[^\]]*\]|<[^>]*>|\{\{[^}]*\}\})$/;
+const standInWords = /\b(?:your|insert|enter|fill(?: in)?|placeholder|here|tbd|todo|to be (?:added|filled in|decided))\b/i;
+
+/**
+ * The first cell that holds a stand-in instead of data, said so the model can send the real rows. Null when
+ * every cell is data.
+ *
+ * Found by probing make_spreadsheet: "a,b\n1,2\n...\n9,9" made a workbook with a row reading "...", and
+ * "name,score\n[your data here]" made one whose only data was those words - each reported as made and
+ * checked, which was true of the file and false of the request.
+ */
+export function standInDataIn(sheets: SheetData[]): string | null {
+  for (const sheet of sheets) {
+    const where = (column: number, row: number) => `${sheets.length > 1 ? `${sheet.name}!` : ""}${cellName(column, row)}`;
+    for (const [rowIndex, row] of sheet.rows.entries()) {
+      for (const [column, cell] of row.entries()) {
+        if (cell.kind !== "text") continue;
+        const text = cell.text.trim();
+        if (elision.test(text)) {
+          return `${where(column, rowIndex)} holds "${text}", a gap where data was left out. Write every row in full; up to ${mostRows.toLocaleString("en-US")} rows can be made.`;
+        }
+        if ((standIn.test(text) && standInWords.test(text)) || /\blorem ipsum\b/i.test(text)) {
+          return `${where(column, rowIndex)} holds "${text.slice(0, 60)}", a stand-in rather than data. Write the real values; if they are not known, ask for them instead of making the file.`;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export async function makeSpreadsheet(
   request: SpreadsheetRequest,
   directory: string,
@@ -284,6 +317,8 @@ export async function makeSpreadsheet(
   const language = request.language ?? systemLocale();
   const read = parseSheetContent(request.content, { usDates: usesMonthFirst(language) });
   if (!read.ok) return { ok: false, reason: read.reason, problems: [] };
+  const standing = standInDataIn(read.sheets);
+  if (standing) return { ok: false, reason: `Nothing was made: ${standing}`, problems: [] };
   const formats = request.formats && request.formats.length > 0 ? [...new Set(request.formats)] : (["xlsx"] as SpreadsheetFormat[]);
   const names = sheetNames(read.sheets.map((sheet) => sheet.name));
   const worked = workOutFormulas(read.sheets, names, request.header);
