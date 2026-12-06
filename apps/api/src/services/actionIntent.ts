@@ -861,7 +861,8 @@ export function reshapesAnEarlierReply(message: string): boolean {
  */
 export function asksAboutMachineState(message: string): boolean {
   const text = (message ?? "").toLowerCase();
-  return /\b(?:cpu|processor|ram|vram|gpu|graphics card|video card|uptime|bandwidth)\b/.test(text)
+  // The tool asked for by its own name ("run system_status") is the same request as "how's my PC doing?".
+  return /\b(?:cpu|processor|ram|vram|gpu|graphics card|video card|uptime|bandwidth|system_status)\b/.test(text)
     || /\bmemory (?:usage|use|used|in use|left|free|available|load|pressure)\b|\b(?:free|available|used|system) memory\b|\bhow much memory\b/.test(text)
     || /\b(?:disk|drive|storage|ssd|hdd)\b[^.?!]*\b(?:space|free|full|left|used|capacity)\b|\b(?:space|free|full|capacity)\b[^.?!]*\b(?:disk|drive|ssd|hdd)\b|\b(?:free|disk|storage) space\b|\bspace (?:left|free|remaining)\b/.test(text)
     || /\bhow long (?:has|have) (?:my |the |this )?(?:pc|computer|machine|system|laptop)\b|\b(?:pc|computer|machine|system|laptop) (?:been )?(?:up|on) for\b/.test(text)

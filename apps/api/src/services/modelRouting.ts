@@ -25,7 +25,7 @@ import { actionAskedFor } from "./requiredAction.js";
 // particular: research is tool work (fetching, reading), and writing goes to the model that talks
 // best in general rather than the one tuned on code.
 
-export type TaskKind = "pictures" | "code" | "actions" | "research" | "creative" | "reasoning" | "quick" | "general";
+export type TaskKind = "pictures" | "code" | "actions" | "research" | "creative" | "reasoning" | "explanation" | "quick" | "general";
 
 export type Routing = {
   kind: TaskKind;
@@ -57,7 +57,11 @@ export function taskKindFor(request: string, context: { mode?: string; hasImage?
   if (reasoningWords.test(text) || text.length >= longRequest) return { kind: "reasoning", reason: text.length >= longRequest ? "a long request" : "reasoning" };
   // Short, and none of the above: a greeting, a fact, a sum, a small ask. "Why" and "compare" were caught above.
   if (text.length <= quickLength) return { kind: "quick", reason: "a quick one" };
-  return { kind: "general", reason: isExplanatoryQuestion(text) ? "an explanation" : "a general question" };
+  // An explanation is an answer in words, and goes to the model that talks best, not the one tuned on code.
+  // Seen 2026-12-05: "Explain the difference between artificial intelligence, machine learning, and large
+  // language models. Give me a clear explanation with examples." went to the coding model as a general question.
+  if (isExplanatoryQuestion(text)) return { kind: "explanation", reason: "an explanation" };
+  return { kind: "general", reason: "a general question" };
 }
 
 // The models that suit each kind, best first, by the ids in modelSetup.ts's catalogue. A size or a
@@ -141,7 +145,7 @@ function preferencesFor(kind: TaskKind): string[] {
     case "pictures": return [...seers, ...coders];
     case "code": case "actions": case "research": return [...coders, ...fast];
     case "reasoning": return [...thinkers, ...fast];
-    case "creative": return [...writers, ...coders];
+    case "creative": case "explanation": return [...writers, ...coders];
     case "quick": return [...fast, ...coders];
     case "general": return [...coders, ...fast];
   }

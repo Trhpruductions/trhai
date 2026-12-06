@@ -49,7 +49,8 @@ test("a request to list the workspace is answered with its top level, by the app
   // reply that already held the answer, and reported the calculator's files as
   // "the files in your workspace".
   for (const request of ["list the files in my workspace", "What's in my workspace?", "show me my workspace",
-    "what files are in my workspace?", "list everything in the workspace", "what files do I have?"]) {
+    "what files are in my workspace?", "list everything in the workspace", "what files do I have?", "list my files",
+    "show me all my files"]) {
     assert.equal(isListWorkspaceRequest(request), true, request);
   }
   for (const request of ["list the files in calculator", "what files did that create?", "list my apps",

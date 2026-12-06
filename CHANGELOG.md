@@ -8,11 +8,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
-- **No spreadsheet made of stand-ins**: a model asked for a spreadsheet could send rows like "..." for the ones it
-  left out, or "[your data here]" in place of data, and a workbook was made, checked and reported as done. Now
-  nothing is made, and the model is told which cell holds the gap or the stand-in, to send every row or to ask for
-  the real values. Values that only look like it - "1..10", "<5", "[kg]", "Wait... then go" - are data as before.
-
+- **One question is one question**: "Explain the difference between artificial intelligence, machine learning,
+  and large language models. Give me a clear explanation with examples." was cut at its list's last "and" into two
+  "steps", each sent to the model alone, and came back as *Done 0 of 2 steps*. An "and" that ends a list of things
+  is no longer a step boundary, and the half after an "and" has to open as a request itself. An explanation now
+  goes to the model that writes best (Qwen3 8B, or the small Qwen3 4B when the graphics card is busy) instead of
+  the coding model; a model you picked yourself still answers. "run system_status" is answered from the machine's
+  own readings, the same as "Is my computer running hot?", and the readings now come one to a line instead of as one
+  run-on paragraph. "list my files" is answered by the app itself, with no model needed.
 - **Git from chat** (TASKS P4-1): "what's changed in my-app", "show the last commits", "show me the diff", "commit the login fix", "make a branch called redesign", "put my app under git". Six tools - `git_status`, `git_log`, `git_diff`, `git_commit`, `git_branch`, `git_init` - that say what git actually did. A new repository gets a .gitignore leaving out node_modules and .env when it finds them, and is never started inside another. A commit takes exactly the files named (or every change when asked), never pushes, and with nothing staged and nothing named commits nothing and lists what changed. A branch switch that would overwrite uncommitted work is refused, never forced. Git is kept from running a repository's own programs: its fsmonitor, pager and hooks are switched off for these calls, diffs never run external drivers, and a repository whose own settings name a filter or signing program is refused. They reach the workspace, or the whole PC while machine access is on, like the file tools. A reply that says the work was pushed, after a commit and with nothing run that could push, has that sentence taken out. A request that is only a lookup - "git status", "the last 5 commits in my-app", "list the branches", "staged changes" - is answered by git itself, with no model in between.
 - **A file changed outside the workspace can be put back** (TASKS P4-3): with machine access on, AETHQORIN can write and edit files anywhere - a project, a server's config - and until now nothing could undo that (the Files screen's undo is for the workspace). Now, before such a file is overwritten, edited or appended to, the version there is copied into the data folder (`file-backups`, by day) and the reply says where. If no copy can be made, the file is not changed. Copies are kept 30 days, at most 500. Settings, Data and privacy lists them; erasing the whole copy removes them, together with the record of file changes, which until now an erasure left behind. The files themselves are never touched by either.
 - **"Run the tests" works, and says what happened** (TASKS P4-2): a project's own test command - its npm `test`
@@ -21,6 +24,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   failed (3 in all). Failed: divides by zero*, not "exit code 1". Counts are read from node, Jest, Vitest, Mocha,
   pytest and a built app's own check. A yes is to that folder and that command: if the project's test command has
   changed since, nothing runs. Workspace projects only; never on a scheduled run; stopped after 10 minutes.
+- **No spreadsheet made of stand-ins**: a model asked for a spreadsheet could send rows like "..." for the ones it
+  left out, or "[your data here]" in place of data, and a workbook was made, checked and reported as done. Now
+  nothing is made, and the model is told which cell holds the gap or the stand-in, to send every row or to ask for
+  the real values. Values that only look like it - "1..10", "<5", "[kg]", "Wait... then go" - are data as before.
+
 - **A schedule can be changed from chat**: "move my 9am reminder to 10", "make the water reminder weekdays only",
   "change the backup to every 30 minutes", "change my water reminder to say drink tea", "rename it to Hydrate". The
   model's answer to "move" was to add a second reminder and keep the first; now the one there is changes in place
