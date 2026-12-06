@@ -339,6 +339,10 @@ export async function runAssistantOrchestrator(
   const workspaceListing = await resolveListWorkspace(approving, effectiveMessage);
   if (workspaceListing) return workspaceListing;
 
+  // "read notes.txt" - a workspace file shown as it is, off the model.
+  const fileShown = await resolveReadFile(approving, effectiveMessage);
+  if (fileShown) return fileShown;
+
   // "stop the calculator app" - a lookup among the running apps and one call.
   const stopping = resolveStopApp(input, approving, effectiveMessage);
   if (stopping) return stopping;
@@ -1442,6 +1446,41 @@ async function resolveListWorkspace(
     `Your workspace (${workspaceRoot()}) has ${count} item${count === 1 ? "" : "s"} at the top level:\n${listing}`
       + "\n\nAsk what is in any of these folders to see inside it.",
     "list");
+}
+
+/**
+ * The workspace file a request asks to see and nothing more: "read notes.txt", "show me todo.md", "what's in
+ * notes.txt?". Null for anything else - a path outside the workspace, a web address, or a request that also
+ * asks for something done with the file ("read notes.txt and summarise it"), which is the model's.
+ */
+export function parseReadFileRequest(message: string): string | null {
+  const text = (message ?? "").trim().replace(/[?.!]+$/, "");
+  const name = String.raw`([\w][\w .()-]*(?:/[\w][\w .()-]*)*\.[a-z0-9]{1,8})`;
+  const asked = new RegExp(String.raw`^(?:please\s+)?(?:read|show(?:\s+me)?|display|cat)\s+(?:me\s+)?(?:the\s+file\s+|my\s+file\s+|my\s+|the\s+)?${name}$`, "i").exec(text)
+    ?? new RegExp(String.raw`^what(?:'s|\s+is)\s+in\s+(?:the\s+file\s+|my\s+)?${name}$`, "i").exec(text);
+  if (!asked) return null;
+  const file = asked[1].trim();
+  // "read example.com" is a web page, not a file.
+  if (/\.(?:com|org|net|io|ai|co|gov|edu|uk|us|info|biz|me|tv|ly|gg|xyz|site|online|news|blog)$/i.test(file)) return null;
+  return /\.\.|\s{2}/.test(file) ? null : file;
+}
+
+/**
+ * "read notes.txt", the second step of "list my files and read notes.txt", went to a model the answer did not
+ * need: the file is shown as read_file reads it, in a fence no line of it can close. A file that is not there
+ * is said so, with how to see what is.
+ */
+async function resolveReadFile(approving: PendingConfirmation | null, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  if (approving) return null;
+  const file = parseReadFileRequest(effectiveMessage);
+  if (!file) return null;
+  const read = await runTool({ name: "read_file", arguments: { path: file } }, { memories: [], knowledge: [] });
+  if (!read.ok) return deterministicResult(effectiveMessage, `${read.content}\n\nAsk "list my files" to see what is in your workspace.`, "read");
+  const content = read.content.replace(/\s+$/, "");
+  if (!content) return deterministicResult(effectiveMessage, `${file} is empty.`, "read");
+  const longest = Math.max(2, ...[...content.matchAll(/`+/g)].map((run) => run[0].length));
+  const fence = "`".repeat(longest + 1);
+  return deterministicResult(effectiveMessage, `${file}:\n\n${fence}\n${content}\n${fence}`, "read");
 }
 
 /**

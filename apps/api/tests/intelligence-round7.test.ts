@@ -307,3 +307,24 @@ test("uptime reads as a person would say it", () => {
   assert.equal(formatUptime(86400), "1 day");
   assert.equal(formatUptime(2 * 86400 + 3600), "2 days 1 hour");
 });
+
+test("a workspace file asked for by name is shown by the app, as it is", async () => {
+  const { parseReadFileRequest } = await import("../src/services/orchestrator.js");
+  for (const [request, file] of [["read notes.txt", "notes.txt"], ["show me notes.txt", "notes.txt"], ["What's in notes.txt?", "notes.txt"],
+    ["cat calculator/server.js", "calculator/server.js"], ["read the file my notes.md", "my notes.md"]] as const) {
+    assert.equal(parseReadFileRequest(request), file, request);
+  }
+  for (const request of ["read notes.txt and summarise it", "read example.com", "read https://example.com/page.html",
+    "read C:/Windows/win.ini", "read ../secrets.txt", "print notes.txt", "read my notes", "show me the weather"]) {
+    assert.equal(parseReadFileRequest(request), null, request);
+  }
+
+  // Seen live as the second step of "list my files and read notes.txt": sent to a model that was not there.
+  const shown = await runAssistantOrchestrator({ mode: "general", userMessage: "read notes.txt" });
+  assert.equal(shown.strategy, "read");
+  assert.equal(shown.assistantMessage, "notes.txt:\n\n```\nfirst note\n```");
+
+  const missing = await runAssistantOrchestrator({ mode: "general", userMessage: "read nothing-here.txt" });
+  assert.equal(missing.strategy, "read");
+  assert.match(missing.assistantMessage, /^There is no file at .*nothing-here\.txt.*\n\nAsk "list my files"/s);
+});
