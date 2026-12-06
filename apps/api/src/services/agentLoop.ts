@@ -13,7 +13,7 @@ import { recordContextUse } from "./contextUse.js";
 import { estimateTokens, fitPromptToWindow, fitToolResult, promptBudgetTokens, requestTokens } from "./contextBudget.js";
 import { sendingTools } from "./messaging.js";
 import {
-  availableTools, driveNamedIn, readMachineStatus, runTool, verifiedDetail, type AgentLens, type ToolContext, type ToolCall
+  availableTools, driveNamedIn, readingsOnTheirOwnLines, readMachineStatus, runTool, verifiedDetail, type AgentLens, type ToolContext, type ToolCall
 } from "./agentTools.js";
 import { commandsArmed } from "./commandRunner.js";
 import { readStream, toLines } from "./streamReader.js";
@@ -2686,7 +2686,7 @@ export async function runAgent(
         && inventsAReading(reportedText, [machineReadings, ...readResults].join("\n"))) {
         return {
           ok: true,
-          text: `This is what this machine reports right now:\n${machineReadings}`,
+          text: `This is what this machine reports right now:\n\n${readingsOnTheirOwnLines(machineReadings)}`,
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
           actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
