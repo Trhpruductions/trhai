@@ -19,6 +19,7 @@ import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
 import { answerClockQuestion } from "./clockQuestion.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
+import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
@@ -284,6 +285,10 @@ export async function runAssistantOrchestrator(
   // A project's tests the user has just approved running, or turned down.
   const testing = await resolveRunTests(input, approving, effectiveMessage);
   if (testing) return testing;
+
+  // "git status", "show the last 5 commits in my-app": git's own answer, no model.
+  const gitLookup = await resolveGitLookup(input, effectiveMessage);
+  if (gitLookup) return gitLookup;
 
   // Images sent with the message go to the vision model with the question.
   const looking = !approving && !resuming ? await resolveImages(input) : null;
@@ -998,6 +1003,39 @@ async function resolveRunTests(
     );
   }
   return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
+}
+
+/** "this project", "my repo", "the app": the one being worked on, not a folder of that name. */
+const theProjectAtHand = /^(?:this|the\s+current|my|our|the)?\s*(?:project|repo|repository|app|folder|code)$/i;
+
+/**
+ * A request that is nothing but a git read - status, log, branches, diff - run
+ * as asked and answered with git's own words. A small model asked "git status"
+ * sometimes answered from what it had changed earlier in the conversation;
+ * the tool's line is the truth, so it is the reply. Only for a place the
+ * request names exactly (a workspace folder) or none at all (the project at
+ * hand); "the branches on origin" or a path is left to the model, as is
+ * anything worded beyond the lookup itself.
+ */
+async function resolveGitLookup(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const asked = parseGitLookup(effectiveMessage);
+  if (!asked) return null;
+  const vague = asked.where === null || theProjectAtHand.test(asked.where);
+  const named = vague ? null : folderNamedIn(workspaceFolders(), asked.where ?? "");
+  if (!vague && !named) return null;
+
+  if (input.sessionId) setActivity(input.sessionId, asked.tool);
+  const result = await runTool(
+    { name: asked.tool, arguments: { ...asked.args, ...(named ? { repository: named } : {}) } },
+    {
+      memories: [],
+      knowledge: [],
+      request: effectiveMessage,
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+      ...(input.unattended ? { unattended: true } : {})
+    }
+  );
+  return deterministicResult(effectiveMessage, result.ok ? gitReplyForChat(asked.tool, result.content) : result.content, result.ok ? "git" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "
