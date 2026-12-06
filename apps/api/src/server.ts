@@ -73,6 +73,7 @@ import { effectiveRole, featureGate, mayUse, resolvePrincipal } from "./services
 import { issueMediaTicket } from "./services/mediaTicket.js";
 import { featureCatalogue, featureIds } from "./services/entitlements.js";
 import { registerAccessRoutes } from "./accessRoutes.js";
+import { recordActivity } from "./services/activityRecord.js";
 import { registerPrivacyRoutes } from "./privacyRoutes.js";
 import { registrationConsents } from "./services/privacy.js";
 import { checkForUpdates } from "./services/updates.js";
@@ -426,6 +427,8 @@ function readTurnContext(req: express.Request, message: string) {
   // one that matters at the moment it matters most.
   clearEvents(sessionId ?? undefined);
   const savedMemories = sessionId ? recordMemoriesFromMessage(sessionId, message) : [];
+  // Saved from the person's own words, not through a tool call - still something it did (Settings, Activity).
+  if (sessionId && savedMemories.length > 0) recordActivity(sessionId, { tool: "remember", outcome: "ran" });
   // Widen the candidate set: the composer scores for relevance, so limiting
   // to the 5 newest would hide the one memory that actually answers.
   const memoryContext = sessionId ? retrieveSessionMemories(sessionId, memoryCandidateLimit) : [];
@@ -728,6 +731,7 @@ export function createApp(options: AppOptions = {}) {
       // reported as this one's. Nor the files an earlier request made.
       if (sessionId) { takeContextUse(sessionId); takeMadeFiles(sessionId); }
       const savedMemories = sessionId ? recordMemoriesFromMessage(sessionId, message) : [];
+      if (sessionId && savedMemories.length > 0) recordActivity(sessionId, { tool: "remember", outcome: "ran" });
       // Widen the candidate set: the composer scores for relevance, so limiting to
       // the 5 newest would hide the one memory that actually answers the question.
       const memoryContext = sessionId ? retrieveSessionMemories(sessionId, memoryCandidateLimit) : [];

@@ -9,6 +9,7 @@ import {
 } from "./accounts.js";
 import { redactAuditSubject } from "./audit.js";
 import { forgetAccountInInvitations } from "./invitations.js";
+import { eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
 import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
@@ -199,6 +200,8 @@ export type PersonalDataExport = {
   calendar: ReturnType<typeof listEvents>;
   currentWork: ReturnType<typeof getTask>;
   finishedWork: ReturnType<typeof listFinishedTasks>;
+  /** Which tools ran for the person and when, without what they were given or returned; with the schedules' runs where the whole copy is theirs. */
+  activity: ReturnType<typeof listActivity>;
   /** What the copy of AETHQORIN holds that is not kept under a person's key; present only where it is theirs to take. */
   thisCopy: null | {
     schedules: ReturnType<typeof listSchedules>;
@@ -250,6 +253,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     calendar: listEvents(key),
     currentWork: getTask(key),
     finishedWork: listFinishedTasks(key),
+    activity: listActivity(key, { includeMachine: options.wholeCopy }),
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules(),
@@ -270,6 +274,8 @@ export type HeldCounts = {
   todos: number;
   calendarEvents: number;
   finishedWork: number;
+  /** Entries in the record of what AETHQORIN did for the person. */
+  activity: number;
   /** Only where the person may deal with the whole copy; otherwise null. */
   thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean; fileChanges: number; fileBackups: number };
 };
@@ -284,6 +290,7 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
     todos: listTasks(key).length,
     calendarEvents: listEvents(key).length,
     finishedWork: listFinishedTasks(key).length,
+    activity: listActivity(key).length,
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules().length,
@@ -371,7 +378,7 @@ export type EraseReport = {
 
 export function describeScope(scope: EraseScope): string[] {
   const parts: string[] = [];
-  if (scope.ownData) parts.push("conversations, memories, documents, to-dos and task history");
+  if (scope.ownData) parts.push("conversations, memories, documents, to-dos, task history and activity record");
   if (scope.wholeCopy) parts.push("schedules, automation flow, preferences, saved email account, and the history and backup copies of files AETHQORIN changed");
   if (scope.license) parts.push("license key");
   if (scope.account) parts.push("account");
@@ -416,10 +423,12 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
     attempt("current work", () => { removed.currentWork = clearTask(key) ? 1 : 0; return removed.currentWork ? "removed" : "none"; });
     attempt("finished work", () => { removed.finishedWork = clearFinishedTasks(key); return `${removed.finishedWork} removed`; });
     attempt("run trace", () => { clearEvents(key); return "cleared"; });
+    attempt("activity record", () => { removed.activity = eraseActivity(key); return `${removed.activity} entries removed`; });
   }
 
   if (scope.wholeCopy) {
     attempt("schedules", () => { removed.schedules = listSchedules().length; resetSchedules(); return `${removed.schedules} removed, with their run history`; });
+    attempt("schedules' activity", () => { removed.scheduleActivity = eraseMachineActivity(); return `${removed.scheduleActivity} entries removed`; });
     attempt("automation flow", () => { removed.automationFlow = clearFlow() ? 1 : 0; return removed.automationFlow ? "removed" : "none saved"; });
     attempt("preferences", () => { resetPreferences(); removed.preferences = 1; return "set back to their defaults"; });
     attempt("email account", () => { removed.emailAccount = removeEmailAccount() ? 1 : 0; return removed.emailAccount ? "removed, with its password" : "none saved"; });
@@ -499,7 +508,7 @@ function keptAfter(scope: EraseScope, hadAccount: boolean): string[] {
     "The engine, models and voices that were downloaded. They are software, not information about you.",
     `A short record that this request was made and carried out: its date, what it covered and a random id. It has no name or email, and is deleted after ${requestRecordMonths} months.`
   ];
-  if (!scope.ownData) kept.push("Your conversations, memories, documents, to-dos, calendar and task history, because you chose to keep them.");
+  if (!scope.ownData) kept.push("Your conversations, memories, documents, to-dos, calendar, task history and activity record, because you chose to keep them.");
   if (!scope.wholeCopy) kept.push("This copy's schedules, automation flow, preferences and saved email account, because you chose to keep them.");
   if (!scope.license && licenseStatus().license !== null) kept.push("The key on this PC, because you chose to keep it. It carries the email address it was issued for.");
   if (hadAccount && !scope.account) kept.push("Your account, because you chose to keep it.");

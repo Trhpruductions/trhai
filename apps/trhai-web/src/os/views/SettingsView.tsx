@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { defaultPersonality, type PersonalityId } from "@ascend/shared";
 import { AccountPanel } from "../../components/AccountPanel";
+import { ActivityPanel } from "../../components/ActivityPanel";
 import { AccessPanel } from "../../components/AccessPanel";
 import { AdminPanel } from "../../components/AdminPanel";
 import { BillingPanel } from "../../components/BillingPanel";
@@ -381,6 +382,7 @@ export function SettingsView() {
           {shownSection === "keyboard" ? <KeyboardPanel /> : null}
           {shownSection === "messaging" ? <MessagingPanel /> : null}
           {shownSection === "notifications" ? <NotificationsPanel /> : null}
+          {shownSection === "activity" ? <ActivityPanel /> : null}
           {shownSection === "data" ? <DataPanel /> : null}
           {shownSection === "privacy" ? <PrivacyPanel /> : null}
           {shownSection === "legal" ? <LegalPanel docId={isLegalDocId(subsection) ? subsection : null} onOpen={(id: LegalDocId | null) => go("settings", id ? `legal/${id}` : "legal")} /> : null}

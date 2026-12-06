@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { legalFacts, legalVersions } from "@ascend/shared";
 import { authorityMode, resolvePrincipal, type Principal } from "./services/access.js";
 import { passwordMatches } from "./services/accounts.js";
+import { listActivity, maxEntriesPerPerson } from "./services/activityRecord.js";
 import {
   acceptCurrentTexts, buildExport, consentStatus, eraseSubject, heldBy, mayHandleWholeCopy, requestRecordMonths,
   type EraseScope, type Subject
@@ -73,6 +74,22 @@ export function registerPrivacyRoutes(app: Express): void {
       return;
     }
     res.json({ data: { consents: result.lines }, traceId });
+  });
+
+  // What AETHQORIN did for the person, newest first (activityRecord.ts): which tools ran,
+  // which actions were held for a yes, and the answer. Where the whole copy is theirs,
+  // the schedules' unattended runs are in it too. Never a tool's arguments or result.
+  app.get("/v1/activity", (req, res) => {
+    const principal = resolvePrincipal(req);
+    const subject = subjectOf(req, req.query.sessionId, principal);
+    const includesSchedules = mayHandleWholeCopy(principal.role);
+    const asked = Number(req.query.limit);
+    const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, maxEntriesPerPerson) : maxEntriesPerPerson;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      data: { entries: subject ? listActivity(subject.key, { includeMachine: includesSchedules, limit }) : [], includesSchedules },
+      traceId
+    });
   });
 
   // A copy of everything held for the person, as one file.

@@ -53,7 +53,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 |---|---|---|---|---|
 | P6-1 | Owner decides: machine access default on, or off with a one-click grant | BLOCKED (owner) | DECISIONS.md updated; code follows | Owner |
 | P6-2 | Engine key off the command line and out of the pid file | NOT STARTED | Key passed through environment or a file with tight permissions; test | VS Code |
-| P6-3 | Audit log view: a page that lists tool runs, confirmations and refusals with time, from the existing records | NOT STARTED | Settings shows it; no secrets in it; test | VS Code |
+| P6-3 | Audit log view: a page that lists tool runs, confirmations and refusals with time, from the existing records | DONE (Settings, Activity: `activityRecord.ts`, `/v1/activity`; no arguments or results kept) | Settings shows it; no secrets in it; test | VS Code |
 | P6-4 | A postpone on the required-update countdown (once, 30 minutes) | NOT STARTED | Test in the web suite | VS Code |
 
 ## Phase 7 - testing

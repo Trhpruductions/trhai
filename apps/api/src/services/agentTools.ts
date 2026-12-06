@@ -57,6 +57,7 @@ import { activeProject, impliedFileFor, noteFileTouched, noteProjectTouched, wit
 import { applyEdit, describeEdit, placeholderIn, replacesMostOf } from "./fileEdit.js";
 import { beginEvent, endEvent, recordEvent } from "./executionLog.js";
 import { recordToolUse } from "./toolUsage.js";
+import { recordActivity } from "./activityRecord.js";
 import { enterStage } from "./reasoningStage.js";
 import {
   addSchedule, calendarWords, describeAction, describeCadence, listSchedules, updateSchedule, type Cadence, type ScheduleChange
@@ -2485,10 +2486,20 @@ export async function runTool(call: ToolCall, context: ToolContext): Promise<Too
   const registered = toolDefinitions.some((definition) => definition.function.name === call.name);
   try {
     const result = await runToolUncounted(call, context);
-    if (registered) recordToolUse(call.name, result.needsConfirmation ? "held" : result.ok ? "ok" : "no-result", Date.now() - started);
+    if (registered) {
+      recordToolUse(call.name, result.needsConfirmation ? "held" : result.ok ? "ok" : "no-result", Date.now() - started);
+      // A held call is recorded where the offer is made (recordPendingConfirmation), in the
+      // words the person is asked in - once, however many times the model tried it.
+      if (!result.needsConfirmation) {
+        recordActivity(context.sessionId, { tool: call.name, outcome: result.ok ? "ran" : "no-result", durationMs: Date.now() - started, unattended: context.unattended });
+      }
+    }
     return result;
   } catch (error) {
-    if (registered) recordToolUse(call.name, "no-result", Date.now() - started);
+    if (registered) {
+      recordToolUse(call.name, "no-result", Date.now() - started);
+      recordActivity(context.sessionId, { tool: call.name, outcome: "no-result", durationMs: Date.now() - started, unattended: context.unattended });
+    }
     throw error;
   }
 }

@@ -59,11 +59,18 @@ test("an erasure is described with the real numbers of what it would remove, and
     "your account: the email address, name, password, recovery codes and every sign-in"
   ]);
   assert.deepEqual(describeErasure(held, { ownData: false, wholeCopy: false, license: false, account: false }), []);
+  // The activity record is named with its count when the service sends one, and not at all when it holds nothing.
+  assert.deepEqual(describeErasure({ ...held, activity: 7 }, { ownData: true, wholeCopy: false, license: false, account: false }), [
+    "1 conversation, 12 memories, 0 documents, 3 to-dos, 2 calendar events and 40 finished tasks kept for you",
+    "the record of what AETHQORIN did for you: 7 entries"
+  ]);
+  assert.equal(describeErasure({ ...held, activity: 0 }, { ownData: true, wholeCopy: false, license: false, account: false }).length, 1);
 });
 
 test("without counts an erasure is still described, and parts that do not exist are not claimed", () => {
   assert.deepEqual(describeErasure(null, { ownData: true, wholeCopy: true, license: false, account: false }), [
     "the conversations, memories, documents, to-dos, calendar events and finished tasks kept for you",
+    "the record of what AETHQORIN did for you",
     "the schedules, the automation flow, the preferences, the saved email account, and the history and backup copies of files AETHQORIN changed"
   ]);
   const bare: HeldCounts = { ...held, thisCopy: { schedules: 1, automationFlow: false, emailAccount: false, license: false } };
