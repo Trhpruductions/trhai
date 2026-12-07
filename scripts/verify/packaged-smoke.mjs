@@ -14,7 +14,8 @@
 //      in the real profile).
 //   3. The app starts its own web server (port 3210) and it serves the app's page.
 //   4. A script and a stylesheet that page names are served (the files the packager has to place).
-//   5. The window opens on that page.
+//   5. The window opens on that page: the page itself says so, not only the list of open windows,
+//      which names a window by the address it is still loading.
 //   6. The window has its desktop bridge (the preload script loaded).
 //   7. A request made from inside the window reaches the API and is answered. This is the real
 //      browser with its own headers; it was refused from 0.1.10 to 0.1.11.
@@ -205,13 +206,20 @@ try {
   // The shell shows its own loading page until the web server answers, then loads the app.
   const onApp = () => pages(debugPort).then((open) => open.find((page) => page.url.startsWith(webBase)) ?? null);
   const page = await until(120, onApp);
-  const seen = page ? "" : `open pages: ${(await pages(debugPort)).map((open) => open.url.slice(0, 80)).join(", ") || "none"}`;
-  check("the window opens on the app's page", Boolean(page), app.exited !== null ? whyNot(120) : seen);
+  // DevTools lists a window under the address it is still loading: until the web server's answer
+  // arrives, what is inside is the empty page the window started with. So the app's page is open
+  // when the page itself says where it is. The moment it began is kept: a page that is loaded
+  // again begins at another moment. (This check first set a mark on whatever was in the window
+  // when it was listed. On a start where the answer took a moment longer, the mark went on the
+  // empty page, left with it, and the check reported a second load that had not happened.)
+  const appOrigin = new URL(webBase).origin;
+  const firstBegan = page ? await until(30, () => evaluate(page, `location.origin === ${JSON.stringify(appOrigin)} ? performance.timeOrigin : null`)) : null;
+  const firstSeenAt = Date.now();
+  const arrived = typeof firstBegan === "number";
+  const seen = page ? "the window was pointed at the app's page, and the page did not arrive" : `open pages: ${(await pages(debugPort)).map((open) => open.url.slice(0, 80)).join(", ") || "none"}`;
+  check("the window opens on the app's page", arrived, app.exited !== null ? whyNot(120) : seen);
 
   if (page) {
-    // A mark on the page as first seen. A page that is loaded again comes back without it.
-    const marked = await until(15, () => evaluate(page, "(window.__firstLoad = true)"));
-    const markedAt = Date.now();
 
     const bridge = await until(30, () => evaluate(page, "typeof window.ascendDesktop === 'object' && window.ascendDesktop !== null"));
     check("the window has its desktop bridge", bridge === true, "window.ascendDesktop is not there: the preload script did not load");
@@ -232,14 +240,15 @@ try {
     check("the start-up screen finishes its checks and leaves", booted === true, app.exited !== null ? whyNot(90) : `still showing: ${showing}`);
 
     // The second load came within about four seconds of the first; eight is past it.
-    await pause(Math.max(0, 8000 - (Date.now() - markedAt)));
+    await pause(Math.max(0, 8000 - (Date.now() - firstSeenAt)));
     let kept = "";
     try {
-      kept = (await evaluate(page, "window.__firstLoad === true")) === true ? "kept" : "the page was loaded a second time";
+      const began = await evaluate(page, "performance.timeOrigin");
+      kept = began === firstBegan ? "kept" : `the page was loaded a second time, ${((Number(began) - Number(firstBegan)) / 1000).toFixed(1)} seconds after the first`;
     } catch (error) {
       kept = error instanceof Error ? error.message : String(error);
     }
-    check("the window keeps the page it loaded and does not load it again", marked === true && kept === "kept", marked === true ? kept : "the page could not be marked when it opened");
+    check("the window keeps the page it loaded and does not load it again", arrived && kept === "kept", arrived ? kept : "the app's page did not arrive, so there was nothing to keep");
 
     try {
       await pause(1500);
