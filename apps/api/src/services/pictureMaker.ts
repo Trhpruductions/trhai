@@ -20,6 +20,7 @@ import path from "node:path";
 import { inflateSync } from "node:zlib";
 import { claimNames, fileStem } from "./madeFileNames.js";
 import { engineUrl, listEngineModels, runtimeDir, unloadEngineModel } from "./modelEngine.js";
+import { politeOnCard } from "./gpuPriority.js";
 import { lowerPriority } from "./politeProcess.js";
 
 const windows = process.platform === "win32";
@@ -207,6 +208,7 @@ export const runPictureProgram: RunPicture = (program, args, { timeoutMs, cancel
   try {
     child = spawn(program, args, { windowsHide: true, cwd: path.dirname(program), stdio: ["ignore", "pipe", "pipe"] });
     lowerPriority(child.pid);
+    politeOnCard(child.pid);
   } catch (error) {
     resolve({ code: null, output: "", timedOut: false, stopped: false, spawnError: error instanceof Error ? error.message : String(error) });
     return;

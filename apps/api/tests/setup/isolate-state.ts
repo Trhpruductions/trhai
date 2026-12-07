@@ -90,6 +90,11 @@ process.env.TRHAI_OPEN_BROWSER = "off";
 // reads this PC's drives or moves anything; the placement tests name drives of their own.
 process.env.TRHAI_FIXED_DRIVES = "[]";
 
+// What draws on the graphics card is watched by a small helper that puts it below normal there
+// (gpuPriority.ts). The stand-in programs the tests start would each get one; the GPU priority
+// tests give it an environment of their own.
+process.env.TRHAI_GPU_PRIORITY = "normal";
+
 // The product's minimum age is 18 (legalFacts). The tests register accounts without an age
 // confirmation, and the age path has its own tests which set 18 and put null back, so the
 // tests start from no minimum age.
