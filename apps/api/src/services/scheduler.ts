@@ -30,6 +30,11 @@ const tickMs = 30_000;
 /** Kept out of the reply's own length: this is a note, not a transcript. */
 const detailLength = 200;
 
+/** A reply shortened to a run's note. One that was cut says so, with an ellipsis, so it does not read as a sentence that just stops. */
+export function runNote(reply: string): string {
+  return reply.length > detailLength ? `${reply.slice(0, detailLength - 1).trimEnd()}…` : reply;
+}
+
 /**
  * Whether a scheduled question was actually answered or carried out.
  *
@@ -129,10 +134,10 @@ async function runSchedule(id: string, name: string, action: ScheduleAction): Pr
     const reply = (result.assistantMessage ?? "").trim();
     // The reply is kept either way: for a run that did not happen, it is the reason.
     if (scheduledRunHappened({ ...result, assistantMessage: reply })) {
-      recordRun(id, "ok", reply.slice(0, detailLength) || "Ran, with no reply text.");
+      recordRun(id, "ok", runNote(reply) || "Ran, with no reply text.");
       console.log(`schedule "${name}" ran`);
     } else {
-      recordRun(id, "failed", reply.slice(0, detailLength) || "It did not get done, and no reason was given.");
+      recordRun(id, "failed", runNote(reply) || "It did not get done, and no reason was given.");
       console.log(`schedule "${name}" failed: the assistant could not do it`);
     }
   } catch (error) {

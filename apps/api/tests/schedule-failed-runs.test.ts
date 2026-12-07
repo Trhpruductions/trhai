@@ -21,7 +21,7 @@ process.env.ASSIST_TASKS_PERSIST = "off";
 process.env.ASSIST_TASK_PERSIST = "off";
 
 const { addSchedule, listScheduleRuns, listSchedules, resetSchedules } = await import("../src/services/scheduleStore.js");
-const { isScheduleRunning, runScheduleNow, scheduledRunHappened } = await import("../src/services/scheduler.js");
+const { isScheduleRunning, runNote, runScheduleNow, scheduledRunHappened } = await import("../src/services/scheduler.js");
 const { planReport } = await import("../src/services/workPlan.js");
 
 test.after(() => {
@@ -106,4 +106,15 @@ test("a scheduled question the model answers is still logged as a run that worke
   assert.equal(run.status, "ok");
   assert.match(run.detail ?? "", /REST API lets programs talk/);
   resetSchedules();
+});
+
+test("a run's note that had to be cut says so", () => {
+  assert.equal(runNote("Three files changed."), "Three files changed.");
+  assert.equal(runNote(""), "");
+  const long = `${"word ".repeat(60)}end`;
+  const note = runNote(long);
+  assert.equal(note.length <= 200, true);
+  assert.equal(note.endsWith("…"), true, "cut, and marked as cut");
+  assert.equal(note.endsWith(" …"), false, "no space left before the mark");
+  assert.equal(runNote("x".repeat(200)), "x".repeat(200), "exactly as long as allowed: not cut");
 });
