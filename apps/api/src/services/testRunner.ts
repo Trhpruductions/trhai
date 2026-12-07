@@ -4,6 +4,7 @@ import path from "node:path";
 import { childEnvironment } from "./childEnv.js";
 import { loopbackPreload } from "./appRunner.js";
 import { killTree } from "./buildVerification.js";
+import { lowerPriority } from "./politeProcess.js";
 
 // Running a project's own tests and saying what they found.
 //
@@ -220,6 +221,8 @@ export async function runProjectTests(dir: string, command: TestCommand, timeout
         : command.kind === "node-test"
           ? spawn(process.execPath, ["--test"], { cwd: dir, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" })
           : spawn("python", ["-m", "pytest", "-q"], { cwd: dir, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+      // A project's tests can use every core: below normal, so the PC stays usable (politeProcess.ts).
+      lowerPriority(child.pid);
     } catch (error) {
       resolve({ ran: false, reason: error instanceof Error ? error.message : "the test command could not be started" });
       return;

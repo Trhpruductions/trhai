@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bigWorkDir } from "./workFolders.js";
+import { lowerPriority } from "./politeProcess.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -153,6 +154,8 @@ function runElectron(electronPath: string, manifestPath: string, timeoutMs: numb
       // GPU process; nothing here disables hardware acceleration.
       env: rendererEnvironment(manifestPath)
     });
+    // Thousands of frames: the PC stays usable while they are drawn (politeProcess.ts).
+    lowerPriority(child.pid);
 
     const timer = setTimeout(() => {
       child.kill();
