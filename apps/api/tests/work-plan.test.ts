@@ -13,7 +13,7 @@ const workspace = mkdtempSync(path.join(tmpdir(), "trhai-plan-"));
 process.env.ASCEND_WORKSPACE = workspace;
 process.env.ASSIST_TASKS_PERSIST = "off";
 process.env.ASSIST_TASK_PERSIST = "off";
-const { planSteps, planReport, stepSucceeded } = await import("../src/services/workPlan.js");
+const { firstLine, planSteps, planReport, stepSucceeded } = await import("../src/services/workPlan.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
 const { todoAccessFor } = await import("../src/services/todoTools.js");
 const { listTasks, resetTasks } = await import("../src/services/taskListStore.js");
@@ -133,4 +133,11 @@ test("a step that did not happen stops the plan, the report says so, and what is
     assert.deepEqual(listTasks(key), [], "nothing was added, and nothing says it was");
     assert.equal(getResumableTask(key)?.request, "what's on my to-do list?");
   });
+});
+
+test("a step that answered with a file or code is reported by its words, not its fence marks", () => {
+  // Seen live: "read notes.txt - done. notes.txt: ` Buy milk. Call the bank on Monday. `".
+  assert.equal(firstLine("notes.txt:\n\n```\nBuy milk.\nCall the bank on Monday.\n```"), "notes.txt: Buy milk. Call the bank on Monday.");
+  assert.equal(firstLine("Here:\n\n````ts\nconst a = \"```\";\n````"), "Here: const a = \"```\";", "a fence inside the code is the code's");
+  assert.equal(firstLine("Use `npm test` to run them."), "Use `npm test` to run them.", "inline code stays");
 });

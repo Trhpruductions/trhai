@@ -132,7 +132,9 @@ export function stepSucceeded(result: { strategy?: string; assistantMessage: str
 }
 
 export function firstLine(text: string, limit = 160): string {
-  const line = text.replace(/\s+/g, " ").trim();
+  // A step that answered with a file or code: its fence lines go, or the report shows them as stray backticks
+  // around the first words ("read notes.txt - done. notes.txt: ` Buy milk. `").
+  const line = text.replace(/^[ \t]*(?:`{3,}|~{3,})[^\n]*$/gm, " ").replace(/\s+/g, " ").trim();
   return line.length > limit ? `${line.slice(0, limit - 1)}…` : line;
 }
 
