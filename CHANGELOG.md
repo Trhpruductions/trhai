@@ -8,6 +8,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The PC stays usable while the app works**: every heavy program the app starts now runs below normal
+  priority, as the model engine already did: ffmpeg (narrated videos, music videos, recordings), the frame
+  renderer, whisper, Piper, picture making, a project's tests, and a command the assistant runs (a build or
+  an install, and what it starts in turn). Windows serves a game, the browser or a stream first and the app
+  takes the time left over; on a quiet PC nothing is slower. (`apps/api/src/services/politeProcess.ts`; a
+  test fails if a heavy program in those files is ever started without it, and one runs a real project's
+  tests and reads the priority they were given.)
+
 - **Big working files go on the drive with the most room**: a narrated video is drawn frame by frame as
   pictures before it is encoded (ten minutes at 60 frames a second is 36,000 of them, gigabytes), a music video
   and a long recording being written out have working files too, and all of them were made in the system's

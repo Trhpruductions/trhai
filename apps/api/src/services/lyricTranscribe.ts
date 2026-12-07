@@ -18,6 +18,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { wordsFromWhisper, type Word } from "./lyricTiming.js";
 import { whisperStatus, type WhisperStatus } from "./whisperTranscribe.js";
+import { lowerPriority } from "./politeProcess.js";
 
 /** The models whisper.cpp knows the alignment heads of, by the names its -dtw option takes. */
 const presets = new Set(["tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en", "large.v1", "large.v2", "large.v3", "large.v3.turbo"]);
@@ -52,6 +53,7 @@ export const runWhisper: WhisperRun = (program, args, options) =>
     try {
       // The binary's own folder: the Windows build keeps its DLLs beside it.
       child = spawn(program, args, { cwd: options.cwd, shell: false, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+      lowerPriority(child.pid);
     } catch (error) {
       resolve({ code: null, stderr: error instanceof Error ? error.message : String(error), aborted: false, timedOut: false });
       return;

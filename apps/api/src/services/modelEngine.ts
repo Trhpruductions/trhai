@@ -6,6 +6,7 @@ import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
 import { setEngineKey } from "./engineKey.js";
 import { recordModelLoad } from "./modelUsage.js";
+import { lowerPriority } from "./politeProcess.js";
 
 // The model engine: llama.cpp's own server, started and stopped by AETHQORIN.
 //
@@ -197,22 +198,8 @@ export function samplingFor(id: string): Record<string, string> {
   return familySampling.find((entry) => entry.family.test(id))?.settings ?? {};
 }
 
-/**
- * Puts a process below normal priority. Never fails the start for it: an engine
- * at normal priority still works, it is only less polite.
- */
-export function lowerPriority(
-  pid: number | undefined,
-  set: (pid: number, priority: number) => void = (target, priority) => os.setPriority(target, priority)
-): boolean {
-  if (!pid) return false;
-  try {
-    set(pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
-    return true;
-  } catch {
-    return false;
-  }
-}
+// Below normal priority: politeProcess.ts, shared with every other heavy program the app starts.
+export { lowerPriority };
 
 export function presetsText(models: EngineModelFile[], options: { contextTokens?: number } = {}): string {
   const lines = [

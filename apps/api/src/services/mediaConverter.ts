@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { ffmpegAvailable, ffmpegProgram } from "./ffmpegPath.js";
 import { claimNames, fileStem } from "./madeFileNames.js";
+import { lowerPriority } from "./politeProcess.js";
 
 // Changing a song, a recording or a video into another format, on this PC, with
 // ffmpeg: convert it, pull the sound out of a video, or cut it down to a part.
@@ -178,13 +179,14 @@ export type RunResult = { code: number | null; stderr: string; timedOut: boolean
 export type RunFfmpeg = (args: string[], options: { timeoutMs: number }) => Promise<RunResult>;
 
 export const runFfmpeg: RunFfmpeg = (args, { timeoutMs }) => new Promise((resolve) => {
-  execFile(ffmpegProgram(), args, { windowsHide: true, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, encoding: "utf8" }, (error, _stdout, stderr) => {
+  const child = execFile(ffmpegProgram(), args, { windowsHide: true, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, encoding: "utf8" }, (error, _stdout, stderr) => {
     if (!error) return resolve({ code: 0, stderr: stderr ?? "", timedOut: false });
     const failure = error as NodeJS.ErrnoException & { killed?: boolean };
     if (failure.killed) return resolve({ code: null, stderr: stderr ?? "", timedOut: true });
     if (typeof failure.code === "number") return resolve({ code: failure.code, stderr: stderr ?? "", timedOut: false });
     resolve({ code: null, stderr: stderr ?? "", timedOut: false, spawnError: failure.message });
   });
+  lowerPriority(child.pid);
 });
 
 export async function inspectMedia(file: string, run: RunFfmpeg): Promise<Probe> {
