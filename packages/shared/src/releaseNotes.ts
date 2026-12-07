@@ -81,7 +81,7 @@ export const releaseNotes: ReleaseNote[] = [
       "AETHQORIN remembers much more and finds old things again, asks before a new memory replaces one it contradicts, and a forgotten memory is gone from disk too. The Memory screen sorts memories into categories: three that come with the app, and any you add.",
       "Settings, Activity lists what AETHQORIN did for you and when: every tool it ran, every action held for your yes, and what you said. In Tasks, a scheduled question that could not be answered shows as Failed, with the reason, where it used to show as Ran.",
       "Your PC's readings (processor, memory, graphics card, drives) come straight from the PC, one to a line; \"list my files\" and \"read notes.txt\" are answered without a model; a spreadsheet is never made from stand-ins like \"...\" or \"[your data here]\".",
-      "A light theme, or Match Windows. Voice playback can be muted from any screen. On a quick start the window no longer loads the app a second time a moment after it opens.",
+      "A light theme, or Match Windows. Voice playback can be muted from any screen. On a quick start the window no longer loads the app a second time a moment after it opens. On a first start, set-up and What's new no longer open on top of each other, where the one in front could not be clicked.",
       "On a copy other people sign in to: invitations, a one-time reset code from an administrator for someone locked out, and Keep me signed in lasting while the app is used.",
       "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or this version installed once by hand from this page; the portable build never updates itself, so download the new one."
     ]
