@@ -8,6 +8,16 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The tests take their temp folders away**: the API tests make a throwaway folder wherever they need
+  one and almost none removed it. A full run left about seven hundred; the PC this is built on held 145,000
+  of them. Now a run's temp folder is its own (`apps/api/tests/setup/isolate-state.ts` points `TEMP` at a
+  folder made for the run) and that one folder is removed when the run ends, with everything the tests and
+  the programs they start put in it. A test's data folder (`dataRoot`) goes the same way when one test file
+  is run on its own, and both removals come after the activity record is saved as the process ends
+  (`atProcessEnd`), which otherwise put the folder back. The desktop tests, which left seventeen a
+  run, have the same set-up (`apps/desktop/tests/setup/own-temp.ts`). Nothing in the app changes. The
+  folders already left on a PC are not touched.
+
 - **What's new opens at its top**: the whole dialog scrolled, and opening it puts the keyboard on "Got it"
   at the end, so a long list of notes opened at its last lines with the title out of sight - in the app's
   own default window (1360 by 860), with the eleven notes 0.1.13 will carry. Found while showing the app
