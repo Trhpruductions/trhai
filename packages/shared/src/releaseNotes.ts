@@ -78,7 +78,7 @@ export const releaseNotes: ReleaseNote[] = [
       "Make pictures from a description, on this PC (an optional part for NVIDIA graphics cards); automations can make them too.",
       "From chat: see what changed in a project, its last commits and its diff, commit, or make a branch; run a project's tests and hear how many passed and which failed; change a schedule instead of adding a second one.",
       "Before a file outside your workspace is changed, a copy is kept for 30 days, so it can be put back.",
-      "AETHQORIN remembers much more and finds old things again, asks before a new memory replaces one it contradicts, and a forgotten memory is gone from disk too.",
+      "AETHQORIN remembers much more and finds old things again, asks before a new memory replaces one it contradicts, and a forgotten memory is gone from disk too. The Memory screen sorts memories into categories: three that come with the app, and any you add.",
       "Settings, Activity lists what AETHQORIN did for you and when: every tool it ran, every action held for your yes, and what you said. In Tasks, a scheduled question that could not be answered shows as Failed, with the reason, where it used to show as Ran.",
       "Your PC's readings (processor, memory, graphics card, drives) come straight from the PC, one to a line; \"list my files\" and \"read notes.txt\" are answered without a model; a spreadsheet is never made from stand-ins like \"...\" or \"[your data here]\".",
       "A light theme, or Match Windows. Voice playback can be muted from any screen. On a quick start the window no longer loads the app a second time a moment after it opens.",
