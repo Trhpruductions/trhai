@@ -58,7 +58,10 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, onClose?: (
     return () => {
       document.removeEventListener("keydown", onKey, true);
       release();
-      before?.focus?.();
+      // The keyboard goes back to where it was, and nothing moves for it. When that is the last button
+      // of a long dialog behind this one (first-run setup behind What's new), scrolling it into view
+      // threw that dialog to its end, past everything it has to say.
+      before?.focus?.({ preventScroll: true });
     };
   }, [open]);
 

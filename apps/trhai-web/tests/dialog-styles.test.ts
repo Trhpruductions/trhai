@@ -46,3 +46,9 @@ test("What's new opens at its top: only the notes scroll, between the title and 
   assert.ok(source.includes("data-autofocus"), '"Got it" is not named as where the keyboard starts');
   assert.ok(read("hooks", "useDialogFocus.ts").includes('"[data-autofocus]"'), "the hook does not look for the control a dialog names");
 });
+
+test("when a dialog closes, the keyboard goes back without scrolling what is behind it", () => {
+  // First-run setup is long and its last button is where the keyboard was. Scrolled into view when
+  // What's new closed in front of it, that button took the dialog to its end.
+  assert.ok(read("hooks", "useDialogFocus.ts").includes("before?.focus?.({ preventScroll: true })"));
+});
