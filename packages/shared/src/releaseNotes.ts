@@ -43,7 +43,7 @@ export const releaseNotes: ReleaseNote[] = [
     title: "The right model for each request, pictures made on your PC, git and tests from chat, and a light theme",
     required: true,
     notes: [
-      "Each request goes to the installed model that suits it: a quick question to the fast one, an explanation or a piece of writing to the one that writes best, code and tools to the coder, a picture to the one that sees. A model you pick yourself is always the one that answers. A busy graphics card no longer stalls the app or the PC: a smaller model takes over, and a reply given up on is stopped in the engine too.",
+      "Each request goes to the installed model that suits it: a quick question to the fast one, an explanation or a piece of writing to the one that writes best, code and tools to the coder, a picture to the one that sees. A model you pick yourself is always the one that answers. A busy graphics card no longer stalls the app or the PC: a smaller model takes over, and a reply given up on is stopped in the engine too. The System screen shows how each model has done, and how often it is loaded and how long a load takes.",
       "A request with several things in order is done one step at a time, each checked, with a report of what was done; one question that lists things (\"the difference between A, B and C\") stays one question.",
       "Make pictures from a description, on this PC (an optional part for NVIDIA graphics cards); automations can make them too.",
       "From chat: see what changed in a project, its last commits and its diff, commit, or make a branch; run a project's tests and hear how many passed and which failed; change a schedule instead of adding a second one.",
