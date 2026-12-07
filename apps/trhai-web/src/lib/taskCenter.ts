@@ -140,6 +140,28 @@ export const runWords: Record<ScheduleRun["status"], string> = {
   ok: "Ran", failed: "Failed", missed: "Missed", interrupted: "Didn't finish"
 };
 
+/** The chip colour each outcome gets. */
+export const runTone: Record<ScheduleRun["status"], string> = { ok: "ok", failed: "danger", missed: "warn", interrupted: "warn" };
+
+/** One line of a schedule's run log, as it reads. */
+export type RunRow = { live: boolean; label: string; tone: string; detail: string };
+
+/**
+ * How one run in a schedule's log reads.
+ *
+ * The API logs a run as "interrupted", with no duration, the moment it starts,
+ * and rewrites it when the run reports back - so a run that never reports back
+ * says so. Read plainly, the run in progress would show as "Didn't finish".
+ * Only the newest run of a schedule the API says is running can be the one in
+ * progress; an older one, or one with a duration, did not finish.
+ */
+export function runRow(run: ScheduleRun, index: number, scheduleRunning: boolean | undefined): RunRow {
+  const live = index === 0 && scheduleRunning === true && run.status === "interrupted" && run.durationMs === undefined;
+  return live
+    ? { live, label: "Running", tone: "accent", detail: "Started. The result goes here when it finishes." }
+    : { live, label: runWords[run.status], tone: runTone[run.status], detail: run.detail ?? "" };
+}
+
 const typeWords: Record<string, string> = {
   create: "Build", fix: "Fix", integrate: "Integration", migrate: "Migration", test: "Test",
   deploy: "Deploy", design: "Design", document: "Writing", analyze: "Analysis"
