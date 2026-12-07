@@ -31,6 +31,8 @@ it but those copies must install it by hand).
 | `npm run lint`, `npm run typecheck` (all) | 0 errors |
 | `npm run build` | passes |
 | CI on the last merge | green |
+| The packaged app, built and started on GitHub (2026-12-06) | starts its own API and web server, opens its window, reaches the API from the window, stops its services when closed: 9 of 9 checks |
+| The Setup file on GitHub (2026-12-06) | the published 0.1.12 installs, the new Setup installs over it, the installed program is the built one and passes the same 9 checks (so far 0.1.12 over 0.1.12) |
 | Installed 0.1.12 on the owner's PC | window reaches the API; zero refusals logged; model answers |
 | Real model on the card, 21 requests (2026-11-16) | Qwen3 VL 4B alone 20/21; Qwen2.5 Coder 7B 15/21 |
 | Real model on the card (2026-12-03) | found a model declining long writing (fixed, #176); pictures made in about 23 s each |
@@ -70,6 +72,12 @@ it but those copies must install it by hand).
   time, writing speed, loads and how long a load takes.
 - A light theme and Match Windows; voice playback muted from any screen; a required update postponed 30
   minutes, up to four times.
+- Release gates on GitHub, for every pull request and again before a release is published (TASKS
+  P7-2): the bundled API and the standalone web server are started as the installed app starts them;
+  the packaged app is started and must open its window, reach its API from the window and stop its
+  services when closed; the Setup file is installed over the published release and the installed
+  program started. A release that fails one is not published. They run on GitHub's machines, not on
+  a person's PC.
 
 ## Partially operational
 
@@ -102,7 +110,8 @@ it but those copies must install it by hand).
 
 - GitHub (pull requests, issues, pushing), database, deployment, project-management, dependency-audit and
   code-quality tools do not exist as tools (`run_command` can run the commands when machine access is on).
-- A real-stack smoke that drives the installed window as a release gate (TASKS P7-2).
+- A check of the update as an installed copy performs it (its own download and restart); it is done
+  by hand after a release.
 - Several models on one task.
 - Owner decisions pending: machine access default, the installer's identity, the logo, voice licences,
   who already paid, code signing, LICENSE file, the fate of `apps/web` and two unused modules, the

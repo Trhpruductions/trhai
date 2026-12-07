@@ -103,3 +103,52 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
+
+  packaged:
+    # The program an installer carries, built and started once. `verify` above runs the sources and
+    # the two services by hand; this builds the installer the way a release does and starts the
+    # unpacked app it leaves (apps/desktop/release/win-unpacked): the app starts its own API and web
+    # server from its own resources, opens its window, the window reaches the API, the start-up
+    # screen leaves, and closing the window stops what the app started. A file the packager did not
+    # place, a wrong path under resources or a shell that crashes at start shows here, on the pull
+    # request, not on the PCs of the people who took the update. The Release workflow runs the same
+    # check on the files it is about to publish.
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # package-win.ps1 refuses a checkout that does not contain origin/master, which is for an
+      # installer built on someone's PC. This is a pull request's merge commit, checked out alone.
+      - name: Build the installer
+        shell: pwsh
+        env:
+          TRHAI_BUILD_ANY_COMMIT: '1'
+        run: npm run package:win
+
+      - name: Start the packaged app
+        run: npm run verify:packaged
+
+      # The Setup file itself, the way every copy that takes an update meets it: the published
+      # release is installed on this machine, the Setup just built is installed over it, and the
+      # installed program is started (scripts/verify/setup-smoke.mjs). It installs for the current
+      # user, so it runs here and refuses on anyone's PC.
+      - name: Install the Setup over the published release and start the installed app
+        run: npm run verify:setup
+
+      # What each window showed, whether the checks passed or not.
+      - name: Keep the pictures of the window
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: packaged-window
+          path: scripts/verify/out/*-window.png
+          if-no-files-found: ignore
