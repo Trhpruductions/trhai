@@ -205,7 +205,7 @@ test("a move is refused, with the reason, when it should not start", () => {
 test("the set-up screen is told where the models really are, how much they take, and a roomier drive", () => {
   const { runtime, otherRoot, drives, rootOf } = scene();
   installSome(runtime);
-  const before = storageStatus(runtime, drives);
+  const before = storageStatus(runtime, drives, {});
   assert.equal(before.drive, home);
   assert.equal(before.sizeBytes, 5 * 1024 * 1024 + "program".length + "[small]\n".length);
   assert.equal(before.better?.letter, other);
@@ -217,4 +217,18 @@ test("the set-up screen is told where the models really are, how much they take,
   assert.equal(realpathSync.native(after.storedAt), realpathSync.native(path.join(placed.otherRoot, "TRHAI-Storage", "runtime")));
   void otherRoot;
   void rootOf;
+});
+
+test("a move is offered only where one could start: not into a named folder, and not with nothing installed", () => {
+  // Found showing the app live: a copy whose folder TRHAI_RUNTIME_DIR names was offered "Move to
+  // drive D:", which the move then refuses.
+  const named = scene();
+  installSome(named.runtime);
+  assert.equal(storageStatus(named.runtime, named.drives, { TRHAI_RUNTIME_DIR: named.runtime }).better, null);
+  assert.equal(storageStatus(named.runtime, named.drives, {}).better?.letter, other);
+
+  const empty = scene();
+  mkdirSync(empty.runtime, { recursive: true });
+  assert.equal(storageStatus(empty.runtime, empty.drives, {}).better, null);
+  assert.equal(storageStatus(path.join(empty.root, "not-made"), empty.drives, {}).better, null);
 });

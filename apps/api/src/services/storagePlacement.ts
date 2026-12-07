@@ -362,15 +362,21 @@ export type StorageStatus = {
   move: MoveJob | null;
 };
 
-export function storageStatus(runtime: string, drives: Drive[] = fixedDrivesNow()): StorageStatus {
+export function storageStatus(runtime: string, drives: Drive[] = fixedDrivesNow(), env: NodeJS.ProcessEnv = process.env): StorageStatus {
   const storedAt = realLocation(runtime);
   const drive = driveLetterOf(storedAt);
+  const sizeBytes = folderBytes(runtime);
+  // A move is offered only where one could start: not into a folder TRHAI_RUNTIME_DIR names (the
+  // move refuses it), not with nothing installed (the first download is placed by itself), and not
+  // while one runs. Found showing the app live: a copy with its folder named was offered a move it
+  // would then refuse.
+  const offer = !movingStorage() && !env.TRHAI_RUNTIME_DIR?.trim() && sizeBytes > 0;
   return {
     path: runtime,
     storedAt,
     drive,
-    sizeBytes: folderBytes(runtime),
-    better: movingStorage() ? null : betterDrive(drive, drives),
+    sizeBytes,
+    better: offer ? betterDrive(drive, drives) : null,
     move: job
   };
 }
