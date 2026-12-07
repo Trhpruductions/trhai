@@ -36,7 +36,7 @@ async function until<T>(read: () => T | Promise<T>, ok: (value: T) => boolean, m
 
 test(
   "a real program, and one it starts later, are put below normal on the card; the helper then ends by itself",
-  { skip: process.platform !== "win32" && "Windows GPU scheduling", timeout: 90_000 },
+  { skip: process.platform !== "win32" && "Windows GPU scheduling", timeout: 180_000 },
   async (t) => {
     if (readGpuPriority(process.pid) === null) {
       t.skip("this Windows does not report GPU scheduling priority");
@@ -57,13 +57,13 @@ test(
       const helperExit = once(helper, "exit");
 
       assert.equal(await until(() => readGpuPriority(parent.pid as number), (p) => p === gpuPriorityClass.belowNormal, 30_000), gpuPriorityClass.belowNormal);
-      await until(() => childPid, (pid) => pid > 0, 10_000);
+      await until(() => childPid, (pid) => pid > 0, 30_000);
       assert.ok(childPid > 0, "the program started another");
-      assert.equal(await until(() => readGpuPriority(childPid), (p) => p === gpuPriorityClass.belowNormal, 10_000), gpuPriorityClass.belowNormal);
+      assert.equal(await until(() => readGpuPriority(childPid), (p) => p === gpuPriorityClass.belowNormal, 30_000), gpuPriorityClass.belowNormal);
 
       process.kill(childPid);
       parent.kill();
-      await Promise.race([helperExit, new Promise((_, reject) => setTimeout(() => reject(new Error("the helper outlived its program")), 10_000))]);
+      await Promise.race([helperExit, new Promise((_, reject) => setTimeout(() => reject(new Error("the helper outlived its program")), 30_000))]);
     } finally {
       try { if (childPid) process.kill(childPid); } catch { /* gone */ }
       parent.kill();

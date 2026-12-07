@@ -14,8 +14,9 @@
 //
 // Unlike processor priority this one is NOT passed on to a process's children (checked), and the
 // engine starts a process of its own for each model it loads. So one small helper watches the
-// program it was started for: every second it puts that program, and anything started under it,
-// below normal on the card, and it ends by itself when the program has ended. It runs below normal
+// program it was started for: every second it checks that program, and anything started under it,
+// and puts any that is not below normal on the card there; it ends by itself when the program has
+// ended. It runs below normal
 // itself and does nothing else.
 //
 // Windows only: nothing happens elsewhere. TRHAI_GPU_PRIORITY=normal turns it off. It never fails a
@@ -70,7 +71,6 @@ public static class TrhaiGpu {
     finally { CloseHandle(process); }
   }
   public static int Watch(int root, int intervalMs) {
-    var done = new HashSet<int>();
     while (true) {
       var parents = Parents();
       if (!parents.ContainsKey(root)) return 0;
@@ -81,7 +81,9 @@ public static class TrhaiGpu {
           if (pair.Key != pair.Value && !family.Contains(pair.Key) && family.Contains(pair.Value)) { family.Add(pair.Key); grew = true; }
         }
       }
-      foreach (int pid in family) if (!done.Contains(pid)) { Lower(pid); done.Add(pid); }
+      // Checked every time, not once: a process caught at the very start of its life can be given
+      // normal again as it finishes starting (seen under load).
+      foreach (int pid in family) if (Read(pid) != 1) Lower(pid);
       Thread.Sleep(intervalMs);
     }
   }
