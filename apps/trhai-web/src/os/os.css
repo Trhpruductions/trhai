@@ -344,7 +344,7 @@
 .os-dot.warn { background: var(--os-warn); box-shadow: 0 0 8px rgba(255, 182, 72, 0.5); }
 .os-dot.danger { background: var(--os-danger); box-shadow: 0 0 8px rgba(255, 95, 115, 0.55); }
 .os-dot.accent { background: var(--os-accent); box-shadow: 0 0 8px var(--os-accent-line); }
-.os-dot.live { animation: os-pulse 1.6s ease-in-out infinite; }
+.os-dot.live { animation: os-pulse 1.6s ease-in-out infinite; animation-play-state: var(--ambient-motion, running); }
 @keyframes os-pulse { 50% { opacity: 0.45; } }
 
 .os-chip {

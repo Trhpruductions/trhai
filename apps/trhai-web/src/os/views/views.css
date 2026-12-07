@@ -816,6 +816,7 @@ select.os-input { color-scheme: dark; }
   background: radial-gradient(circle at 40% 32%, rgba(255, 255, 255, 0.9), var(--os-accent) 24%, rgba(20, 60, 110, 0.85) 62%, rgba(5, 10, 20, 0.95) 100%);
   box-shadow: 0 0 40px var(--os-accent-line), inset 0 0 30px rgba(0, 0, 0, 0.5);
   animation: os-breathe 5s ease-in-out infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 .os-voice-orb.speaking .os-voice-orb-core { background: radial-gradient(circle at 40% 32%, rgba(255, 255, 255, 0.9), var(--os-violet) 24%, rgba(50, 40, 120, 0.85) 62%, rgba(5, 10, 20, 0.95) 100%); }
 .os-voice-bars { position: absolute; inset: 0; display: grid; place-items: center; }

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import type { CoreState } from "../../components/Core";
 import { visualForState } from "../../components/coreVisual";
+import { frameIntervalFor, framesWorth, windowInFront } from "../../lib/frameRate";
 import { useAssistantState, useLevels, useVoice } from "../state/assistant";
 import { keyArt, onScreen, placeCovering, placeOnCore, samePlacement, type Placement } from "./artPlacement";
 import "./backdrop.css";
@@ -220,7 +221,7 @@ export function Backdrop({ anchor, home }: { anchor: HTMLElement | null; home: b
     };
 
     const drawAmbient = (now: number) => {
-      const delta = lastDraw === 0 ? 1 : Math.min(4, (now - lastDraw) / (1000 / 60));
+      const delta = lastDraw === 0 ? 1 : framesWorth(now - lastDraw);
       const seconds = lastDraw === 0 ? 0 : Math.min(0.2, (now - lastDraw) / 1000);
       lastDraw = now;
       const rate = (perFrame: number) => Math.min(1, perFrame * delta);
@@ -358,10 +359,16 @@ export function Backdrop({ anchor, home }: { anchor: HTMLElement | null; home: b
       context.globalCompositeOperation = "source-over";
     };
 
+    let lastPlace = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      // Behind another program it is placed and drawn a few times a second rather than every frame
+      // (frameRate.ts): placing reads the page's layout, and drawing uses the card a game is using.
+      const inFront = windowInFront();
+      if (!inFront && now - lastPlace < frameIntervalFor(ambientFps, false)) return;
+      lastPlace = now;
       place(now);
-      if (now - lastDraw >= 1000 / ambientFps) drawAmbient(now);
+      if (now - lastDraw >= frameIntervalFor(ambientFps, inFront)) drawAmbient(now);
     };
 
     const start = () => {

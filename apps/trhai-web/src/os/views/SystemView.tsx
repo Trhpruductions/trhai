@@ -10,6 +10,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useHealth } from "../state/health";
 import { useNotify } from "../state/notify";
 import { formatUptime, percent, useSystem, type Reading } from "../state/system";
+import { pollDue, windowInFront } from "../../lib/frameRate";
 import "../home/home.css";
 import "./views.css";
 
@@ -86,7 +87,13 @@ export function SystemView() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state only after its request returns
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 5000);
+    // Behind another program, every backgroundPollMs rather than every five seconds (frameRate.ts).
+    let lastAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (document.hidden || !pollDue(lastAt, Date.now(), 5000, windowInFront())) return;
+      lastAt = Date.now();
+      void load();
+    }, 5000);
     return () => window.clearInterval(timer);
   }, [load]);
 

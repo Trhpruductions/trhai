@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BootScreen, type BootResult } from "./BootScreen";
 import { SignInScreen } from "./SignInScreen";
 import { apiBaseUrl } from "../lib/api";
@@ -9,6 +9,7 @@ import {
   writeStoredAuth, type SignedInAccount, type StoredAuth
 } from "../lib/auth";
 import { forgetMediaPass } from "../lib/mediaPass";
+import { trackWindowFront } from "../lib/frameRate";
 import "./gate.css";
 
 // What stands between opening the app and the dashboard: the loading screen,
@@ -41,6 +42,8 @@ export function useAccount(): AccountControls {
 
 export function AppGate({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<Stage>("boot");
+  // Behind another program the page's endless decoration pauses (frameRate.ts): every screen, from the start.
+  useEffect(() => trackWindowFront(), []);
   const [account, setAccount] = useState<SignedInAccount | null>(null);
   // Bumped on every arrival at the dashboard, so it mounts fresh for whoever
   // is now signed in rather than carrying the last account's state.
