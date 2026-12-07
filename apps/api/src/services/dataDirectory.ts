@@ -20,10 +20,11 @@
 // process was started. A repo-root anchor would have been just as stable and
 // would have moved everything, which is a migration nobody asked for.
 
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { atProcessEnd } from "./atProcessEnd.js";
 
 /** apps/api, found from this file rather than from the working directory. */
 export function packageRoot(): string {
@@ -45,6 +46,22 @@ export function dataFile(name: string): string {
 let testDataRoot: string | undefined;
 
 /**
+ * A test's data folder goes when its process does. Nothing else removed it, and
+ * each test file that stored anything left one in the temp folder, every run:
+ * thirty thousand on the PC this is built on.
+ */
+function removedAtExit(folder: string): string {
+  atProcessEnd(() => {
+    try {
+      rmSync(folder, { recursive: true, force: true });
+    } catch {
+      // Still in use: it stays.
+    }
+  });
+  return folder;
+}
+
+/**
  * The data directory, which is never the real one from inside a test.
  *
  * Caught by diffing the folder across a suite run: `npm test` was modifying
@@ -63,7 +80,7 @@ let testDataRoot: string | undefined;
  */
 export function dataRoot(): string {
   if (process.env.NODE_TEST_CONTEXT) {
-    testDataRoot ??= mkdtempSync(path.join(tmpdir(), "trhai-test-data-"));
+    testDataRoot ??= removedAtExit(mkdtempSync(path.join(tmpdir(), "trhai-test-data-")));
     return testDataRoot;
   }
 

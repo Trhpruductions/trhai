@@ -14,6 +14,7 @@ function healthy(): OperationFacts {
     whisper: { available: true, detail: "Model ggml-base.en" },
     ffmpeg: { found: true },
     workspace: { path: "C:/Vexora/workspace", writable: true, freeBytes: 200 * GB },
+    appData: { path: "C:/Users/me/AppData/Local/TRHAI/runtime", freeBytes: 200 * GB },
     stores: { failing: [], locked: [] },
     schedules: { count: 2 },
     memory: { freeBytes: 4 * GB, totalBytes: 8 * GB }
@@ -104,4 +105,42 @@ test("disk row only appears when free space could be read, and warns under 5 GB"
   const low = healthy();
   low.workspace.freeBytes = 2 * GB;
   assert.equal(row(low, "disk").status, "warn");
+});
+
+test("the drive with the models and updates is checked too when it is not the workspace's", () => {
+  // The case found on a real PC: the workspace on D: with plenty free, the system drive C: with
+  // about 2 GB left. Only D: was checked, and the System screen said all was well.
+  const split = healthy();
+  split.workspace = { path: "D:/Vexora/workspace", writable: true, freeBytes: 400 * GB };
+  split.appData = { path: "C:/Users/me/AppData/Local/TRHAI/runtime", freeBytes: 2.1 * GB };
+  const rows = operationsFrom(split);
+  assert.equal(row(split, "disk").status, "ok");
+  assert.equal(row(split, "disk").detail, "400.0 GB free where the workspace is");
+  const appDrive = row(split, "disk-app");
+  assert.equal(appDrive.status, "warn");
+  assert.equal(appDrive.detail, "2.1 GB free where the models, updates and saved data are (drive C)");
+  assert.match(appDrive.fix ?? "", /update cannot install without room/);
+  assert.equal(summarise(rows).warnings, 1);
+
+  const roomy = healthy();
+  roomy.workspace.path = "D:/Vexora/workspace";
+  roomy.appData.freeBytes = 50 * GB;
+  assert.equal(row(roomy, "disk-app").status, "ok");
+  assert.equal(row(roomy, "disk-app").fix, undefined);
+});
+
+test("one drive for both is one row that says so, and the drive letter's case does not matter", () => {
+  const same = healthy();
+  same.workspace.path = "c:/Vexora/workspace";
+  same.workspace.freeBytes = 2 * GB;
+  assert.equal(operationsFrom(same).some((entry) => entry.id === "disk-app"), false);
+  assert.equal(row(same, "disk").detail, "2.0 GB free where the workspace, the models and updates are");
+  assert.match(row(same, "disk").fix ?? "", /models, updates and saved data/);
+});
+
+test("an app data drive whose free space could not be read has no row", () => {
+  const unknown = healthy();
+  unknown.workspace.path = "D:/Vexora/workspace";
+  unknown.appData.freeBytes = null;
+  assert.equal(operationsFrom(unknown).some((entry) => entry.id === "disk-app"), false);
 });

@@ -14,7 +14,8 @@ import os from "node:os";
 import path from "node:path";
 import { ffmpegAvailable, ffmpegSource, type FfmpegSource } from "./ffmpegPath.js";
 import { readLocalModelConfig } from "./localModel.js";
-import { discoverModels, enginePaths } from "./modelEngine.js";
+import { discoverModels, enginePaths, runtimeDir } from "./modelEngine.js";
+import { realLocation } from "./storagePlacement.js";
 import { persistenceFailures } from "./persistenceHealth.js";
 import { piperRoot, piperStatus } from "./piperSpeech.js";
 import { lockedProtectedFiles } from "./protectedJson.js";
@@ -46,6 +47,8 @@ export type OperationFacts = {
   whisper: { available: boolean; detail: string };
   ffmpeg: { found: boolean; source?: FfmpegSource };
   workspace: { path: string; writable: boolean; error?: string; freeBytes: number | null };
+  /** Where the engine, the models, downloaded updates and the app's own data are kept (runtimeDir). */
+  appData: { path: string; freeBytes: number | null };
   stores: { failing: string[]; locked: string[] };
   schedules: { count: number };
   memory: { freeBytes: number; totalBytes: number };
@@ -164,16 +167,47 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
     }
     : { id: "memory", label: "Free memory", group: "This PC", status: "ok", detail: `${gb(facts.memory.freeBytes)} free of ${gb(facts.memory.totalBytes)}` });
 
+  // The workspace is often on a drive of its own, and the models, the updates and the app's own
+  // data are not: they are under the user's app data folder, on the system drive. Checking only
+  // the workspace's drive said "plenty free" on a PC whose system drive had 2 GB left, where an
+  // update could not have installed. One row per drive, so each says what is kept there.
+  const sameDrive = driveOf(facts.appData.path) === driveOf(facts.workspace.path);
   if (facts.workspace.freeBytes !== null) {
-    const low = facts.workspace.freeBytes < 5 * 1024 ** 3;
+    const low = facts.workspace.freeBytes < lowDiskBytes;
     rows.push({
       id: "disk", label: "Free disk", group: "This PC", status: low ? "warn" : "ok",
-      detail: `${gb(facts.workspace.freeBytes)} free where the workspace is`,
-      fix: low ? "Free some space: videos and built apps are written here." : undefined
+      detail: sameDrive
+        ? `${gb(facts.workspace.freeBytes)} free where the workspace, the models and updates are`
+        : `${gb(facts.workspace.freeBytes)} free where the workspace is`,
+      fix: low
+        ? sameDrive
+          ? "Free some space: videos, built apps, models, updates and saved data are written here, and an update cannot install without room."
+          : "Free some space: videos and built apps are written here."
+        : undefined
+    });
+  }
+  if (!sameDrive && facts.appData.freeBytes !== null) {
+    const low = facts.appData.freeBytes < lowDiskBytes;
+    rows.push({
+      id: "disk-app", label: "Free disk (app data)", group: "This PC", status: low ? "warn" : "ok",
+      detail: `${gb(facts.appData.freeBytes)} free where the models, updates and saved data are (drive ${driveOf(facts.appData.path).toUpperCase()})`,
+      fix: low
+        ? "Free some space on this drive, or move the models to a roomier one in Settings, Engine and models. An update cannot install without room."
+        : undefined
     });
   }
 
   return rows;
+}
+
+/** Under this much free space a drive is a warning. */
+const lowDiskBytes = 5 * 1024 ** 3;
+
+/** The drive a path is on: its letter on Windows ("c"), its root elsewhere. The same on every platform, so it can be tested anywhere. */
+function driveOf(target: string): string {
+  const letter = /^([a-zA-Z]):/.exec(target.trim());
+  if (letter) return letter[1].toLowerCase();
+  return path.parse(target).root || "/";
 }
 
 export function summarise(rows: OperationRow[]): { ready: number; total: number; failing: number; warnings: number } {
@@ -219,11 +253,15 @@ function probeWorkspace(root: string): { writable: boolean; error?: string } {
 }
 
 function freeBytesAt(target: string): number | null {
-  try {
-    const stats = statfsSync(target);
-    return stats.bavail * stats.bsize;
-  } catch {
-    return null;
+  // A folder not made yet (the runtime folder before anything is installed) is on the same drive
+  // as the nearest folder above it that is there.
+  for (let at = path.resolve(target); ; at = path.dirname(at)) {
+    try {
+      const stats = statfsSync(at);
+      return stats.bavail * stats.bsize;
+    } catch {
+      if (path.dirname(at) === at) return null;
+    }
   }
 }
 
@@ -256,6 +294,8 @@ export async function gatherFacts(webUrl = process.env.TRHAI_WEB_URL ?? "http://
       : { available: false, detail: whisper.reason },
     ffmpeg: { found: ffmpegAvailable(), source: ffmpegSource() },
     workspace: { path: root, writable: workspace.writable, error: workspace.error, freeBytes: freeBytesAt(root) },
+    // Where the files really are: the usual path can be a junction to another drive (storagePlacement.ts).
+    appData: { path: realLocation(runtimeDir()), freeBytes: freeBytesAt(realLocation(runtimeDir())) },
     stores: { failing: persistenceFailures().map((entry) => entry.store), locked: lockedProtectedFiles() },
     schedules: { count: listSchedules().length },
     memory: { freeBytes: os.freemem(), totalBytes: os.totalmem() }

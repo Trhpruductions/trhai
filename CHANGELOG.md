@@ -8,6 +8,35 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The models go on the drive with the most room**: the engine and the models (28 GB on the PC this is
+  built on) were always kept under the user's app data folder, on the system drive, which is often the fullest.
+  Now a new copy's first download goes to the PC's roomiest fixed drive (not a USB stick or a network share)
+  when it has at least 10 GB more free, in `<drive>:\TRHAI-Storage\runtime`, and the usual path becomes a
+  junction to it, so every version of the app, the engine and a second copy on the same PC still find
+  everything where they always looked. A copy that has its models already can move them from Settings,
+  Engine and models: everything is copied and checked first, the engine stops for a moment while the path is
+  switched over, and then the old copy is removed. A move refuses, and says why, while a download runs,
+  while another copy of the app has the engine, or when the drive is short of room; one that fails leaves the
+  models where they were. The System screen reads the drive the files are really on.
+  (`apps/api/src/services/storagePlacement.ts`; the tests never read or move anything on the PC they run on.)
+
+- **The System screen checks the drive the models and updates are on**: it read free space only where the
+  workspace is. The models, downloaded updates and the app's own data are under the user's app data folder,
+  on the system drive, and the workspace is often somewhere else. On the PC this is built on the workspace
+  drive had 1,317 GB free and the system drive 1.9 GB, too little for an update to install, and the screen
+  said all was well. Now, when they are different drives, each has its own row and a warning under 5 GB
+  says what is kept there; on one drive the one row says it holds both.
+
+- **The tests take their temp folders away**: the API tests make a throwaway folder wherever they need
+  one and almost none removed it. A full run left about seven hundred; the PC this is built on held 145,000
+  of them. Now a run's temp folder is its own (`apps/api/tests/setup/isolate-state.ts` points `TEMP` at a
+  folder made for the run) and that one folder is removed when the run ends, with everything the tests and
+  the programs they start put in it. A test's data folder (`dataRoot`) goes the same way when one test file
+  is run on its own, and both removals come after the activity record is saved as the process ends
+  (`atProcessEnd`), which otherwise put the folder back. The desktop tests, which left seventeen a
+  run, have the same set-up (`apps/desktop/tests/setup/own-temp.ts`). Nothing in the app changes. The
+  folders already left on a PC are not touched.
+
 - **What's new opens at its top**: the whole dialog scrolled, and opening it puts the keyboard on "Got it"
   at the end, so a long list of notes opened at its last lines with the title out of sight - in the app's
   own default window (1360 by 860), with the eleven notes 0.1.13 will carry. Found while showing the app

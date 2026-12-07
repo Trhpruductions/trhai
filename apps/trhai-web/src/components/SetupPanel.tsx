@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../os/ui/Icon";
 import {
-  describeHardware, formatBytes, initialSelection, initialToolSelection, jobPercent, plannedBytes, readSetup, removeInstalledModel,
-  startInstall, stepText, stopInstall, toolHasMore, toolRemainingBytes, type SetupStatus
+  describeHardware, formatBytes, initialSelection, initialToolSelection, jobPercent, moveStorage, moveText, plannedBytes, readSetup,
+  removeInstalledModel, startInstall, stepText, stopInstall, toolHasMore, toolRemainingBytes, type SetupStatus
 } from "../lib/setup";
 import "./setup.css";
 
@@ -12,11 +12,11 @@ import "./setup.css";
 // install itself with its progress. Shown on its own the first time AETHQORIN
 // runs without them (SetupScreen), and in Settings > Engine and models.
 
-/** Reads the setup status, every second while an install runs and every 15 s otherwise. */
+/** Reads the setup status, every second while an install or a move runs and every 15 s otherwise. */
 export function useSetupStatus(): { status: SetupStatus | null; failed: boolean; replace: (next: SetupStatus) => void } {
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [failed, setFailed] = useState(false);
-  const running = status?.job?.state === "running";
+  const running = status?.job?.state === "running" || status?.storage?.move?.state === "running";
 
   useEffect(() => {
     let alive = true;
@@ -264,11 +264,74 @@ export function SetupPanel({ mode, focus = "everything", onDone }: { mode: "firs
           <button type="button" className="os-btn os-btn-primary" onClick={onDone}><Icon name="check" size={15} />Start using AETHQORIN</button>
         ) : null}
       </div>
+      {mode === "settings" && status.storage ? <StorageLine status={status} onStatus={replace} /> : null}
       <p className="os-faint os-small">
         Everything comes from its makers&rsquo; own releases, and each file is checked against the fingerprint they published before it is used.
-        A download that stops carries on from where it stopped. Stored in {status.runtimeDir}
+        A download that stops carries on from where it stopped. Stored in {status.storage?.storedAt ?? status.runtimeDir}
         {status.freeBytes !== null ? `, which has ${formatBytes(status.freeBytes)} free` : ""}.
       </p>
     </div>
+  );
+}
+
+/**
+ * Where the engine and the models are, and moving them to a roomier drive: offered when another of
+ * this PC's own drives has at least 10 GB more free. Two steps, because it takes minutes and stops
+ * the engine for a moment.
+ */
+function StorageLine({ status, onStatus }: { status: SetupStatus; onStatus: (next: SetupStatus) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const storage = status.storage;
+  if (!storage) return null;
+  const move = storage.move;
+  const moving = move?.state === "running";
+  const better = storage.better;
+  const downloading = status.job?.state === "running";
+
+  const start = async () => {
+    if (!better) return;
+    setSending(true);
+    setRefused(null);
+    const result = await moveStorage(better.letter);
+    setSending(false);
+    setAsking(false);
+    if (result.ok) onStatus(result.status);
+    else setRefused(result.reason);
+  };
+
+  return (
+    <section className="setup-storage" aria-label="Where the models are kept">
+      <p>
+        The engine and models take {formatBytes(storage.sizeBytes)}
+        {storage.drive ? ` on drive ${storage.drive}:` : ""}.
+        {better && !moving ? ` Drive ${better.letter}: has ${formatBytes(better.freeBytes)} free.` : ""}
+      </p>
+      {move ? (
+        <p className={`setup-note ${move.state === "failed" ? "bad" : "ok"}`} role={move.state === "failed" ? "alert" : "status"}>{moveText(move)}</p>
+      ) : null}
+      {refused ? <p className="setup-note bad" role="alert">{refused}</p> : null}
+      {better && !moving ? (
+        asking ? (
+          <div className="os-view-actions">
+            <button type="button" className="os-btn os-btn-primary" disabled={sending} onClick={() => void start()}>
+              <Icon name="check" size={15} />Move {formatBytes(storage.sizeBytes)} to {better.letter}: now
+            </button>
+            <button type="button" className="os-btn" disabled={sending} onClick={() => setAsking(false)}>Cancel</button>
+            <span className="os-faint os-small">
+              Takes a few minutes. Everything is copied and checked first; the engine stops for a moment at the end, and then the old copy is removed.
+            </span>
+          </div>
+        ) : (
+          <div className="os-view-actions">
+            <button type="button" className="os-btn" disabled={downloading} onClick={() => setAsking(true)}>
+              <Icon name="down" size={15} />Move to drive {better.letter}:
+            </button>
+            {downloading ? <span className="os-faint os-small">After the download has finished.</span> : null}
+          </div>
+        )
+      ) : null}
+    </section>
   );
 }
