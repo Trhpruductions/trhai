@@ -75,6 +75,22 @@ test("a model's record reads as how often it answered, then only what was measur
   assert.equal(modelRecordWords(record({ calls: 1, answeredShare: 1, medianCharsPerSecond: 2 })).facts[0], "Writes about 1 word a second", "never \"1 words\"");
 });
 
+test("a model's loads read as how many and how long, and a model only loaded has no answers to report", () => {
+  const loaded = modelRecordWords(record({ calls: 12, answeredShare: 1, medianFirstWordMs: 900, loads: 5, loadsFailed: 0, medianLoadMs: 4200, toolCalls: 2, toolCallsOkShare: 1 }));
+  assert.deepEqual(loaded.facts, ["First word in 900 ms (typical)", "Loaded 5 times, typically in 4.2 s", "2 tool calls, 100% with a result"]);
+  assert.deepEqual(modelRecordWords(record({ calls: 3, answeredShare: 1, loads: 1, medianLoadMs: null })).facts, ["Loaded 1 time"], "no time measured: none shown");
+  assert.deepEqual(modelRecordWords(record({ calls: 3, answeredShare: 1, loads: 0, loadsFailed: 0, medianLoadMs: null })).facts, [], "never loaded here: nothing said");
+  assert.deepEqual(modelRecordWords(record({ calls: 2, answeredShare: 0.5, failed: 1, loads: 1, medianLoadMs: 30000, loadsFailed: 2 })).facts,
+    ["Loaded 1 time, typically in 30 s", "1 refused by the engine, 2 loads failed"]);
+  // Loaded by a warm-up and not asked anything yet.
+  const onlyLoaded = modelRecordWords(record({ calls: 0, loads: 1, medianLoadMs: 5100 }));
+  assert.equal(onlyLoaded.headline, "Not asked yet");
+  assert.equal(onlyLoaded.tone, "");
+  assert.deepEqual(onlyLoaded.facts, ["Loaded 1 time, typically in 5.1 s"]);
+  // A record from an API that does not count loads: read as before.
+  assert.deepEqual(modelRecordWords(record({ calls: 1, answeredShare: 1 })).facts, []);
+});
+
 test("durations read short", () => {
   assert.equal(shortDuration(850), "850 ms");
   assert.equal(shortDuration(1240), "1.2 s");
