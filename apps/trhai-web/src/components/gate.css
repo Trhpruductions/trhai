@@ -239,6 +239,7 @@
   background: linear-gradient(90deg, transparent, var(--g-cyan-bright), transparent) no-repeat;
   background-size: 40% 100%;
   animation: gate-sweep 6s ease-in-out infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 @keyframes gate-sweep { 0% { background-position: -40% 0; } 60%, 100% { background-position: 140% 0; } }
 .gate-cut {
@@ -268,7 +269,7 @@
 .gate-tabs[data-mode="register"] .gate-tab-glider { transform: translateX(100%); }
 
 .gate-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 10px; letter-spacing: 0.24em; color: var(--g-cyan-bright); }
-.gate-eyebrow .gate-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--g-ok); box-shadow: 0 0 8px var(--g-ok); animation: gate-pulse 2.4s ease-in-out infinite; }
+.gate-eyebrow .gate-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--g-ok); box-shadow: 0 0 8px var(--g-ok); animation: gate-pulse 2.4s ease-in-out infinite; animation-play-state: var(--ambient-motion, running); }
 @keyframes gate-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 .gate-title { margin: 8px 0 4px; font-size: 24px; font-weight: 600; letter-spacing: 0.005em; }

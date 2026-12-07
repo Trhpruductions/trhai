@@ -139,6 +139,7 @@ body::before {
     radial-gradient(70ch 50ch at 102% -4%, rgba(120, 110, 255, 0.07), transparent 70%),
     radial-gradient(64ch 60ch at 50% 108%, rgba(53, 199, 255, 0.06), transparent 72%);
   animation: cc-atmosphere-drift 46s ease-in-out infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 @keyframes cc-atmosphere-drift {
@@ -200,6 +201,7 @@ body::after {
     radial-gradient(34ch 15ch at 66% 100%, rgba(120, 200, 255, 0.09), transparent 70%),
     radial-gradient(30ch 14ch at 90% 100%, rgba(255, 150, 90, 0.08), transparent 70%);
   animation: cc-horizon-drift 60s ease-in-out infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 @keyframes cc-horizon-drift {
@@ -451,4 +453,14 @@ button, input, select, textarea {
    underneath. The one behind is shown again when the one in front closes. */
 [inert]:has(> [aria-modal="true"]) {
   visibility: hidden;
+}
+
+/* Behind another program - a game, the browser - the endless decoration pauses: drawn where nobody is
+   looking, it still costs the graphics card every frame. data-window="back" is put on the page by
+   trackWindowFront (lib/frameRate.ts) and taken away the moment this window is in front again. Each
+   endless decorative animation reads --ambient-motion; what shows work in progress (thinking dots, the
+   typing cursor, a spinner, the microphone) keeps moving. tests/frame-rate.test.ts holds every stylesheet
+   to it. */
+html[data-window="back"] {
+  --ambient-motion: paused;
 }

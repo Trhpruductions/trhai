@@ -95,7 +95,7 @@
 
 /* status dot, shared everywhere */
 .trh-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-mut); display: inline-block; box-shadow: 0 0 6px currentColor; }
-.trh-brand-status.ok .trh-dot, .trh-ok .trh-dot, .trh-online .trh-dot { background: var(--c-ok); color: var(--c-ok); animation: trh-pulse 2.4s var(--ease, ease) infinite; }
+.trh-brand-status.ok .trh-dot, .trh-ok .trh-dot, .trh-online .trh-dot { background: var(--c-ok); color: var(--c-ok); animation: trh-pulse 2.4s var(--ease, ease) infinite; animation-play-state: var(--ambient-motion, running); }
 .trh-warn .trh-dot, .trh-standby .trh-dot { background: var(--c-warn); color: var(--c-warn); }
 .trh-danger .trh-dot, .trh-offline .trh-dot { background: var(--c-danger); color: var(--c-danger); }
 .trh-accent .trh-dot { background: var(--c-cyan); color: var(--c-cyan); }
@@ -171,8 +171,8 @@
 .trh-wire-face { fill: rgba(40, 120, 190, 0.06); stroke: var(--c-cyan); stroke-width: 1; opacity: 0.7; }
 .trh-wire-line { stroke: rgba(90, 190, 255, 0.5); stroke-width: 0.8; }
 .trh-wire-core { fill: rgba(56, 208, 255, 0.25); stroke: var(--c-cyan-bright); stroke-width: 1.4; filter: drop-shadow(0 0 8px rgba(56, 208, 255, 0.8)); }
-.trh-wire-spin { animation: trh-spin 26s linear infinite; transform-origin: center; }
-.trh-wire-core { animation: trh-breathe 3.6s var(--ease, ease) infinite; transform-origin: center; }
+.trh-wire-spin { animation: trh-spin 26s linear infinite; animation-play-state: var(--ambient-motion, running); transform-origin: center; }
+.trh-wire-core { animation: trh-breathe 3.6s var(--ease, ease) infinite; animation-play-state: var(--ambient-motion, running); transform-origin: center; }
 
 @keyframes trh-spin { to { transform: rotate(360deg); } }
 @keyframes trh-spin-rev { to { transform: rotate(-360deg); } }
@@ -196,9 +196,9 @@
 .trh-core-particles { width: min(60vh, 540px); height: min(60vh, 540px); opacity: 0.6; z-index: 0; }
 .trh-core-arcs { width: min(64vh, 580px); height: min(64vh, 580px); fill: none; z-index: 0; }
 .trh-arc { stroke: var(--c-line); stroke-width: 1; transform-origin: 340px 340px; }
-.trh-arc-1 { stroke-dasharray: 6 22; animation: trh-spin 60s linear infinite; }
-.trh-arc-2 { stroke: rgba(90, 190, 255, 0.22); stroke-dasharray: 2 14; animation: trh-spin-rev 42s linear infinite; }
-.trh-arc-3 { stroke-dasharray: 40 20; stroke: rgba(90, 190, 255, 0.3); animation: trh-spin 30s linear infinite; }
+.trh-arc-1 { stroke-dasharray: 6 22; animation: trh-spin 60s linear infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-arc-2 { stroke: rgba(90, 190, 255, 0.22); stroke-dasharray: 2 14; animation: trh-spin-rev 42s linear infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-arc-3 { stroke-dasharray: 40 20; stroke: rgba(90, 190, 255, 0.3); animation: trh-spin 30s linear infinite; animation-play-state: var(--ambient-motion, running); }
 .trh-core .coregl { position: relative; z-index: 1; }
 .trh-core .coregl canvas { filter: drop-shadow(0 0 30px rgba(40, 140, 220, 0.4)); }
 .trh-core-mark { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); z-index: 2; text-align: center; pointer-events: none; }
@@ -348,11 +348,11 @@
 .trh-head-outline { fill: none; stroke: var(--c-cyan); stroke-width: 1.4; opacity: 0.75; filter: drop-shadow(0 0 5px rgba(56, 208, 255, 0.5)); }
 .trh-head-link { stroke: rgba(90, 190, 255, 0.45); stroke-width: 0.8; fill: none; }
 .trh-head-node { fill: var(--c-cyan-bright); filter: drop-shadow(0 0 4px rgba(56, 208, 255, 0.9)); }
-.trh-head-node.trh-n1 { animation: trh-node 2.2s ease infinite; }
-.trh-head-node.trh-n2 { animation: trh-node 2.2s ease 0.4s infinite; }
-.trh-head-node.trh-n3 { animation: trh-node 2.2s ease 0.8s infinite; }
-.trh-head-node.trh-n4 { animation: trh-node 2.2s ease 1.2s infinite; }
-.trh-head-node.trh-n5 { animation: trh-node 2.2s ease 1.6s infinite; }
+.trh-head-node.trh-n1 { animation: trh-node 2.2s ease infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-head-node.trh-n2 { animation: trh-node 2.2s ease 0.4s infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-head-node.trh-n3 { animation: trh-node 2.2s ease 0.8s infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-head-node.trh-n4 { animation: trh-node 2.2s ease 1.2s infinite; animation-play-state: var(--ambient-motion, running); }
+.trh-head-node.trh-n5 { animation: trh-node 2.2s ease 1.6s infinite; animation-play-state: var(--ambient-motion, running); }
 @keyframes trh-node { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
 /* recent activity */

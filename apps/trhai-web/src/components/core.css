@@ -26,6 +26,7 @@
   stroke-opacity: 0.55;
   stroke-dasharray: 52 16 4 16;
   animation: core-spin 24s linear infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .ring-mid {
@@ -38,6 +39,7 @@
 .ring-mid-spin {
   transform-origin: 120px 120px;
   animation: core-spin 16s linear infinite reverse;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .ring-inner {
@@ -45,12 +47,13 @@
   stroke-opacity: 0.4;
   stroke-dasharray: 2 9;
   animation: core-spin 36s linear infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .tick { stroke: var(--accent); stroke-opacity: 0.22; stroke-width: 1; }
 .tick-major { stroke-opacity: 0.5; stroke-width: 1.5; }
 
-.core-ticks-inner { animation: core-spin 90s linear infinite reverse; transform-origin: 120px 120px; }
+.core-ticks-inner { animation: core-spin 90s linear infinite reverse; animation-play-state: var(--ambient-motion, running); transform-origin: 120px 120px; }
 .core-ticks-inner .tick { stroke-opacity: 0.14; }
 .core-ticks-inner .tick-major { stroke-opacity: 0.34; }
 
@@ -73,9 +76,9 @@
 }
 
 .arc-spin { transform-origin: 120px 120px; }
-.arc-spin-a { animation: core-spin 19s linear infinite; }
-.arc-spin-b { animation: core-spin 13s linear infinite reverse; }
-.arc-spin-c { animation: core-spin 27s linear infinite; }
+.arc-spin-a { animation: core-spin 19s linear infinite; animation-play-state: var(--ambient-motion, running); }
+.arc-spin-b { animation: core-spin 13s linear infinite reverse; animation-play-state: var(--ambient-motion, running); }
+.arc-spin-c { animation: core-spin 27s linear infinite; animation-play-state: var(--ambient-motion, running); }
 
 .ring-inner-2 {
   stroke: var(--accent-strong);
@@ -84,11 +87,13 @@
   stroke-linecap: round;
   transform-origin: 120px 120px;
   animation: core-spin 11s linear infinite reverse;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .orbiter-spin {
   transform-origin: 120px 120px;
   animation: core-spin 9s linear infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .orbiter {
@@ -110,6 +115,7 @@
 .bracket-spin {
   transform-origin: 120px 120px;
   animation: core-spin 60s linear infinite reverse;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .core-thinking .bracket-spin { animation-duration: 24s; }
@@ -122,6 +128,7 @@
 .core-sweep {
   transform-origin: 120px 120px;
   animation: core-spin 8s linear infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .sweep-fill {
@@ -131,6 +138,7 @@
 
 .core-bloom {
   animation: core-breathe 6s var(--ease) infinite;
+  animation-play-state: var(--ambient-motion, running);
   transform-origin: 120px 120px;
 }
 
@@ -144,6 +152,7 @@
 .core-orb {
   transform-origin: 120px 120px;
   animation: core-breathe 4s var(--ease) infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .core-orb-ring {
@@ -153,6 +162,7 @@
   stroke-opacity: 0.6;
   transform-origin: 120px 120px;
   animation: core-breathe 4s var(--ease) infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 
 .core-offline .ring,
