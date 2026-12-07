@@ -69,16 +69,18 @@ jobs:
         run: npm test
 
       # The installed app does not run the sources the tests run: it runs the API as
-      # one bundled file (apps/api/dist/server.mjs). Until 2026-12-06 nothing built or
-      # started that file before a release was tagged. This builds it and starts it
-      # once, the way the desktop shell does, with its own empty data folder and no
-      # model: /health, a request from the installed window's own origin (refused from
-      # 0.1.10 to 0.1.11, which locked every installed copy out), a request from
-      # another site (must be refused), and a request done as steps.
+      # one bundled file (apps/api/dist/server.mjs), and its window loads Next's
+      # standalone build served by scripts/serve.mjs. Until 2026-12-06 nothing started
+      # either before a release was tagged. This bundles the API and starts both once,
+      # the way the desktop shell does, with an empty data folder and no model:
+      # /health, a request from the installed window's own origin (refused from 0.1.10
+      # to 0.1.11, which locked every installed copy out), a request from another site
+      # (must be refused), a request done as steps, the app's page, and a script and a
+      # stylesheet that page names. The standalone build comes from the Build step above.
       - name: Bundle the API
         run: npm run bundle --workspace @ascend/api
 
-      - name: Start the bundled API as the installed app does
+      - name: Start the API and the web server as the installed app does
         run: npm run verify:bundle
 
       # Nothing else covers these. The launcher and its helpers are PowerShell,
