@@ -8,6 +8,16 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **One dialog at a time**: on a fresh install two notices open by themselves within a moment of each
+  other - first-run setup and What's new. Whichever opened last had the keyboard and the mouse, but they were
+  drawn in the order they sit in the page, so the one on top could be the one out of reach: "Got it" did
+  nothing, the click went to the setup dialog hidden underneath (where it could tick a box unseen), and
+  Escape closed both at once. Found while showing the app live. Now the dialog opened last is the only one
+  seen and used; the one behind comes back when it closes, and the page comes back when the last one has
+  closed, whichever closes first. Escape closes the one in front only. The same holds for every dialog
+  built on `useDialogFocus` (the required update, the paywall, the consent prompt, the legal texts, the
+  command palette).
+
 - **A required update is required again to the copies people have**: a required release's page carries one
   fixed line, and every version from 0.1.8 to 0.1.12 looks for it letter for letter: "Required update: TRH AI
   downloads this one by itself and restarts to install it." The rename to AETHQORIN (2026-12-02) changed the

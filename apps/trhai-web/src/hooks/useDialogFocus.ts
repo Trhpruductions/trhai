@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { focusableSelector, isolate, nextFocusIndex } from "../lib/focus";
+import { focusableSelector, isLive, isolate, nextFocusIndex } from "../lib/focus";
 
 /**
  * Makes an element behave as a modal dialog for the keyboard: focus moves into it when it
@@ -30,6 +30,8 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, onClose?: (
     (controls()[0] ?? node).focus();
 
     const onKey = (event: KeyboardEvent) => {
+      // A dialog another has opened over hears nothing: Escape closes the one in front, not both.
+      if (!isLive(node)) return;
       if (event.key === "Escape" && closer.current) {
         event.preventDefault();
         event.stopPropagation();

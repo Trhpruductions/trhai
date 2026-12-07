@@ -61,15 +61,50 @@ export type IsolatableNode = {
   inert?: boolean;
 };
 
+/** True when nothing has put the node out of reach: neither it nor anything it sits in is inert. */
+export function isLive(node: IsolatableNode): boolean {
+  for (let self: IsolatableNode | null = node; self; self = self.parentElement) {
+    if (self.inert) return false;
+  }
+  return true;
+}
+
+// The dialogs that are open, in the order they opened. Only the last one is live: the page and
+// every earlier dialog are inert behind it. Two notices can open on their own within a moment of
+// each other (first-run setup and What's new, on a fresh install), and either can close first.
+const openDialogs: IsolatableNode[] = [];
+let undoIsolation: (() => void) | null = null;
+
+function isolateLastOpened(): void {
+  undoIsolation?.();
+  undoIsolation = null;
+  const last = openDialogs[openDialogs.length - 1];
+  if (last) undoIsolation = isolateOnly(last);
+}
+
 /**
  * Makes everything outside a node inert - out of reach of the keyboard, a screen reader and
- * the mouse - until the returned function is called. On the way up to the root, each
- * ancestor's other children are marked; what was inert already is left alone and not
- * undone, so a dialog opened over another dialog gives back exactly what it took. The
- * node and its ancestors are made live for the duration, whatever an earlier dialog did
- * to them, and put back as they were.
+ * the mouse - until the returned function is called. A dialog opened over another takes over:
+ * the earlier one goes inert with the rest of the page, and is live again when the later one
+ * closes. Whichever closes first, the page comes back only when the last one has closed.
  */
 export function isolate(node: IsolatableNode): () => void {
+  openDialogs.push(node);
+  isolateLastOpened();
+  return () => {
+    const at = openDialogs.lastIndexOf(node);
+    if (at === -1) return;
+    openDialogs.splice(at, 1);
+    isolateLastOpened();
+  };
+}
+
+/**
+ * On the way up to the root, each ancestor's other children are marked; what was inert
+ * already is left alone and not undone. The node and its ancestors are made live for the
+ * duration, whatever made them inert, and put back as they were.
+ */
+function isolateOnly(node: IsolatableNode): () => void {
   const marked: IsolatableNode[] = [];
   const revived: IsolatableNode[] = [];
   for (let self: IsolatableNode | null = node; self; self = self.parentElement) {

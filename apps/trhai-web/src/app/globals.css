@@ -442,3 +442,13 @@ button, input, select, textarea {
   border-width: 0 1px 1px 0;
   border-bottom-right-radius: var(--radius-lg);
 }
+
+/* One dialog at a time. A dialog that another has opened over is inert (hooks/useDialogFocus):
+   out of reach of the mouse and the keyboard. It must be out of sight as well. Dialogs are drawn
+   in the order they sit in the page, not the order they opened, so of two notices that open by
+   themselves at start-up (first-run setup and What's new, on a fresh install) the one on top
+   could be the one out of reach: "Got it" did nothing, and the click went to the dialog hidden
+   underneath. The one behind is shown again when the one in front closes. */
+[inert]:has(> [aria-modal="true"]) {
+  visibility: hidden;
+}
