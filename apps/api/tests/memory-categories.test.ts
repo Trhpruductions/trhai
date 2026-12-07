@@ -254,13 +254,18 @@ async function startTestServer() {
 
 const json = (body: unknown, method = "POST") => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+type Listed = { category: string; filedByYou: boolean; id: string };
+type Reply = { categories: string[]; memories: Listed[]; memory: Listed };
+/** What a reply carries under `data`. */
+const data = async (response: Response): Promise<Reply> => ((await response.json()) as { data: Reply }).data;
+
 test("the memory routes list categories, make one, file a memory, and remove a category", async () => {
   resetAssistMemory();
   const server = await startTestServer();
   try {
     const made = await fetch(`${server.baseUrl}/v1/assist/memory/categories`, json({ sessionId: "cat-route", name: " Free City RP " }));
     assert.equal(made.status, 201);
-    assert.deepEqual((await made.json()).data.categories, [...builtInMemoryCategories, "Free City RP"]);
+    assert.deepEqual((await data(made)).categories, [...builtInMemoryCategories, "Free City RP"]);
     assert.equal((await fetch(`${server.baseUrl}/v1/assist/memory/categories`, json({ sessionId: "cat-route", name: "free city rp" }))).status, 200);
     assert.equal((await fetch(`${server.baseUrl}/v1/assist/memory/categories`, json({ sessionId: "cat-route", name: "  " }))).status, 400);
     assert.equal((await fetch(`${server.baseUrl}/v1/assist/memory/categories`, json({ name: "No session" }))).status, 400);
@@ -270,30 +275,30 @@ test("the memory routes list categories, make one, file a memory, and remove a c
     assert.equal(saved.status, 201);
     const plain = await fetch(`${server.baseUrl}/v1/assist/memory`, json({ sessionId: "cat-route", text: "my api port is 8080" }));
     assert.equal(plain.status, 201);
-    const portId = (await plain.json()).data.memory.id as string;
+    const portId = (await data(plain)).memory.id;
 
-    let listed = (await (await fetch(`${server.baseUrl}/v1/assist/memory?sessionId=cat-route`)).json()).data;
+    let listed = await data(await fetch(`${server.baseUrl}/v1/assist/memory?sessionId=cat-route`));
     assert.deepEqual(listed.categories, [...builtInMemoryCategories, "Free City RP"]);
-    assert.deepEqual(listed.memories.map((entry: { body: string; category: string; filedByYou: boolean }) => [entry.category, entry.filedByYou]).sort(),
+    assert.deepEqual(listed.memories.map((entry) => [entry.category, entry.filedByYou]).sort(),
       [["Free City RP", true], ["Technical configuration", false]]);
 
     // File the other one by hand, then take it out again.
     const filed = await fetch(`${server.baseUrl}/v1/assist/memory/${portId}`, json({ sessionId: "cat-route", category: "Business" }, "PATCH"));
     assert.equal(filed.status, 200);
-    assert.equal((await filed.json()).data.memory.category, "Business");
+    assert.equal((await data(filed)).memory.category, "Business");
     const out = await fetch(`${server.baseUrl}/v1/assist/memory/${portId}`, json({ sessionId: "cat-route", category: null }, "PATCH"));
-    assert.equal((await out.json()).data.memory.category, "");
+    assert.equal((await data(out)).memory.category, "");
 
     // Another person's key cannot file it.
     assert.equal((await fetch(`${server.baseUrl}/v1/assist/memory/${portId}`, json({ sessionId: "someone-else", category: "Business" }, "PATCH"))).status, 404);
 
     const removed = await fetch(`${server.baseUrl}/v1/assist/memory/categories/${encodeURIComponent("Free City RP")}?sessionId=cat-route`, { method: "DELETE" });
     assert.equal(removed.status, 200);
-    assert.deepEqual((await removed.json()).data.categories, [...builtInMemoryCategories]);
+    assert.deepEqual((await data(removed)).categories, [...builtInMemoryCategories]);
     assert.equal((await fetch(`${server.baseUrl}/v1/assist/memory/categories/Personal?sessionId=cat-route`, { method: "DELETE" })).status, 404);
 
     // Both memories are still there.
-    listed = (await (await fetch(`${server.baseUrl}/v1/assist/memory?sessionId=cat-route`)).json()).data;
+    listed = await data(await fetch(`${server.baseUrl}/v1/assist/memory?sessionId=cat-route`));
     assert.equal(listed.memories.length, 2);
   } finally {
     await server.close();
