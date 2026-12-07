@@ -16,7 +16,7 @@
     "start": "electron dist/main.js",
     "lint": "eslint --config ../../apps/trhai-web/eslint.config.mjs --rule \"@next/next/no-html-link-for-pages: off\" src renderer",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test --import ./tests/setup/own-temp.ts tests/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
