@@ -28,6 +28,7 @@ const {
   builtInMemoryCategories, cleanMemoryCategory, maxMemoryCategoryLength, maxOwnMemoryCategories, orderMemoryCategories, placeMemory
 } = await import("../src/services/memoryCategories.js");
 const { writeProtectedJsonFile } = await import("../src/services/protectedJson.js");
+const { buildExport } = await import("../src/services/privacy.js");
 
 test.after(() => {
   rmSync(dataDir, { recursive: true, force: true });
@@ -222,6 +223,20 @@ test("erasing a person's memory takes the names of their categories too", () => 
   assert.deepEqual(listMemoryCategories("cat-7"), [...builtInMemoryCategories]);
   reloadAssistMemoryFromDisk();
   assert.deepEqual(listMemoryCategories("cat-7"), [...builtInMemoryCategories]);
+});
+
+test("a person's copy of their data holds the categories they made and where they filed each memory", () => {
+  resetAssistMemory();
+  const [port] = recordMemoriesFromMessage("cat-8", "Remember that my api port is 8080.");
+  addMemoryCategory("cat-8", "Nexus Forge");
+  addMemoryCategory("cat-8", "Ruin Gate Studios");
+  setMemoryCategory("cat-8", port.id, "Nexus Forge");
+  addMemoryCategory("cat-9", "Someone else's");
+
+  const copy = buildExport({ key: "cat-8", account: null }, { wholeCopy: false });
+  // Their own names, as they wrote them, in the order they made them; not the built-in three, and not another person's.
+  assert.deepEqual(copy.memoryCategories, ["Nexus Forge", "Ruin Gate Studios"]);
+  assert.equal(copy.memories.find((entry) => entry.id === port.id)?.category, "Nexus Forge");
 });
 
 // --- the routes -------------------------------------------------------------------------------

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditDetail, auditVerb, countByKind, filterMemories, howLearned, kindLabel, type MemoryRow } from "../src/lib/memoryLabels.js";
+import {
+  auditDetail, auditVerb, categoryChoiceFrom, categoryChoiceValue, countByCategory, countByKind, everyCategory, filterMemories, howFiled,
+  howLearned, inCategory, kindLabel, type MemoryRow
+} from "../src/lib/memoryLabels.js";
 
 // The Memory workspace's wording and filtering.
 
@@ -45,4 +48,54 @@ test("the history reads as verbs, without the store's tracing detail", () => {
   assert.equal(auditVerb("cleared"), "Forgot everything");
   assert.equal(auditDetail({ id: "a", memoryId: "1", action: "recorded", detail: "Recorded via explicit-remember: Server restarts at 4am", createdAt: "" }),
     "Server restarts at 4am");
+});
+
+// --- categories (TASKS P3-1) -------------------------------------------------------------------
+
+const filed: MemoryRow[] = [
+  { ...list[0], category: "Free City RP", filedByYou: true },
+  { ...list[1], category: "Personal", filedByYou: false },
+  { ...list[2], category: "", filedByYou: true },
+  // From an API older than categories: no category at all.
+  list[3]
+];
+
+test("a category narrows the list, alone and together with a kind and a search", () => {
+  assert.deepEqual(filterMemories(filed, "", "all", { name: "free city rp" }).map((entry) => entry.id), ["1"]);
+  assert.deepEqual(filterMemories(filed, "", "all", { none: true }).map((entry) => entry.id), ["3", "4"]);
+  assert.deepEqual(filterMemories(filed, "", "all", everyCategory).map((entry) => entry.id), ["1", "2", "3", "4"]);
+  assert.deepEqual(filterMemories(filed, "", "fact", { none: true }).map((entry) => entry.id), ["4"]);
+  assert.deepEqual(filterMemories(filed, "port", "all", { name: "Personal" }), []);
+  // Left out, the category is every category: what the screen did before there were any.
+  assert.deepEqual(filterMemories(filed, "", "fact").map((entry) => entry.id), ["1", "4"]);
+  assert.equal(inCategory(filed[3], { none: true }), true);
+});
+
+test("a search finds a memory by the name of its category", () => {
+  assert.deepEqual(filterMemories(filed, "free city", "all").map((entry) => entry.id), ["1"]);
+});
+
+test("the counts by category add up, in the order given, and nothing is uncounted", () => {
+  const counted = countByCategory(filed, ["Personal", "Business", "Free City RP"]);
+  assert.deepEqual(counted.named, [{ name: "Personal", count: 1 }, { name: "Business", count: 0 }, { name: "Free City RP", count: 1 }]);
+  assert.equal(counted.none, 2);
+  assert.equal(counted.named.reduce((sum, entry) => sum + entry.count, 0) + counted.none, filed.length);
+
+  // A category the list of categories does not have yet is still counted, under its own name.
+  const late = countByCategory(filed, ["Personal"]);
+  assert.deepEqual(late.named, [{ name: "Personal", count: 1 }, { name: "Free City RP", count: 1 }]);
+});
+
+test("the filter's value goes to a select and comes back the same, whatever the category is called", () => {
+  for (const choice of [everyCategory, { none: true as const }, { name: "Free City RP" }, { name: "*" }, { name: "=odd" }, { name: "+" }]) {
+    assert.deepEqual(categoryChoiceFrom(categoryChoiceValue(choice)), choice);
+  }
+});
+
+test("why a memory is where it is reads as words, and filing is in the history", () => {
+  assert.equal(howFiled(filed[0]), "You filed it here");
+  assert.equal(howFiled(filed[2]), "You took it out of every category");
+  assert.match(howFiled(filed[1]), /^Placed by what it says/);
+  assert.match(howFiled(filed[3]), /^Not in a category/);
+  assert.equal(auditVerb("filed"), "Filed");
 });

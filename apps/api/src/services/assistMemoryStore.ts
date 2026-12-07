@@ -552,6 +552,12 @@ export function listMemoryCategories(sessionKey: string): string[] {
   return orderMemoryCategories(ownCategoriesBySession.get(sessionKey) ?? []);
 }
 
+/** Only the categories this person made, as they wrote them: theirs to take in an export. */
+export function listOwnMemoryCategories(sessionKey: string): string[] {
+  loadFromDisk();
+  return [...(ownCategoriesBySession.get(sessionKey) ?? [])];
+}
+
 export type AddCategoryOutcome =
   | { status: "added"; name: string }
   | { status: "exists"; name: string }
