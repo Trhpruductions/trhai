@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Downloads share the internet connection**: a model is gigabytes, and fetched flat out it took the whole
+  connection for as long as it lasted, so every other device in the house (a game, a call, a stream, a phone)
+  slowed down with it. A download now measures what the connection gives it for a few seconds, then keeps to
+  70% of that and leaves the rest for everyone else, measuring again every minute so a busier or quieter
+  connection is followed. Nothing to set; `TRHAI_DOWNLOAD_PACE=full` turns it off. (`downloadPace.ts`, used
+  by every model, engine and tool download in `modelSetup.ts`.)
+
 - **The PC stays usable while the app works**: every heavy program the app starts now runs below normal
   priority, as the model engine already did: ffmpeg (narrated videos, music videos, recordings), the frame
   renderer, whisper, Piper, picture making, a project's tests, and a command the assistant runs (a build or
