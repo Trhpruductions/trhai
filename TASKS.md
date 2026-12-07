@@ -61,7 +61,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P7-1 | A linter for the API, desktop and shared workspaces (the same eslint config as trhai-web) | COMPLETED (api, desktop and shared run eslint with the trhai-web config; `npm run lint` covers all four) | `npm run lint` covers all; CI green | VS Code |
-| P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | NOT STARTED | The 0.1.10 lock-out would be caught | VS Code |
+| P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | IN PROGRESS (the service half is done: CI bundles the API and starts it as the desktop shell does, `npm run verify:bundle`, and the window's own origin must be answered; still to do: the Electron window itself, driven in CI) | The 0.1.10 lock-out would be caught | VS Code |
 | P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | COMPLETED (make_spreadsheet, make_presentation, search_files, search_conversation already had a loop test; tests/thin-tools-agent.test.ts runs the other six through the loop; #195 added stand-in checks to make_spreadsheet) | Each named by at least two test files, one of them through the agent loop | VS Code |
 
 ## Phase 8a - the rename to AETHQORIN (DECISIONS #17)

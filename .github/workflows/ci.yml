@@ -68,6 +68,19 @@ jobs:
       - name: Tests
         run: npm test
 
+      # The installed app does not run the sources the tests run: it runs the API as
+      # one bundled file (apps/api/dist/server.mjs). Until 2026-12-06 nothing built or
+      # started that file before a release was tagged. This builds it and starts it
+      # once, the way the desktop shell does, with its own empty data folder and no
+      # model: /health, a request from the installed window's own origin (refused from
+      # 0.1.10 to 0.1.11, which locked every installed copy out), a request from
+      # another site (must be refused), and a request done as steps.
+      - name: Bundle the API
+        run: npm run bundle --workspace @ascend/api
+
+      - name: Start the bundled API as the installed app does
+        run: npm run verify:bundle
+
       # Nothing else covers these. The launcher and its helpers are PowerShell,
       # so lint, typecheck and the test suite all skip them entirely, and a
       # syntax error in launch-trhai.ps1 would only ever be found by a person

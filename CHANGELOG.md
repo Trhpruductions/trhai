@@ -167,6 +167,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   fresh 30 days when it is used, and the window saves the new date; one left unused for 30 days still
   ends.
 
+- **CI starts the API the way the installed app does** (TASKS P7-2, the service half): every test ran the
+  API from its sources, while the installed app runs one bundled file that nothing built or started until a
+  release. CI now bundles it and starts it once with an empty data folder and no model
+  (`npm run verify:bundle`): `/health`, a request from the installed window's own origin (refused from
+  0.1.10 to 0.1.11, which locked every copy out), a request from another site (must be refused), and a
+  two-step request.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.
