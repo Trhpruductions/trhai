@@ -220,7 +220,7 @@ export function SystemView() {
                       })}
                     </ul>
                   )}
-              <p className="os-faint os-small">Measured on this PC: counts since each model was first used here, times from its latest 50 replies. Counts and times only - nothing that was asked or answered is kept.</p>
+              <p className="os-faint os-small">Measured on this PC: counts since each model was first used here, times from its latest 50 replies and loads. Counts and times only - nothing that was asked or answered is kept.</p>
             </div>
           </section>
 

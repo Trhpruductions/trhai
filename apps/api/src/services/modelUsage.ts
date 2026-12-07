@@ -6,7 +6,8 @@ import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonF
 import { recordPersistFailure, recordPersistSuccess } from "./persistenceHealth.js";
 
 // How each model has done on this PC (KNOWN_ISSUES #8): how often it was asked, how often it answered,
-// how long its first word took, how fast it wrote, how its tool calls went, and how often it declined.
+// how long its first word took, how fast it wrote, how its tool calls went, how often it declined, and
+// how often it had to be loaded onto the card and how long that took.
 //
 // Counts and times only - never a prompt or a reply. Kept for the whole machine, like tool usage,
 // because the models are the machine's; what was asked belongs to whoever asked it.
@@ -43,6 +44,14 @@ export type ModelUsage = {
   /** The newest measurements, for medians: ms to the first word of a streamed reply, and characters written a second. */
   firstWordMs: number[];
   charsPerSecond: number[];
+  /**
+   * Times it was loaded for a request (one already loaded is not counted), loads that failed or ran
+   * out of time, and how long the newest loads took, in ms. With one model on the card at a time,
+   * every change of model is a load, and a slow load is time taken from the reply that waited for it.
+   */
+  loads: number;
+  loadsFailed: number;
+  loadMs: number[];
   lastUsedAt: string | null;
   lastOutcome: ModelCallOutcome | null;
 };
@@ -66,7 +75,7 @@ const usageByModel = new Map<string, ModelUsage>();
 
 const empty = (): ModelUsage => ({
   calls: 0, ok: 0, cutOff: 0, noReply: 0, failed: 0, stopped: 0, declined: 0, toolCalls: 0, toolCallsOk: 0,
-  firstWordMs: [], charsPerSecond: [], lastUsedAt: null, lastOutcome: null
+  firstWordMs: [], charsPerSecond: [], loads: 0, loadsFailed: 0, loadMs: [], lastUsedAt: null, lastOutcome: null
 });
 
 const outcomes: ModelCallOutcome[] = ["ok", "cut-off", "no-reply", "failed", "stopped"];
@@ -79,6 +88,9 @@ function isUsage(value: unknown): value is ModelUsage {
   const usage = value as Partial<ModelUsage>;
   return [usage.calls, usage.ok, usage.cutOff, usage.noReply, usage.failed, usage.stopped, usage.declined, usage.toolCalls, usage.toolCallsOk].every(isCount)
     && isMeasures(usage.firstWordMs) && isMeasures(usage.charsPerSecond)
+    // Absent from a file written before loads were counted: read as none, never as a damaged record.
+    && (usage.loads === undefined || isCount(usage.loads)) && (usage.loadsFailed === undefined || isCount(usage.loadsFailed))
+    && (usage.loadMs === undefined || isMeasures(usage.loadMs))
     && (usage.lastUsedAt === null || typeof usage.lastUsedAt === "string")
     && (usage.lastOutcome === null || outcomes.includes(usage.lastOutcome as ModelCallOutcome));
 }
@@ -90,7 +102,7 @@ function loadFromDisk(): void {
   try {
     const parsed = readProtectedJsonFile(usageFilePath) as { models?: Array<{ name?: unknown; usage?: unknown }> };
     for (const entry of parsed.models ?? []) {
-      if (entry && typeof entry.name === "string" && isUsage(entry.usage)) usageByModel.set(entry.name, structuredClone(entry.usage));
+      if (entry && typeof entry.name === "string" && isUsage(entry.usage)) usageByModel.set(entry.name, { ...empty(), ...structuredClone(entry.usage) });
     }
   } catch {
     // A corrupt file must not take the API down; the counts start again.
@@ -151,6 +163,26 @@ export function recordModelCall(model: string, call: ModelCall, now: Date = new 
   saveToDisk();
 }
 
+/**
+ * `model` was loaded for a request, or could not be. `ms` is from the engine taking the request to
+ * the model being ready. Does not move lastUsedAt: a load is not an answer, and a warm-up loads too.
+ */
+export function recordModelLoad(model: string, load: { ok: boolean; ms?: number }): void {
+  if (!model) return;
+  const usage = usageOf(model);
+  if (load.ok) {
+    usage.loads += 1;
+    if (typeof load.ms === "number" && Number.isFinite(load.ms) && load.ms >= 0) {
+      keep(usage.loadMs, Math.round(load.ms));
+      observe("trhai_model_load_ms", load.ms, { model });
+    }
+  } else {
+    usage.loadsFailed += 1;
+  }
+  increment("trhai_model_loads_total", { model, outcome: load.ok ? "ok" : "failed" });
+  saveToDisk();
+}
+
 /** A tool call `model` made, and whether it came back with a result. */
 export function recordModelToolCall(model: string, ok: boolean): void {
   if (!model) return;
@@ -190,6 +222,9 @@ export type ModelUsageSummary = {
   toolCallsOkShare: number | null;
   medianFirstWordMs: number | null;
   medianCharsPerSecond: number | null;
+  loads: number;
+  loadsFailed: number;
+  medianLoadMs: number | null;
   lastUsedAt: string | null;
   lastOutcome: ModelCallOutcome | null;
 };
@@ -209,6 +244,9 @@ export function summarise(name: string, usage: ModelUsage): ModelUsageSummary {
     toolCallsOkShare: usage.toolCalls > 0 ? usage.toolCallsOk / usage.toolCalls : null,
     medianFirstWordMs: median(usage.firstWordMs),
     medianCharsPerSecond: median(usage.charsPerSecond),
+    loads: usage.loads,
+    loadsFailed: usage.loadsFailed,
+    medianLoadMs: median(usage.loadMs),
     lastUsedAt: usage.lastUsedAt,
     lastOutcome: usage.lastOutcome
   };
