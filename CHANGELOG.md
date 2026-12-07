@@ -20,6 +20,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   *Required update* itself. `scripts/verify/release-check.mjs` had its own copy of the wrong wording and now
   uses the app's.
 
+- **Memories are sorted into categories** (TASKS P3-1): the Memory screen can be narrowed to one part of your
+  life. Three categories come with the app - *Personal*, *Business*, *Technical configuration* - and you make
+  the rest yourself: a project, a place, a client. A memory you have not filed is placed by what it says: one
+  that names a category of yours goes under it, so a project named today gathers the memories that already
+  mention it, and memories saved before this needed no rewriting. Choose another category on any memory to move
+  it, or take it out of every category; removing a category removes no memory. The filter sits beside the
+  search, which also finds a memory by its category's name. Nobody's project names are built in. The
+  assistant's own memory tools are unchanged.
+
 - **The window loads the app once, not twice**: when the app's own web server came up within four seconds of
   the window opening - a quick start - the window loaded the app's page, and about a second and a half later
   loaded it again. On a slower start it did not happen, which is why it went unseen. The timer that keeps trying while the page is not there yet was started even after the page had

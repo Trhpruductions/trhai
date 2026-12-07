@@ -32,7 +32,12 @@ import {
   recordSingleMemory,
   relabelMemory,
   retrieveSessionMemories,
-  setMemoryPinned
+  setMemoryPinned,
+  addMemoryCategory,
+  listFiledMemories,
+  listMemoryCategories,
+  removeMemoryCategory,
+  setMemoryCategory
 } from "./services/assistMemoryStore.js";
 import type { MemoryWriteOutcome } from "./services/replyComposer.js";
 import {
@@ -1300,7 +1305,9 @@ export function createApp(options: AppOptions = {}) {
 
     res.json({
       data: {
-        memories: listSessionMemories(sessionId),
+        // Each with the category it is under: the one chosen for it, or where its own words place it.
+        memories: listFiledMemories(sessionId),
+        categories: listMemoryCategories(sessionId),
         audit: getMemoryAudit(sessionId, 20),
         // How many are kept; past it the oldest unpinned one makes room.
         limit: maxMemoriesPerSession
@@ -1317,7 +1324,8 @@ export function createApp(options: AppOptions = {}) {
     if (!sessionId) return;
 
     const text = typeof req.body?.text === "string" ? req.body.text.replace(/\s+/g, " ").trim().slice(0, 500) : "";
-    const outcome = text ? recordSingleMemory(sessionId, text) : { status: "empty" as const };
+    const category = typeof req.body?.category === "string" ? req.body.category : undefined;
+    const outcome = text ? recordSingleMemory(sessionId, text, category) : { status: "empty" as const };
     if (outcome.status === "empty") {
       res.status(400).json({ code: "INVALID_REQUEST", message: "Say what to remember.", traceId: "trace-local" });
       return;
@@ -1326,6 +1334,38 @@ export function createApp(options: AppOptions = {}) {
       data: outcome.status === "saved" ? { status: "saved", memory: outcome.memory } : { status: "duplicate" },
       traceId: "trace-local"
     });
+  });
+
+  // A category of the person's own, for the Memory screen's filter (TASKS P3-1).
+  app.post("/v1/assist/memory/categories", (req, res) => {
+    const sessionId = requireSessionId(req.body?.sessionId, res, req);
+    if (!sessionId) return;
+
+    const outcome = addMemoryCategory(sessionId, typeof req.body?.name === "string" ? req.body.name : "");
+    if (outcome.status === "invalid") {
+      res.status(400).json({ code: "INVALID_REQUEST", message: "Give the category a name.", traceId: "trace-local" });
+      return;
+    }
+    if (outcome.status === "full") {
+      res.status(409).json({ code: "LIMIT_REACHED", message: "That is as many categories as are kept. Remove one you no longer use first.", traceId: "trace-local" });
+      return;
+    }
+    res.status(outcome.status === "added" ? 201 : 200).json({
+      data: { status: outcome.status, name: outcome.name, categories: listMemoryCategories(sessionId) },
+      traceId: "trace-local"
+    });
+  });
+
+  // Removing a category removes no memory: the ones filed under it are placed by their own words again.
+  app.delete("/v1/assist/memory/categories/:name", (req, res) => {
+    const sessionId = requireSessionId(req.query?.sessionId ?? req.body?.sessionId, res, req);
+    if (!sessionId) return;
+
+    if (!removeMemoryCategory(sessionId, req.params.name)) {
+      res.status(404).json({ code: "NOT_FOUND", message: "There is no category of yours by that name. The three that come with the app stay.", traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { removed: true, categories: listMemoryCategories(sessionId) }, traceId: "trace-local" });
   });
 
   // What the assistant can currently do. The client shows a live indicator from
@@ -2560,6 +2600,14 @@ export function createApp(options: AppOptions = {}) {
       const relabeled = relabelMemory(sessionId, memoryId, req.body.title);
       if (relabeled) {
         updated = relabeled;
+      }
+    }
+
+    // A name files it; null takes it out of every category.
+    if (typeof req.body?.category === "string" || req.body?.category === null) {
+      const filed = setMemoryCategory(sessionId, memoryId, req.body.category);
+      if (filed) {
+        updated = filed;
       }
     }
 
