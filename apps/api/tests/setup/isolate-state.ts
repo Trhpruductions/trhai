@@ -1,7 +1,35 @@
 import { legalFacts } from "@ascend/shared";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+// One folder for everything this process's tests put in the temp folder, removed when the
+// process ends.
+//
+// The tests make a throwaway folder wherever they need one, some three hundred places, and
+// almost none of them takes it away again. Each is small; a full run left about seven
+// hundred, and after ten weeks of runs the temp folder of the PC this is built on held 145,000
+// of them. Nothing says the temp folder is ever emptied.
+//
+// Rather than three hundred clean-ups, and one more for every test written later: the temp
+// folder itself is made this run's own (os.tmpdir() reads these variables each time it is
+// asked), and that one folder is removed at the end. Programs the tests start get the same
+// folder. The runner loads this file too, so the test files' folders sit inside the runner's
+// and whatever a test file could not remove - a file still held open - goes with it.
+//
+// Only the folder made here is ever removed, by the path this process was given for it: not
+// whatever the variables say by then, which a test may have changed.
+const runTemp = mkdtempSync(path.join(tmpdir(), "trhai-t-"));
+process.env.TEMP = runTemp;
+process.env.TMP = runTemp;
+process.env.TMPDIR = runTemp;
+process.on("exit", () => {
+  try {
+    rmSync(runTemp, { recursive: true, force: true, maxRetries: 2 });
+  } catch {
+    // Something in it is still in use. It stays, as all of them did before.
+  }
+});
 
 // Keep the test run out of the real machine's state.
 //
