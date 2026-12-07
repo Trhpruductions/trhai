@@ -197,6 +197,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   server and modules in place, and start the installed program through the same nine checks
   (`npm run verify:setup`). It runs on GitHub's build machines only: it installs for the current
   user. A release that fails it is not published.
+- **An update is taken by an installed copy before the version is published**: a version whose own
+  updater is broken can never be repaired by an update (0.1.10 and 0.1.11 cannot see a release), and
+  nothing checked that path before a version went out. CI and the Release workflow now start the
+  installed app with its update feed pointed at a folder on the build machine and drive its own
+  updater through the window: it must see the newer version, download it, accept its checksum, quit
+  into the installer, become the new version and come back by itself, and the updated program must
+  start (`npm run verify:update`). Every build updates to itself under the next version number; on
+  the release branch the published release also updates to the new build. A release that fails it is
+  not published.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.

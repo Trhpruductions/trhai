@@ -26,6 +26,7 @@ apps/api/workspace/
 
 # Generated desktop release files
 apps/desktop/release/
+apps/desktop/release-next/
 ascend-ai-export.zip
 
 # License signing keys and the record of issued keys never belong in the repo.

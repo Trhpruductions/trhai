@@ -76,7 +76,8 @@ it but those copies must install it by hand).
   P7-2): the bundled API and the standalone web server are started as the installed app starts them;
   the packaged app is started and must open its window, reach its API from the window and stop its
   services when closed; the Setup file is installed over the published release and the installed
-  program started. A release that fails one is not published. They run on GitHub's machines, not on
+  program started; an installed copy takes an update through its own updater and comes back as the
+  new version. A release that fails one is not published. They run on GitHub's machines, not on
   a person's PC.
 
 ## Partially operational
@@ -110,8 +111,8 @@ it but those copies must install it by hand).
 
 - GitHub (pull requests, issues, pushing), database, deployment, project-management, dependency-audit and
   code-quality tools do not exist as tools (`run_command` can run the commands when machine access is on).
-- A check of the update as an installed copy performs it (its own download and restart); it is done
-  by hand after a release.
+- A check that a required update is taken without being asked (the app reads that from the release
+  page); it is done by hand after a release.
 - Several models on one task.
 - Owner decisions pending: machine access default, the installer's identity, the logo, voice licences,
   who already paid, code signing, LICENSE file, the fate of `apps/web` and two unused modules, the
