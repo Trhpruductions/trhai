@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A scheduled question that could not be answered is logged as Failed, not Ran**: with no model running, a
+  schedule that asks something ("Summarise my notes" every morning) got the reply "I couldn't answer that just
+  now. No local model..." and its run was logged as *Ran*, in green, with that reply beside it. A reply is not
+  the work. A run is now *Failed* when the assistant could not answer or finish, when it stopped to ask for a
+  yes nobody is there to give, or when a request in several steps did not finish them all; the reply is kept as
+  the reason, and the notification reads "This didn't run: ...". Reminders and flows are unchanged. The Tasks
+  screen's run log is the same to look at; how each line reads (a run in progress is *Running*, never *Didn't
+  finish*) now has its own tests.
+
 - **One question is one question**: "Explain the difference between artificial intelligence, machine learning,
   and large language models. Give me a clear explanation with examples." was cut at its list's last "and" into two
   "steps", each sent to the model alone, and came back as *Done 0 of 2 steps*. An "and" that ends a list of things

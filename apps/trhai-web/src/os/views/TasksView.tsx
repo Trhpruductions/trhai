@@ -8,7 +8,7 @@ import { apiDelete, apiGet, apiPatch, apiPost, sessionId } from "../../lib/api";
 import { whenUsed } from "../../lib/conversationGroups";
 import {
   between, cadenceFrom, calendarWhen, countWork, dueLabel, filterHistory, filterSchedules, filters, finishedWords, formatDuration,
-  formatElapsed, isRunningNow, needsYou, orderSchedules, runWords, taskPhase, taskTitle, taskTypeLabel, toolLabel, upcomingOnCalendar,
+  formatElapsed, isRunningNow, needsYou, orderSchedules, runRow, runTone, runWords, taskPhase, taskTitle, taskTypeLabel, toolLabel, upcomingOnCalendar,
   type AgentTask, type FinishedStatus, type FinishedStep, type FinishedTask, type ScheduleRun, type TaskFilter, type TaskItem
 } from "../../lib/taskCenter";
 import { Icon } from "../ui/Icon";
@@ -26,7 +26,6 @@ import "./views.css";
 // called running unless the API is running it.
 
 const finishedTone: Record<FinishedStatus, string> = { succeeded: "ok", failed: "danger", blocked: "warn", interrupted: "warn" };
-const runTone: Record<ScheduleRun["status"], string> = { ok: "ok", failed: "danger", missed: "warn", interrupted: "warn" };
 const sid = () => encodeURIComponent(sessionId());
 
 /** "just now", "5m ago", "Yesterday", "2 Oct". */
@@ -264,12 +263,12 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
               : (
                 <ol className="os-sched-runs">
                   {runs.map((run, index) => {
-                    const live = index === 0 && schedule.running && run.status === "interrupted" && run.durationMs === undefined;
+                    const row = runRow(run, index, schedule.running);
                     return (
                       <li key={`${run.at}-${index}`}>
-                        <span className={`os-chip ${live ? "accent" : runTone[run.status]}`}>{live ? "Running" : runWords[run.status]}</span>
+                        <span className={`os-chip ${row.tone}`}>{row.label}</span>
                         <time className="os-mono os-small" dateTime={run.at} title={new Date(run.at).toLocaleString()}>{clockTime(run.at, now)}</time>
-                        <span className="os-sched-run-detail">{live ? "Started. The result goes here when it finishes." : run.detail ?? ""}</span>
+                        <span className="os-sched-run-detail">{row.detail}</span>
                         <span className="os-mono os-small os-faint">{run.durationMs !== undefined ? formatDuration(run.durationMs) : ""}</span>
                       </li>
                     );

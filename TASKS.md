@@ -44,7 +44,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | COMPLETED (each schedule's run log in Tasks, newest first, `/v1/schedules/:id/runs`; API tests schedule-once, flow-picture; the view itself has no web test) | Last five runs with status visible; test | VS Code |
+| P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | COMPLETED (each schedule's run log in Tasks, newest first, `/v1/schedules/:id/runs`; a run the assistant could not do is logged as Failed, with the reason; tests: API task-center, schedule-once, schedule-failed-runs, and web task-center for how each line reads) | Last five runs with status visible; test | VS Code |
 | P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | DONE | Pause/resume/cancel were already answered in chat; changing the time, days, words or name is `resolveChangeSchedule` + the `change_schedule` tool (tests/schedule-change.test.ts) | VS Code |
 
 ## Phase 6 - security
