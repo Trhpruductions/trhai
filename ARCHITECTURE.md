@@ -55,15 +55,23 @@ needs, once per bundle generation).
 
 ## The model side
 
-- **Catalogue and choice** (`modelSetup.ts`): nine pinned GGUF models (Qwen2.5 Coder 7B, Qwen3 4B
+- **Catalogue and choice** (`modelSetup.ts`): ten pinned GGUF models (Qwen2.5 Coder 7B, Qwen3 4B
   instruct, Qwen3 8B, Qwen3 VL 8B/4B, and the originals), each verified by sha256 on download.
   `oneModelByDefault = true`: a new copy gets the picture model that talks (VL 8B needs a 12 GB card,
   otherwise VL 4B). `TRHAI_MODEL` pins a model; `TRHAI_ONE_MODEL` overrides the default.
 - **Routing** (`modelRouting.ts`): a request is read as pictures / code / actions / research / creative /
-  reasoning / quick / general; the installed models are ordered for it (coder for code and tools, Qwen3 8B
-  for reasoning and writing, the 4B for a quick one, picture models for pictures); a chosen model stays
-  first; a loaded model is kept for a task any model does well; a model the PC has no room for is not
-  tried first; the rest follow as fallback.
+  reasoning / quick / explanation / general, in that order of checks (so a short "Explain X", 80
+  characters or fewer, is a quick one); the installed models are ordered for it (coder for code and
+  tools, Qwen3 8B for reasoning, writing and explanations, the 4B for a quick one, picture models for
+  pictures); a model the person picked is always the one that answers; a loaded model is kept for a task
+  any model does well; a model the PC has no room for is not tried first; the rest follow as fallback.
+- **Loading and warming** (`modelEngine.ts`, `warmUp.ts`): `loadEngineModel` asks the engine's router for
+  a model and waits until it is loaded; the chat box being focused warms the likely model, and any real
+  request stops a warm-up.
+- **The record** (`modelUsage.ts`, `model-usage.json`, counts and times only): per model, answers,
+  cut-offs, refusals, declines, tool calls, first-word time, writing speed, and how often it was loaded
+  and how long a load took (counted by whichever call sees a load finish). `GET /v1/models/usage`, the
+  System screen, and `/v1/metrics` under a model label.
 - **Pictures** (`vision.ts`): up to 4 images of 20 MB per turn, answered by the vision model on its own
   route and warmed while the person is still typing.
 - **The agent loop** (`agentLoop.ts`, `runAgent`): up to 4 tool rounds plus correction rounds, 4 calls per
@@ -75,7 +83,7 @@ needs, once per bundle generation).
   writers are withheld, a reply with none run is replaced by "That did not get done", and a plain list
   question is read for the model. `tool_choice: "required"` is deliberately not used (DECISIONS #12).
 
-## One request, start to finish (`POST /v1/assist`, `server.ts` ~690)
+## One request, start to finish (`POST /v1/assist`, `server.ts` ~726)
 
 1. Host check (421 on a foreign Host), `refuseCrossSite` (403; a request with an Origin is judged by it),
    helmet, CORS, the network key if other devices are allowed, JSON body (40 MB on chat routes), the
@@ -90,7 +98,9 @@ needs, once per bundle generation).
 7a. Several things asked for in order ("remember X, then add Y to my list, then what's on it?") become
     steps (`workPlan.ts`): each step is its own turn through everything below, with the earlier steps
     in its conversation; a step that did not happen stops the plan, the rest becomes the resumable
-    task, and the reply is the report of each step. Strategy `steps`.
+    task, and the reply is the report of each step. Strategy `steps`. A step whose tools report writing
+    a file is done only if the file is on disk afterwards (`stepWorld.ts`). One question that lists things
+    ("the difference between A, B and C") is not a plan and stays one question.
 8. Deterministic resolvers answer without a model where the answer is certain: images to the vision
    model, a message to send, forget/delete/pin, listing memories or schedules or apps, unit conversion,
    arithmetic, weekday and clock maths, save or open a page, summarise, search documents, machine
@@ -98,7 +108,9 @@ needs, once per bundle generation).
 9. `composeReply` (`replyComposer.ts`): a quoted answer from saved memory or a document, a plan, or
    "no answer". Questions about the calendar or the list are never answered from history here.
 10. Only on no answer, a plan, or a partial answer: `answerWithLocalModel` checks the engine, picks the
-    task kind and the model order, and calls `runAgent` for each candidate until one answers.
+    task kind and the model order, and calls `runAgent` for each candidate until one answers. A model
+    told to act that still calls no tool hands the request to the next model once; a short reply that
+    only declines (`declines.ts`) is asked again once, to do it in full.
 11. The agent rounds go to the engine's `/v1/chat/completions` on 4040; tools run through
     `runTool` with the permission gate; corrections and `requiredAction` apply.
 12. A held tool becomes `pendingConfirmation`; the task store and history record the turn.
@@ -108,7 +120,7 @@ needs, once per bundle generation).
 
 ## Tools
 
-54 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
+63 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
 all with gating, handlers and coverage. The loop offers tools by intent (`availableTools` options);
 `run_command` is offered only with machine access on.
 

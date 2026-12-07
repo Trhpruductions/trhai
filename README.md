@@ -81,10 +81,11 @@ a document, or written by the model — and with which tools ran.
 
 ## What does not work, and why
 
-`PROJECT_STATUS.md` keeps the current list. In short: picture *generation* has no local engine
-yet (reading pictures works); git, database, deployment and project-management tools do not exist
-as tools (the assistant can run such commands when machine access is on); plugins need a Plugin
-SDK that is not built. Each explains itself in the UI rather than presenting a dead link.
+`PROJECT_STATUS.md` keeps the current list. In short: making pictures needs an NVIDIA graphics
+card and an optional part (reading pictures works on any); GitHub, database, deployment and
+project-management tools do not exist as tools (the assistant can run such commands when machine
+access is on; git itself and running a project's tests are tools); plugins need a Plugin SDK that
+is not built. Each explains itself in the UI rather than presenting a dead link.
 
 ## Quick start
 

@@ -1,68 +1,96 @@
 # Project status
 
-**As of 2026-11-29.** Updated at every merge that changes what works. The nine root documents are the
+**As of 2026-12-06.** Updated at every merge that changes what works. The nine root documents are the
 shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read this first, then TASKS.md.
 
 ## In one paragraph
 
-**The product is named AETHQORIN** (owner's decision of 2026-11-29, DECISIONS #17). The name is swept
-through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
-installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
+**The product is named AETHQORIN** (owner's decision of 2026-11-29, DECISIONS #17). The name is swept
+through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
+installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
 AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
-engine, 54 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
-Everything merged after it (task-to-model routing #163, steps #165, the rename) is unreleased and
-unproven on the graphics card. Development stage: **Phase 1 of the 2026-11-27 directive (audit and shared truth), finishing;
-Phase 2 (central orchestration) next.** The repository has 370 commits since 2026-08-02; the last
-release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the window out of the API;
-0.1.12 fixes it but those copies must install it by hand).
+engine, 63 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
+Everything merged after it (#163 to #200: task-to-model routing, steps, the rename, picture making, git
+and tests from chat, the light theme, invitations and the rest in CHANGELOG.md under Unreleased) is
+unreleased, and none of it reaches any copy until 0.1.13 is published. **0.1.13 is prepared as a required
+update (pull request #197) and held** until a run on the graphics card passes (the owner's condition).
+Development stage: phases 1, 2, 4, 5, 6 and 7 of the 2026-11-27 directive are done except the rows
+TASKS.md still lists (the card run, memory categories and proposals, database tools, the real-stack
+smoke, the owner's decisions). The repository has over 400 commits since 2026-08-02; the last release
+that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the window out of the API; 0.1.12 fixes
+it but those copies must install it by hand).
 
 ## Latest verified results
 
-| Check | Result (2026-11-29, master 412aada) |
+| Check | Result (2026-12-06, master with #200 and this file's own change) |
 |---|---|
-| `npm test` api | 2,737 pass, 0 fail, 2 skipped |
-| `npm test` trhai-web | 347 pass |
-| `npm test` desktop | 71 pass |
-| `npm test` shared | 320 pass |
-| `npm run typecheck` (all) | 0 errors |
+| `npm test` api | 2,939 pass, 0 fail, 2 skipped |
+| `npm test` trhai-web | 385 pass |
+| `npm test` desktop | 72 pass |
+| `npm test` shared | 322 pass |
+| `npm run lint`, `npm run typecheck` (all) | 0 errors |
+| `npm run build` | passes |
 | CI on the last merge | green |
 | Installed 0.1.12 on the owner's PC | window reaches the API; zero refusals logged; model answers |
-| Real model on the card (2026-11-16, 21 requests) | Qwen3 VL 4B alone 20/21; Qwen2.5 Coder 7B 15/21 |
+| Real model on the card, 21 requests (2026-11-16) | Qwen3 VL 4B alone 20/21; Qwen2.5 Coder 7B 15/21 |
+| Real model on the card (2026-12-03) | found a model declining long writing (fixed, #176); pictures made in about 23 s each |
+| Real model on the card since 2026-12-03 | **none**: routing with several models, steps, the hand-on to the next model and the ask-again after a decline are proven with a stand-in engine only |
 
 ## What is operational (verified)
 
 - The installed app: install, start, update check, required updates taken by the app itself (0.1.12+).
 - Chat with a local model; streaming; conversations stored with provenance; the reply says how it was
   made and which model, and why that model.
-- Tools, all 54 registered, permissioned and handled (TOOL_INVENTORY.md). Proven on the card with the 4B
+- Tools, all 63 registered, permissioned and handled (TOOL_INVENTORY.md). Proven on the card with the 4B
   picture model: to-do, reminders (once, on the right day), calendar, write/read file, audio file,
   transcript, document, spreadsheet, presentation, reading a picture, memory recall.
-- Memory (remember, search, pin, forget, per account or session), documents/knowledge (add, search, quote
-  with source, summarise), the to-do list and calendar on the Tasks screen, schedules (daily, interval,
-  once) with a scheduler, machine readings, web search and fetch with SSRF defences.
+- Memory (remember, search, pin, forget on disk too, per account or session; a new memory that
+  contradicts an older one asks which to keep), documents/knowledge (add, search, quote with source,
+  summarise), the to-do list and calendar on the Tasks screen, machine readings straight from the PC,
+  web search and fetch with SSRF defences.
+- Schedules (daily, interval, once) with a scheduler; each schedule's run log on the Tasks screen, a run
+  that could not be done shown as Failed with the reason; a schedule changed or paused from chat.
 - App building: a described app becomes a running zero-dependency Node app, verified by its own smoke
   tests before it is called built; run and stop.
+- Development work from chat: git status, log, diff, commit, branch and init (never a push); a project's
+  own tests run and reported as passed and failed; a copy kept for 30 days before a file outside the
+  workspace is changed.
 - Media: motion-graphics videos, music videos from an mp3, media conversion, text to audio in five voices,
-  recordings written out (whisper).
+  recordings written out (whisper). Pictures from a description on NVIDIA cards (an optional part), from
+  chat and from an automation.
 - Email through the person's own SMTP account and texts through Phone Link, both always confirmed.
 - Security: four permission levels with confirmation at 3 and 4, encrypted stores, loopback-only
   listening, cross-site refusal (now correct for the app's own window), hash-chained audit of account
-  actions, secrets kept out of children and logs. Legal texts, consent, export and erasure in Settings.
-- Accounts and roles on a shared copy (owner/admin never locked out), People and access screen.
+  actions, secrets kept out of children and logs, the engine key off the command line. Settings,
+  Activity lists what ran, what was held for a yes and what was said. Legal texts, consent, export and
+  erasure in Settings.
+- Accounts and roles on a shared copy (owner/admin never locked out), People and access screen,
+  invitations, a one-time reset code from an administrator.
+- A per-model record on the System screen and in `/v1/metrics`: answers, cut-offs, declines, first-word
+  time, writing speed, loads and how long a load takes.
+- A light theme and Match Windows; voice playback muted from any screen; a required update postponed 30
+  minutes, up to four times.
 
 ## Partially operational
 
-- **Task-to-model routing** (#163): built and unit-tested; not yet run on the card with several models.
+- **Task-to-model routing** (#163, #194): built and unit-tested, a model the person picks is always the
+  one that answers; not yet run on the card with several models (TASKS P2-4). A short "Explain X" (under
+  the quick length) still goes to the fast model; changing that needs a comparison on the card.
 - **The 7B coder as the talking model**: answers in words instead of calling a tool in about a third of
-  action requests; the honest "not done" reply shows. The 4B picture model is the default for new copies
-  for this reason; existing copies keep the coder unless they change it.
-- **Multi-step work**: a request that asks for several things in order is now done as steps, each
-  checked and reported (`workPlan.ts`, unreleased, fake-engine tests only). Per-step verification is
-  the step's own reply; checking the world (a file exists, an app answers) per step is still to do.
-- **Memory organisation**: no categories, project tags, proposed-memory review or contradiction flags.
-  Phase 3.
-- **Automation operations**: schedules run, but there is no history/error view or chat-side edit/pause.
-- **Accounts on a shared copy**: no email verification, reset or invitations.
+  action requests. The request is now handed to the next installed model once (#182), then the honest
+  "not done" reply; with one model installed nothing changes. The 4B picture model is the default for new
+  copies for this reason.
+- **Multi-step work**: a request that asks for several things in order is done as steps, each checked
+  and reported (`workPlan.ts`); one question that lists things stays one question (#194). Unreleased,
+  stand-in engine only. A step is judged by its reply and, when its tools report writing a file, by
+  that file being on disk (`stepWorld.ts`); checking the rest of the world per step (an app answers, a
+  reminder is in the list) is still to do.
+- **Memory organisation**: contradictions are flagged; no categories, project tags or proposed-memory
+  review yet (TASKS P3-1, P3-2).
+- **Picture making**: NVIDIA cards only (only the CUDA build was proven); AMD and Intel cards are not
+  offered it.
+- **Accounts on a shared copy**: no email verification, nothing sent by email, no usage limits (each
+  needs an outside service).
 - **Voice hands-free**: never tested against a real microphone.
 
 ## Broken
@@ -72,23 +100,24 @@ release that every copy could take was 0.1.9 (0.1.10 and 0.1.11 locked the windo
 
 ## Unfinished and not started
 
-- Picture generation (owner: for everyone) has no engine or model chosen.
-- Git/GitHub, database, deployment, project-management, test-running, dependency-audit and code-quality
-  tools do not exist as tools (`run_command` can run the commands when machine access is on).
-- Per-model statistics; several models on one task.
-- Owner decisions pending: machine access default, voice licences, who already paid, code signing,
-  LICENSE/notices files, the fate of `apps/web` and two unused modules.
-- Legal: 11 business facts unset (names, addresses, emails, governing law, venue, key retention) and a
-  lawyer's review owed; the texts show a draft notice until both are done.
+- GitHub (pull requests, issues, pushing), database, deployment, project-management, dependency-audit and
+  code-quality tools do not exist as tools (`run_command` can run the commands when machine access is on).
+- A real-stack smoke that drives the installed window as a release gate (TASKS P7-2).
+- Several models on one task.
+- Owner decisions pending: machine access default, the installer's identity, the logo, voice licences,
+  who already paid, code signing, LICENSE file, the fate of `apps/web` and two unused modules, the
+  metadata in the background picture and logo (KNOWN_ISSUES #13).
+- Legal: business facts unset and a lawyer's review owed; the texts show a draft notice until both are
+  done (docs/29).
 
 ## Current blockers
 
 | Blocker | Who | Unblocks |
 |---|---|---|
-| A run on the graphics card (OBS closed, owner's go) | owner | routing release 0.1.13; any new model placement |
+| A run on the graphics card (OBS and the clip recorder closed, owner's go) | owner | release 0.1.13 (#197), which carries everything since 0.1.12 to every copy |
 | Machine-access default decision | owner | Phase 6 security tasks |
-| Picture-making engine and download size | owner + design | Phase 8 |
-| Lawyer's review and 11 business facts | owner | legal texts out of draft |
+| Installer identity and the logo | owner | P8-6, P8-7 |
+| Lawyer's review and the business facts | owner | legal texts out of draft |
 
 ## How to read the rest
 

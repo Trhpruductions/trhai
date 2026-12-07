@@ -30,6 +30,7 @@ import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
+import { missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
   approvesTheSend,
@@ -2774,7 +2775,8 @@ async function answerWithLocalModel(
  *
  * Each step is its own turn through runAssistantOrchestrator, with the steps already done in its
  * conversation, so the tools, the composer, the confirmations and the model see nothing new. A step
- * that did not happen (a failure, a stop, a reply that says it was not done) ends the plan there,
+ * that did not happen (a failure, a stop, a reply that says it was not done, a file it reported
+ * writing that is not on disk) ends the plan there,
  * and the steps left are recorded as the session's resumable task, so "continue" carries on. A step
  * held for a yes ends the plan the same way: the yes answers that step, and "continue" does the rest.
  * The reply is the report: each step, done or not, and how to carry on. Nothing is claimed for a
@@ -2795,11 +2797,15 @@ async function runPlan(input: OrchestratorInput, steps: string[]): Promise<Orche
   for (let index = 0; index < steps.length; index += 1) {
     const step = steps[index];
     if (input.cancel?.aborted) { stoppedAt = index; break; }
-    const result = await runAssistantOrchestrator({ ...input, userMessage: step, history, partOfPlan: true, onToken: undefined });
-    const done = stepSucceeded(result);
-    const said = firstLine(result.assistantMessage);
+    const { result, files } = await watchingStep(() => runAssistantOrchestrator({ ...input, userMessage: step, history, partOfPlan: true, onToken: undefined }));
+    // The reply is one piece of evidence; the file it says it wrote is another, and it is looked for.
+    const missing = stepSucceeded(result) ? missingAfterStep(files, result.toolsUsed) : [];
+    const done = stepSucceeded(result) && missing.length === 0;
+    const said = missing.length > 0 ? missingFilesNote(missing) : firstLine(result.assistantMessage);
     outcomes.push({ step, done, said });
-    history.push({ role: "user", content: step }, { role: "assistant", content: result.assistantMessage });
+    // The next step reads what this one said, so it is told what was found too.
+    const told = missing.length > 0 ? [result.assistantMessage, missingFilesNote(missing)].join("\n\n") : result.assistantMessage;
+    history.push({ role: "user", content: step }, { role: "assistant", content: told });
     toolsUsed.push(...(result.toolsUsed ?? []));
     lastModel = result.model || lastModel;
     routing = result.routing ?? routing;
