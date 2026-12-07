@@ -71,6 +71,21 @@ jobs:
         shell: pwsh
         run: npm run package:win
 
+      # Before anything is published: the app these installers carry is started once, from the
+      # unpacked folder the build leaves. It must start its own API and web server, open its
+      # window, reach the API from the window and close cleanly (scripts/verify/packaged-smoke.mjs).
+      # A release that fails this is not published, so no installed copy is ever offered it.
+      - name: Start the packaged app
+        run: npm run verify:packaged
+
+      - name: Keep the picture of the window
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: packaged-window
+          path: scripts/verify/out/packaged-window.png
+          if-no-files-found: ignore
+
       - name: Publish the release
         shell: pwsh
         env:
