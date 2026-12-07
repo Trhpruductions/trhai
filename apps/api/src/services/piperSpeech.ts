@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { lowerPriority } from "./politeProcess.js";
 
 // Neural speech, running on this machine.
 //
@@ -374,6 +375,7 @@ export async function synthesize(
           cwd: piperRoot()
         }
       );
+      lowerPriority(child.pid);
 
       const timer = setTimeout(() => {
         child.kill();

@@ -33,6 +33,7 @@ import path from "node:path";
 import { discoverModels, enginePaths, engineState, modelsThatTalk, restartEngine, sameModel } from "./modelEngine.js";
 import { movingStorage, placeNewRuntime, storageStatus, type StorageStatus } from "./storagePlacement.js";
 import { catalogueTool, toolCatalogue, toolStatuses, type ToolDef, type ToolStatus } from "./toolCatalog.js";
+import { DownloadPace } from "./downloadPace.js";
 
 // ------------------------------------------------------------------ this PC
 
@@ -533,9 +534,11 @@ export class SetupCancelled extends Error {
 export async function downloadVerified(
   file: PinnedFile,
   destination: string,
-  options: { fetcher?: Fetcher; signal?: AbortSignal; onProgress?: (doneBytes: number) => void } = {}
+  options: { fetcher?: Fetcher; signal?: AbortSignal; onProgress?: (doneBytes: number) => void; pace?: DownloadPace } = {}
 ): Promise<void> {
   const fetcher = options.fetcher ?? fetch;
+  // A model is gigabytes: it keeps to a share of the connection, so other devices are not slowed (downloadPace.ts).
+  const pace = options.pace ?? new DownloadPace();
   const part = `${destination}.part`;
   mkdirSync(path.dirname(destination), { recursive: true });
 
@@ -602,6 +605,7 @@ export async function downloadVerified(
         if (have > file.sizeBytes) throw new Error(`${file.name} is larger than it should be. It was not installed.`);
         if (!out.write(chunk)) await once(out, "drain");
         options.onProgress?.(have);
+        await pace.after(chunk.byteLength);
       }
     } catch (error) {
       if (options.signal?.aborted) throw new SetupCancelled();

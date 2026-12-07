@@ -86,6 +86,20 @@ test("the names of the failed tests are read out, not the headings around them",
 
 // ------------------------------------------------------------------ really running them
 
+test("a project's tests run below normal priority, and what they start does too, so the PC stays usable", { skip: process.platform !== "win32" && "Windows priority classes" }, async () => {
+  // node --test runs each file in a process of its own: this one reads the priority it was given.
+  const reads = `import test from "node:test";
+import assert from "node:assert/strict";
+import os from "node:os";
+test("started below normal", () => { assert.equal(os.getPriority(), os.constants.priority.PRIORITY_BELOW_NORMAL); });
+`;
+  const dir = project("polite-node", { "priority.test.mjs": reads });
+  const run = await runProjectTests(dir, { label: "node --test", kind: "node-test" });
+  assert.equal(run.ran, true);
+  if (!run.ran) return;
+  assert.deepEqual(run.counts, { passed: 1, failed: 0, skipped: 0, total: 1 });
+});
+
 test("node's runner, run for real: counts, the failure by name, and FAILED said plainly", async () => {
   const dir = project("real-node", { "math.test.mjs": twoPassOneFail });
   const command = { label: "node --test", kind: "node-test" as const };
