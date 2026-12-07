@@ -61,6 +61,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   only the new `change_schedule` tool in reach, never `add_schedule`.
 - **A step's report reads cleanly**: a step that answered with a file or code ("read notes.txt" in a plan) was
   summed up with stray backticks around its first words; its fence marks are left out of the summary now.
+- **A step is done only when its file is really there** (TASKS P2-2): in a request done as steps, a step's own
+  reply was the only evidence that it happened. Now each file a step's tools report writing (a written or
+  edited file, a document, spreadsheet, presentation, picture, audio file, transcript or converted file) is
+  looked for on disk before the step is called done. A file that is not there, or one a maker left empty,
+  makes the step "not done", with "It reported writing notes.txt, but that file is not there (or is
+  empty)", and the plan stops there, to be carried on with "continue". A step that ran a command is not
+  judged this way: a command may move or remove a file on purpose (`services/stepWorld.ts`).
 - **A light theme** (KNOWN_ISSUES #20): Settings, Appearance, Theme - *Dark* (the default, unchanged), *Light*
   (dark words on a pale field, no key art) or *Match Windows*, which follows Windows' own light or dark setting
   and changes with it while the app is open. Applied before the first frame, like the accent. Every text and

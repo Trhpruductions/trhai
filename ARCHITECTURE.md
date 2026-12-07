@@ -98,7 +98,8 @@ needs, once per bundle generation).
 7a. Several things asked for in order ("remember X, then add Y to my list, then what's on it?") become
     steps (`workPlan.ts`): each step is its own turn through everything below, with the earlier steps
     in its conversation; a step that did not happen stops the plan, the rest becomes the resumable
-    task, and the reply is the report of each step. Strategy `steps`. One question that lists things
+    task, and the reply is the report of each step. Strategy `steps`. A step whose tools report writing
+    a file is done only if the file is on disk afterwards (`stepWorld.ts`). One question that lists things
     ("the difference between A, B and C") is not a plan and stays one question.
 8. Deterministic resolvers answer without a model where the answer is certain: images to the vision
    model, a message to send, forget/delete/pin, listing memories or schedules or apps, unit conversion,

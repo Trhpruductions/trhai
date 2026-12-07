@@ -22,6 +22,7 @@ import { describeMadePicture, makePicture } from "./pictureMaker.js";
 import { describeMadeSpreadsheet, makeSpreadsheet, parseSpreadsheetFormats } from "./spreadsheetMaker.js";
 import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
+import { noteStepFile } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { authorPrompt, findAppFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
 import { verifyBuiltProject } from "./buildVerification.js";
@@ -127,9 +128,11 @@ export type ToolResult = {
    */
   needsConfirmation?: boolean;
   /**
-   * The file a write or edit landed on, as the caller named it. Set only by
-   * write_file and edit_file, so the loop can find the built app the file
-   * belongs to and re-run that app's own checks after the change.
+   * The file a write, an edit or a maker landed on, as the caller named it or
+   * as the Files screen shows it. The loop uses it after write_file and
+   * edit_file to find the built app the file belongs to and re-run that app's
+   * own checks; a plan uses it to look for the file before a step is called
+   * done (stepWorld.ts).
    */
   path?: string;
 };
@@ -2486,6 +2489,8 @@ export async function runTool(call: ToolCall, context: ToolContext): Promise<Too
   const registered = toolDefinitions.some((definition) => definition.function.name === call.name);
   try {
     const result = await runToolUncounted(call, context);
+    // A step of a plan looks for this file before it is called done (stepWorld.ts).
+    if (result.ok && result.path) noteStepFile(call.name, result.path);
     if (registered) {
       recordToolUse(call.name, result.needsConfirmation ? "held" : result.ok ? "ok" : "no-result", Date.now() - started);
       // A held call is recorded where the offer is made (recordPendingConfirmation), in the

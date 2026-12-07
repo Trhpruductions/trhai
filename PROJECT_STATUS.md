@@ -24,7 +24,7 @@ it but those copies must install it by hand).
 
 | Check | Result (2026-12-06, master with #200 and this file's own change) |
 |---|---|
-| `npm test` api | 2,934 pass, 0 fail, 2 skipped |
+| `npm test` api | 2,939 pass, 0 fail, 2 skipped |
 | `npm test` trhai-web | 385 pass |
 | `npm test` desktop | 72 pass |
 | `npm test` shared | 322 pass |
@@ -82,8 +82,9 @@ it but those copies must install it by hand).
   copies for this reason.
 - **Multi-step work**: a request that asks for several things in order is done as steps, each checked
   and reported (`workPlan.ts`); one question that lists things stays one question (#194). Unreleased,
-  stand-in engine only. Per-step verification is the step's own reply; checking the world (a file
-  exists, an app answers) per step is still to do.
+  stand-in engine only. A step is judged by its reply and, when its tools report writing a file, by
+  that file being on disk (`stepWorld.ts`); checking the rest of the world per step (an app answers, a
+  reminder is in the list) is still to do.
 - **Memory organisation**: contradictions are flagged; no categories, project tags or proposed-memory
   review yet (TASKS P3-1, P3-2).
 - **Picture making**: NVIDIA cards only (only the CUDA build was proven); AMD and Intel cards are not
