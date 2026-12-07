@@ -46,7 +46,8 @@ export type OperationFacts = {
   piper: { available: boolean; detail: string };
   whisper: { available: boolean; detail: string };
   ffmpeg: { found: boolean; source?: FfmpegSource };
-  workspace: { path: string; writable: boolean; error?: string; freeBytes: number | null };
+  /** storedAt: where the files really are, when the path is a junction to another drive (storagePlacement.ts). */
+  workspace: { path: string; storedAt?: string; writable: boolean; error?: string; freeBytes: number | null };
   /** Where the engine, the models, downloaded updates and the app's own data are kept (runtimeDir). */
   appData: { path: string; freeBytes: number | null };
   stores: { failing: string[]; locked: string[] };
@@ -171,7 +172,7 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
   // data are not: they are under the user's app data folder, on the system drive. Checking only
   // the workspace's drive said "plenty free" on a PC whose system drive had 2 GB left, where an
   // update could not have installed. One row per drive, so each says what is kept there.
-  const sameDrive = driveOf(facts.appData.path) === driveOf(facts.workspace.path);
+  const sameDrive = driveOf(facts.appData.path) === driveOf(facts.workspace.storedAt ?? facts.workspace.path);
   if (facts.workspace.freeBytes !== null) {
     const low = facts.workspace.freeBytes < lowDiskBytes;
     rows.push({
@@ -293,7 +294,7 @@ export async function gatherFacts(webUrl = process.env.TRHAI_WEB_URL ?? "http://
       ? { available: true, detail: `Model ${whisper.model.id}` }
       : { available: false, detail: whisper.reason },
     ffmpeg: { found: ffmpegAvailable(), source: ffmpegSource() },
-    workspace: { path: root, writable: workspace.writable, error: workspace.error, freeBytes: freeBytesAt(root) },
+    workspace: { path: root, storedAt: realLocation(root), writable: workspace.writable, error: workspace.error, freeBytes: freeBytesAt(root) },
     // Where the files really are: the usual path can be a junction to another drive (storagePlacement.ts).
     appData: { path: realLocation(runtimeDir()), freeBytes: freeBytesAt(realLocation(runtimeDir())) },
     stores: { failing: persistenceFailures().map((entry) => entry.store), locked: lockedProtectedFiles() },

@@ -16,6 +16,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   removes its own folder; one a crash left behind is removed at the next start once it is a day old (only
   folders named `trhai-…`, never through a link). (`apps/api/src/services/workFolders.ts`)
 
+- **The workspace goes on the drive with the most room too**: the workspace (the pictures, the music videos
+  and the apps the assistant builds) is made under the home folder, `~\Vexora\workspace`, on the system drive. A
+  new copy now makes it on the PC's roomiest fixed drive, as the models are, in `<drive>:\TRHAI-Storage\workspace`,
+  and the usual path is a junction to it, so the app, Explorer and anyone looking for it find it where it always
+  was. Only a workspace that does not exist yet: one that does, even empty, is someone's and stays where it is,
+  and one `ASCEND_WORKSPACE` names is left alone. The workspace's checks that keep a path inside it work
+  through the junction (tested), and the System screen reads the drive its files are really on.
+
 - **The models go on the drive with the most room**: the engine and the models (28 GB on the PC this is
   built on) were always kept under the user's app data folder, on the system drive, which is often the fullest.
   Now a new copy's first download goes to the PC's roomiest fixed drive (not a USB stick or a network share)

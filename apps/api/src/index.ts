@@ -14,6 +14,8 @@ import { encryptPlainStores } from "./services/dataInventory.js";
 import { licenseStatus } from "./services/licensing.js";
 import { describeWarmUp, warmUpEngine } from "./services/warmUp.js";
 import { sweepOldWork } from "./services/workFolders.js";
+import { placeNewWorkspace } from "./services/storagePlacement.js";
+import { defaultWorkspaceRoot } from "./services/workspace.js";
 
 /**
  * Find .env by walking up from this file, not from the working directory.
@@ -72,6 +74,18 @@ if (Object.keys(suited).length) console.log(`ascend-api suited to this PC: ${Obj
 const atRest = encryptPlainStores();
 if (atRest.encrypted.length) console.log(`ascend-api encrypted ${atRest.encrypted.join(", ")}, which had been stored as plain text`);
 for (const { name, reason } of atRest.failed) console.warn(`ascend-api could not encrypt ${name}: ${reason}`);
+
+// A new copy's workspace (pictures, music videos, the apps it builds) goes on the drive with the
+// most room before anything is saved in it, the usual path a junction to it (storagePlacement.ts).
+// Here and not in the tests' apps: a test must never make a folder on another drive.
+if (!process.env.ASCEND_WORKSPACE?.trim()) {
+  try {
+    const placed = placeNewWorkspace(defaultWorkspaceRoot());
+    if (placed) console.log(`ascend-api put the new workspace on the drive with the most room: ${placed}`);
+  } catch (error) {
+    console.warn(`ascend-api left the workspace where it is: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 const port = Number(process.env.PORT ?? 4000);
 // This PC's own addresses only, unless ASCEND_NETWORK_ACCESS lets other devices

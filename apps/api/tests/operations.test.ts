@@ -138,6 +138,20 @@ test("one drive for both is one row that says so, and the drive letter's case do
   assert.match(row(same, "disk").fix ?? "", /models, updates and saved data/);
 });
 
+test("a workspace whose usual path is a junction is judged by the drive its files are really on", () => {
+  // A new copy's workspace under the home folder on C:, placed on D: beside the models.
+  const placed = healthy();
+  placed.workspace = { path: "C:/Users/me/Vexora/workspace", storedAt: "D:/TRHAI-Storage/workspace", writable: true, freeBytes: 900 * GB };
+  placed.appData = { path: "D:/TRHAI-Storage/runtime", freeBytes: 900 * GB };
+  assert.equal(operationsFrom(placed).some((entry) => entry.id === "disk-app"), false);
+  assert.equal(row(placed, "disk").detail, "900.0 GB free where the workspace, the models and updates are");
+
+  const apart = healthy();
+  apart.workspace = { path: "C:/Users/me/Vexora/workspace", storedAt: "C:/Users/me/Vexora/workspace", writable: true, freeBytes: 2 * GB };
+  apart.appData = { path: "D:/TRHAI-Storage/runtime", freeBytes: 900 * GB };
+  assert.equal(row(apart, "disk-app").detail, "900.0 GB free where the models, updates and saved data are (drive D)");
+});
+
 test("an app data drive whose free space could not be read has no row", () => {
   const unknown = healthy();
   unknown.workspace.path = "D:/Vexora/workspace";
