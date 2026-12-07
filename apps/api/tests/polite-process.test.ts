@@ -35,6 +35,21 @@ test("every heavy program the app starts has its priority lowered", () => {
   }
 });
 
+// What draws on the graphics card is also put below normal there (gpuPriority.ts).
+const onCard: Record<string, number> = {
+  "modelEngine.ts": 1, // the model engine and each model process it starts
+  "pictureMaker.ts": 1, // stable-diffusion.cpp's CUDA build
+  "frameRenderer.ts": 1 // Electron drawing a video's frames
+};
+
+test("every program that draws on the graphics card is put below normal there too", () => {
+  for (const [file, programs] of Object.entries(onCard)) {
+    const source = readFileSync(path.join(services, file), "utf8");
+    const lowered = source.match(/politeOnCard\((?:started|child)\.pid\)/g)?.length ?? 0;
+    assert.ok(lowered >= programs, `${file} starts ${programs} program(s) that draw on the card but lowers ${lowered}`);
+  }
+});
+
 test("below normal is asked for, and a refusal never fails the job", () => {
   const asked: Array<[number, number]> = [];
   assert.equal(lowerPriority(77, (pid, priority) => { asked.push([pid, priority]); }), true);
