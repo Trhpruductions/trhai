@@ -114,7 +114,8 @@ jobs:
     # request, not on the PCs of the people who took the update. The Release workflow runs the same
     # check on the files it is about to publish.
     runs-on: windows-latest
-    timeout-minutes: 30
+    # The update step alone waits out a two-minute countdown and builds two more installers.
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -148,8 +149,10 @@ jobs:
       # newer version on its feed, downloads it, checks it, quits into the installer and comes
       # back (scripts/verify/update-smoke.mjs). The newer version is this same build under the
       # next version number, served from a folder here; nothing is published. A version whose
-      # updater is broken can never be fixed by an update, so this runs before one can ship. On
-      # the release branch the published release also takes this build as its update.
+      # updater is broken can never be fixed by an update, so this runs before one can ship. It
+      # then takes a second update whose release page says "required", with nothing asked of it:
+      # that is how every copy gets a required release. On the release branch the published
+      # release also takes this build as its update, by itself when this build is required.
       - name: Take an update the way an installed copy does
         run: npm run verify:update
 
