@@ -79,7 +79,8 @@ published (`npm run verify:packaged`, `scripts/verify/packaged-smoke.mjs`). It b
 engine and the update check off. The app has to do the rest itself: start its API (4000) and its web
 server (3210) from its own resources, open its window on the app's page, have its desktop bridge,
 reach the API from inside the window (the real browser's own headers), finish the start-up screen,
-and stop both services when the window is closed. A picture of the window is kept with the run
+keep the page it loaded (up to 0.1.12, when the web server came up quickly, the shell loaded the page
+a second time about a second and a half later, and whatever the page was doing was lost), and stop both services when the window is closed. A picture of the window is kept with the run
 (`packaged-window`). It uses the real ports, so it refuses to run beside a running copy, and it opens
 a real window, so it refuses while OBS or a game is open. A release that fails it is not published.
 
@@ -88,7 +89,7 @@ Then the Setup file itself, in the same two places (`npm run verify:setup`,
 Setup's SHA-512 compared with the one `latest.yml` names; that Setup is installed silently; the Setup
 just built is installed over it; the installed program must be the build's own (its version, and
 `app.asar` byte for byte) and carry its API, web server and the web server's modules; and the
-installed program is started and put through the same nine checks. It installs for the current user,
+installed program is started and put through the same checks. It installs for the current user,
 so it runs on GitHub's build machines only and refuses anywhere else.
 
 And the update as an installed copy performs it, in the same two places (`npm run verify:update`,
@@ -96,11 +97,15 @@ And the update as an installed copy performs it, in the same two places (`npm ru
 folder served on the build machine (`TRHAI_DESKTOP_UPDATE_URL`) and driven through its own window:
 check, download, install. It has to see the newer version, download it and accept its checksum, quit
 into the installer, end up as the new version, and come back by itself; the updated program is then
-put through the nine checks. Two runs: this build updating to the same build under the next version
-number, which shows a version can still be updated once it is out (0.1.10 and 0.1.11 cannot); and,
-when this build is newer than the published release (the release branch), the published release
-updating to this build. Nothing is published. What is still checked by hand after a release: that a
-required update is taken without being asked, which the app reads from the release page itself.
+put through the packaged app's checks. Three runs. This build updates to the same build under the next version
+number when asked, which shows a version can still be updated once it is out (0.1.10 and 0.1.11
+cannot). Then it takes a required update with nothing asked of it: the release page its API reads is
+served from the build machine too (`TRHAI_UPDATE_FEED_URL`) and carries the required-update line, and
+the app has to find the update, download it, restart into the installer two minutes later and come
+back. And when this build is newer than the published release (the release branch), the published
+release updates to this build, with this version's own release page: by itself when that page says
+required. Nothing is published. What is still checked by hand after a release: the published files
+themselves (`npm run release:check`), and one real copy taking the real release.
 
 For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).

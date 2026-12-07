@@ -8,6 +8,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The window loads the app once, not twice**: when the app's own web server came up within four seconds of
+  the window opening - a quick start - the window loaded the app's page, and about a second and a half later
+  loaded it again. On a slower start it did not happen, which is why it went unseen. The timer that keeps trying while the page is not there yet was started even after the page had
+  loaded, and its first try was that second load. Whatever the page was doing was thrown away: the start-up
+  checks ran twice, and anything typed in that first moment was lost. It was found when the check that starts
+  the packaged app had a request cut off by the second load. The timer now starts only when the page did not
+  load, and that check has a tenth step: the window keeps the page it loaded.
+
 - **A scheduled question that could not be answered is logged as Failed, not Ran**: with no model running, a
   schedule that asks something ("Summarise my notes" every morning) got the reply "I couldn't answer that just
   now. No local model..." and its run was logged as *Ran*, in green, with that reply beside it. A reply is not
@@ -206,6 +214,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   start (`npm run verify:update`). Every build updates to itself under the next version number; on
   the release branch the published release also updates to the new build. A release that fails it is
   not published.
+- **A required update is taken with nobody asking, before the version is published**: a required
+  release reaches every copy only if each copy downloads it and restarts into it by itself, and that
+  was seen for the first time on people's PCs. The update check now serves the release page its API
+  reads as well, with the required-update line, and asks nothing of the app: it has to find the
+  update, download it, restart into the installer after its two-minute countdown and come back. On
+  the release branch the published release takes the new version this way when the new version is
+  required.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.

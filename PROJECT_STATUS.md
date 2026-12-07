@@ -77,7 +77,8 @@ it but those copies must install it by hand).
   the packaged app is started and must open its window, reach its API from the window and stop its
   services when closed; the Setup file is installed over the published release and the installed
   program started; an installed copy takes an update through its own updater and comes back as the
-  new version. A release that fails one is not published. They run on GitHub's machines, not on
+  new version, once when asked and once as a required update with nothing asked. A release that
+  fails one is not published. They run on GitHub's machines, not on
   a person's PC.
 
 ## Partially operational
@@ -111,8 +112,7 @@ it but those copies must install it by hand).
 
 - GitHub (pull requests, issues, pushing), database, deployment, project-management, dependency-audit and
   code-quality tools do not exist as tools (`run_command` can run the commands when machine access is on).
-- A check that a required update is taken without being asked (the app reads that from the release
-  page); it is done by hand after a release.
+- One real copy taking the real published release is still checked by hand after a release.
 - Several models on one task.
 - Owner decisions pending: machine access default, the installer's identity, the logo, voice licences,
   who already paid, code signing, LICENSE file, the fate of `apps/web` and two unused modules, the

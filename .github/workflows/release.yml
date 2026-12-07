@@ -28,7 +28,7 @@ permissions:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -86,10 +86,11 @@ jobs:
         run: npm run verify:setup
 
       # And the update itself, before it is offered to anyone: the published release is installed
-      # and takes this build as its update through its own updater, from a folder served here;
-      # then this build takes an update to the same build under the next version number, which
-      # shows it can still be updated once it is out (scripts/verify/update-smoke.mjs). If either
-      # fails, nothing is published.
+      # and takes this build as its update through its own updater, from a folder served here -
+      # by itself, with nothing asked of it, when this version's release page says it is required.
+      # Then this build takes two updates to the same build under the next version numbers, one
+      # asked for and one required, which shows it can still be updated once it is out
+      # (scripts/verify/update-smoke.mjs). If any of them fails, nothing is published.
       - name: Take an update the way an installed copy does
         run: npm run verify:update
 
