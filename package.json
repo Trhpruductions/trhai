@@ -36,6 +36,7 @@
     "verify:window": "node scripts/verify/cdp-read.mjs",
     "verify:bundle": "node scripts/verify/bundle-smoke.mjs",
     "verify:packaged": "node scripts/verify/packaged-smoke.mjs",
+    "verify:setup": "node scripts/verify/setup-smoke.mjs",
     "setup:engine": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup-engine.ps1",
     "package:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/package-win.ps1"
   }

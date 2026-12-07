@@ -137,11 +137,18 @@ jobs:
       - name: Start the packaged app
         run: npm run verify:packaged
 
-      # What the window showed, whether the check passed or not.
-      - name: Keep the picture of the window
+      # The Setup file itself, the way every copy that takes an update meets it: the published
+      # release is installed on this machine, the Setup just built is installed over it, and the
+      # installed program is started (scripts/verify/setup-smoke.mjs). It installs for the current
+      # user, so it runs here and refuses on anyone's PC.
+      - name: Install the Setup over the published release and start the installed app
+        run: npm run verify:setup
+
+      # What each window showed, whether the checks passed or not.
+      - name: Keep the pictures of the window
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: packaged-window
-          path: scripts/verify/out/packaged-window.png
+          path: scripts/verify/out/*-window.png
           if-no-files-found: ignore

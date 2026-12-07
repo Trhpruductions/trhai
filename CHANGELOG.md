@@ -189,6 +189,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   bridge, reach the API from inside the window, finish the start-up screen, and stop both services
   when the window is closed. The Release workflow runs the same check on the files it has just built,
   and publishes nothing if it fails. A picture of the window is kept with each run.
+- **The Setup file is installed over the published release before it is published**: every copy that
+  takes an update runs the new Setup over the version it has, and nothing did that before a release
+  went out. CI and the Release workflow now fetch the published release (its Setup's SHA-512 must be
+  the one its `latest.yml` names), install it, install the Setup just built over it, check the
+  installed program is the build's own (version, and `app.asar` byte for byte) with its API, web
+  server and modules in place, and start the installed program through the same nine checks
+  (`npm run verify:setup`). It runs on GitHub's build machines only: it installs for the current
+  user. A release that fails it is not published.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.
