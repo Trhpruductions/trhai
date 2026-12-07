@@ -27,7 +27,8 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, onClose?: (
     const release = isolate(node);
 
     const controls = () => Array.from(node.querySelectorAll<HTMLElement>(focusableSelector)).filter((item) => item.offsetParent !== null || item === document.activeElement);
-    (controls()[0] ?? node).focus();
+    // A dialog can name the control the keyboard starts on (data-autofocus); otherwise it is the first one.
+    (node.querySelector<HTMLElement>("[data-autofocus]") ?? controls()[0] ?? node).focus();
 
     const onKey = (event: KeyboardEvent) => {
       // A dialog another has opened over hears nothing: Escape closes the one in front, not both.
@@ -57,7 +58,10 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, onClose?: (
     return () => {
       document.removeEventListener("keydown", onKey, true);
       release();
-      before?.focus?.();
+      // The keyboard goes back to where it was, and nothing moves for it. When that is the last button
+      // of a long dialog behind this one (first-run setup behind What's new), scrolling it into view
+      // threw that dialog to its end, past everything it has to say.
+      before?.focus?.({ preventScroll: true });
     };
   }, [open]);
 

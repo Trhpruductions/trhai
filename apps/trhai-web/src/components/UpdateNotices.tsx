@@ -26,6 +26,8 @@ function store(): Storage | null {
 
 export function WhatsNewDialog({ note, onClose }: { note: ReleaseNote; onClose: () => void }) {
   // Modal: the keyboard stays in it, Escape is "Got it", and the page behind is inert until then.
+  // The notes scroll between the title and "Got it" (paywall.css). The list takes the keyboard too, so the
+  // arrow keys can scroll it; the keyboard starts on "Got it", as it always has.
   const dialog = useDialogFocus<HTMLElement>(true, onClose);
 
   return (
@@ -33,11 +35,11 @@ export function WhatsNewDialog({ note, onClose }: { note: ReleaseNote; onClose: 
       <section ref={dialog} className="paywall whatsnew" role="dialog" aria-modal="true" aria-labelledby="whatsnew-title">
         <span className="os-label">What&rsquo;s new in v{note.version}</span>
         <h2 id="whatsnew-title">{note.title}</h2>
-        <ul className="whatsnew-list">
+        <ul className="whatsnew-list" tabIndex={0} aria-label={`What changed in version ${note.version}`}>
           {note.notes.map((line) => <li key={line}><Icon name="bolt" size={15} />{line}</li>)}
         </ul>
         <div className="os-view-actions">
-          <button type="button" className="os-btn os-btn-primary" onClick={onClose} autoFocus><Icon name="check" size={15} />Got it</button>
+          <button type="button" className="os-btn os-btn-primary" onClick={onClose} data-autofocus><Icon name="check" size={15} />Got it</button>
         </div>
       </section>
     </div>
