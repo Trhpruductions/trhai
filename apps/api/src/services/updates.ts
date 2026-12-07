@@ -12,7 +12,7 @@
 // The answer is cached for six hours. Checking is cheap, but a popup that
 // re-appears every time the app is opened is not.
 
-import { compareVersions, isRequiredReleaseText, notesUpTo, releaseNotes, type ReleaseNote } from "@ascend/shared";
+import { compareVersions, isRequiredReleaseText, notesUpTo, releaseNotes, releasePageToShow, type ReleaseNote } from "@ascend/shared";
 import { getBuildInfo } from "./buildInfo.js";
 
 export type LatestRelease = {
@@ -97,7 +97,9 @@ export function parseRelease(value: unknown): LatestRelease | null {
     url,
     downloadUrl,
     publishedAt: typeof release.published_at === "string" ? release.published_at : null,
-    notes: body.trim().slice(0, 4000),
+    // Without the required-update line: it is there for copies to find, in words that never change
+    // (releaseNotes.ts), and the screens say an update is required themselves.
+    notes: releasePageToShow(body).trim().slice(0, 4000),
     // Read from the whole page, not the part that is kept.
     required: isRequiredReleaseText(body)
   };

@@ -63,6 +63,8 @@ test("a GitHub release is read into the installer link and its notes; drafts and
 test("a release whose page carries the required-update line is marked required, wherever the line sits and however its lines end", async () => {
   const page = ["A title", "", requiredUpdateLine, "", "- A change"].join("\n");
   assert.equal(parseRelease(release("0.1.5", { body: page }))?.required, true);
+  // The line is for copies to find; what a person is shown is the page without it.
+  assert.equal(parseRelease(release("0.1.5", { body: page }))?.notes, "A title\n\n- A change");
   assert.equal(parseRelease(release("0.1.5", { body: page.replace(/\n/g, "\r\n") }))?.required, true);
   // The notes keep the first 4,000 characters; the line is looked for in the whole page.
   const long = ["A title", "", ...Array.from({ length: 200 }, (_, index) => `- A change number ${index} with some words in it`), requiredUpdateLine].join("\n");
