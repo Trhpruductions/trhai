@@ -7,8 +7,9 @@ acceptance tests; this file holds the shape and the reasons.
 
 ## Where it stands
 
-A local-first assistant that runs its own llama.cpp engine, with 54 tools (files, documents, memory,
-to-do, calendar, schedules, web, media, audio, transcripts, app building, commands, messages), a desktop
+A local-first assistant that runs its own llama.cpp engine, with 63 tools (files, documents, memory,
+to-do, calendar, schedules, web, media, audio, transcripts, pictures, app building, git, tests, commands,
+messages), a desktop
 shell that installs and updates itself, free for everyone, every reply labelled with how it was produced.
 Shipped as 0.1.12 on 2026-11-24. The last two releases were about honesty and reach: a request that asks
 for an action gets done or the person is told it did not, and the installed window reaches its own API
@@ -57,12 +58,23 @@ tests for the thinly covered tools; the graphics-card battery as a repo script.
 download budget, licences and signing decided, superseded code removed or kept on purpose, then a stable
 release with the documentation complete.
 
+## Progress (2026-12-06)
+
+Since the audit, all unreleased until 0.1.13 (held for the run on the card): phase 2 has steps
+(`workPlan.ts`), the per-model record with loads, and routing that respects a picked model, and is open
+only on the card run (P2-4); phase 3 has contradictions flagged, with categories and proposed memories
+still to do; phase 4 has git, `run_tests` and backups, with database tools waiting on a design the owner
+approves; phase 5 is done (run history, failures shown as failures, change and pause from chat); phase 6
+has the key off the command line, the Activity view and the postpone, with the machine-access default
+still the owner's; phase 7 has the linters, the thin-tool tests and the card battery as a script, with
+the real-stack smoke still to do; phase 8 has picture making built (chat and automations) and the legal
+facts the owner answered written in.
+
 ## Not planned
 
 - Cloud AI, API keys, paid features: the product's constraints (DECISIONS #1, #9).
 - Generative video on this hardware (motion graphics only; measured).
 - Several models on one task on one card, until it can be measured to help.
-- Picture making inside an automation (chat makes pictures on this PC since 2026-12-03).
 
 ## How this file changes
 

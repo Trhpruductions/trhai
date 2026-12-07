@@ -1,13 +1,14 @@
 # Tool inventory
 
-Every tool the assistant can call, read from the code on 2026-11-29 (`apps/api/src/services/agentTools.ts`:
-definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels in `toolPermissions.ts`). **54 tools**,
-not the 39 of the older list: all 39 are still here at the same levels, and 15 came after (calendar, to-do,
-documents, spreadsheets, presentations, audio files, transcripts, media conversion, music video).
+Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
+(`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
+in `toolPermissions.ts`). **63 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+(calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
+video), and 9 since (six git tools, `run_tests`, `change_schedule`, `make_picture`).
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (25) read and report; **2 development** (22) create and change in the workspace;
-**3 destructive** (5) ask the person first; **4 external** (2) ask the person first and leave the PC.
+Permission levels: **1 safe** (28) read and report; **2 development** (27) create and change in the workspace;
+**3 destructive** (6) ask the person first; **4 external** (2) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
 (`commandsArmed()`), and is refused outright on a scheduled (unattended) run.
@@ -20,9 +21,9 @@ when a request plainly asks for it.
 |---|---|---|---|---|---|---|---|---|
 | 1 | search_memory | 1 | no | always | memoryRelevance.ts | yes | 9 | no |
 | 2 | search_documents | 1 | no | always | memoryRelevance.ts (knowledge) | yes | 3 | no |
-| 3 | search_conversation | 1 | no | always | memoryRelevance.ts (conversation) | yes | 1 | no |
-| 4 | list_memories | 1 | no | always | context.memories | n/a | 1 | no |
-| 5 | list_documents | 1 | no | always | context.documents | n/a | 1 | no |
+| 3 | search_conversation | 1 | no | always | memoryRelevance.ts (conversation) | yes | 2 | no |
+| 4 | list_memories | 1 | no | always | context.memories | n/a | 2 | no |
+| 5 | list_documents | 1 | no | always | context.documents | n/a | 2 | no |
 | 6 | read_document | 1 | no | always (not when `readers` false) | findDocument, contextBudget.ts | yes | 2 | no |
 | 7 | list_files | 1 | no | always | workspace.ts | yes | 6 | no |
 | 7a | git_status | 1 | no | git (asksAboutGit) | gitTools.ts | yes | 1 | no |
@@ -31,26 +32,26 @@ when a request plainly asks for it.
 | 7d | git_commit | 2 | no (never pushes; hooks not run) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7e | git_branch | 2 | no (lists, creates, switches; never deletes or discards) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7f | git_init | 2 | no (a folder already in a repository is left alone) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
-| 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 22 | no |
-| 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 1 | no |
-| 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 7 | no |
+| 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 23 | no |
+| 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 2 | no |
+| 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 11 | no |
 | 11 | current_datetime | 1 | no | time | context.now | n/a | 13 | no |
 | 12 | days_between | 1 | no | dates | dateMath.ts | yes | 2 | no |
 | 13 | shift_date | 1 | no | dates | dateMath.ts | yes | 2 | no |
-| 14 | shift_time | 1 | no | clock | clockMath.ts | yes | 1 | no |
+| 14 | shift_time | 1 | no | clock | clockMath.ts | yes | 2 | no |
 | 15 | plan_app | 1 | no | scaffolding | @ascend/shared planProject | yes | 4 | no |
 | 16 | fetch_url | 1 | no | web | webFetch.ts (pinned fetch) | yes | 7 | **yes** |
-| 17 | web_search | 1 | no | web | webSearch.ts (DuckDuckGo html) | yes | 2 | **yes** |
+| 17 | web_search | 1 | no | web | webSearch.ts (DuckDuckGo html) | yes | 3 | **yes** |
 | 18 | list_schedules | 1 | no | always | scheduleStore.ts | n/a | 2 | no |
-| 19 | list_tasks | 1 | no | tasks | todoTools.ts, taskListStore.ts | yes (toolArguments.ts) | 3 | no |
-| 20 | list_events | 1 | no | calendar | calendarTools.ts, calendarStore.ts | yes (toolArguments.ts) | 2 | no |
-| 21 | system_status | 1 | no | status | systemTelemetry.ts | yes (toolArguments.ts) | 2 | no |
+| 19 | list_tasks | 1 | no | tasks | todoTools.ts, taskListStore.ts | yes (toolArguments.ts) | 5 | no |
+| 20 | list_events | 1 | no | calendar | calendarTools.ts, calendarStore.ts | yes (toolArguments.ts) | 3 | no |
+| 21 | system_status | 1 | no | status | systemTelemetry.ts | yes (toolArguments.ts) | 3 | no |
 | 22 | summarize_document | 1 | no | summaries | summarize.ts (local model) | yes | 2 | no |
 | 23 | look_at_image | 1 | no | images | vision.ts (local picture model) | yes | 3 | no |
 | 24 | stop_app | 1 | no | always | appRunner.ts | yes | 2 | no |
-| 25 | music_video_status | 1 | no | musicVideo | musicVideoJob.ts | n/a | 1 | no |
-| 26 | remember | 2 | no | memory, writes | context.saveMemory | yes | 5 | no |
-| 27 | pin_memory | 2 | no | writes | context.pinMemory | yes | 1 | no |
+| 25 | music_video_status | 1 | no | musicVideo | musicVideoJob.ts | n/a | 2 | no |
+| 26 | remember | 2 | no | memory, writes | context.saveMemory | yes | 7 | no |
+| 27 | pin_memory | 2 | no | writes | context.pinMemory | yes | 2 | no |
 | 28 | write_document | 2 | no | documents, writes | context.saveDocument | yes | 7 | no |
 | 29 | update_document | 2 | no | documents, writes | context.updateDocument | yes | 4 | no |
 | 30 | make_document | 2 | no | fileMaking, changes, writes | documentMaker.ts | yes | 6 | no |
@@ -58,28 +59,29 @@ when a request plainly asks for it.
 | 32 | make_presentation | 2 | no | presentations, changes, writes | presentationMaker.ts | yes | 1 | no |
 | 33 | convert_media | 2 | no | media, changes, writes | mediaConverter.ts (ffmpeg) | yes | 3 | no |
 | 34 | speak_to_file | 2 | no | speech, changes, writes | speechFileMaker.ts (Piper) | yes | 2 | no |
+| 34a | make_picture | 2 | no | pictures, changes, writes | pictureMaker.ts (stable-diffusion.cpp `sd-cli`, an optional part for NVIDIA cards; the chat model is let go of first) | yes | 2 | no |
 | 35 | transcribe_file | 2 | no | transcripts, changes, writes | fileTranscriber.ts (whisper) | yes | 2 | no |
-| 36 | add_event | 2 | no | calendar, writes | calendarTools.ts, calendarStore.ts | yes | 2 | no |
-| 37 | add_task | 2 | no | tasks, writes | todoTools.ts, taskListStore.ts | yes | 3 | no |
-| 38 | complete_task | 2 | no | tasks, writes | shares remove_task's body | yes | 3 | no |
+| 36 | add_event | 2 | no | calendar, writes | calendarTools.ts, calendarStore.ts | yes | 3 | no |
+| 37 | add_task | 2 | no | tasks, writes | todoTools.ts, taskListStore.ts | yes | 6 | no |
+| 38 | complete_task | 2 | no | tasks, writes | shares remove_task's body | yes | 4 | no |
 | 39 | add_schedule | 2 | no | schedules, writes | scheduleStore.ts, onceTime.ts, dayWords.ts | yes | 7 | no |
 | 39b | change_schedule | 2 | no | schedules, writes; the only schedule tool offered when a request asks to change one (`asksToChangeASchedule`) | scheduleChange.ts, scheduleStore.ts `updateSchedule` | yes | 1 | no |
-| 40 | write_file | 2 | no | files, changes, writes | workspace.ts | yes | 20 | no |
-| 41 | edit_file | 2 | no | files, changes, writes | fileEdit.ts | yes | 12 | no |
+| 40 | write_file | 2 | no | files, changes, writes | workspace.ts | yes | 22 | no |
+| 41 | edit_file | 2 | no | files, changes, writes | fileEdit.ts | yes | 13 | no |
 | 42 | build_app | 2 | no | scaffolding, changes, writes | appAuthor.ts, buildVerification.ts | yes | 15 | no |
-| 43 | change_app | 2 | no | changes, writes | amendProject, buildVerification.ts | yes | 1 | no |
+| 43 | change_app | 2 | no | changes, writes | amendProject, buildVerification.ts | yes | 2 | no |
 | 44 | run_app | 2 | no | launch, changes | appRunner.ts | yes | 2 | no |
 | 45 | make_video | 2 | no | video, changes, writes (not when a music video is wanted) | videoRender.ts | yes | 6 | no |
 | 46 | make_music_video | 2 | no | musicVideo, changes, writes | musicVideoJob.ts | yes | 2 | no |
 | 47 | render_mockup | 2 | no | render | renderMockup.ts | yes | 3 | no |
-| 48 | forget | 3 | **yes** | writes | context.forgetMemory | yes | 8 | no |
+| 48 | forget | 3 | **yes** | writes | context.forgetMemory | yes | 10 | no |
 | 49 | delete_document | 3 | **yes** | documents, writes | context.deleteDocument | yes | 3 | no |
 | 50 | remove_task | 3 | **yes** | tasks, writes | todoTools.ts | yes | 4 | no |
 | 51 | remove_event | 3 | **yes** | calendar, writes | calendarTools.ts | yes | 3 | no |
-| 52b | run_tests | 3 | **yes** (shows the folder and the exact command), skipped while machine access is on; never on a scheduled run | tests (`asksToRunTests`) | testRunner.ts | yes | 1 | no (the project's own tests may) |
+| 52b | run_tests | 3 | **yes** (shows the folder and the exact command), skipped while machine access is on; never on a scheduled run | tests (`asksToRunTests`) | testRunner.ts | yes | 2 | no (the project's own tests may) |
 | 52 | run_command | 3 | yes, skipped while machine access is on | **armed only**, changes | commandRunner.ts | yes | 10 | possible (any command) |
 | 53 | send_text | 4 | **yes** | messaging | messaging.ts | yes (messageProblem) | 4 | **yes** |
-| 54 | send_email | 4 | **yes** | messaging | messaging.ts (SMTP, nodemailer) | yes (messageProblem) | 4 | **yes** |
+| 54 | send_email | 4 | **yes** | messaging | messaging.ts (SMTP, nodemailer) | yes (messageProblem) | 5 | **yes** |
 
 "Tests mentioning it" counts files under `apps/api/tests` that name the tool; it says the tool is exercised, not
 that every branch is. Three tools reach the internet by design (`fetch_url`, `web_search`, the two senders through
@@ -87,7 +89,7 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 
 ## Rules the loop applies on top
 
-- **Once per turn** (`agentLoop.ts` `oncePerTurn`): add_schedule, change_schedule, build_app, change_app, make_video,
+- **Once per turn** (`agentLoop.ts` `oncePerTurn`): add_schedule, change_schedule, git_commit, build_app, change_app, make_video,
   make_music_video, render_mockup.
 - **Counted as a change** (`mutatingTools`, used to catch a reply that claims work it did not do): every level-2
   and level-3 tool except `edit_file` (left out on purpose; see `toolPermissions.ts` ~177) and `run_command`.
@@ -102,12 +104,19 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 - Fixed 2026-12-02 (KNOWN_ISSUES #18, #25): `run_script`, which is not a tool, is no longer named; the
   level-3 comment lists all five; `system_status`, `list_tasks` and `list_events` check their arguments.
 - `complete_task` has no body of its own and falls through into `remove_task`'s (intended, one handler for both).
-- Thin test coverage: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory,
-  music_video_status, list_memories, list_documents, search_conversation are each named by one test file.
+- Thin test coverage, counted again 2026-12-06: the six git tools, change_schedule, make_spreadsheet and
+  make_presentation are each named by one test file, one written for them (`git-tools`, `schedule-change`,
+  `make-spreadsheet-tool`, `make-presentation-tool`). list_memories, list_documents,
+  pin_memory, shift_time, music_video_status and change_app, thin on 2026-11-29, are now also run through the
+  agent loop (`tests/thin-tools-agent.test.ts`).
 
 ## Not tools (asked for, absent)
 
-Git/GitHub, databases, deployment and health checks, project management, test generation, dependency auditing,
-code-quality analysis, image generation, per-model statistics: none exists as a tool. `run_command` can run
-`git`, `npm test` and the like when machine access is on, which is how such work happens today, without the
-structure, verification or audit a dedicated tool would give. See ROADMAP.md.
+GitHub (pull requests, issues, pushing: the git tools never push), databases, deployment and health checks,
+project management, test generation, dependency auditing, code-quality analysis: none exists as a tool.
+`run_command` can run `gh`, `npm audit` and the like when machine access is on, which is how such work happens
+today, without the structure, verification or audit a dedicated tool would give. See ROADMAP.md.
+
+Asked for on 2026-11-29 and built since: git (`git_status` to `git_init`), running a project's tests
+(`run_tests`), picture making (`make_picture`), and a per-model record (not a tool: the System screen and
+`/v1/metrics`).
