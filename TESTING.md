@@ -64,6 +64,14 @@ window over DevTools (`scripts/verify/launch-app-isolated.mjs`, `cdp-eval.mjs`, 
 have caught 0.1.10-0.1.11, where the window could not reach the API and every log looked healthy.
 Refused requests are now logged once (`[origin] refused ...`).
 
+Before any of that, on every pull request, CI builds the one file the installed app's API runs
+(`npm run bundle --workspace @ascend/api`) and starts it, and the standalone web build its window
+loads, once, the way the desktop shell does (`npm run verify:bundle`,
+`scripts/verify/bundle-smoke.mjs`): `/health`, a request from the installed window's own origin (the
+0.1.10 lock-out), a request from another site (refused), a two-step request, the app's page, and a
+script and a stylesheet the page names. No model and no window: it proves the two services, not the
+Electron shell around them.
+
 For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).
 
