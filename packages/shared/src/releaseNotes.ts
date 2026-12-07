@@ -49,7 +49,7 @@ export const releaseNotes: ReleaseNote[] = [
       "From chat: see what changed in a project, its last commits and its diff, commit, or make a branch; run a project's tests and hear how many passed and which failed; change a schedule instead of adding a second one.",
       "Before a file outside your workspace is changed, a copy is kept for 30 days, so it can be put back.",
       "AETHQORIN remembers much more and finds old things again, asks before a new memory replaces one it contradicts, and a forgotten memory is gone from disk too.",
-      "Settings, Activity lists what AETHQORIN did for you and when: every tool it ran, every action held for your yes, and what you said.",
+      "Settings, Activity lists what AETHQORIN did for you and when: every tool it ran, every action held for your yes, and what you said. In Tasks, a scheduled question that could not be answered shows as Failed, with the reason, where it used to show as Ran.",
       "Your PC's readings (processor, memory, graphics card, drives) come straight from the PC, one to a line; \"list my files\" and \"read notes.txt\" are answered without a model; a spreadsheet is never made from stand-ins like \"...\" or \"[your data here]\".",
       "A light theme, or Match Windows. Voice playback can be muted from any screen.",
       "On a copy other people sign in to: invitations, a one-time reset code from an administrator for someone locked out, and Keep me signed in lasting while the app is used.",
