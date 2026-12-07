@@ -81,6 +81,10 @@ export type ModelRecord = {
   toolCallsOkShare: number | null;
   medianFirstWordMs: number | null;
   medianCharsPerSecond: number | null;
+  /** Times it was loaded onto the card for a request, loads that failed, and how long a load typically takes. */
+  loads?: number;
+  loadsFailed?: number;
+  medianLoadMs?: number | null;
   lastUsedAt: string | null;
   lastOutcome: "ok" | "cut-off" | "no-reply" | "failed" | "stopped" | null;
 };
@@ -98,19 +102,26 @@ export function shortDuration(ms: number): string {
  * only what was measured, and nothing for what was not.
  */
 export function modelRecordWords(record: ModelRecord): { headline: string; tone: "ok" | "warn" | "danger" | ""; facts: string[] } {
-  const headline = record.answeredShare === null
-    ? `Asked ${plural(record.calls, "time")}, stopped each time`
-    : `Answered ${share(record.answeredShare)} of ${plural(record.calls - record.stopped, "request")}`;
+  // Loaded - by a warm-up, say - and not asked anything yet: there is nothing to say of its answers.
+  const headline = record.calls === 0
+    ? "Not asked yet"
+    : record.answeredShare === null
+      ? `Asked ${plural(record.calls, "time")}, stopped each time`
+      : `Answered ${share(record.answeredShare)} of ${plural(record.calls - record.stopped, "request")}`;
   const tone = record.answeredShare === null ? "" : record.answeredShare >= 0.9 ? "ok" : record.answeredShare >= 0.6 ? "warn" : "danger";
   const misses = [
     record.noReply ? `${record.noReply} with no reply in time` : null,
     record.cutOff ? `${plural(record.cutOff, "reply", "replies")} cut off at the limit` : null,
-    record.failed ? `${record.failed} refused by the engine` : null
+    record.failed ? `${record.failed} refused by the engine` : null,
+    record.loadsFailed ? `${plural(record.loadsFailed, "load")} failed` : null
   ].filter((entry): entry is string => entry !== null);
   const facts = [
     record.medianFirstWordMs !== null ? `First word in ${shortDuration(record.medianFirstWordMs)} (typical)` : null,
     // About six characters to an English word, with its space.
     record.medianCharsPerSecond !== null ? `Writes about ${plural(Math.max(1, Math.round(record.medianCharsPerSecond / 6)), "word")} a second` : null,
+    record.loads
+      ? `Loaded ${plural(record.loads, "time")}${typeof record.medianLoadMs === "number" ? `, typically in ${shortDuration(record.medianLoadMs)}` : ""}`
+      : null,
     record.toolCalls ? `${plural(record.toolCalls, "tool call")}, ${share(record.toolCallsOkShare ?? 0)} with a result` : null,
     record.declined ? `Declined ${plural(record.declined, "task")}` : null,
     misses.length ? misses.join(", ") : null

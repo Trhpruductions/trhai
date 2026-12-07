@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
 import { setEngineKey } from "./engineKey.js";
+import { recordModelLoad } from "./modelUsage.js";
 
 // The model engine: llama.cpp's own server, started and stopped by AETHQORIN.
 //
@@ -661,7 +662,20 @@ export type LoadedModel = { ok: true; id: string; windowTokens: number } | { ok:
  * One that is in the middle of a reply is not let go: the engine refuses the
  * load with "try again later" until that reply ends, so the load is asked for
  * again until it is taken or the time runs out.
+ *
+ * A load the engine took is counted against the model (modelUsage.ts), once,
+ * by whichever call sees it finish - see loadsBegun. A model that was loaded
+ * already is not a load.
  */
+/**
+ * Loads the engine has taken that nobody has yet seen finish: "<engine> <model id>" to when it took the request.
+ *
+ * Kept here, not in the call that asked, because that call is often gone before the load ends: a warm-up asks
+ * for the model as someone starts typing, the question they send stops the warm-up, and the engine finishes the
+ * load regardless. Counted only by the asker, that load - the commonest one there is - was counted by nobody.
+ */
+const loadsBegun = new Map<string, number>();
+
 export async function loadEngineModel(
   baseUrl: string,
   name: string,
@@ -682,6 +696,11 @@ export async function loadEngineModel(
   const missing = { ok: false as const, reason: `${name} is not one of the models in AETHQORIN's models folder.` };
   const outOfTime = { ok: false as const, reason: `${name} was not loaded within ${allowed >= 1000 ? `${Math.round(allowed / 1000)} s` : `${allowed} ms`}.` };
   const find = async () => findEngineModel(await listEngineModels(baseUrl, fetchImpl, signal), name);
+  // When the engine took this call's request to load the model, and under which key; null until it has.
+  let requestedAt: number | null = null;
+  let begunKey: string | null = null;
+  // Whether this call has seen the model not yet loaded, and so can say when its load ended.
+  let sawUnready = false;
   try {
     let model = await find();
     if (!model) return missing;
@@ -689,9 +708,26 @@ export async function loadEngineModel(
     let sawLoading = false;
     let failedPolls = 0;
     for (;;) {
-      if (model.status === "loaded" && model.windowTokens) return { ok: true, id: model.id, windowTokens: model.windowTokens };
+      const key = `${baseUrl} ${model.id}`;
+      if (model.status === "loaded" && model.windowTokens) {
+        const begunAt = loadsBegun.get(key);
+        if (begunAt !== undefined) {
+          loadsBegun.delete(key);
+          // Timed only by a call that watched it finish: one that found it loaded cannot say when that was.
+          recordModelLoad(name, { ok: true, ms: sawUnready ? Date.now() - begunAt : undefined });
+        }
+        return { ok: true, id: model.id, windowTokens: model.windowTokens };
+      }
+      sawUnready = true;
+      // Stopped: the engine carries on with a load it has taken, so it stays in loadsBegun for whoever sees it end.
       if (options.signal?.aborted) return stopped;
-      if (Date.now() >= until) return outOfTime;
+      if (Date.now() >= until) {
+        if (requestedAt !== null) {
+          loadsBegun.delete(key);
+          recordModelLoad(name, { ok: false });
+        }
+        return outOfTime;
+      }
 
       if (model.status === "loading") {
         sawLoading = true;
@@ -699,6 +735,8 @@ export async function loadEngineModel(
         // The load was taken and ended in failure. Seen after it began, or
         // twice running, so a failure left from an earlier try is not this one's.
         if (requested && model.failed && (sawLoading || ++failedPolls >= 2)) {
+          loadsBegun.delete(key);
+          recordModelLoad(name, { ok: false });
           return { ok: false, reason: `${name} could not be loaded by the model engine. Its log is ${enginePaths().logFile}.` };
         }
         const response = await fetchImpl(`${baseUrl}/models/load`, {
@@ -709,9 +747,16 @@ export async function loadEngineModel(
         });
         const body = await response.text().catch(() => "");
         requested = requested || response.ok;
+        if (response.ok && requestedAt === null) {
+          requestedAt = Date.now();
+          begunKey = key;
+          loadsBegun.set(key, requestedAt);
+        }
         // 400 is "already running": the next look finds it loaded. "Try again
         // later" is another model in the middle of a reply. Anything else is a no.
         if (!response.ok && response.status !== 400 && !/try again|limit reached/i.test(body)) {
+          loadsBegun.delete(key);
+          recordModelLoad(name, { ok: false });
           return { ok: false, reason: `The model engine would not load ${name} (it answered ${response.status}).` };
         }
       }
@@ -722,7 +767,13 @@ export async function loadEngineModel(
   } catch (error) {
     if (options.signal?.aborted) return stopped;
     // The time allowed ran out in the middle of a request, rather than between two.
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return outOfTime;
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      if (begunKey !== null) {
+        loadsBegun.delete(begunKey);
+        recordModelLoad(name, { ok: false });
+      }
+      return outOfTime;
+    }
     // It answered, with an error, when asked which models it has.
     if (error instanceof Error && /^The model engine answered \d+\.$/.test(error.message)) {
       return { ok: false, reason: `${error.message.slice(0, -1)} while loading ${name}.` };
@@ -781,6 +832,8 @@ export async function unloadEngineModel(baseUrl: string, name: string, fetchImpl
       signal: AbortSignal.timeout(15_000)
     });
     if (!response.ok) return { ok: false, reason: `The model engine answered with ${response.status}.` };
+    // Let go before anyone saw it finish loading: that load is over, and is not the next one's.
+    loadsBegun.delete(`${baseUrl} ${id}`);
     return { ok: true };
   } catch {
     return { ok: false, reason: "The model engine is not answering." };
