@@ -54,6 +54,24 @@
 .paywall-points li svg { color: var(--os-ok); margin-top: 3px; }
 .whatsnew-list li svg { color: var(--os-accent); margin-top: 3px; }
 
+/* What's new holds its place: the title stays at the top and "Got it" at the bottom, and only the
+   notes scroll between them. The whole dialog used to scroll, and opening it puts the keyboard on
+   "Got it" at the end - so a long list (0.1.13 has eleven notes) opened at its last lines with the
+   title out of sight, in the app's own default window. */
+.paywall.whatsnew {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.paywall.whatsnew > * { flex: none; }
+.paywall.whatsnew > .whatsnew-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* Clear of the scroll bar. */
+  padding-right: 8px;
+}
+
 .paywall-key { display: grid; gap: 6px; margin-top: 4px; }
 .paywall-key-label { font-size: var(--os-fs-sm); color: var(--os-text-2); }
 .paywall-key-row { display: flex; gap: 8px; flex-wrap: wrap; }

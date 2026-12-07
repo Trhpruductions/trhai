@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **What's new opens at its top**: the whole dialog scrolled, and opening it puts the keyboard on "Got it"
+  at the end, so a long list of notes opened at its last lines with the title out of sight - in the app's
+  own default window (1360 by 860), with the eleven notes 0.1.13 will carry. Found while showing the app
+  live. Now the title stays at the top and "Got it" at the bottom, and only the notes scroll between them.
+  The list takes the keyboard too (Shift+Tab from "Got it"), so the arrow keys scroll it; the keyboard
+  still starts on "Got it". A short list looks as it did.
+
 - **One dialog at a time**: on a fresh install two notices open by themselves within a moment of each
   other - first-run setup and What's new. Whichever opened last had the keyboard and the mouse, but they were
   drawn in the order they sit in the page, so the one on top could be the one out of reach: "Got it" did

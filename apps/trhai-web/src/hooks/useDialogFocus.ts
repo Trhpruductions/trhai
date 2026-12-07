@@ -27,7 +27,8 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, onClose?: (
     const release = isolate(node);
 
     const controls = () => Array.from(node.querySelectorAll<HTMLElement>(focusableSelector)).filter((item) => item.offsetParent !== null || item === document.activeElement);
-    (controls()[0] ?? node).focus();
+    // A dialog can name the control the keyboard starts on (data-autofocus); otherwise it is the first one.
+    (node.querySelector<HTMLElement>("[data-autofocus]") ?? controls()[0] ?? node).focus();
 
     const onKey = (event: KeyboardEvent) => {
       // A dialog another has opened over hears nothing: Escape closes the one in front, not both.
