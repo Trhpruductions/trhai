@@ -206,6 +206,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   start (`npm run verify:update`). Every build updates to itself under the next version number; on
   the release branch the published release also updates to the new build. A release that fails it is
   not published.
+- **A required update is taken with nobody asking, before the version is published**: a required
+  release reaches every copy only if each copy downloads it and restarts into it by itself, and that
+  was seen for the first time on people's PCs. The update check now serves the release page its API
+  reads as well, with the required-update line, and asks nothing of the app: it has to find the
+  update, download it, restart into the installer after its two-minute countdown and come back. On
+  the release branch the published release takes the new version this way when the new version is
+  required.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.
