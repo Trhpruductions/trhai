@@ -6,6 +6,10 @@ import { factTokens, fingerprintFact, normalizeFact, statesFingerprint, subjectO
 import { dataFile } from "./dataDirectory.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { evictableKey } from "./storeEviction.js";
+import {
+  builtInMemoryCategories, cleanMemoryCategory, knownMemoryCategory, maxOwnMemoryCategories, orderMemoryCategories,
+  placeMemory, sameMemoryCategory
+} from "./memoryCategories.js";
 
 // Memory for the `/v1/assist` endpoint.
 //
@@ -27,9 +31,18 @@ export type StoredMemory = {
   pinned: boolean;
   /** Set when the user renames the entry, so extraction never overwrites intent. */
   editedAt?: string;
+  /**
+   * The category the person filed it under (memoryCategories.ts); an empty string when they took it
+   * out of every category. Absent on a memory nobody has filed: that one is placed by its own words
+   * each time it is listed, so memories from before categories existed need no rewriting.
+   */
+  category?: string;
 };
 
-export type MemoryAuditAction = "recorded" | "pinned" | "unpinned" | "relabeled" | "forgotten" | "cleared";
+/** A memory as the Memory screen lists it: with the category it is under, and whether the person put it there. */
+export type FiledMemory = StoredMemory & { category: string; filedByYou: boolean };
+
+export type MemoryAuditAction = "recorded" | "pinned" | "unpinned" | "relabeled" | "filed" | "forgotten" | "cleared";
 
 export type MemoryAuditEntry = {
   id: string;
@@ -56,6 +69,8 @@ export const maxAuditEntries = 500;
 
 // Insertion-ordered, so evicting the first key drops the least recently created.
 const memoriesBySession = new Map<string, StoredMemory[]>();
+/** The categories each person made themselves, as they wrote them. The built-in three are not kept here. */
+const ownCategoriesBySession = new Map<string, string[]>();
 const auditLog: MemoryAuditEntry[] = [];
 
 // ---------------------------------------------------------------------------
@@ -85,6 +100,8 @@ type PersistedShape = {
   forgotten?: Array<{ key: string; facts: Array<FactFingerprint | string> }>;
   /** The salt of this copy's fingerprints. */
   forgottenSalt?: string;
+  /** The categories each person made (TASKS P3-1). Absent in files from before categories. */
+  categories?: Array<{ key: string; names: string[] }>;
 };
 
 /** A fingerprint as read from the file: every field the right type. */
@@ -121,11 +138,22 @@ function loadFromDisk(): void {
       if (!session || typeof session.key !== "string" || !Array.isArray(session.memories)) continue;
       // Stored data is only as trustworthy as the file; drop anything malformed
       // rather than letting a hand-edited file crash retrieval later.
-      const memories = session.memories.filter(isStoredMemory).map((entry) => ({
-        ...entry,
-        pinned: Boolean(entry.pinned)
-      }));
+      const memories = session.memories.filter(isStoredMemory).map((entry) => {
+        const { category, ...rest } = entry;
+        return { ...rest, pinned: Boolean(entry.pinned), ...(typeof category === "string" ? { category: cleanMemoryCategory(category) } : {}) };
+      });
       if (memories.length) memoriesBySession.set(session.key, memories);
+    }
+
+    if (Array.isArray(parsed.categories)) {
+      for (const entry of parsed.categories) {
+        if (!entry || typeof entry.key !== "string" || !Array.isArray(entry.names)) continue;
+        const names: string[] = [];
+        for (const name of entry.names.map(cleanMemoryCategory)) {
+          if (name && !knownMemoryCategory(name, builtInMemoryCategories) && !knownMemoryCategory(name, names)) names.push(name);
+        }
+        if (names.length) ownCategoriesBySession.set(entry.key, names.slice(0, maxOwnMemoryCategories));
+      }
     }
 
     if (typeof parsed.forgottenSalt === "string" && parsed.forgottenSalt) forgottenSalt = parsed.forgottenSalt;
@@ -197,7 +225,8 @@ function saveToDisk(): void {
     sessions: [...memoriesBySession.entries()].map(([key, memories]) => ({ key, memories })),
     audit: auditLog,
     forgotten: [...forgottenBySession.entries()].map(([key, facts]) => ({ key, facts })),
-    ...(forgottenSalt ? { forgottenSalt } : {})
+    ...(forgottenSalt ? { forgottenSalt } : {}),
+    ...(ownCategoriesBySession.size > 0 ? { categories: [...ownCategoriesBySession.entries()].map(([key, names]) => ({ key, names })) } : {})
   };
   const tempPath = `${memoryFilePath}.tmp`;
 
@@ -267,6 +296,7 @@ function evictOldestSessionIfNeeded(): void {
     }
     memoriesBySession.delete(oldestKey);
     forgottenBySession.delete(oldestKey);
+    ownCategoriesBySession.delete(oldestKey);
   }
 }
 
@@ -379,7 +409,7 @@ export type SaveOutcome =
  * again, the model called remember on it anyway, and the honest-sounding
  * failure message was in fact wrong.
  */
-export function recordSingleMemory(sessionKey: string, fact: string): SaveOutcome {
+export function recordSingleMemory(sessionKey: string, fact: string, category?: string): SaveOutcome {
   loadFromDisk();
   // What the words say about themselves first - "I prefer...", "never...",
   // "my name is..." - so a preference told on purpose is still filed as a
@@ -408,6 +438,12 @@ export function recordSingleMemory(sessionKey: string, fact: string): SaveOutcom
     createdAt: now,
     pinned: false
   };
+  // Filed as it is saved, when the person chose where it goes (the Memory screen's own form).
+  const chosen = cleanMemoryCategory(category);
+  if (chosen) {
+    const filedUnder = knownMemoryCategory(chosen, listMemoryCategories(sessionKey)) ?? (addMemoryCategory(sessionKey, chosen).status === "added" ? chosen : null);
+    if (filedUnder) stored.category = filedUnder;
+  }
 
   memoriesBySession.set(sessionKey, applyCap([...existing, stored]));
   unforget(sessionKey, [stored.body]);
@@ -504,6 +540,104 @@ export function relabelMemory(sessionKey: string, memoryId: string, title: strin
   recordAudit(sessionKey, memoryId, "relabeled", `"${previous}" -> "${target.title}"`);
   saveToDisk();
   return target;
+}
+
+// ---------------------------------------------------------------------------
+// Categories (TASKS P3-1; the naming and placing rules are memoryCategories.ts)
+// ---------------------------------------------------------------------------
+
+/** Every category this person can file under: the built-in three, then their own. */
+export function listMemoryCategories(sessionKey: string): string[] {
+  loadFromDisk();
+  return orderMemoryCategories(ownCategoriesBySession.get(sessionKey) ?? []);
+}
+
+/** Only the categories this person made, as they wrote them: theirs to take in an export. */
+export function listOwnMemoryCategories(sessionKey: string): string[] {
+  loadFromDisk();
+  return [...(ownCategoriesBySession.get(sessionKey) ?? [])];
+}
+
+export type AddCategoryOutcome =
+  | { status: "added"; name: string }
+  | { status: "exists"; name: string }
+  | { status: "invalid" }
+  | { status: "full" };
+
+/** Make a category of the person's own. One that is already there (in any case) is left as it is written. */
+export function addMemoryCategory(sessionKey: string, name: string): AddCategoryOutcome {
+  loadFromDisk();
+  const cleaned = cleanMemoryCategory(name);
+  if (!cleaned) return { status: "invalid" };
+  const already = knownMemoryCategory(cleaned, listMemoryCategories(sessionKey));
+  if (already) return { status: "exists", name: already };
+  const own = ownCategoriesBySession.get(sessionKey) ?? [];
+  if (own.length >= maxOwnMemoryCategories) return { status: "full" };
+  ownCategoriesBySession.set(sessionKey, [...own, cleaned]);
+  // The endpoint is unauthenticated: the keys kept here are capped the way the memories' are.
+  while (ownCategoriesBySession.size > maxTrackedSessions) {
+    const oldestKey = evictableKey([...ownCategoriesBySession.keys()].filter((key) => key !== sessionKey));
+    if (oldestKey === undefined) break;
+    ownCategoriesBySession.delete(oldestKey);
+  }
+  saveToDisk();
+  return { status: "added", name: cleaned };
+}
+
+/**
+ * Take away a category the person made. No memory is removed: the ones filed under it go back to
+ * being placed by their own words. The built-in three cannot be taken away. True when it was there.
+ */
+export function removeMemoryCategory(sessionKey: string, name: string): boolean {
+  loadFromDisk();
+  const own = ownCategoriesBySession.get(sessionKey) ?? [];
+  const target = knownMemoryCategory(cleanMemoryCategory(name), own);
+  if (!target) return false;
+  const left = own.filter((entry) => entry !== target);
+  if (left.length) ownCategoriesBySession.set(sessionKey, left);
+  else ownCategoriesBySession.delete(sessionKey);
+  for (const entry of memoriesBySession.get(sessionKey) ?? []) {
+    if (entry.category !== undefined && sameMemoryCategory(entry.category, target)) delete entry.category;
+  }
+  saveToDisk();
+  return true;
+}
+
+/**
+ * File a memory under a category, or (with null or an empty name) take it out of every category.
+ * A name that is not yet a category becomes one of the person's own. Null when there is no such
+ * memory, or the name is a new one and they already have as many categories as are kept.
+ */
+export function setMemoryCategory(sessionKey: string, memoryId: string, name: string | null): StoredMemory | null {
+  loadFromDisk();
+  const target = memoriesBySession.get(sessionKey)?.find((entry) => entry.id === memoryId);
+  if (!target) return null;
+
+  const cleaned = cleanMemoryCategory(name ?? "");
+  let filedUnder = "";
+  if (cleaned) {
+    const known = knownMemoryCategory(cleaned, listMemoryCategories(sessionKey));
+    if (known) filedUnder = known;
+    else {
+      const added = addMemoryCategory(sessionKey, cleaned);
+      if (added.status !== "added") return null;
+      filedUnder = added.name;
+    }
+  }
+  target.category = filedUnder;
+  recordAudit(sessionKey, memoryId, "filed", filedUnder ? `${target.title} - under ${filedUnder}` : `${target.title} - out of every category`);
+  saveToDisk();
+  return target;
+}
+
+/** Newest first, pinned first, each with the category it is under: the one chosen for it, or else where its own words place it. */
+export function listFiledMemories(sessionKey: string): FiledMemory[] {
+  const own = ownCategoriesBySession.get(sessionKey) ?? [];
+  return listSessionMemories(sessionKey).map((entry) => ({
+    ...entry,
+    category: entry.category ?? placeMemory(entry, own),
+    filedByYou: entry.category !== undefined
+  }));
 }
 
 /**
@@ -667,7 +801,9 @@ export function eraseSessionMemory(sessionKey: string): { memories: number; forg
   }
   const held = memoriesBySession.delete(sessionKey);
   const noted = forgottenBySession.delete(sessionKey);
-  if (held || noted || audit > 0) saveToDisk();
+  // The names a person gave their categories are theirs too.
+  const named = ownCategoriesBySession.delete(sessionKey);
+  if (held || noted || named || audit > 0) saveToDisk();
   return { memories, forgotten, audit };
 }
 
@@ -681,9 +817,11 @@ export function resetAssistMemory(sessionKey?: string): void {
   if (sessionKey) {
     memoriesBySession.delete(sessionKey);
     forgottenBySession.delete(sessionKey);
+    ownCategoriesBySession.delete(sessionKey);
   } else {
     memoriesBySession.clear();
     forgottenBySession.clear();
+    ownCategoriesBySession.clear();
   }
   saveToDisk();
 }
@@ -692,6 +830,7 @@ export function resetAssistMemory(sessionKey?: string): void {
 export function reloadAssistMemoryFromDisk(): void {
   memoriesBySession.clear();
   forgottenBySession.clear();
+  ownCategoriesBySession.clear();
   auditLog.length = 0;
   loaded = false;
   loadFromDisk();

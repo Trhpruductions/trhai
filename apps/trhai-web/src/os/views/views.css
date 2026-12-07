@@ -299,6 +299,47 @@ select.os-input { color-scheme: dark; }
 .os-mem-add .os-input { flex: 1; min-width: 0; }
 .os-mem-toolbar { display: flex; flex-wrap: wrap; gap: var(--os-2); align-items: center; }
 .os-mem-search { flex: 1 1 220px; }
+.os-mem-add .os-mem-add-cat { flex: 0 1 210px; }
+.os-mem-cat-filter { flex: 0 1 230px; min-width: 0; }
+/* A memory's own category: reads as a word in its line until it is used. */
+.os-mem-cat {
+  max-width: 220px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--os-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--os-text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.os-mem-cat:hover, .os-mem-cat:focus-visible { color: var(--os-text); border-bottom-color: var(--os-accent); }
+.os-mem-cat option { color: var(--os-text); background: var(--os-surface-solid); }
+.os-mem-file .os-input { height: 26px; padding: 0 8px; font-size: var(--os-fs-xs); width: 180px; }
+.os-mem-cats { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.os-mem-cats li { display: flex; align-items: center; gap: 2px; }
+.os-mem-cat-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--os-2);
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--os-r-sm);
+  background: transparent;
+  color: var(--os-text-2);
+  font: inherit;
+  font-size: var(--os-fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.os-mem-cat-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-mem-cat-row:hover { color: var(--os-text); background: var(--os-accent-soft); }
+.os-mem-cat-row.on { color: var(--os-text); border-color: var(--os-accent-line); background: var(--os-accent-soft); }
+.os-mem-cat-add { display: flex; gap: var(--os-2); }
+.os-mem-cat-add .os-input { flex: 1; min-width: 0; }
 .os-mem-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
 .os-mem {
   display: grid;

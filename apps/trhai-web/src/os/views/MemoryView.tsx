@@ -6,8 +6,9 @@ import { MemoryStatus } from "../../components/CommandPanels";
 import { apiDelete, apiGet, apiPatch, apiPost, sessionId } from "../../lib/api";
 import { whenUsed } from "../../lib/conversationGroups";
 import {
-  auditDetail, auditVerb, countByKind, filterMemories, howLearned, kindLabel, memoryKinds,
-  type MemoryAuditRow, type MemoryKind, type MemoryRow
+  auditDetail, auditVerb, categoryChoiceFrom, categoryChoiceValue, countByCategory, countByKind, everyCategory, filterMemories,
+  howFiled, howLearned, inCategory, kindLabel, memoryKinds, noCategoryLabel,
+  type CategoryChoice, type MemoryAuditRow, type MemoryKind, type MemoryRow
 } from "../../lib/memoryLabels";
 import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
@@ -16,19 +17,26 @@ import { useSystem } from "../state/system";
 import "./views.css";
 
 // What AETHQORIN remembers about you, all of it, and what you can do about it:
-// search it, sort it by kind, pin what matters, rename what it got slightly
+// search it, sort it by kind and by category (the three that come with the app,
+// and your own - a project, a place), pin what matters, rename what it got slightly
 // wrong, forget what it should not keep - and tell it something on purpose.
 // The documents it can read sit below. Nothing here is a copy: every change
 // is made by the same store the assistant reads from.
 
 const kindTone: Record<MemoryKind, string> = { fact: "accent", preference: "ok", decision: "violet", constraint: "warn" };
+/** The three that come with the app; they cannot be removed. The API orders them first. */
+const builtInCategories = new Set(["personal", "business", "technical configuration"]);
 
-function MemoryItem({ memory, now, onChanged }: { memory: MemoryRow; now: Date; onChanged: () => void }) {
+/** The `<select>` value that asks for a new category's name instead of choosing one. */
+const newCategoryValue = "+";
+
+function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow; categories: string[]; now: Date; onChanged: () => void }) {
   const { notify } = useNotify();
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [naming, setNaming] = useState(false);
 
-  const change = async (patch: { pinned?: boolean; title?: string }) => {
+  const change = async (patch: { pinned?: boolean; title?: string; category?: string | null }) => {
     const result = await apiPatch(`/v1/assist/memory/${encodeURIComponent(memory.id)}`, { sessionId: sessionId(), ...patch });
     if (!result.ok) notify({ level: "error", title: "That change did not save", body: result.reason, source: "MEMORY" });
     onChanged();
@@ -48,6 +56,17 @@ function MemoryItem({ memory, now, onChanged }: { memory: MemoryRow; now: Date; 
     setRenaming(false);
     if (typeof title === "string" && title.trim() && title.trim() !== memory.title) void change({ title: title.trim() });
   };
+
+  const fileUnderNew = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = new FormData(event.currentTarget).get("category");
+    setNaming(false);
+    if (typeof name === "string" && name.trim()) void change({ category: name.trim() });
+  };
+
+  const under = memory.category ?? "";
+  // The category it is under is always one of the choices, even before the list has caught up with it.
+  const choices = under && !categories.some((name) => name.toLowerCase() === under.toLowerCase()) ? [...categories, under] : categories;
 
   return (
     <li className={`os-mem${memory.pinned ? " pinned" : ""}`}>
@@ -88,6 +107,24 @@ function MemoryItem({ memory, now, onChanged }: { memory: MemoryRow; now: Date; 
         <span aria-hidden="true">·</span>
         <span title={new Date(memory.createdAt).toLocaleString()}>{whenUsed(memory.createdAt, now) === "now" ? "just now" : whenUsed(memory.createdAt, now)}</span>
         {memory.editedAt ? <><span aria-hidden="true">·</span><span>renamed</span></> : null}
+        <span aria-hidden="true">·</span>
+        {naming ? (
+          <form className="os-mem-file" onSubmit={fileUnderNew}>
+            <input name="category" className="os-input" maxLength={40} placeholder="New category" aria-label={`A new category for ${memory.title}`} autoFocus
+              onKeyDown={(event) => { if (event.key === "Escape") setNaming(false); }}
+              onBlur={(event) => event.currentTarget.form?.requestSubmit()} />
+          </form>
+        ) : (
+          <select className="os-mem-cat" value={under} title={howFiled(memory)} aria-label={`Category of ${memory.title}`}
+            onChange={(event) => {
+              if (event.target.value === newCategoryValue) setNaming(true);
+              else void change({ category: event.target.value || null });
+            }}>
+            <option value="">{noCategoryLabel}</option>
+            {choices.map((name) => <option key={name} value={name}>{name}</option>)}
+            <option value={newCategoryValue}>New category…</option>
+          </select>
+        )}
       </footer>
       {confirming ? (
         <div className="os-mem-confirm" role="group" aria-label={`Forget ${memory.title}`}>
@@ -108,15 +145,20 @@ export function MemoryView() {
   const [limit, setLimit] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<MemoryKind | "all">("all");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState<CategoryChoice>(everyCategory);
   const [draft, setDraft] = useState("");
+  const [draftCategory, setDraftCategory] = useState("");
+  const [newCategory, setNewCategory] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async () => {
-    const result = await apiGet<{ memories: MemoryRow[]; audit: MemoryAuditRow[]; limit?: number }>(`/v1/assist/memory?sessionId=${encodeURIComponent(sessionId())}`);
+    const result = await apiGet<{ memories: MemoryRow[]; categories?: string[]; audit: MemoryAuditRow[]; limit?: number }>(`/v1/assist/memory?sessionId=${encodeURIComponent(sessionId())}`);
     if (!result.ok) return;
     setList(result.data.memories);
+    setCategories(result.data.categories ?? []);
     setAudit(result.data.audit ?? []);
     if (typeof result.data.limit === "number") setLimit(result.data.limit);
     setNow(new Date());
@@ -133,15 +175,42 @@ export function MemoryView() {
     void load();
   }, [load]);
 
-  const shown = useMemo(() => filterMemories(list ?? [], query, kind), [list, query, kind]);
-  const counts = useMemo(() => countByKind(list ?? []), [list]);
+  const shown = useMemo(() => filterMemories(list ?? [], query, kind, category), [list, query, kind, category]);
+  // The kind buttons count within the chosen category, so a count is what pressing it will show.
+  const counts = useMemo(() => countByKind((list ?? []).filter((memory) => inCategory(memory, category))), [list, category]);
+  const filed = useMemo(() => countByCategory(list ?? [], categories), [list, categories]);
+  // A category that was removed while it was the filter: back to every memory.
+  const chosen: CategoryChoice = "name" in category && !filed.named.some((entry) => entry.name.toLowerCase() === category.name.toLowerCase()) ? everyCategory : category;
+
+  const addCategory = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newCategory.trim();
+    if (!name) return;
+    const result = await apiPost<{ status: "added" | "exists"; name: string }>("/v1/assist/memory/categories", { sessionId: sessionId(), name });
+    if (!result.ok) {
+      notify({ level: "error", title: "Could not add that category", body: result.reason, source: "MEMORY" });
+      return;
+    }
+    setNewCategory("");
+    setCategory({ name: result.data.name });
+    if (result.data.status === "exists") notify({ level: "info", title: "Already a category", body: result.data.name, source: "MEMORY" });
+    changed();
+  };
+
+  const removeCategory = async (name: string) => {
+    const result = await apiDelete(`/v1/assist/memory/categories/${encodeURIComponent(name)}?sessionId=${encodeURIComponent(sessionId())}`);
+    if (result.ok) notify({ level: "success", title: "Category removed", body: `${name}. Its memories are kept.`, source: "MEMORY" });
+    else notify({ level: "error", title: "Could not remove that category", body: result.reason, source: "MEMORY" });
+    if ("name" in category && category.name.toLowerCase() === name.toLowerCase()) setCategory(everyCategory);
+    changed();
+  };
 
   const remember = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text || saving) return;
     setSaving(true);
-    const result = await apiPost<{ status: "saved" | "duplicate" }>("/v1/assist/memory", { sessionId: sessionId(), text });
+    const result = await apiPost<{ status: "saved" | "duplicate" }>("/v1/assist/memory", { sessionId: sessionId(), text, ...(draftCategory ? { category: draftCategory } : {}) });
     setSaving(false);
     if (!result.ok) {
       notify({ level: "error", title: "Could not remember that", body: result.reason, source: "MEMORY" });
@@ -194,6 +263,10 @@ export function MemoryView() {
               <span className="os-mem-add-lead">Remember that</span>
               <input className="os-input" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500}
                 placeholder="the server restarts at 4am every night" aria-label="Something for AETHQORIN to remember" />
+              <select className="os-input os-mem-add-cat" value={draftCategory} onChange={(event) => setDraftCategory(event.target.value)} aria-label="Category for the new memory">
+                <option value="">Category: by what it says</option>
+                {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
               <button type="submit" className="os-btn os-btn-primary" disabled={!draft.trim() || saving}>
                 <Icon name="plus" size={15} />{saving ? "Saving…" : "Remember"}
               </button>
@@ -205,6 +278,11 @@ export function MemoryView() {
                 <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
                   placeholder="Search memories" aria-label="Search memories" />
               </label>
+              <select className="os-input os-mem-cat-filter" value={categoryChoiceValue(chosen)} onChange={(event) => setCategory(categoryChoiceFrom(event.target.value))} aria-label="Category">
+                <option value="*">All categories ({list?.length ?? 0})</option>
+                {filed.named.map((entry) => <option key={entry.name} value={`=${entry.name}`}>{entry.name} ({entry.count})</option>)}
+                <option value="">{noCategoryLabel} ({filed.none})</option>
+              </select>
               <div className="os-choice" role="radiogroup" aria-label="Kind of memory">
                 {[{ id: "all" as const, plural: "All" }, ...memoryKinds].map((option) => (
                   <button key={option.id} type="button" role="radio" aria-checked={kind === option.id} className={kind === option.id ? "on" : ""}
@@ -222,11 +300,11 @@ export function MemoryView() {
                 <strong>{list.length === 0 ? "Nothing remembered yet" : "Nothing matches"}</strong>
                 <p>{list.length === 0
                   ? "Tell AETHQORIN something above, or say \"remember that…\" in chat. Preferences and facts you mention are picked up too."
-                  : "Try fewer words, or another kind."}</p>
+                  : "Try fewer words, another kind, or another category."}</p>
               </div>
             ) : (
               <ul className="os-mem-list">
-                {shown.map((memory) => <MemoryItem key={memory.id} memory={memory} now={now} onChanged={changed} />)}
+                {shown.map((memory) => <MemoryItem key={memory.id} memory={memory} categories={categories} now={now} onChanged={changed} />)}
               </ul>
             )}
           </div>
@@ -240,6 +318,37 @@ export function MemoryView() {
             workspaceBytes={workspace?.bytes ?? null}
             workspaceFiles={workspace?.files ?? null}
           />
+          <section className="os-panel" aria-label="Memory categories">
+            <header className="os-panel-head"><h3 className="os-panel-title">Categories</h3></header>
+            <div className="os-panel-body os-stack">
+              <ul className="os-mem-cats">
+                {filed.named.map((entry) => {
+                  const own = !builtInCategories.has(entry.name.toLowerCase());
+                  const on = "name" in chosen && chosen.name.toLowerCase() === entry.name.toLowerCase();
+                  return (
+                    <li key={entry.name}>
+                      <button type="button" className={`os-mem-cat-row${on ? " on" : ""}`} aria-pressed={on}
+                        onClick={() => setCategory(on ? everyCategory : { name: entry.name })}>
+                        <span>{entry.name}</span><span className="os-faint os-mono os-small">{entry.count}</span>
+                      </button>
+                      {own ? (
+                        <button type="button" className="os-btn os-btn-ghost os-btn-icon os-btn-sm" aria-label={`Remove the category ${entry.name}`}
+                          data-tip="Remove - its memories are kept" data-tip-pos="below" onClick={() => void removeCategory(entry.name)}>
+                          <Icon name="trash" size={13} />
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+              <form className="os-mem-cat-add" onSubmit={(event) => void addCategory(event)}>
+                <input className="os-input" value={newCategory} onChange={(event) => setNewCategory(event.target.value)} maxLength={40}
+                  placeholder="A project, a place…" aria-label="Name of a new category" />
+                <button type="submit" className="os-btn os-btn-sm" disabled={!newCategory.trim()}><Icon name="plus" size={14} />Add</button>
+              </form>
+              <p className="os-faint os-small">A memory that names one of your categories is listed under it by itself. Choose another on any memory to move it.</p>
+            </div>
+          </section>
           <section className="os-panel" aria-label="Memory history">
             <header className="os-panel-head"><h3 className="os-panel-title">History</h3></header>
             <div className="os-panel-body">

@@ -1,4 +1,3 @@
-import { PUBLIC_BRAND } from "./publicBrand.js";
 // What changed, version by version, in words for the people using the app.
 //
 // This is what the "What's new" popup shows the first time a version runs on
@@ -28,12 +27,43 @@ export type ReleaseNote = {
  * app reads the page back and looks for exactly this line: a fixed sentence,
  * rather than a hidden marker or a guess from the notes' own words, so that
  * what the page says and what the app does cannot drift apart.
+ *
+ * THESE WORDS NEVER CHANGE. A copy that has shipped goes on looking for the
+ * line it shipped with: every version from 0.1.8 to 0.1.12 looks for this one,
+ * letter for letter, and a page without it is to them an ordinary release -
+ * offered, never installed by itself. It says "TRH AI" because that was the
+ * product's name when 0.1.8 shipped, and it is not taken from PUBLIC_BRAND for
+ * that reason. On 2026-12-02 the rename to AETHQORIN took this line with it;
+ * 0.1.13's page would then have reached no copy as required. The check that an
+ * installed 0.1.12 takes the new version with nothing asked of it
+ * (scripts/verify/update-smoke.mjs, run A) caught that before it was published.
+ *
+ * The app shows this line to nobody: `releasePageToShow` leaves it out, and the
+ * screens say "Required update" themselves, in the product's own name.
  */
-export const requiredUpdateLine = `Required update: ${PUBLIC_BRAND.name} downloads this one by itself and restarts to install it.`;
+export const requiredUpdateLine = "Required update: TRH AI downloads this one by itself and restarts to install it.";
 
 /** Whether the text of a release page marks it as required: the line, on a line of its own. */
 export function isRequiredReleaseText(text: string): boolean {
   return text.split(/\r?\n/).some((line) => line.trim() === requiredUpdateLine);
+}
+
+/**
+ * A release page's text as the app shows it: without the required-update line and the empty line
+ * after it. That line is there for installed copies to find, in words that cannot change; a person
+ * is told the update is required by the screen itself.
+ */
+export function releasePageToShow(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const kept: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (lines[index].trim() === requiredUpdateLine) {
+      if ((lines[index + 1] ?? "x").trim() === "") index += 1;
+      continue;
+    }
+    kept.push(lines[index]);
+  }
+  return kept.join("\n");
 }
 
 export const releaseNotes: ReleaseNote[] = [

@@ -95,8 +95,9 @@ it but those copies must install it by hand).
   stand-in engine only. A step is judged by its reply and, when its tools report writing a file, by
   that file being on disk (`stepWorld.ts`); checking the rest of the world per step (an app answers, a
   reminder is in the list) is still to do.
-- **Memory organisation**: contradictions are flagged; no categories, project tags or proposed-memory
-  review yet (TASKS P3-1, P3-2).
+- **Memory organisation**: contradictions are flagged, and memories are sorted into categories (three
+  built in, the rest the person's own) with a filter on the Memory screen (TASKS P3-1; the assistant's
+  own memory tools do not narrow by category). No proposed-memory review yet (TASKS P3-2).
 - **Picture making**: NVIDIA cards only (only the CUDA build was proven); AMD and Intel cards are not
   offered it.
 - **Accounts on a shared copy**: no email verification, nothing sent by email, no usage limits (each

@@ -15,7 +15,7 @@ import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
 import { clearEvents } from "./executionLog.js";
 import { clearFlow, getFlow } from "./flowStore.js";
-import { eraseSessionMemory, listForgottenFacts, listSessionMemories } from "./assistMemoryStore.js";
+import { eraseSessionMemory, listForgottenFacts, listOwnMemoryCategories, listSessionMemories } from "./assistMemoryStore.js";
 import { listDocuments, resetKnowledge } from "./knowledgeStore.js";
 import { holdsTrialRecord, licenseStatus, removeLicense } from "./licensing.js";
 import { readPreferences, resetPreferences } from "./preferences.js";
@@ -193,6 +193,8 @@ export type PersonalDataExport = {
   consents: ConsentRecord[];
   conversations: ExportedConversation[];
   memories: ReturnType<typeof listSessionMemories>;
+  /** The categories the person made for their memories. A memory they filed carries its category itself. */
+  memoryCategories: string[];
   /** One-way fingerprints of what was asked to be forgotten: the words are not kept (KNOWN_ISSUES #17). */
   forgottenNotes: ReturnType<typeof listForgottenFacts>;
   documents: ReturnType<typeof listDocuments>;
@@ -247,6 +249,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     consents: account ? consentsOf(account.id) : [],
     conversations,
     memories: listSessionMemories(key),
+    memoryCategories: listOwnMemoryCategories(key),
     forgottenNotes: listForgottenFacts(key),
     documents: listDocuments(key),
     todos: listTasks(key),
