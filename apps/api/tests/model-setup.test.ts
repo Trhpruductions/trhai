@@ -9,6 +9,7 @@ import {
   recommendedModel, recommendedVisionModel, removeModel, resetSetupForTests, SetupCancelled, setupJob, setupStatus, startSetup,
   type CatalogModel, type EngineVariant, type Hardware, type PinnedFile
 } from "../src/services/modelSetup.js";
+import { DownloadPace } from "../src/services/downloadPace.js";
 
 // First-run setup: what this PC gets, and that nothing reaches the engine's
 // folders unless it is whole and is what its makers published.
@@ -184,6 +185,20 @@ test("a download that matches is put in place, and nothing is left behind", asyn
   assert.deepEqual(readFileSync(path.join(dir, "model.gguf")), content);
   assert.equal(existsSync(path.join(dir, "model.gguf.part")), false);
   assert.equal(last, content.length);
+});
+
+test("every byte of a download goes past its pace, so it shares the connection", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "trhai-dl-"));
+  const content = Buffer.alloc(300_000, 7);
+  const file = pinned("model.gguf", content);
+  const { fetcher } = server({ [file.url]: content });
+  const told: number[] = [];
+  class Recorded extends DownloadPace {
+    override async after(bytes: number): Promise<void> { told.push(bytes); }
+  }
+  await downloadVerified(file, path.join(dir, "model.gguf"), { fetcher: fetcher as never, pace: new Recorded() });
+  assert.deepEqual(readFileSync(path.join(dir, "model.gguf")), content);
+  assert.equal(told.reduce((sum, bytes) => sum + bytes, 0), content.length);
 });
 
 test("a download that does not match is deleted, not installed", async () => {

@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Downloads share the internet connection**: a model is gigabytes, and fetched flat out it took the whole
+  connection for as long as it lasted, so every other device in the house (a game, a call, a stream, a phone)
+  slowed down with it. A download now measures what the connection gives it for a few seconds, then keeps to
+  70% of that and leaves the rest for everyone else, measuring again every minute so a busier or quieter
+  connection is followed. Nothing to set; `TRHAI_DOWNLOAD_PACE=full` turns it off. (`downloadPace.ts`, used
+  by every model, engine and tool download in `modelSetup.ts`.)
+
 - **Big working files go on the drive with the most room**: a narrated video is drawn frame by frame as
   pictures before it is encoded (ten minutes at 60 frames a second is 36,000 of them, gigabytes), a music video
   and a long recording being written out have working files too, and all of them were made in the system's
