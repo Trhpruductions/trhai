@@ -89,9 +89,18 @@ Setup's SHA-512 compared with the one `latest.yml` names; that Setup is installe
 just built is installed over it; the installed program must be the build's own (its version, and
 `app.asar` byte for byte) and carry its API, web server and the web server's modules; and the
 installed program is started and put through the same nine checks. It installs for the current user,
-so it runs on GitHub's build machines only and refuses anywhere else. What it does not cover is the
-update as an installed copy performs it (its own download and restart): that is the released
-program's code, and it is checked by hand after a release.
+so it runs on GitHub's build machines only and refuses anywhere else.
+
+And the update as an installed copy performs it, in the same two places (`npm run verify:update`,
+`scripts/verify/update-smoke.mjs`). The installed app is started with its update feed pointed at a
+folder served on the build machine (`TRHAI_DESKTOP_UPDATE_URL`) and driven through its own window:
+check, download, install. It has to see the newer version, download it and accept its checksum, quit
+into the installer, end up as the new version, and come back by itself; the updated program is then
+put through the nine checks. Two runs: this build updating to the same build under the next version
+number, which shows a version can still be updated once it is out (0.1.10 and 0.1.11 cannot); and,
+when this build is newer than the published release (the release branch), the published release
+updating to this build. Nothing is published. What is still checked by hand after a release: that a
+required update is taken without being asked, which the app reads from the release page itself.
 
 For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).
