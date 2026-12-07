@@ -24,6 +24,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { atProcessEnd } from "./atProcessEnd.js";
 
 /** apps/api, found from this file rather than from the working directory. */
 export function packageRoot(): string {
@@ -50,7 +51,7 @@ let testDataRoot: string | undefined;
  * thirty thousand on the PC this is built on.
  */
 function removedAtExit(folder: string): string {
-  process.on("exit", () => {
+  atProcessEnd(() => {
     try {
       rmSync(folder, { recursive: true, force: true });
     } catch {

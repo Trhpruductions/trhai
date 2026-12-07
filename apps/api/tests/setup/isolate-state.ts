@@ -2,6 +2,7 @@ import { legalFacts } from "@ascend/shared";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { atProcessEnd } from "../../src/services/atProcessEnd.js";
 
 // One folder for everything this process's tests put in the temp folder, removed when the
 // process ends.
@@ -14,8 +15,10 @@ import path from "node:path";
 // Rather than three hundred clean-ups, and one more for every test written later: the temp
 // folder itself is made this run's own (os.tmpdir() reads these variables each time it is
 // asked), and that one folder is removed at the end. Programs the tests start get the same
-// folder. The runner loads this file too, so the test files' folders sit inside the runner's
-// and whatever a test file could not remove - a file still held open - goes with it.
+// folder. Each test file is a process of its own and has its own.
+//
+// The removal comes after everything else that runs as the process ends (atProcessEnd): the
+// activity record is saved then, and saved after the removal it put the folder back.
 //
 // Only the folder made here is ever removed, by the path this process was given for it: not
 // whatever the variables say by then, which a test may have changed.
@@ -23,7 +26,7 @@ const runTemp = mkdtempSync(path.join(tmpdir(), "trhai-t-"));
 process.env.TEMP = runTemp;
 process.env.TMP = runTemp;
 process.env.TMPDIR = runTemp;
-process.on("exit", () => {
+atProcessEnd(() => {
   try {
     rmSync(runTemp, { recursive: true, force: true, maxRetries: 2 });
   } catch {

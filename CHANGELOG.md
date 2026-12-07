@@ -13,7 +13,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   of them. Now a run's temp folder is its own (`apps/api/tests/setup/isolate-state.ts` points `TEMP` at a
   folder made for the run) and that one folder is removed when the run ends, with everything the tests and
   the programs they start put in it. A test's data folder (`dataRoot`) goes the same way when one test file
-  is run on its own. Nothing in the app changes. The folders already left on a PC are not touched.
+  is run on its own, and both removals come after the activity record is saved as the process ends
+  (`atProcessEnd`), which otherwise put the folder back. Nothing in the app changes. The folders already
+  left on a PC are not touched.
 
 - **What's new opens at its top**: the whole dialog scrolled, and opening it puts the keyboard on "Got it"
   at the end, so a long list of notes opened at its last lines with the title out of sight - in the app's

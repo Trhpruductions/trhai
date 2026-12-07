@@ -54,6 +54,30 @@ test("a process that loads the set-up takes its temp folder away when it ends, w
   assert.equal(existsSync(temp), false, "the run's temp folder is still there");
 });
 
+test("what is written as the process ends is taken away too: the removal comes last", () => {
+  // The activity record is saved by an "exit" listener added long after the set-up's. Removed
+  // before it, the folder was written back: eighteen test files left theirs that way.
+  const made = run(
+    [
+      'import { mkdirSync, writeFileSync } from "node:fs";',
+      'import { tmpdir } from "node:os";',
+      'import path from "node:path";',
+      "const temp = tmpdir();",
+      'process.on("exit", () => {',
+      '  mkdirSync(path.join(temp, "saved-late"), { recursive: true });',
+      '  writeFileSync(path.join(temp, "saved-late", "a-file.txt"), "x");',
+      "});",
+      "await new Promise((done) => setTimeout(done, 10));",
+      "console.log(temp);"
+    ].join("\n"),
+    ["--import", setup],
+    process.env
+  );
+
+  assert.match(path.basename(made), /^trhai-t-/);
+  assert.equal(existsSync(made), false, "the run's temp folder was put back as the process ended");
+});
+
 test("a changed TEMP does not change what is removed: only the folder the set-up made", () => {
   const keep = mkdtempSync(path.join(tmpdir(), "not-the-run-folder-"));
   const made = run(
@@ -74,7 +98,19 @@ test("a changed TEMP does not change what is removed: only the folder the set-up
 test("a test's data folder goes when its process does, without the set-up file too", () => {
   // Without the set-up: one test file run on its own. NODE_TEST_CONTEXT is what the runner sets.
   const made = run(
-    'import { dataRoot } from "./src/services/dataDirectory.ts";\nconsole.log(dataRoot());',
+    [
+      'import { mkdirSync, writeFileSync } from "node:fs";',
+      'import path from "node:path";',
+      'import { dataRoot } from "./src/services/dataDirectory.ts";',
+      "const root = dataRoot();",
+      "// Saved as the process ends, the way the activity record is.",
+      'process.on("exit", () => {',
+      "  mkdirSync(root, { recursive: true });",
+      '  writeFileSync(path.join(root, "saved-late.json"), "{}");',
+      "});",
+      "await new Promise((done) => setTimeout(done, 10));",
+      "console.log(root);"
+    ].join("\n"),
     [],
     { ...process.env, NODE_TEST_CONTEXT: "child-v8" }
   );
