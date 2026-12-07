@@ -83,6 +83,16 @@ and stop both services when the window is closed. A picture of the window is kep
 (`packaged-window`). It uses the real ports, so it refuses to run beside a running copy, and it opens
 a real window, so it refuses while OBS or a game is open. A release that fails it is not published.
 
+Then the Setup file itself, in the same two places (`npm run verify:setup`,
+`scripts/verify/setup-smoke.mjs`): the published release's `latest.yml` and Setup are fetched and the
+Setup's SHA-512 compared with the one `latest.yml` names; that Setup is installed silently; the Setup
+just built is installed over it; the installed program must be the build's own (its version, and
+`app.asar` byte for byte) and carry its API, web server and the web server's modules; and the
+installed program is started and put through the same nine checks. It installs for the current user,
+so it runs on GitHub's build machines only and refuses anywhere else. What it does not cover is the
+update as an installed copy performs it (its own download and restart): that is the released
+program's code, and it is checked by hand after a release.
+
 For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).
 

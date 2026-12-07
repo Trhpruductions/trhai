@@ -23,6 +23,9 @@
 //
 // A picture of the window is saved to scripts/verify/out/packaged-window.png.
 //
+// Given a folder, it starts the app in that folder (setup-smoke.mjs gives it the installed program);
+// a second argument names the picture.
+//
 // It uses the app's real ports, so it is never run beside a running copy: it refuses when either
 // port is taken. It opens a real window on the desktop, so it refuses while OBS or a game is open.
 // Its profile, data, workspace and runtime are a folder in the temp folder, removed afterwards.
@@ -30,6 +33,7 @@
 // from a pull request must not go and install the published release over itself.
 //
 //   npm run package:win && npm run verify:packaged
+//   node scripts/verify/packaged-smoke.mjs [folder holding "TRH AI.exe"] [picture file name]
 
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -43,6 +47,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 const appFolder = path.resolve(process.argv[2] ?? path.join(repo, "apps", "desktop", "release", "win-unpacked"));
 const exe = path.join(appFolder, "TRH AI.exe");
+/** The picture's file name under scripts/verify/out: setup-smoke.mjs runs this on the installed program and keeps both. */
+const pictureName = path.basename(process.argv[3] ?? "packaged-window.png");
 const apiPort = 4000;
 const webPort = 3210;
 
@@ -220,7 +226,7 @@ try {
 
     try {
       await pause(1500);
-      const picture = path.join(here, "out", "packaged-window.png");
+      const picture = path.join(here, "out", pictureName);
       mkdirSync(path.dirname(picture), { recursive: true });
       writeFileSync(picture, await screenshot(page));
       console.log(`     picture of the window: ${picture}`);
