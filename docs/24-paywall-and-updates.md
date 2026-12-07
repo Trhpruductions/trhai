@@ -238,6 +238,18 @@ update: TRH AI downloads this one by itself and restarts to install it."), and
 the API reads that line back out of the latest release (`LatestRelease.required`
 in `updates.ts`).
 
+That line's words never change. Every version from 0.1.8 to 0.1.12 compares a
+page's lines with it letter for letter, so a page whose line differs is to them
+an ordinary release: offered, never installed by itself. It says "TRH AI"
+because that was the product's name then, and it is not taken from the brand.
+The rename to AETHQORIN changed it on 2026-12-02; 0.1.13's page would then have
+reached no copy as required. The check that an installed 0.1.12 takes the new
+version with nothing asked (`scripts/verify/update-smoke.mjs`, run A, on the
+release branch) caught it before anything was published, and a test now pins
+the sentence (`packages/shared/tests/release-page.test.ts`). The app shows the
+line to nobody: `releasePageToShow` leaves it out of the notes on screen, which
+say "Required update" themselves.
+
 On an installed copy that is on an older version, a required release is not
 offered, it is installed: the app downloads it by itself as soon as the release
 is seen, then shows a window over everything with how far it has got and, once

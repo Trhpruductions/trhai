@@ -8,6 +8,18 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A required update is required again to the copies people have**: a required release's page carries one
+  fixed line, and every version from 0.1.8 to 0.1.12 looks for it letter for letter: "Required update: TRH AI
+  downloads this one by itself and restarts to install it." The rename to AETHQORIN (2026-12-02) changed the
+  name inside that line. Nothing in the tests noticed, because the code that writes the line and the code that
+  reads it changed together; but a copy already installed still reads it the old way, and 0.1.13's page would
+  have been an ordinary release to it - offered, and never installed by itself. The check that the published
+  version takes the new one with nothing asked caught it on GitHub before 0.1.13 was published. The line is back
+  to its words and no longer follows the product's name; a test pins it and reads every required page the way
+  0.1.12 does. The app shows the line to nobody: the notes on screen leave it out, and the screen says
+  *Required update* itself. `scripts/verify/release-check.mjs` had its own copy of the wrong wording and now
+  uses the app's.
+
 - **The window loads the app once, not twice**: when the app's own web server came up within four seconds of
   the window opening - a quick start - the window loaded the app's page, and about a second and a half later
   loaded it again. On a slower start it did not happen, which is why it went unseen. The timer that keeps trying while the page is not there yet was started even after the page had

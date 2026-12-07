@@ -4,14 +4,16 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+// The app's own reading of a page, not a second copy of the line: the copy kept here once said
+// "AETHQORIN" where every copy in the field looks for "TRH AI" (packages/shared/src/releaseNotes.ts).
+import { isRequiredReleaseText } from "@ascend/shared";
 
 const [tag, folder = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "out", "release-" + tag)] = process.argv.slice(2);
 const repo = "Trhpruductions/trhai";
 const release = JSON.parse(execFileSync("gh", ["release", "view", tag, "--repo", repo, "--json", "name,tagName,isDraft,isPrerelease,body,assets,publishedAt"], { encoding: "utf8" }));
 console.log(`${release.tagName}: draft=${release.isDraft} prerelease=${release.isPrerelease} published=${release.publishedAt}`);
 console.log(`assets: ${release.assets.map((a) => `${a.name} (${a.size})`).join(", ")}`);
-const requiredLine = "Required update: AETHQORIN downloads this one by itself and restarts to install it.";
-console.log(`required line on the page: ${release.body.split(/\r?\n/).some((l) => l.trim() === requiredLine)}`);
+console.log(`required line on the page: ${isRequiredReleaseText(release.body)}`);
 console.log(`page chars: ${release.body.length}`);
 
 mkdirSync(folder, { recursive: true });
