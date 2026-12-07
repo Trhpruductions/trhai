@@ -144,6 +144,15 @@ jobs:
       - name: Install the Setup over the published release and start the installed app
         run: npm run verify:setup
 
+      # And an update taken the way an installed copy takes it: the app's own updater finds a
+      # newer version on its feed, downloads it, checks it, quits into the installer and comes
+      # back (scripts/verify/update-smoke.mjs). The newer version is this same build under the
+      # next version number, served from a folder here; nothing is published. A version whose
+      # updater is broken can never be fixed by an update, so this runs before one can ship. On
+      # the release branch the published release also takes this build as its update.
+      - name: Take an update the way an installed copy does
+        run: npm run verify:update
+
       # What each window showed, whether the checks passed or not.
       - name: Keep the pictures of the window
         if: always()
