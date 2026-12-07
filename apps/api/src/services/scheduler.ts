@@ -3,6 +3,7 @@ import { runAssistantOrchestrator } from "./orchestrator.js";
 import { getFlow } from "./flowStore.js";
 import { flowPictureMaker } from "./flowPicture.js";
 import { claimRun, dueVerdict, listSchedules, recordRun, type ScheduleAction } from "./scheduleStore.js";
+import { stepSucceeded } from "./workPlan.js";
 
 // The thing that makes a schedule real.
 //
@@ -28,6 +29,22 @@ const tickMs = 30_000;
 
 /** Kept out of the reply's own length: this is a note, not a transcript. */
 const detailLength = 200;
+
+/**
+ * Whether a scheduled question was actually answered or carried out.
+ *
+ * A reply is not the work. With no model running, the assistant still replies -
+ * "I couldn't answer that just now. No local model..." - and every such run was
+ * logged as "Ran", in green, with the failure as its detail. The same for an
+ * action held for a yes nobody is there to give, and for a request in several
+ * steps that stopped part-way. The verdict on a single reply is the one a
+ * step of a plan gets (workPlan.ts); a plan has to have finished all its steps.
+ */
+export function scheduledRunHappened(result: { strategy?: string; assistantMessage: string; pendingConfirmation?: unknown }): boolean {
+  if (!stepSucceeded(result)) return false;
+  if (result.strategy === "steps" && !/^Done, all \d+ steps\./.test(result.assistantMessage.trim())) return false;
+  return true;
+}
 
 let timer: NodeJS.Timeout | null = null;
 /** Ids currently executing, so a slow run is never started twice. */
@@ -110,8 +127,14 @@ async function runSchedule(id: string, name: string, action: ScheduleAction): Pr
     });
 
     const reply = (result.assistantMessage ?? "").trim();
-    recordRun(id, "ok", reply.slice(0, detailLength) || "Ran, with no reply text.");
-    console.log(`schedule "${name}" ran`);
+    // The reply is kept either way: for a run that did not happen, it is the reason.
+    if (scheduledRunHappened({ ...result, assistantMessage: reply })) {
+      recordRun(id, "ok", reply.slice(0, detailLength) || "Ran, with no reply text.");
+      console.log(`schedule "${name}" ran`);
+    } else {
+      recordRun(id, "failed", reply.slice(0, detailLength) || "It did not get done, and no reason was given.");
+      console.log(`schedule "${name}" failed: the assistant could not do it`);
+    }
   } catch (error) {
     // A failed run is recorded as failed. The alternative — a schedule that
     // quietly stops working while still showing a next-run time — is the

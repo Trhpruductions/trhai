@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   cadenceFrom, countWork, dueLabel, filterHistory, filterSchedules, formatDuration, formatElapsed, isRunningNow, needsYou, orderSchedules,
-  taskPhase, taskTitle, taskTypeLabel, type FinishedTask
+  runRow, taskPhase, taskTitle, taskTypeLabel, type FinishedTask, type ScheduleRun
 } from "../src/lib/taskCenter.js";
 
 // The Task center's wording, ordering and filtering.
@@ -120,4 +120,39 @@ test("titles stay on one line, and the general kind of work goes unlabelled", ()
   assert.equal(taskTitle("x".repeat(200), 20).length, 20);
   assert.equal(taskTypeLabel("create"), "Build");
   assert.equal(taskTypeLabel("generic"), null);
+});
+
+// A schedule's run log, line by line.
+
+const run = (status: ScheduleRun["status"], extra: Partial<ScheduleRun> = {}): ScheduleRun =>
+  ({ at: "2026-10-02T09:00:00.000Z", status, detail: null, ...extra });
+
+test("each finished run reads as how it went, with what it reported", () => {
+  assert.deepEqual(runRow(run("ok", { detail: "Three new emails.", durationMs: 4200 }), 0, false),
+    { live: false, label: "Ran", tone: "ok", detail: "Three new emails." });
+  assert.deepEqual(runRow(run("failed", { detail: "No local model was available.", durationMs: 90 }), 1, false),
+    { live: false, label: "Failed", tone: "danger", detail: "No local model was available." });
+  assert.deepEqual(runRow(run("missed", { detail: "This PC was off at 9:00." }), 2, false),
+    { live: false, label: "Missed", tone: "warn", detail: "This PC was off at 9:00." });
+  assert.equal(runRow(run("ok"), 0, false).detail, "", "a run with nothing to report shows nothing, not the word null");
+});
+
+test("the run in progress reads as running, not as one that didn't finish", () => {
+  // The API logs a run as interrupted, with no duration, the moment it starts.
+  const started = run("interrupted", { detail: "Started." });
+  assert.deepEqual(runRow(started, 0, true),
+    { live: true, label: "Running", tone: "accent", detail: "Started. The result goes here when it finishes." });
+});
+
+test("a run that never reported back still says it didn't finish", () => {
+  const started = run("interrupted", { detail: "Started." });
+  // The schedule is not running: this run was cut off by a restart.
+  assert.equal(runRow(started, 0, false).label, "Didn't finish");
+  assert.equal(runRow(started, 0, undefined).label, "Didn't finish");
+  // The schedule is running, but this is an older run under the one in progress.
+  assert.equal(runRow(started, 1, true).label, "Didn't finish");
+  // It reported back as interrupted, with a time measured: over, not in progress.
+  assert.equal(runRow(run("interrupted", { durationMs: 1200 }), 0, true).label, "Didn't finish");
+  // A finished run at the top of a schedule that has started again is still finished.
+  assert.equal(runRow(run("ok", { durationMs: 800 }), 0, true).label, "Ran");
 });
