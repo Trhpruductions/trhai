@@ -131,6 +131,7 @@
   background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-accent) 35%, rgba(59, 212, 255, 0.2) 70%);
   box-shadow: 0 0 10px var(--os-accent-line);
   animation: os-breathe 4s ease-in-out infinite;
+  animation-play-state: var(--ambient-motion, running);
 }
 .os-core-orb.think, .os-core-orb.work { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-violet) 40%, rgba(143, 128, 255, 0.2) 75%); animation-duration: 1.4s; }
 .os-core-orb.listen, .os-core-orb.speak { animation-duration: 1s; }

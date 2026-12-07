@@ -780,6 +780,7 @@
   /* Very slow and very small: enough that the light is never quite where it
      was, not enough to notice it moving. */
   animation: cc-drift 48s ease-in-out infinite alternate;
+  animation-play-state: var(--ambient-motion, running);
   pointer-events: none;
 }
 
@@ -1256,6 +1257,7 @@
      a floor being travelled over. One transform on a composited layer, and
      the period is long enough that it never reads as scrolling. */
   animation: cc-floor 9s linear infinite;
+  animation-play-state: var(--ambient-motion, running);
   /* Fades toward the horizon, or the far edge terminates in a hard line and
      the illusion of distance collapses. */
   -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 82%);

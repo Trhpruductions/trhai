@@ -5,6 +5,7 @@ import { apiGet, sessionId } from "../../lib/api";
 import { emptySeries, pushSample, type Series } from "../../lib/telemetryHistory";
 import { readDismissedRendering, renderingKey, writeDismissedRendering } from "../../lib/renderingDismissal";
 import type { AgentTask, TaskItem } from "../../lib/taskCenter";
+import { pollDue, windowInFront } from "../../lib/frameRate";
 import { useNotify } from "./notify";
 
 // What AETHQORIN knows about the machine and its own services, read from the
@@ -157,10 +158,19 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let poller: number | null = null;
     let settledPoller: number | null = null;
+    let lastLiveAt = 0;
+    const live = () => {
+      lastLiveAt = Date.now();
+      void readLive();
+    };
     const start = () => {
       if (poller !== null) return;
+      lastLiveAt = Date.now();
       void readAll();
-      poller = window.setInterval(() => void readLive(), pollMs);
+      // Every tick looks; behind another program it reads only every backgroundPollMs (frameRate.ts).
+      poller = window.setInterval(() => {
+        if (pollDue(lastLiveAt, Date.now(), pollMs, windowInFront())) live();
+      }, pollMs);
       settledPoller = window.setInterval(() => void readSettled(), settledPollMs);
     };
     const stop = () => {
@@ -171,10 +181,16 @@ export function SystemProvider({ children }: { children: ReactNode }) {
       settledPoller = null;
     };
     const onVisibility = () => (document.hidden ? stop() : start());
+    // In front again after a while behind: the readings are brought up to date at once.
+    const onFocus = () => {
+      if (poller !== null && pollDue(lastLiveAt, Date.now(), pollMs, true)) live();
+    };
     if (!document.hidden) start();
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
       stop();
     };
   }, [readAll, readLive, readSettled]);

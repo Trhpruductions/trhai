@@ -8,6 +8,17 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Behind another window, the app goes quiet**: the 3D core and its particles already dropped to a few
+  frames a second when another program was in front, but the backdrop kept drawing 24 times a second (and
+  reading the page's layout on every frame), 34 endless CSS animations (spinning rings, drifts, breathing
+  glows, status dots) kept the graphics card redrawing at the screen's full rate, and the live readings
+  started `nvidia-smi` every four seconds. Now, while the browser or a game is in front, the backdrop draws
+  about 10 times a second, the decorative animations pause, and the live readings come every 20 seconds;
+  in front again, everything is back at once. What shows work in progress (thinking dots, the typing
+  cursor, a spinner, the microphone, speaking) keeps moving. (`lib/frameRate.ts` `trackWindowFront` and
+  `pollDue`; `html[data-window="back"]` sets `--ambient-motion` in `globals.css`; a test holds every
+  stylesheet to it. Measured live: backdrop 17 draws a second in front, 9 behind.)
+
 - **The graphics card is shared politely too**: below-normal processor priority does nothing for the
   graphics card, where a model, a picture or a video competes with the browser, Discord, a game and the
   desktop itself. Windows has a GPU scheduling priority as well, and the model engine (with every model
