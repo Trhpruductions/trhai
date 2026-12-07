@@ -55,7 +55,7 @@ copy .env.example .env      # (cp on POSIX)
 The defaults are portable, so an unedited `.env` runs. Set only what you need:
 - `TRHAI_MODEL` — which model answers, by its file's name without `.gguf`. Unset,
   the best of the installed ones is used.
-- `ASCEND_WORKSPACE` — where built apps/files land; unset ⇒ `<home>/Vexora/workspace`.
+- `ASCEND_WORKSPACE` — where built apps/files land; unset ⇒ `<home>/Vexora/workspace`. On Windows a new one is put on the drive with the most room (`<drive>:\TRHAI-Storage\workspace`) and that path is a junction to it; one that exists stays where it is.
 - `TRHAI_DATA_KEY` — optional at-rest encryption key; unset ⇒ a machine-local key
   is generated. A `.env` from one machine will **not** decrypt another's data.
 

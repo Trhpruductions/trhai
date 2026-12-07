@@ -38,7 +38,7 @@ Where an installed copy keeps things:
 | Voice: Piper and its voice | `~\Vexora\piper\piper` | `VEXORA_PIPER_DIR` |
 | Listening: whisper.cpp and its model | `~\Vexora\whisper` | `VEXORA_WHISPER_DIR` |
 | Video: ffmpeg | `%LOCALAPPDATA%\TRHAI\runtime\tools\ffmpeg` | `TRHAI_FFMPEG_PATH` names a different one; used before an `ffmpeg` on PATH |
-| Workspace (apps it builds, files it writes) | `~\Vexora\workspace` | unchanged (`ASCEND_WORKSPACE`) |
+| Workspace (apps it builds, files it writes) | `~\Vexora\workspace`; a new one is a junction to `<drive>:\TRHAI-Storage\workspace` on the roomiest drive | unchanged (`ASCEND_WORKSPACE`) |
 | Electron, for video frames | the app's own `electron.exe` | `TRHAI_ELECTRON_PATH` |
 
 Nothing is written beside the program files; the loading-screen fallback goes
