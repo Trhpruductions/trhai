@@ -18,7 +18,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   to its words and no longer follows the product's name; a test pins it and reads every required page the way
   0.1.12 does. The app shows the line to nobody: the notes on screen leave it out, and the screen says
   *Required update* itself. `scripts/verify/release-check.mjs` had its own copy of the wrong wording and now
-  uses the app's.
+  uses the app's. Also here: the packaged-app check that the window keeps its page reported a second load
+  that had not happened, once, on this change's own run. The list of open windows names a window by the
+  address it is still loading, so on a start where the web server's answer took a moment longer the check
+  marked the empty page before the app's. It now waits for the page itself to say where it is, and compares
+  the moment the page began.
 
 - **Memories are sorted into categories** (TASKS P3-1): the Memory screen can be narrowed to one part of your
   life. Three categories come with the app - *Personal*, *Business*, *Technical configuration* - and you make
