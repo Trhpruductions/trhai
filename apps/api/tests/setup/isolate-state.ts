@@ -85,6 +85,11 @@ process.env.TRHAI_ENGINE_URL = "http://127.0.0.1:9";
 // process and an environment of their own.
 process.env.TRHAI_OPEN_BROWSER = "off";
 
+// And the same for the drives. The first download puts the models on the PC's roomiest drive,
+// and Settings can move them there (storagePlacement.ts). With no drives named, a test run never
+// reads this PC's drives or moves anything; the placement tests name drives of their own.
+process.env.TRHAI_FIXED_DRIVES = "[]";
+
 // The product's minimum age is 18 (legalFacts). The tests register accounts without an age
 // confirmation, and the age path has its own tests which set 18 and put null back, so the
 // tests start from no minimum age.

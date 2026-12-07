@@ -8,6 +8,18 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The models go on the drive with the most room**: the engine and the models (28 GB on the PC this is
+  built on) were always kept under the user's app data folder, on the system drive, which is often the fullest.
+  Now a new copy's first download goes to the PC's roomiest fixed drive (not a USB stick or a network share)
+  when it has at least 10 GB more free, in `<drive>:\TRHAI-Storage\runtime`, and the usual path becomes a
+  junction to it, so every version of the app, the engine and a second copy on the same PC still find
+  everything where they always looked. A copy that has its models already can move them from Settings,
+  Engine and models: everything is copied and checked first, the engine stops for a moment while the path is
+  switched over, and then the old copy is removed. A move refuses, and says why, while a download runs,
+  while another copy of the app has the engine, or when the drive is short of room; one that fails leaves the
+  models where they were. The System screen reads the drive the files are really on.
+  (`apps/api/src/services/storagePlacement.ts`; the tests never read or move anything on the PC they run on.)
+
 - **The System screen checks the drive the models and updates are on**: it read free space only where the
   workspace is. The models, downloaded updates and the app's own data are under the user's app data folder,
   on the system drive, and the workspace is often somewhere else. On the PC this is built on the workspace

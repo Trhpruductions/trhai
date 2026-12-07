@@ -15,6 +15,7 @@ import path from "node:path";
 import { ffmpegAvailable, ffmpegSource, type FfmpegSource } from "./ffmpegPath.js";
 import { readLocalModelConfig } from "./localModel.js";
 import { discoverModels, enginePaths, runtimeDir } from "./modelEngine.js";
+import { realLocation } from "./storagePlacement.js";
 import { persistenceFailures } from "./persistenceHealth.js";
 import { piperRoot, piperStatus } from "./piperSpeech.js";
 import { lockedProtectedFiles } from "./protectedJson.js";
@@ -191,7 +192,7 @@ export function operationsFrom(facts: OperationFacts): OperationRow[] {
       id: "disk-app", label: "Free disk (app data)", group: "This PC", status: low ? "warn" : "ok",
       detail: `${gb(facts.appData.freeBytes)} free where the models, updates and saved data are (drive ${driveOf(facts.appData.path).toUpperCase()})`,
       fix: low
-        ? "Free some space on this drive: models, updates and saved data are written here, and an update cannot install without room."
+        ? "Free some space on this drive, or move the models to a roomier one in Settings, Engine and models. An update cannot install without room."
         : undefined
     });
   }
@@ -293,7 +294,8 @@ export async function gatherFacts(webUrl = process.env.TRHAI_WEB_URL ?? "http://
       : { available: false, detail: whisper.reason },
     ffmpeg: { found: ffmpegAvailable(), source: ffmpegSource() },
     workspace: { path: root, writable: workspace.writable, error: workspace.error, freeBytes: freeBytesAt(root) },
-    appData: { path: runtimeDir(), freeBytes: freeBytesAt(runtimeDir()) },
+    // Where the files really are: the usual path can be a junction to another drive (storagePlacement.ts).
+    appData: { path: realLocation(runtimeDir()), freeBytes: freeBytesAt(realLocation(runtimeDir())) },
     stores: { failing: persistenceFailures().map((entry) => entry.store), locked: lockedProtectedFiles() },
     schedules: { count: listSchedules().length },
     memory: { freeBytes: os.freemem(), totalBytes: os.totalmem() }

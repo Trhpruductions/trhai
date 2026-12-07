@@ -106,5 +106,9 @@
 .setup-steps li.downloading svg { color: var(--os-accent); }
 
 .setup-note { margin: 0; font-size: var(--os-fs-sm); }
+
+/* Where the engine and models are kept, and moving them to a roomier drive (Settings only). */
+.setup-storage { display: grid; gap: 8px; }
+.setup-storage > p { margin: 0; color: var(--os-text-2); line-height: 1.45; }
 .setup-note.ok { color: var(--os-ok); }
 .setup-note.bad { color: var(--os-danger); }

@@ -83,6 +83,27 @@ export type RequiredStatus = {
   remainingBytes: number;
 };
 
+export type StorageMove = {
+  state: "running" | "done" | "failed";
+  from: string;
+  to: string;
+  totalBytes: number;
+  doneBytes: number;
+  error: string | null;
+  note: string | null;
+};
+
+export type StorageStatus = {
+  /** The usual path; it may lead to another drive. */
+  path: string;
+  /** Where the files really are. */
+  storedAt: string;
+  drive: string | null;
+  sizeBytes: number;
+  better: { letter: string; freeBytes: number; totalBytes: number } | null;
+  move: StorageMove | null;
+};
+
 export type SetupStatus = {
   hardware: Hardware;
   engine: {
@@ -99,6 +120,8 @@ export type SetupStatus = {
   recommendedVisionModel?: string;
   runtimeDir: string;
   freeBytes: number | null;
+  /** Which drive the engine and the models are really on, and a roomier one. Absent from an older service. */
+  storage?: StorageStatus;
   job: SetupJob | null;
   /** Absent from an older service. */
   required?: RequiredStatus;
@@ -132,6 +155,18 @@ export function startInstall(request: { engine: boolean; models: string[]; tools
 
 export function stopInstall(): Promise<SetupOutcome> {
   return send("DELETE", "/v1/setup/job");
+}
+
+/** Moves the engine and the models to another of this PC's drives. */
+export function moveStorage(drive: string): Promise<SetupOutcome> {
+  return send("POST", "/v1/setup/storage", { drive });
+}
+
+/** What the panel says about a move: how far it is, or how it ended. */
+export function moveText(move: StorageMove): string {
+  if (move.state === "running") return `Moving to ${move.to}: ${formatBytes(move.doneBytes)} of ${formatBytes(move.totalBytes)}. The engine stops for a moment at the end.`;
+  if (move.state === "failed") return move.error ?? "The move did not finish. The models are where they were.";
+  return move.note ?? `Moved to ${move.to}.`;
 }
 
 /** Starts (or starts again) what the update brings: the banner's "Try again". */
