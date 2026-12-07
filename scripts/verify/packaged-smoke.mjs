@@ -176,7 +176,7 @@ try {
   check("the packaged app starts its own API", Boolean(healthy), whyNot(120));
 
   // The smoke's own footing: everything the app keeps must be in the folder it was given, not in the real profile.
-  check("the app keeps its data in the profile it was given", !healthy || existsSync(path.join(root, "profile", "data")), `no data folder under ${path.join(root, "profile")}: --user-data-dir was not honoured`);
+  if (healthy) check("the app keeps its data in the profile it was given", existsSync(path.join(root, "profile", "data")), `no data folder under ${path.join(root, "profile")}: --user-data-dir was not honoured`);
 
   const served = await answers(`${webBase}/`, 120);
   const html = served ? await served.text() : "";
