@@ -97,11 +97,15 @@ And the update as an installed copy performs it, in the same two places (`npm ru
 folder served on the build machine (`TRHAI_DESKTOP_UPDATE_URL`) and driven through its own window:
 check, download, install. It has to see the newer version, download it and accept its checksum, quit
 into the installer, end up as the new version, and come back by itself; the updated program is then
-put through the nine checks. Two runs: this build updating to the same build under the next version
-number, which shows a version can still be updated once it is out (0.1.10 and 0.1.11 cannot); and,
-when this build is newer than the published release (the release branch), the published release
-updating to this build. Nothing is published. What is still checked by hand after a release: that a
-required update is taken without being asked, which the app reads from the release page itself.
+put through the packaged app's checks. Three runs. This build updates to the same build under the next version
+number when asked, which shows a version can still be updated once it is out (0.1.10 and 0.1.11
+cannot). Then it takes a required update with nothing asked of it: the release page its API reads is
+served from the build machine too (`TRHAI_UPDATE_FEED_URL`) and carries the required-update line, and
+the app has to find the update, download it, restart into the installer two minutes later and come
+back. And when this build is newer than the published release (the release branch), the published
+release updates to this build, with this version's own release page: by itself when that page says
+required. Nothing is published. What is still checked by hand after a release: the published files
+themselves (`npm run release:check`), and one real copy taking the real release.
 
 For an update test, back up `%APPDATA%\AETHQORIN\data` and `%LOCALAPPDATA%\TRHAI\trhai-data.key`
 first (`D:\TRHAI-Backups\<date>`).
