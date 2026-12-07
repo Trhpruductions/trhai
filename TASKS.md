@@ -10,9 +10,9 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P1-1 | Audit all tools, architecture, gaps; write the nine shared documents | IN PROGRESS | Nine files at the repo root, each true to the code on the day; PROJECT_STATUS names what is operational, partial, broken, unfinished | Claude |
-| P1-2 | Fix the stale README (name, caveat line, "not built" list) | NOT STARTED | README says AETHQORIN; its tables match TOOL_INVENTORY and PROJECT_STATUS | VS Code |
-| P1-3 | Mark docs/01-12 as the August 2026 vision (a one-line banner each) so nobody builds from them | NOT STARTED | Banner at the top of each; ARCHITECTURE.md is the current reference | VS Code |
-| P1-4 | Move the graphics-card battery, the release check and the installed-window reader into `scripts/` | NOT STARTED | `npm run gpu-eval -- <model>`, `npm run release:check -- vX`, documented in TESTING.md; nothing writes outside its own folders (TRHAI_MACHINE_ACCESS=off) | VS Code |
+| P1-2 | Fix the stale README (name, caveat line, "not built" list) | COMPLETED (#172, #173: README says AETHQORIN) | README says AETHQORIN; its tables match TOOL_INVENTORY and PROJECT_STATUS | VS Code |
+| P1-3 | Mark docs/01-12 as the August 2026 vision (a one-line banner each) so nobody builds from them | COMPLETED (banner on docs/01-08, 11, 12; the two CSV imports cannot carry one) | Banner at the top of each; ARCHITECTURE.md is the current reference | VS Code |
+| P1-4 | Move the graphics-card battery, the release check and the installed-window reader into `scripts/` | COMPLETED (`scripts/verify/`: gpu-eval, release:check, verify:window; TESTING.md) | `npm run gpu-eval -- <model>`, `npm run release:check -- vX`, documented in TESTING.md; nothing writes outside its own folders (TRHAI_MACHINE_ACCESS=off) | VS Code |
 
 ## Phase 2 - central orchestration (what exists first, then what is missing)
 
@@ -20,7 +20,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 |---|---|---|---|---|
 | P2-1 | Document the request path as it is (deterministic composer, intents, agent loop, requiredAction, routing) in ARCHITECTURE.md | IN PROGRESS | A reader can follow POST /v1/assist to a reply in 15 steps | Claude |
 | P2-2 | Multi-step plans: a request that asks for several things in order is split into steps (`workPlan.ts`), each run as its own turn through the ordinary path with the steps before it in the conversation, each checked, the plan stopped at the first step that did not happen, the rest resumable with "continue", and a report of done / not done / not started | TESTING | Fake-engine tests pass (`work-plan.test.ts`); owed: a real run on the card with the 4B model on three-step requests | Claude built the first cut; VS Code to extend (per-step verification beyond the reply, e.g. a file exists) |
-| P2-3 | Per-model statistics (answers, failures, tokens/s, loads) exported with the existing metrics and shown in Settings | NOT STARTED | `/v1/metrics` carries a model label; Settings shows the table; tests | VS Code |
+| P2-3 | Per-model statistics (answers, failures, tokens/s, loads) exported with the existing metrics and shown in Settings | NEEDS REVIEW (#180: answers, timeouts, failures, first-word time, writing speed, tool calls and declines per model, at `/v1/models/usage` and on the System screen; not in `/v1/metrics`, and loads are not counted) | `/v1/metrics` carries a model label; Settings shows the table; tests | VS Code |
 | P2-4 | Routing proven on the card with several models installed; then 0.1.13 | BLOCKED (owner's go; OBS closed) | 21-request battery per model, numbers in docs/21; release note | Claude |
 
 ## Phase 3 - memory and context
@@ -44,7 +44,7 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | NOT STARTED | Last five runs with status visible; test | VS Code |
+| P5-1 | Schedules get an execution history view and error reporting in the Tasks screen | COMPLETED (each schedule's run log in Tasks, newest first, `/v1/schedules/:id/runs`; API tests schedule-once, flow-picture; the view itself has no web test) | Last five runs with status visible; test | VS Code |
 | P5-2 | Edit and disable a schedule from the chat (`change_schedule`, `pause_schedule`) | DONE | Pause/resume/cancel were already answered in chat; changing the time, days, words or name is `resolveChangeSchedule` + the `change_schedule` tool (tests/schedule-change.test.ts) | VS Code |
 
 ## Phase 6 - security
@@ -52,17 +52,17 @@ Keep COMPLETED tasks for one release, then drop them (CHANGELOG.md keeps the rec
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
 | P6-1 | Owner decides: machine access default on, or off with a one-click grant | BLOCKED (owner) | DECISIONS.md updated; code follows | Owner |
-| P6-2 | Engine key off the command line and out of the pid file | NOT STARTED | Key passed through environment or a file with tight permissions; test | VS Code |
+| P6-2 | Engine key off the command line and out of the pid file | COMPLETED (#174: `--api-key-file`; the pid file holds only the two process ids; a pid file left by an older copy may still hold its key) | Key passed through environment or a file with tight permissions; test | VS Code |
 | P6-3 | Audit log view: a page that lists tool runs, confirmations and refusals with time, from the existing records | DONE (Settings, Activity: `activityRecord.ts`, `/v1/activity`; no arguments or results kept) | Settings shows it; no secrets in it; test | VS Code |
-| P6-4 | A postpone on the required-update countdown (once, 30 minutes) | NOT STARTED | Test in the web suite | VS Code |
+| P6-4 | A postpone on the required-update countdown (once, 30 minutes) | COMPLETED (#179: 30 minutes, up to four times; web required-update tests) | Test in the web suite | VS Code |
 
 ## Phase 7 - testing
 
 | ID | Task | Status | Acceptance | Who |
 |---|---|---|---|---|
-| P7-1 | A linter for the API, desktop and shared workspaces (the same eslint config as trhai-web) | NOT STARTED | `npm run lint` covers all; CI green | VS Code |
+| P7-1 | A linter for the API, desktop and shared workspaces (the same eslint config as trhai-web) | COMPLETED (api, desktop and shared run eslint with the trhai-web config; `npm run lint` covers all four) | `npm run lint` covers all; CI green | VS Code |
 | P7-2 | One real-stack smoke that drives the installed build's window (the DevTools reader) in CI or as a release gate | NOT STARTED | The 0.1.10 lock-out would be caught | VS Code |
-| P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | NOT STARTED | Each named by at least two test files, one of them through the agent loop | VS Code |
+| P7-3 | Thin-coverage tools get tests: change_app, make_spreadsheet, make_presentation, search_files, shift_time, pin_memory, music_video_status, list_memories, list_documents, search_conversation | COMPLETED (make_spreadsheet, make_presentation, search_files, search_conversation already had a loop test; tests/thin-tools-agent.test.ts runs the other six through the loop; #195 added stand-in checks to make_spreadsheet) | Each named by at least two test files, one of them through the agent loop | VS Code |
 
 ## Phase 8a - the rename to AETHQORIN (DECISIONS #17)
 
