@@ -8,6 +8,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Big working files go on the drive with the most room**: a narrated video is drawn frame by frame as
+  pictures before it is encoded (ten minutes at 60 frames a second is 36,000 of them, gigabytes), a music video
+  and a long recording being written out have working files too, and all of them were made in the system's
+  temp folder, on the system drive. They now go where the models go: on the PC's roomiest fixed drive when it
+  has at least 10 GB more free, in `<drive>:\TRHAI-Storage\work`, and in the temp folder otherwise. Each job
+  removes its own folder; one a crash left behind is removed at the next start once it is a day old (only
+  folders named `trhai-…`, never through a link). (`apps/api/src/services/workFolders.ts`)
+
 - **The workspace goes on the drive with the most room too**: the workspace (the pictures, the music videos
   and the apps the assistant builds) is made under the home folder, `~\Vexora\workspace`, on the system drive. A
   new copy now makes it on the PC's roomiest fixed drive, as the models are, in `<drive>:\TRHAI-Storage\workspace`,

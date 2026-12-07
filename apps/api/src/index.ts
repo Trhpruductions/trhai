@@ -13,6 +13,7 @@ import { listenOn, listenPlan, type Listener } from "./services/networkAccess.js
 import { encryptPlainStores } from "./services/dataInventory.js";
 import { licenseStatus } from "./services/licensing.js";
 import { describeWarmUp, warmUpEngine } from "./services/warmUp.js";
+import { sweepOldWork } from "./services/workFolders.js";
 import { placeNewWorkspace } from "./services/storagePlacement.js";
 import { defaultWorkspaceRoot } from "./services/workspace.js";
 
@@ -105,6 +106,14 @@ listenOn(() => createServer(app), port, plan.hosts).then(({ listeners: bound, sk
   // requests at the local model during a test run. SCHEDULER=off disables it
   // for anyone who wants the API without the timers.
   if (process.env.SCHEDULER !== "off") startScheduler();
+  // Working folders a crash left on the roomiest drive, a day old or more (workFolders.ts). Here and
+  // not in createApp, for the reason the scheduler is: a test must never remove anything on a drive.
+  try {
+    const swept = sweepOldWork();
+    if (swept.length) console.log(`ascend-api removed ${swept.length} working folder${swept.length === 1 ? "" : "s"} a crash left behind`);
+  } catch (error) {
+    console.warn(`ascend-api could not look for old working folders: ${error instanceof Error ? error.message : String(error)}`);
+  }
   // The model engine, started here for the reason the scheduler is: the test
   // suite builds an app on almost every file, and none of them should start
   // llama.cpp. Not waited for: the API answers at once, and says the engine
