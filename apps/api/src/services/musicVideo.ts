@@ -16,7 +16,6 @@
 
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { analyse, analysisRate, visualTrack, type Analysis } from "./audioAnalysis.js";
 import { ffmpegAvailable, ffmpegProgram } from "./ffmpegPath.js";
@@ -31,6 +30,7 @@ import { coverArgs, coverRadius, extractCoverArgs, renderArgs, videoFps, workFil
 import { whisperStatus } from "./whisperTranscribe.js";
 import { resolveInWorkspace } from "./workspace.js";
 import { bigWorkDir } from "./workFolders.js";
+import { lowerPriority } from "./politeProcess.js";
 
 // ---------------------------------------------------------------- what is asked, and what comes back
 
@@ -174,6 +174,7 @@ function collect(program: string, args: string[], options: { cwd?: string; signa
     try {
       // Files and pipes only: a song file cannot make ffmpeg open an address or read another file by name.
       child = spawn(program, ["-protocol_whitelist", "file,pipe", ...args], { cwd: options.cwd, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      lowerPriority(child.pid);
     } catch (error) {
       resolve({ code: null, stdout: Buffer.alloc(0), stderr: error instanceof Error ? error.message : String(error), aborted: false });
       return;
@@ -326,7 +327,7 @@ async function runRender(program: string, args: string[], cwd: string, levels: U
     return { ok: false, reason: `ffmpeg could not be started: ${error instanceof Error ? error.message : String(error)}` };
   }
   // The PC stays usable while it draws.
-  try { if (child.pid) os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not worth failing for */ }
+  lowerPriority(child.pid);
 
   let stderr = "";
   let aborted = false;

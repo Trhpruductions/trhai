@@ -18,6 +18,7 @@ import { ffmpegProgram } from "./ffmpegPath.js";
 import { synthesize, type SynthesisOptions, type SynthesisResult } from "./piperSpeech.js";
 import { createRenderWorkDir, frameFileName, renderFrames, type RenderFramesResult } from "./frameRenderer.js";
 import { resolveInWorkspace } from "./workspace.js";
+import { lowerPriority } from "./politeProcess.js";
 
 export type NarrateFn = (text: string, options?: SynthesisOptions) => Promise<SynthesisResult>;
 export type RenderFn = typeof renderFrames;
@@ -51,6 +52,7 @@ function runFfmpegDefault(args: string[], timeoutMs: number): Promise<FfmpegResu
     try {
       // The ffmpeg AETHQORIN installed, when it did; otherwise the PC's own.
       child = spawn(ffmpegProgram(), ["-y", ...args], { shell: false, windowsHide: true });
+      lowerPriority(child.pid);
     } catch (error) {
       resolve({ ok: false, code: null, stderr: error instanceof Error ? error.message : String(error) });
       return;

@@ -6,6 +6,7 @@ import { increment, observe } from "./metrics.js";
 import { childEnvironment } from "./childEnv.js";
 import { dataFile } from "./dataDirectory.js";
 import { readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
+import { lowerPriority } from "./politeProcess.js";
 
 // Running commands on this machine.
 //
@@ -422,6 +423,8 @@ export async function runCommand(
 
     // The service's own secrets stay out of a command's environment (childEnv.ts).
     const child = spawn(shell, args, { cwd, windowsHide: true, env: childEnvironment() });
+    // A build or an install can use every core; what it starts inherits this (politeProcess.ts).
+    lowerPriority(child.pid);
 
     const timer = setTimeout(() => {
       timedOut = true;
