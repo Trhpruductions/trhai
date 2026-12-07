@@ -181,6 +181,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   (`npm run verify:bundle`): `/health`, a request from the installed window's own origin (refused from
   0.1.10 to 0.1.11, which locked every copy out), a request from another site (must be refused), a
   two-step request, the app's page, and a script and a stylesheet the page names.
+- **The packaged app is started before it is published** (TASKS P7-2, the window half): nothing ran the
+  program an installer carries until someone installed it, and a release whose app could not start or
+  could not reach its own API has reached every copy before (0.1.10). A second CI job builds the
+  installer and starts the unpacked app it leaves (`npm run verify:packaged`): the app must start its
+  own API and web server from its own resources, open its window on the app's page with its desktop
+  bridge, reach the API from inside the window, finish the start-up screen, and stop both services
+  when the window is closed. The Release workflow runs the same check on the files it has just built,
+  and publishes nothing if it fails. A picture of the window is kept with each run.
 - **Installers only from current code**: `npm run package:win` refuses a checkout that does not
   contain origin/master, after a build from a two-month-old checkout crashed at start and replaced
   the working app (KNOWN_ISSUES #35). The installed app's log no longer carries git's errors.
