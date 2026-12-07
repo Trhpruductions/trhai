@@ -1106,10 +1106,14 @@ async function loadDesktopContent() {
     const portReady = await waitForPort(webPort, 4000);
     if (portReady) {
       const loaded = await tryLoadDesktopStartUrl();
-      if (!loaded) {
-        await renderInlineShell("The interface did not open on its own.", `Open ${desktopStartUrl} if it does not appear in a moment.`);
-      }
-      console.log(`[desktop] Desktop shell targeting ${desktopStartUrl}; port ready=${portReady}`);
+      console.log(`[desktop] Desktop shell targeting ${desktopStartUrl}; port ready=${portReady}; loaded=${loaded}`);
+      // The app's page is showing: there is nothing to try again. The retry below used to be
+      // started here as well, and its first tick loaded the page a second time about a second
+      // and a half after the first - whatever the page was doing was thrown away. It only
+      // happened on a quick start (the web server up within the four seconds above), so it
+      // went unseen until scripts/verify/packaged-smoke.mjs had a request cut off by it.
+      if (loaded) return;
+      await renderInlineShell("The interface did not open on its own.", `Open ${desktopStartUrl} if it does not appear in a moment.`);
     } else {
       await renderInlineShell("Starting AETHQORIN", `Waiting for the interface at ${desktopStartUrl}. The first launch after an update can take up to a minute.`);
     }

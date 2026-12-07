@@ -79,7 +79,8 @@ published (`npm run verify:packaged`, `scripts/verify/packaged-smoke.mjs`). It b
 engine and the update check off. The app has to do the rest itself: start its API (4000) and its web
 server (3210) from its own resources, open its window on the app's page, have its desktop bridge,
 reach the API from inside the window (the real browser's own headers), finish the start-up screen,
-and stop both services when the window is closed. A picture of the window is kept with the run
+keep the page it loaded (up to 0.1.12, when the web server came up quickly, the shell loaded the page
+a second time about a second and a half later, and whatever the page was doing was lost), and stop both services when the window is closed. A picture of the window is kept with the run
 (`packaged-window`). It uses the real ports, so it refuses to run beside a running copy, and it opens
 a real window, so it refuses while OBS or a game is open. A release that fails it is not published.
 
@@ -88,7 +89,7 @@ Then the Setup file itself, in the same two places (`npm run verify:setup`,
 Setup's SHA-512 compared with the one `latest.yml` names; that Setup is installed silently; the Setup
 just built is installed over it; the installed program must be the build's own (its version, and
 `app.asar` byte for byte) and carry its API, web server and the web server's modules; and the
-installed program is started and put through the same nine checks. It installs for the current user,
+installed program is started and put through the same checks. It installs for the current user,
 so it runs on GitHub's build machines only and refuses anywhere else.
 
 And the update as an installed copy performs it, in the same two places (`npm run verify:update`,

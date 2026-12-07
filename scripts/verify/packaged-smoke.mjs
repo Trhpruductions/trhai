@@ -19,7 +19,10 @@
 //   7. A request made from inside the window reaches the API and is answered. This is the real
 //      browser with its own headers; it was refused from 0.1.10 to 0.1.11.
 //   8. The start-up screen finishes its checks and leaves.
-//   9. Closing the window stops the API and the web server the app started.
+//   9. The window keeps the page it loaded. Up to 0.1.12, when the web server came up within four
+//      seconds, the shell loaded the app's page a second time about a second and a half after the
+//      first, and whatever the page was doing was lost.
+//  10. Closing the window stops the API and the web server the app started.
 //
 // A picture of the window is saved to scripts/verify/out/packaged-window.png.
 //
@@ -206,6 +209,10 @@ try {
   check("the window opens on the app's page", Boolean(page), app.exited !== null ? whyNot(120) : seen);
 
   if (page) {
+    // A mark on the page as first seen. A page that is loaded again comes back without it.
+    const marked = await until(15, () => evaluate(page, "(window.__firstLoad = true)"));
+    const markedAt = Date.now();
+
     const bridge = await until(30, () => evaluate(page, "typeof window.ascendDesktop === 'object' && window.ascendDesktop !== null"));
     check("the window has its desktop bridge", bridge === true, "window.ascendDesktop is not there: the preload script did not load");
 
@@ -223,6 +230,16 @@ try {
       try { showing = String(await evaluate(page, "document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)")); } catch { /* the window is gone */ }
     }
     check("the start-up screen finishes its checks and leaves", booted === true, app.exited !== null ? whyNot(90) : `still showing: ${showing}`);
+
+    // The second load came within about four seconds of the first; eight is past it.
+    await pause(Math.max(0, 8000 - (Date.now() - markedAt)));
+    let kept = "";
+    try {
+      kept = (await evaluate(page, "window.__firstLoad === true")) === true ? "kept" : "the page was loaded a second time";
+    } catch (error) {
+      kept = error instanceof Error ? error.message : String(error);
+    }
+    check("the window keeps the page it loaded and does not load it again", marked === true && kept === "kept", marked === true ? kept : "the page could not be marked when it opened");
 
     try {
       await pause(1500);
