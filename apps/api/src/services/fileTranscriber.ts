@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ffmpegAvailable } from "./ffmpegPath.js";
 import { runWhisper, type WhisperRun } from "./lyricTranscribe.js";
 import { claimNames, fileStem } from "./madeFileNames.js";
 import { clockText, inspectMedia, mediaSourceEndings, runFfmpeg, type RunFfmpeg } from "./mediaConverter.js";
 import { cleanTranscript, whisperStatus, type WhisperStatus } from "./whisperTranscribe.js";
+import { bigWorkDir } from "./workFolders.js";
 
 // Writing out a recording, on this PC: the speech in an audio or video file turned into text,
 // or into subtitles, and saved beside it. ffmpeg makes the 16 kHz mono copy whisper.cpp reads,
@@ -149,7 +149,8 @@ export async function transcribeFile(request: TranscribeRequest, directory: stri
   if (!look.audio) return { ok: false, reason: `${sourceName} has no sound in it to write out.` };
   if (options.signal?.aborted) return { ok: false, reason: stopped };
 
-  const workDir = mkdtempSync(path.join(tmpdir(), "trhai-transcribe-"));
+  // An hour of recording is over 100 MB as a wave file: on the drive with the most room (workFolders.ts).
+  const workDir = bigWorkDir("transcribe");
   try {
     const wav = path.join(workDir, "speech.wav");
     const prefix = path.join(workDir, "heard");

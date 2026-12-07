@@ -15,7 +15,7 @@
 // musicVideoLook.ts and musicVideoCaptions.ts, and are tested without ffmpeg.
 
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyse, analysisRate, visualTrack, type Analysis } from "./audioAnalysis.js";
@@ -30,6 +30,7 @@ import {
 import { coverArgs, coverRadius, extractCoverArgs, renderArgs, videoFps, workFiles } from "./musicVideoGraph.js";
 import { whisperStatus } from "./whisperTranscribe.js";
 import { resolveInWorkspace } from "./workspace.js";
+import { bigWorkDir } from "./workFolders.js";
 
 // ---------------------------------------------------------------- what is asked, and what comes back
 
@@ -459,7 +460,7 @@ export async function makeMusicVideo(request: MusicVideoRequest, context: RunCon
     report("listening", 0.12, analysis.bpm ? `Found the beat, ${Math.round(analysis.bpm)} beats a minute` : "Listened to the song");
 
     // ---- lyrics
-    workDir = mkdtempSync(path.join(os.tmpdir(), "trhai-music-video-"));
+    workDir = bigWorkDir("music-video");
     const needsListening = request.words !== "none" && whisperStatus().available;
     const lyricsEnd = needsListening ? 0.3 : 0.13;
     const lyrics = await findLyrics(request, analysis, duration, facts.duration, workDir, program, audioPath, context, (fraction, message) => report("lyrics", percent(0.12, lyricsEnd, fraction), message));

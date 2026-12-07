@@ -120,15 +120,15 @@ export function betterDrive(currentLetter: string | null, drives: Drive[]): Driv
 }
 
 /**
- * The folder on a drive the runtime goes into: TRHAI-Storage\runtime, or TRHAI-Storage-2 and on
- * when that one already holds something. Never one with anything in it.
+ * The folder on a drive the runtime (or the workspace) goes into: TRHAI-Storage\runtime, or
+ * TRHAI-Storage-2 and on when that one already holds something. Never one with anything in it.
  */
-export function storageFolderOn(letter: string, root: string = `${letter}:/`): string {
+export function storageFolderOn(letter: string, root: string = `${letter}:/`, name: "runtime" | "workspace" = "runtime"): string {
   for (let n = 1; n < 100; n += 1) {
-    const folder = path.join(root, n === 1 ? "TRHAI-Storage" : `TRHAI-Storage-${n}`, "runtime");
+    const folder = path.join(root, n === 1 ? "TRHAI-Storage" : `TRHAI-Storage-${n}`, name);
     if (!existsSync(folder) || readdirSync(folder).length === 0) return folder;
   }
-  throw new Error(`There is no free folder name for the models on ${letter}:.`);
+  throw new Error(`There is no free folder name for the ${name === "runtime" ? "models" : "workspace"} on ${letter}:.`);
 }
 
 // ------------------------------------------------------------------ looking at folders
@@ -211,6 +211,31 @@ export function placeNewRuntime(runtime: string, deps: PlaceDeps = {}): string |
   }
   mkdirSync(path.dirname(runtime), { recursive: true });
   symlinkSync(target, runtime, "junction");
+  forgetDrives();
+  return target;
+}
+
+/**
+ * The workspace a new copy is about to make: where the pictures, the music videos and the apps
+ * it builds are saved, under the home folder (Vexora\workspace) and so on the system drive. Put
+ * on the drive with the most room the same way, the usual path a junction to
+ * <drive>:\TRHAI-Storage\workspace, so it is still found where the app, Explorer and the person
+ * look for it. Only a workspace that does not exist yet: one that does holds someone's files and
+ * stays where it is. Left alone when ASCEND_WORKSPACE names it, off Windows, or when this drive
+ * is the roomiest. Returns where it went, or null.
+ */
+export function placeNewWorkspace(workspace: string, deps: PlaceDeps = {}): string | null {
+  const env = deps.env ?? process.env;
+  if ((deps.platform ?? process.platform) !== "win32") return null;
+  if (env.ASCEND_WORKSPACE?.trim()) return null;
+  if (existsSync(workspace) || isLink(workspace)) return null;
+  const to = betterDrive(driveLetterOf(workspace), deps.drives ?? fixedDrivesNow());
+  if (!to) return null;
+
+  const target = storageFolderOn(to.letter, deps.rootOf?.(to.letter), "workspace");
+  mkdirSync(target, { recursive: true });
+  mkdirSync(path.dirname(workspace), { recursive: true });
+  symlinkSync(target, workspace, "junction");
   forgetDrives();
   return target;
 }

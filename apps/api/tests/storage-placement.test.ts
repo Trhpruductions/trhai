@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
-  betterDrive, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, resetStorageMoveForTests, startStorageMove,
+  betterDrive, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, placeNewWorkspace, resetStorageMoveForTests, startStorageMove,
   storageFolderOn, storageMoveJob, storageStatus, type Drive, type MoveDeps
 } from "../src/services/storagePlacement.js";
+import { listWorkspace, readWorkspaceFile, resolveInWorkspace, writeWorkspaceFile } from "../src/services/workspace.js";
 
 // Everything here happens in this run's own temp folder. The "other drive" is a folder there too:
 // rootOf points a drive letter at it, so nothing is read from or written to the PC's real drives.
@@ -129,6 +130,75 @@ test("a storage folder that already holds something is never used: the next name
   assert.equal(storageFolderOn(other, otherRoot), first);
   writeFileSync(path.join(first, "someone-elses.txt"), "x");
   assert.equal(storageFolderOn(other, otherRoot), path.join(otherRoot, "TRHAI-Storage-2", "runtime"));
+});
+
+test("a new copy's workspace is put on the roomiest drive, beside the models' folder, and the usual path leads there", () => {
+  const { root, otherRoot, drives, rootOf } = scene();
+  const workspace = path.join(root, "home", "Vexora", "workspace");
+  // The models went first and took TRHAI-Storage\runtime; the workspace has a name of its own there.
+  mkdirSync(path.join(otherRoot, "TRHAI-Storage", "runtime"), { recursive: true });
+  writeFileSync(path.join(otherRoot, "TRHAI-Storage", "runtime", "model.gguf"), "model");
+
+  const placed = placeNewWorkspace(workspace, { ...windows, drives, rootOf });
+
+  assert.equal(placed, path.join(otherRoot, "TRHAI-Storage", "workspace"));
+  assert.equal(lstatSync(workspace).isSymbolicLink(), true);
+  assert.equal(realpathSync.native(workspace), realpathSync.native(placed!));
+  assert.deepEqual(readdirSync(workspace), []);
+  writeFileSync(path.join(workspace, "song.mp4"), "video");
+  assert.equal(readFileSync(path.join(placed!, "song.mp4"), "utf8"), "video");
+});
+
+test("a workspace is left where it is: one that exists (it holds someone's files), named on purpose, on the roomiest drive, or not on Windows", () => {
+  const existing = scene();
+  const kept = path.join(existing.root, "home", "Vexora", "workspace");
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(path.join(kept, "notes.txt"), "mine");
+  assert.equal(placeNewWorkspace(kept, { ...windows, drives: existing.drives, rootOf: existing.rootOf }), null);
+  assert.equal(lstatSync(kept).isSymbolicLink(), false);
+  // Empty is not the same as new: an empty folder someone made is theirs too.
+  const empty = scene();
+  const emptyFolder = path.join(empty.root, "home", "Vexora", "workspace");
+  mkdirSync(emptyFolder, { recursive: true });
+  assert.equal(placeNewWorkspace(emptyFolder, { ...windows, drives: empty.drives, rootOf: empty.rootOf }), null);
+
+  const named = scene();
+  const namedFolder = path.join(named.root, "ws");
+  assert.equal(placeNewWorkspace(namedFolder, { platform: "win32", env: { ASCEND_WORKSPACE: namedFolder }, drives: named.drives, rootOf: named.rootOf }), null);
+  assert.equal(existsSync(namedFolder), false);
+
+  const twice = scene();
+  const twiceFolder = path.join(twice.root, "home", "Vexora", "workspace");
+  assert.notEqual(placeNewWorkspace(twiceFolder, { ...windows, drives: twice.drives, rootOf: twice.rootOf }), null);
+  assert.equal(placeNewWorkspace(twiceFolder, { ...windows, drives: twice.drives, rootOf: twice.rootOf }), null);
+
+  const roomy = scene(900 * GB, 905 * GB);
+  const roomyFolder = path.join(roomy.root, "home", "Vexora", "workspace");
+  assert.equal(placeNewWorkspace(roomyFolder, { ...windows, drives: roomy.drives, rootOf: roomy.rootOf }), null);
+  assert.equal(existsSync(roomyFolder), false);
+
+  const linux = scene();
+  assert.equal(placeNewWorkspace(path.join(linux.root, "w"), { platform: "linux", env: {}, drives: linux.drives, rootOf: linux.rootOf }), null);
+});
+
+test("the workspace's own reading, writing and listing work through the junction, and still keep a path from leaving it", () => {
+  const { root, drives, rootOf } = scene();
+  const workspace = path.join(root, "home", "Vexora", "workspace");
+  const placed = placeNewWorkspace(workspace, { ...windows, drives, rootOf })!;
+  const before = process.env.ASCEND_WORKSPACE;
+  process.env.ASCEND_WORKSPACE = workspace;
+  try {
+    assert.equal(writeWorkspaceFile("site/index.html", "<h1>hi</h1>").ok, true);
+    assert.equal(readFileSync(path.join(placed, "site", "index.html"), "utf8"), "<h1>hi</h1>");
+    const read = readWorkspaceFile("site/index.html");
+    assert.equal(read.ok && read.content, "<h1>hi</h1>");
+    assert.deepEqual(listWorkspace("site")?.map((entry) => entry.path), ["site/index.html"]);
+    assert.equal(resolveInWorkspace("../outside.txt"), null);
+    assert.equal(resolveInWorkspace(path.join(root, "outside.txt")), null);
+  } finally {
+    if (before === undefined) delete process.env.ASCEND_WORKSPACE;
+    else process.env.ASCEND_WORKSPACE = before;
+  }
 });
 
 test("moving a copy's models: a whole copy, checked, switched over with the engine stopped, the old one removed", async () => {

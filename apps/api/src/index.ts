@@ -13,6 +13,9 @@ import { listenOn, listenPlan, type Listener } from "./services/networkAccess.js
 import { encryptPlainStores } from "./services/dataInventory.js";
 import { licenseStatus } from "./services/licensing.js";
 import { describeWarmUp, warmUpEngine } from "./services/warmUp.js";
+import { sweepOldWork } from "./services/workFolders.js";
+import { placeNewWorkspace } from "./services/storagePlacement.js";
+import { defaultWorkspaceRoot } from "./services/workspace.js";
 
 /**
  * Find .env by walking up from this file, not from the working directory.
@@ -72,6 +75,18 @@ const atRest = encryptPlainStores();
 if (atRest.encrypted.length) console.log(`ascend-api encrypted ${atRest.encrypted.join(", ")}, which had been stored as plain text`);
 for (const { name, reason } of atRest.failed) console.warn(`ascend-api could not encrypt ${name}: ${reason}`);
 
+// A new copy's workspace (pictures, music videos, the apps it builds) goes on the drive with the
+// most room before anything is saved in it, the usual path a junction to it (storagePlacement.ts).
+// Here and not in the tests' apps: a test must never make a folder on another drive.
+if (!process.env.ASCEND_WORKSPACE?.trim()) {
+  try {
+    const placed = placeNewWorkspace(defaultWorkspaceRoot());
+    if (placed) console.log(`ascend-api put the new workspace on the drive with the most room: ${placed}`);
+  } catch (error) {
+    console.warn(`ascend-api left the workspace where it is: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 const port = Number(process.env.PORT ?? 4000);
 // This PC's own addresses only, unless ASCEND_NETWORK_ACCESS lets other devices
 // in - see networkAccess.ts for why it used to be every address and is not.
@@ -91,6 +106,14 @@ listenOn(() => createServer(app), port, plan.hosts).then(({ listeners: bound, sk
   // requests at the local model during a test run. SCHEDULER=off disables it
   // for anyone who wants the API without the timers.
   if (process.env.SCHEDULER !== "off") startScheduler();
+  // Working folders a crash left on the roomiest drive, a day old or more (workFolders.ts). Here and
+  // not in createApp, for the reason the scheduler is: a test must never remove anything on a drive.
+  try {
+    const swept = sweepOldWork();
+    if (swept.length) console.log(`ascend-api removed ${swept.length} working folder${swept.length === 1 ? "" : "s"} a crash left behind`);
+  } catch (error) {
+    console.warn(`ascend-api could not look for old working folders: ${error instanceof Error ? error.message : String(error)}`);
+  }
   // The model engine, started here for the reason the scheduler is: the test
   // suite builds an app on almost every file, and none of them should start
   // llama.cpp. Not waited for: the API answers at once, and says the engine

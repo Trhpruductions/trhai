@@ -23,6 +23,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bigWorkDir } from "./workFolders.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -295,7 +296,11 @@ export function frameFileName(index: number): string {
   return `frame${String(index).padStart(6, "0")}.png`;
 }
 
-/** A workspace-independent scratch directory for one render's frames and audio. */
+/**
+ * A workspace-independent scratch directory for one render's frames and audio. Every frame is a
+ * picture on disk until it is encoded, gigabytes for a long video, so it goes on the drive with the
+ * most room (workFolders.ts).
+ */
 export function createRenderWorkDir(): string {
-  return mkdtempSync(path.join(tmpdir(), `trhai-video-${randomUUID().slice(0, 8)}-`));
+  return bigWorkDir(`video-${randomUUID().slice(0, 8)}`);
 }
