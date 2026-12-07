@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The System screen checks the drive the models and updates are on**: it read free space only where the
+  workspace is. The models, downloaded updates and the app's own data are under the user's app data folder,
+  on the system drive, and the workspace is often somewhere else. On the PC this is built on the workspace
+  drive had 1,317 GB free and the system drive 1.9 GB, too little for an update to install, and the screen
+  said all was well. Now, when they are different drives, each has its own row and a warning under 5 GB
+  says what is kept there; on one drive the one row says it holds both.
+
 - **The tests take their temp folders away**: the API tests make a throwaway folder wherever they need
   one and almost none removed it. A full run left about seven hundred; the PC this is built on held 145,000
   of them. Now a run's temp folder is its own (`apps/api/tests/setup/isolate-state.ts` points `TEMP` at a
