@@ -11,7 +11,7 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 - **The models go on the drive with the most room**: the engine and the models (28 GB on the PC this is
   built on) were always kept under the user's app data folder, on the system drive, which is often the fullest.
   Now a new copy's first download goes to the PC's roomiest fixed drive (not a USB stick or a network share)
-  when it has at least 10 GB more free, in `<drive>:\TRHAI-Storageuntime`, and the usual path becomes a
+  when it has at least 10 GB more free, in `<drive>:\TRHAI-Storage\runtime`, and the usual path becomes a
   junction to it, so every version of the app, the engine and a second copy on the same PC still find
   everything where they always looked. A copy that has its models already can move them from Settings,
   Engine and models: everything is copied and checked first, the engine stops for a moment while the path is
