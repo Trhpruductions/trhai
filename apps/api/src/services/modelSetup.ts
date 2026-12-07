@@ -31,6 +31,7 @@ import { once } from "node:events";
 import os from "node:os";
 import path from "node:path";
 import { discoverModels, enginePaths, engineState, modelsThatTalk, restartEngine, sameModel } from "./modelEngine.js";
+import { movingStorage, placeNewRuntime, storageStatus, type StorageStatus } from "./storagePlacement.js";
 import { catalogueTool, toolCatalogue, toolStatuses, type ToolDef, type ToolStatus } from "./toolCatalog.js";
 
 // ------------------------------------------------------------------ this PC
@@ -436,6 +437,8 @@ export type SetupStatus = {
   recommendedVisionModel: string;
   runtimeDir: string;
   freeBytes: number | null;
+  /** Which drive the engine and models are really on, and a roomier one to move them to (storagePlacement.ts). */
+  storage: StorageStatus;
   job: SetupJob | null;
 };
 
@@ -503,6 +506,7 @@ export function setupStatus(env: NodeJS.ProcessEnv = process.env): SetupStatus {
     recommendedVisionModel: recommendedVision,
     runtimeDir: paths.runtimeDir,
     freeBytes: freeSpace(paths.runtimeDir),
+    storage: storageStatus(paths.runtimeDir),
     job
   };
 }
@@ -729,6 +733,7 @@ export function planSetup(request: SetupRequest, deps: SetupDeps = {}): { ok: tr
 /** Starts installing what was asked for, in the background. One setup at a time. */
 export function startSetup(request: SetupRequest, deps: SetupDeps = {}): StartResult {
   if (job?.state === "running") return { ok: false, error: "Setup is already running." };
+  if (movingStorage()) return { ok: false, error: "The models are being moved to another drive. Downloads can start when that is done." };
   const env = deps.env ?? process.env;
   const paths = enginePaths(env);
   const catalog = deps.catalog ?? modelCatalog;
@@ -740,6 +745,15 @@ export function startSetup(request: SetupRequest, deps: SetupDeps = {}): StartRe
   const { steps, variant } = planned.plan;
 
   const needed = steps.reduce((sum, step) => sum + step.totalBytes, 0);
+  // A new copy's first download goes to the drive with the most room (storagePlacement.ts). A copy
+  // that cannot be placed downloads where it always did.
+  if (needed > 0) {
+    try {
+      placeNewRuntime(paths.runtimeDir, { env });
+    } catch {
+      // Left where it is.
+    }
+  }
   const free = freeSpace(paths.runtimeDir);
   // Room for the downloads and a gigabyte besides; the engine's archive also
   // unpacks to about twice its size.
@@ -866,6 +880,7 @@ export type RemoveResult = { ok: true } | { ok: false; error: string };
 /** Deletes an installed model's file or folder, then restarts the engine without it. */
 export async function removeModel(id: string, deps: Pick<SetupDeps, "restart" | "env"> = {}): Promise<RemoveResult> {
   if (job?.state === "running") return { ok: false, error: "Wait for setup to finish first." };
+  if (movingStorage()) return { ok: false, error: "Wait for the models to finish moving first." };
   const paths = enginePaths(deps.env ?? process.env);
   const model = discoverModels(paths.modelsDir).find((entry) => sameModel(entry.id, id));
   if (!model) return { ok: false, error: `${id} is not installed.` };

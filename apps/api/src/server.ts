@@ -87,7 +87,9 @@ import { registerPrivacyRoutes } from "./privacyRoutes.js";
 import { registrationConsents } from "./services/privacy.js";
 import { checkForUpdates } from "./services/updates.js";
 import { engineFetch } from "./services/engineFetch.js";
-import { cancelSetup, removeModel, startSetup } from "./services/modelSetup.js";
+import { cancelSetup, removeModel, setupJob, startSetup } from "./services/modelSetup.js";
+import { startStorageMove } from "./services/storagePlacement.js";
+import { enginePaths } from "./services/modelEngine.js";
 import { setupStatusWithRequired, startRequiredSetup } from "./services/requiredSetup.js";
 import { getSystemCapabilities, toolsByLevel } from "./services/systemCapabilities.js";
 import { describeTools, probeTools } from "./services/toolCenter.js";
@@ -657,6 +659,21 @@ export function createApp(options: AppOptions = {}) {
   app.delete("/v1/setup/job", (_req, res) => {
     cancelSetup();
     res.json({ data: setupStatusWithRequired(), traceId: "trace-local" });
+  });
+
+  // Moves the engine and the models to another of this PC's drives (services/storagePlacement.ts):
+  // copied, checked, then switched over with the engine stopped. On a copy others sign in to, only
+  // the owner or an administrator may (everything under /v1/setup is theirs there).
+  app.post("/v1/setup/storage", (req, res) => {
+    const drive = typeof req.body?.drive === "string" ? req.body.drive : "";
+    const started = startStorageMove(enginePaths().runtimeDir, drive, {
+      busy: () => (setupJob()?.state === "running" ? "A download is running. Move the models when it has finished." : null)
+    });
+    if (!started.ok) {
+      res.status(409).json({ code: "MOVE_REFUSED", message: started.error, traceId: "trace-local" });
+      return;
+    }
+    res.status(202).json({ data: setupStatusWithRequired(), traceId: "trace-local" });
   });
 
   app.delete("/v1/setup/models/:id", async (req, res, next) => {

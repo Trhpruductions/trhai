@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  betterDrive, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, resetStorageMoveForTests, startStorageMove,
+  storageFolderOn, storageMoveJob, storageStatus, type Drive, type MoveDeps
+} from "../src/services/storagePlacement.js";
+
+// Everything here happens in this run's own temp folder. The "other drive" is a folder there too:
+// rootOf points a drive letter at it, so nothing is read from or written to the PC's real drives.
+
+const GB = 1024 ** 3;
+const home = driveLetterOf(tmpdir()) ?? "C";
+const other = home === "Q" ? "R" : "Q";
+
+function scene(homeFree = 2 * GB, otherFree = 900 * GB) {
+  const root = mkdtempSync(path.join(tmpdir(), "placement-"));
+  const runtime = path.join(root, "local", "TRHAI", "runtime");
+  const otherRoot = path.join(root, `drive-${other.toLowerCase()}`);
+  const homeRoot = path.join(root, `drive-${home.toLowerCase()}`);
+  mkdirSync(otherRoot, { recursive: true });
+  mkdirSync(homeRoot, { recursive: true });
+  const drives: Drive[] = [
+    { letter: home, freeBytes: homeFree, totalBytes: 1000 * GB },
+    { letter: other, freeBytes: otherFree, totalBytes: 4000 * GB }
+  ];
+  const rootOf = (letter: string) => (letter === other ? otherRoot : homeRoot);
+  return { root, runtime, otherRoot, homeRoot, drives, rootOf };
+}
+
+const windows = { platform: "win32", env: {} as NodeJS.ProcessEnv };
+
+function installSome(runtime: string): void {
+  mkdirSync(path.join(runtime, "models", "vision"), { recursive: true });
+  mkdirSync(path.join(runtime, "engine", "b1"), { recursive: true });
+  writeFileSync(path.join(runtime, "models", "small.gguf"), Buffer.alloc(2 * 1024 * 1024, 7));
+  writeFileSync(path.join(runtime, "models", "vision", "seeing.gguf"), Buffer.alloc(3 * 1024 * 1024, 9));
+  writeFileSync(path.join(runtime, "engine", "b1", "llama-server.exe"), "program");
+  writeFileSync(path.join(runtime, "presets.ini"), "[small]\n");
+}
+
+async function finished(): Promise<NonNullable<ReturnType<typeof storageMoveJob>>> {
+  for (let tries = 0; tries < 400; tries += 1) {
+    const job = storageMoveJob();
+    if (job && job.state !== "running") return job;
+    await new Promise((done) => setTimeout(done, 10));
+  }
+  throw new Error("the move did not finish");
+}
+
+const stopped: MoveDeps["withEngineStopped"] = async (between) => { between(); };
+
+test.beforeEach(() => resetStorageMoveForTests());
+
+test("the drives come from PowerShell's JSON, one drive or several, and anything else is left out", () => {
+  assert.deepEqual(parseDrives('{"DeviceID":"C:","FreeSpace":2000,"Size":9000}'), [{ letter: "C", freeBytes: 2000, totalBytes: 9000 }]);
+  assert.deepEqual(
+    parseDrives('[{"DeviceID":"c:","FreeSpace":1,"Size":2},{"DeviceID":"D:","FreeSpace":"5","Size":"8"},{"DeviceID":"\\\\\\\\server","FreeSpace":1,"Size":1},{"DeviceID":"E:","FreeSpace":null,"Size":0}]'),
+    [{ letter: "C", freeBytes: 1, totalBytes: 2 }, { letter: "D", freeBytes: 5, totalBytes: 8 }]
+  );
+  assert.deepEqual(parseDrives("not json"), []);
+  assert.deepEqual(parseDrives(""), []);
+});
+
+test("only fixed drives are asked for, on Windows only, and a named list stands in for them", () => {
+  let asked: string[] = [];
+  const run = (_command: string, args: string[]) => { asked = args; return { status: 0, stdout: '{"DeviceID":"D:","FreeSpace":10,"Size":20}' }; };
+  assert.deepEqual(fixedDrives(run, "win32", {}), [{ letter: "D", freeBytes: 10, totalBytes: 20 }]);
+  assert.match(asked.join(" "), /DriveType=3/);
+  assert.deepEqual(fixedDrives(run, "linux", {}), []);
+  assert.deepEqual(fixedDrives(() => { throw new Error("not called"); }, "win32", { TRHAI_FIXED_DRIVES: "[]" }), []);
+  assert.deepEqual(fixedDrives(run, "win32", { TRHAI_FIXED_DRIVES: '[{"DeviceID":"Z:","FreeSpace":3,"Size":4}]' }), [{ letter: "Z", freeBytes: 3, totalBytes: 4 }]);
+});
+
+test("the roomiest drive is better only by 10 GB or more", () => {
+  const drives = (c: number, d: number): Drive[] => [{ letter: "C", freeBytes: c * GB, totalBytes: 1000 * GB }, { letter: "D", freeBytes: d * GB, totalBytes: 4000 * GB }];
+  assert.equal(betterDrive("C", drives(2, 1317))?.letter, "D");
+  assert.equal(betterDrive("C", drives(50, 55)), null);
+  assert.equal(betterDrive("D", drives(2, 1317)), null);
+  assert.equal(betterDrive("C", drives(900, 100)), null);
+  assert.equal(betterDrive(null, drives(2, 1317))?.letter, "D");
+  assert.equal(betterDrive("C", []), null);
+});
+
+test("a new copy's runtime is put on the roomiest drive, and the usual path leads there", () => {
+  const { runtime, otherRoot, drives, rootOf } = scene();
+  // What a new copy may have written before its first download goes along.
+  mkdirSync(runtime, { recursive: true });
+  writeFileSync(path.join(runtime, "required-setup.json"), "{}");
+
+  const placed = placeNewRuntime(runtime, { ...windows, drives, rootOf });
+
+  assert.equal(placed, path.join(otherRoot, "TRHAI-Storage", "runtime"));
+  assert.equal(lstatSync(runtime).isSymbolicLink(), true);
+  assert.equal(realpathSync.native(runtime), realpathSync.native(placed!));
+  assert.equal(readFileSync(path.join(runtime, "required-setup.json"), "utf8"), "{}");
+  // A download lands on the other drive through the usual path.
+  writeFileSync(path.join(runtime, "downloaded.gguf"), "model");
+  assert.equal(readFileSync(path.join(placed!, "downloaded.gguf"), "utf8"), "model");
+});
+
+test("a runtime is left where it is: with models in it, named on purpose, placed already, on the roomiest drive, or not on Windows", () => {
+  const withModels = scene();
+  installSome(withModels.runtime);
+  assert.equal(placeNewRuntime(withModels.runtime, { ...windows, drives: withModels.drives, rootOf: withModels.rootOf }), null);
+  assert.equal(lstatSync(withModels.runtime).isSymbolicLink(), false);
+
+  const named = scene();
+  assert.equal(placeNewRuntime(named.runtime, { platform: "win32", env: { TRHAI_RUNTIME_DIR: named.runtime }, drives: named.drives, rootOf: named.rootOf }), null);
+
+  const twice = scene();
+  assert.notEqual(placeNewRuntime(twice.runtime, { ...windows, drives: twice.drives, rootOf: twice.rootOf }), null);
+  assert.equal(placeNewRuntime(twice.runtime, { ...windows, drives: twice.drives, rootOf: twice.rootOf }), null);
+
+  const roomy = scene(900 * GB, 905 * GB);
+  assert.equal(placeNewRuntime(roomy.runtime, { ...windows, drives: roomy.drives, rootOf: roomy.rootOf }), null);
+  assert.equal(existsSync(roomy.runtime), false);
+
+  const linux = scene();
+  assert.equal(placeNewRuntime(linux.runtime, { platform: "linux", env: {}, drives: linux.drives, rootOf: linux.rootOf }), null);
+});
+
+test("a storage folder that already holds something is never used: the next name is", () => {
+  const { otherRoot } = scene();
+  const first = storageFolderOn(other, otherRoot);
+  mkdirSync(first, { recursive: true });
+  assert.equal(storageFolderOn(other, otherRoot), first);
+  writeFileSync(path.join(first, "someone-elses.txt"), "x");
+  assert.equal(storageFolderOn(other, otherRoot), path.join(otherRoot, "TRHAI-Storage-2", "runtime"));
+});
+
+test("moving a copy's models: a whole copy, checked, switched over with the engine stopped, the old one removed", async () => {
+  const { runtime, otherRoot, homeRoot, drives, rootOf } = scene();
+  installSome(runtime);
+  let engineStops = 0;
+  const started = startStorageMove(runtime, `${other}:`, {
+    ...windows, drives, rootOf, engineIsOthers: () => false,
+    withEngineStopped: async (between) => { engineStops += 1; between(); }
+  });
+  assert.equal(started.ok, true);
+  const job = await finished();
+
+  assert.equal(job.state, "done", job.error ?? "");
+  assert.equal(engineStops, 1);
+  assert.equal(job.doneBytes, job.totalBytes);
+  const target = path.join(otherRoot, "TRHAI-Storage", "runtime");
+  assert.equal(lstatSync(runtime).isSymbolicLink(), true);
+  assert.equal(realpathSync.native(runtime), realpathSync.native(target));
+  assert.equal(readFileSync(path.join(runtime, "models", "vision", "seeing.gguf")).length, 3 * 1024 * 1024);
+  assert.equal(readFileSync(path.join(runtime, "engine", "b1", "llama-server.exe"), "utf8"), "program");
+  assert.equal(existsSync(`${runtime}.moving-out`), false, "the old copy is still there");
+
+  // And on again, to a third drive: the old link is replaced, and the old target (a real folder) is
+  // what is removed. (Every stand-in drive here is a folder on the run's own drive, so a move "back"
+  // would be refused as a move onto the drive the files are on.)
+  resetStorageMoveForTests();
+  const third = home === "R" || other === "R" ? "S" : "R";
+  const back = startStorageMove(runtime, third, {
+    ...windows, drives: [...drives, { letter: third, freeBytes: 900 * GB, totalBytes: 1000 * GB }],
+    rootOf: (letter) => (letter === third ? homeRoot : rootOf(letter)), engineIsOthers: () => false, withEngineStopped: stopped
+  });
+  assert.equal(back.ok, true, (back as { error?: string }).error);
+  assert.equal((await finished()).state, "done");
+  const homeTarget = path.join(homeRoot, "TRHAI-Storage", "runtime");
+  assert.equal(realpathSync.native(runtime), realpathSync.native(homeTarget));
+  assert.equal(readFileSync(path.join(runtime, "presets.ini"), "utf8"), "[small]\n");
+  assert.equal(existsSync(target), false, "the copy moved away from is still there");
+});
+
+test("a move that cannot finish leaves the models where they were, and takes away its half-made copy", async () => {
+  const { runtime, otherRoot, drives, rootOf } = scene();
+  installSome(runtime);
+  const started = startStorageMove(runtime, other, {
+    ...windows, drives, rootOf, engineIsOthers: () => false,
+    withEngineStopped: async () => { throw new Error("the engine would not stop"); }
+  });
+  assert.equal(started.ok, true);
+  const job = await finished();
+  assert.equal(job.state, "failed");
+  assert.match(job.error ?? "", /stay where they are/);
+  assert.equal(lstatSync(runtime).isSymbolicLink(), false);
+  assert.equal(readFileSync(path.join(runtime, "models", "small.gguf")).length, 2 * 1024 * 1024);
+  assert.equal(existsSync(path.join(otherRoot, "TRHAI-Storage", "runtime")), false);
+});
+
+test("a move is refused, with the reason, when it should not start", () => {
+  const { runtime, drives, rootOf } = scene();
+  const base: MoveDeps = { ...windows, drives, rootOf, engineIsOthers: () => false, withEngineStopped: stopped };
+
+  assert.match((startStorageMove(runtime, other, base) as { error: string }).error, /Nothing is installed yet/);
+  installSome(runtime);
+  assert.match((startStorageMove(runtime, other, { ...base, engineIsOthers: () => true }) as { error: string }).error, /Another copy of AETHQORIN/);
+  assert.match((startStorageMove(runtime, other, { ...base, busy: () => "A download is running." }) as { error: string }).error, /download is running/);
+  assert.match((startStorageMove(runtime, other, { ...base, env: { TRHAI_RUNTIME_DIR: runtime } }) as { error: string }).error, /TRHAI_RUNTIME_DIR/);
+  assert.match((startStorageMove(runtime, "W:", base) as { error: string }).error, /not one of this PC's own drives/);
+  assert.match((startStorageMove(runtime, home, base) as { error: string }).error, /already/);
+  const full: Drive[] = [drives[0], { letter: other, freeBytes: 1024, totalBytes: 2048 }];
+  assert.match((startStorageMove(runtime, other, { ...base, drives: full }) as { error: string }).error, /moving needs about/);
+  assert.equal(lstatSync(runtime).isSymbolicLink(), false);
+  assert.equal(readdirSync(path.join(runtime, "models")).length, 2);
+});
+
+test("the set-up screen is told where the models really are, how much they take, and a roomier drive", () => {
+  const { runtime, otherRoot, drives, rootOf } = scene();
+  installSome(runtime);
+  const before = storageStatus(runtime, drives);
+  assert.equal(before.drive, home);
+  assert.equal(before.sizeBytes, 5 * 1024 * 1024 + "program".length + "[small]\n".length);
+  assert.equal(before.better?.letter, other);
+
+  const placed = scene();
+  placeNewRuntime(placed.runtime, { ...windows, drives: placed.drives, rootOf: placed.rootOf });
+  const after = storageStatus(placed.runtime, [placed.drives[0], { letter: other, freeBytes: 1, totalBytes: 2 }]);
+  assert.equal(after.path, placed.runtime);
+  assert.equal(realpathSync.native(after.storedAt), realpathSync.native(path.join(placed.otherRoot, "TRHAI-Storage", "runtime")));
+  void otherRoot;
+  void rootOf;
+});

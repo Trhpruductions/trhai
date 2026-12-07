@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   describeHardware, formatBytes, initialSelection, initialToolSelection, jobPercent, plannedBytes, requiredNotice, setupReason, stepText, toolHasMore, toolRemainingBytes,
-  type RequiredStatus, type SetupStatus, type ToolEntry
+  type RequiredStatus, type SetupStatus, type ToolEntry, moveText
 } from "../src/lib/setup.js";
 
 // What the setup screens work out from the API's answer.
@@ -219,4 +219,13 @@ test("a tool's step reads like any other step, and counts in the progress", () =
   assert.equal(jobPercent(job), 50);
   assert.match(stepText(job.steps[1]), /Downloading/);
   assert.equal(stepText({ ...job.steps[1], state: "unpacking" }), "Unpacking");
+});
+
+test("a move of the models says how far it is, and how it ended", () => {
+  const base = { from: "C:/x/runtime", to: "D:/TRHAI-Storage/runtime", totalBytes: 30 * 1024 ** 3, error: null, note: null };
+  assert.equal(moveText({ ...base, state: "running", doneBytes: 12 * 1024 ** 3 }), "Moving to D:/TRHAI-Storage/runtime: 12.0 GB of 30.0 GB. The engine stops for a moment at the end.");
+  assert.equal(moveText({ ...base, state: "done", doneBytes: base.totalBytes }), "Moved to D:/TRHAI-Storage/runtime.");
+  assert.equal(moveText({ ...base, state: "done", doneBytes: base.totalBytes, note: "The old copy could not all be removed." }), "The old copy could not all be removed.");
+  assert.equal(moveText({ ...base, state: "failed", doneBytes: 0, error: "A file is in use." }), "A file is in use.");
+  assert.equal(moveText({ ...base, state: "failed", doneBytes: 0 }), "The move did not finish. The models are where they were.");
 });
