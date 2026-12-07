@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isolate, nextFocusIndex, radioTabIndex, stepIndex, type IsolatableNode } from "../src/lib/focus";
+import { isLive, isolate, nextFocusIndex, radioTabIndex, stepIndex, type IsolatableNode } from "../src/lib/focus";
 
 // The keyboard rules behind dialogs, menus and radio groups, apart from any screen.
 
@@ -74,4 +74,51 @@ test("a dialog over a dialog takes only the rest, and gives back in order", () =
   assert.deepEqual([page.inert, first.inert, second.inert], [true, false, true], "the first dialog is live again; the page, and the closed second, behind it as before");
   releaseFirst();
   assert.deepEqual([page.inert, first.inert, second.inert], [false, false, false]);
+});
+
+test("of two dialogs open at once only the last opened is live, whichever closes first", () => {
+  const setup = node("setup");
+  const setupScrim = node("setup scrim", [setup]);
+  const whatsNew = node("what's new");
+  const whatsNewScrim = node("what's new scrim", [whatsNew]);
+  const page = node("page");
+  node("body", [page, setupScrim, whatsNewScrim], "BODY");
+
+  // What's new opens first, then first-run setup a moment later: the order they sit in the page is the other way round.
+  const closeWhatsNew = isolate(whatsNew);
+  const closeSetup = isolate(setup);
+  assert.equal(isLive(setup), true, "the one opened last is the one that can be used");
+  assert.equal(isLive(whatsNew), false, "the earlier one is out of reach, so it must not be the one seen");
+  assert.equal(whatsNewScrim.inert, true, "its whole layer is inert: the stylesheet hides an inert layer that holds a dialog");
+  assert.equal(page.inert, true);
+
+  // The earlier one is closed from outside while the later one is still open: the page stays behind.
+  closeWhatsNew();
+  assert.equal(isLive(setup), true);
+  assert.equal(page.inert, true, "the page is not given back while a dialog is still open");
+  closeSetup();
+  assert.deepEqual([page.inert, setupScrim.inert, whatsNewScrim.inert], [false, false, false]);
+
+  // In the usual order: the later one closes, and the earlier one is live again.
+  const closeFirst = isolate(setup);
+  const closeSecond = isolate(whatsNew);
+  assert.deepEqual([isLive(setup), isLive(whatsNew)], [false, true]);
+  closeSecond();
+  assert.deepEqual([isLive(setup), isLive(whatsNew), page.inert], [true, false, true], "the closed one's layer is behind the open one, like the page");
+  closeSecond();
+  assert.equal(isLive(setup), true, "closing twice changes nothing");
+  closeFirst();
+  assert.deepEqual([page.inert, setupScrim.inert, whatsNewScrim.inert], [false, false, false]);
+});
+
+test("a node is live only when nothing it sits in is inert", () => {
+  const inner = node("inner");
+  const outer = node("outer", [inner]);
+  node("body", [outer], "BODY");
+  assert.equal(isLive(inner), true);
+  outer.inert = true;
+  assert.equal(isLive(inner), false);
+  outer.inert = false;
+  inner.inert = true;
+  assert.equal(isLive(inner), false);
 });
