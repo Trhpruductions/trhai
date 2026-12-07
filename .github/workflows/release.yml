@@ -85,6 +85,14 @@ jobs:
       - name: Install the Setup over the published release and start the installed app
         run: npm run verify:setup
 
+      # And the update itself, before it is offered to anyone: the published release is installed
+      # and takes this build as its update through its own updater, from a folder served here;
+      # then this build takes an update to the same build under the next version number, which
+      # shows it can still be updated once it is out (scripts/verify/update-smoke.mjs). If either
+      # fails, nothing is published.
+      - name: Take an update the way an installed copy does
+        run: npm run verify:update
+
       - name: Keep the pictures of the window
         if: always()
         uses: actions/upload-artifact@v7
