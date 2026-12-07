@@ -6,6 +6,7 @@ import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
 import { setEngineKey } from "./engineKey.js";
 import { recordModelLoad } from "./modelUsage.js";
+import { politeOnCard } from "./gpuPriority.js";
 import { lowerPriority } from "./politeProcess.js";
 
 // The model engine: llama.cpp's own server, started and stopped by AETHQORIN.
@@ -502,6 +503,9 @@ async function launch(env: NodeJS.ProcessEnv): Promise<EngineState> {
     // engine starts for each model inherit it: Windows gives a process started
     // by a below-normal one the same class.
     lowerPriority(started.pid);
+    // And below normal on the graphics card, with every model process it starts (gpuPriority.ts),
+    // so the browser, Discord, a game and the desktop are drawn first.
+    politeOnCard(started.pid);
     // The engine's process id and this one's (who to ask whether it is still in
     // use), for another copy of the app on this PC to find it; the key it reads
     // from the key file.

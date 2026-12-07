@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **The graphics card is shared politely too**: below-normal processor priority does nothing for the
+  graphics card, where a model, a picture or a video competes with the browser, Discord, a game and the
+  desktop itself. Windows has a GPU scheduling priority as well, and the model engine (with every model
+  process it starts), picture making and the video frame renderer are now put below normal there, so
+  everything else on the PC is drawn first. That priority is not passed on to child processes, so a small
+  helper (below normal itself) watches the program, puts anything started under it below normal too, and
+  ends when the program ends. Windows only; `TRHAI_GPU_PRIORITY=normal` turns it off. (`gpuPriority.ts`;
+  a test checks a real program and one it starts later, and that the helper ends by itself.)
+
 - **Downloads share the internet connection**: a model is gigabytes, and fetched flat out it took the whole
   connection for as long as it lasted, so every other device in the house (a game, a call, a stream, a phone)
   slowed down with it. A download now measures what the connection gives it for a few seconds, then keeps to

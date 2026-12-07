@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bigWorkDir } from "./workFolders.js";
+import { politeOnCard } from "./gpuPriority.js";
 import { lowerPriority } from "./politeProcess.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -156,6 +157,7 @@ function runElectron(electronPath: string, manifestPath: string, timeoutMs: numb
     });
     // Thousands of frames: the PC stays usable while they are drawn (politeProcess.ts).
     lowerPriority(child.pid);
+    politeOnCard(child.pid); // Electron draws in a process of its own, on the card
 
     const timer = setTimeout(() => {
       child.kill();
