@@ -22,9 +22,9 @@ it but those copies must install it by hand).
 
 ## Latest verified results
 
-| Check | Result (2026-12-06, master with #200) |
+| Check | Result (2026-12-06, master with #200 and this file's own change) |
 |---|---|
-| `npm test` api | 2,930 pass, 0 fail, 2 skipped |
+| `npm test` api | 2,934 pass, 0 fail, 2 skipped |
 | `npm test` trhai-web | 385 pass |
 | `npm test` desktop | 72 pass |
 | `npm test` shared | 322 pass |

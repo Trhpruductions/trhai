@@ -18,7 +18,7 @@ generated types, and a clean checkout fails without them (CI caught exactly that
 (`.github/workflows/ci.yml`) runs on Windows because the app is a Windows Electron app and the desktop
 tests spawn and kill processes. A pull request merges only when `verify` is green.
 
-Counts on 2026-12-06, master: api 2,930 pass (2 skipped), trhai-web 385, desktop 72, shared 322;
+Counts on 2026-12-06, master: api 2,934 pass (2 skipped), trhai-web 385, desktop 72, shared 322;
 lint and typecheck 0 errors.
 
 ## Per workspace
