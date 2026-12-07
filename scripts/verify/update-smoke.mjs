@@ -139,6 +139,11 @@ async function takeUpdate(from, to, feedFolder, picture, pageText) {
     const bridge = page ? await until(30, () => evaluate(page, "typeof window.ascendDesktop?.updates?.check === 'function'")) : null;
     if (!check(`${label}: the installed app (${from}) starts and its window has the update bridge`, bridge === true, page ? "window.ascendDesktop.updates is not there" : "its window did not open on the app's page")) return false;
 
+    // Up to 0.1.12 the shell could load the app's page a second time a few seconds after the first
+    // (fixed since), and a call into the page is lost when that happens. The published release is
+    // one of those versions, so nothing is asked of the window until that moment is past.
+    await pause(8000);
+
     // Reading where the updater stands asks nothing of it.
     const status = () => evaluate(page, "window.ascendDesktop.updates.status()");
     const asked = () => `it asked the feed for: ${feed.asked.join(", ") || "nothing"}`;

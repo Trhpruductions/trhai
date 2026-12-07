@@ -97,7 +97,7 @@ And the update as an installed copy performs it, in the same two places (`npm ru
 folder served on the build machine (`TRHAI_DESKTOP_UPDATE_URL`) and driven through its own window:
 check, download, install. It has to see the newer version, download it and accept its checksum, quit
 into the installer, end up as the new version, and come back by itself; the updated program is then
-put through the nine checks. Three runs. This build updates to the same build under the next version
+put through the packaged app's checks. Three runs. This build updates to the same build under the next version
 number when asked, which shows a version can still be updated once it is out (0.1.10 and 0.1.11
 cannot). Then it takes a required update with nothing asked of it: the release page its API reads is
 served from the build machine too (`TRHAI_UPDATE_FEED_URL`) and carries the required-update line, and
