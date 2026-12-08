@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
-  betterDrive, driveKindOf, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, placeNewWorkspace, resetStorageMoveForTests, startStorageMove,
+  betterDrive, driveKindOf, roomySsdBytes, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, placeNewWorkspace, resetStorageMoveForTests, startStorageMove,
   storageFolderOn, storageMoveJob, storageStatus, type Drive, type MoveDeps
 } from "../src/services/storagePlacement.js";
 import { listWorkspace, readWorkspaceFile, resolveInWorkspace, writeWorkspaceFile } from "../src/services/workspace.js";
@@ -90,7 +90,7 @@ test("each drive says whether it is a solid-state drive or a hard disk, when Win
       { letter: "F", freeBytes: 3, totalBytes: 4 }
     ]
   );
-  // Only told, never used to choose: the roomiest drive is still the better one, hard disk or not.
+  // A solid-state drive without 100 GB free does not win over a roomier hard disk.
   const drives: Drive[] = [{ letter: "C", freeBytes: 2 * GB, totalBytes: 1000 * GB, kind: "ssd" }, { letter: "D", freeBytes: 1300 * GB, totalBytes: 4000 * GB, kind: "hdd" }];
   assert.equal(betterDrive("C", drives)?.letter, "D");
   const here = mkdtempSync(path.join(tmpdir(), "trhai-kind-"));
@@ -114,6 +114,31 @@ test("the roomiest drive is better only by 10 GB or more", () => {
   assert.equal(betterDrive("C", drives(900, 100)), null);
   assert.equal(betterDrive(null, drives(2, 1317))?.letter, "D");
   assert.equal(betterDrive("C", []), null);
+});
+
+test("a solid-state drive with 100 GB free is preferred over a roomier hard disk; without one, the roomiest drive", () => {
+  // The owner chose "Prefer SSD if roomy": a model loads far faster from a solid-state drive.
+  const pc = (c: number, cKind: Drive["kind"], d: number, dKind: Drive["kind"]): Drive[] => [
+    { letter: "C", freeBytes: c * GB, totalBytes: 1000 * GB, kind: cKind },
+    { letter: "D", freeBytes: d * GB, totalBytes: 4000 * GB, kind: dKind }
+  ];
+  assert.equal(roomySsdBytes, 100 * GB);
+  // This PC: C: a solid-state drive with 37 GB free, D: a hard disk with 1,300. Not roomy: D: as before.
+  assert.equal(betterDrive("C", pc(37, "ssd", 1300, "hdd"))?.letter, "D");
+  assert.equal(betterDrive("D", pc(37, "ssd", 1300, "hdd")), null);
+  // C: with room: a new copy goes there, and a copy on the hard disk is offered a move to it.
+  assert.equal(betterDrive("C", pc(150, "ssd", 1300, "hdd")), null);
+  assert.equal(betterDrive("D", pc(150, "ssd", 1300, "hdd"))?.letter, "C");
+  assert.equal(betterDrive(null, pc(100, "ssd", 1300, "hdd"))?.letter, "C");
+  assert.equal(betterDrive("D", pc(99, "ssd", 1300, "hdd")), null);
+  // On a roomy solid-state drive, nothing is offered: not even a roomier solid-state one.
+  assert.equal(betterDrive("C", pc(150, "ssd", 1300, "ssd")), null);
+  // Two roomy solid-state drives, from a hard disk: the roomier of them.
+  const three: Drive[] = [...pc(150, "ssd", 400, "ssd"), { letter: "E", freeBytes: 3000 * GB, totalBytes: 4000 * GB, kind: "hdd" }];
+  assert.equal(betterDrive("E", three)?.letter, "D");
+  // A drive whose kind is not known is never taken for a solid-state one.
+  assert.equal(betterDrive("D", pc(150, undefined, 1300, "hdd")), null);
+  assert.equal(betterDrive("C", pc(150, undefined, 1300, "hdd"))?.letter, "D");
 });
 
 test("a new copy's runtime is put on the roomiest drive, and the usual path leads there", () => {
