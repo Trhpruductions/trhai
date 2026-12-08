@@ -36,6 +36,12 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   actions made in the same millisecond are never skipped or repeated across pages). A copy of the person's
   data includes all of it, the count under Privacy counts all of it, and erasing removes the archive too.
   TASKS P3-2 (proposed memories, kept only after a yes) is dropped, by the owner's decision.
+- **Reading the drives no longer holds the app**: the free space on each drive is read with PowerShell, at
+  most once a minute, and the set-up screen asks every second while it downloads. Each read after the first
+  ran synchronously, holding the whole API while PowerShell started and answered: a second or two on a
+  quiet PC, up to the 20 s limit on a busy one. Now only the first read, at start, is waited for; after that
+  the last answer is given at once and a fresh one read in the background, and a read that fails keeps
+  the drives as they were. Found while fixing the same kind of hold in `buildInfo.ts`. (`storagePlacement.ts`.)
 - **The app no longer stalls while it says which build it is**: the 0.1.14 release check failed. After the
   0.1.13 -> 0.1.14 update, a request from the window got no answer for 20 s, and the API log showed
   `/v1/build-info` taking 73 s. Every call ran five `git` commands one after another, synchronously, and
