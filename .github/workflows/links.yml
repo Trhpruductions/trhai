@@ -1,0 +1,33 @@
+# Once a week: does every file a new copy downloads still answer, with the size it is pinned at?
+#
+# The engine and the models come from their makers (llama.cpp's releases on GitHub, the model
+# files on Hugging Face), pinned in apps/api/src/services/modelSetup.ts and toolCatalog.ts. A maker
+# that moves or removes a file breaks first-run set-up for every new copy, between releases and
+# without any change here. This finds it; GitHub tells the repository's owner when a scheduled run
+# fails. Nothing is downloaded (HEAD requests), and it can be run by hand from the Actions tab.
+name: Download links
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Every file a new copy downloads is still there
+        run: npm run verify:links

@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Every file a new copy downloads is checked before a release and every week**: a new copy has nothing
+  until set-up downloads the engine and a model from their makers, and each file is pinned to a tag or a
+  commit with its size. A maker moving or removing one would break set-up for every new copy, and no test
+  would notice. `npm run verify:links` asks for each (57 links: the engine, every model, the optional parts
+  and their licence pages) without downloading it, and fails naming any that does not answer with its
+  pinned size. It runs in the Release workflow before the installer is built and every Monday
+  (`.github/workflows/links.yml`). (`downloadLinks.ts` finds the links by walking the catalogues, so a
+  new file is checked without being listed.)
+
 - **New copies prefer a solid-state drive with room**: the owner chose "Prefer SSD if roomy". The models,
   the workspace and big jobs' working files go on a solid-state drive with at least 100 GB free when
   there is one, and otherwise on the drive with the most room, as before; a drive whose kind Windows does
