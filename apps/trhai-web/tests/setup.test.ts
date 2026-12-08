@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   describeHardware, formatBytes, initialSelection, initialToolSelection, jobPercent, plannedBytes, requiredNotice, setupReason, stepText, toolHasMore, toolRemainingBytes,
-  type RequiredStatus, type SetupStatus, type ToolEntry, moveText
+  type RequiredStatus, type SetupStatus, type StorageStatus, type ToolEntry, moveText, storageText
 } from "../src/lib/setup.js";
 
 // What the setup screens work out from the API's answer.
@@ -228,4 +228,27 @@ test("a move of the models says how far it is, and how it ended", () => {
   assert.equal(moveText({ ...base, state: "done", doneBytes: base.totalBytes, note: "The old copy could not all be removed." }), "The old copy could not all be removed.");
   assert.equal(moveText({ ...base, state: "failed", doneBytes: 0, error: "A file is in use." }), "A file is in use.");
   assert.equal(moveText({ ...base, state: "failed", doneBytes: 0 }), "The move did not finish. The models are where they were.");
+});
+
+test("the storage line says when the models are on a hard disk, and why that makes loading slow", () => {
+  const storage = (overrides: Partial<StorageStatus> = {}): StorageStatus => ({
+    path: "C:/runtime", storedAt: "D:/TRHAI-Storage/runtime", drive: "D", sizeBytes: 29 * gib, better: null, move: null, ...overrides
+  });
+  assert.equal(
+    storageText(storage({ driveKind: "hdd" }), true),
+    "The engine and models take 29.0 GB on drive D:, a hard disk, so a model takes longer to load the first time it is asked something."
+  );
+  assert.equal(storageText(storage({ driveKind: "ssd" }), true), "The engine and models take 29.0 GB on drive D:, a solid-state drive.");
+  // Not known (or an API from before drives had a kind): nothing is guessed.
+  assert.equal(storageText(storage({ driveKind: null }), true), "The engine and models take 29.0 GB on drive D:.");
+  assert.equal(storageText(storage(), true), "The engine and models take 29.0 GB on drive D:.");
+  assert.equal(storageText(storage({ drive: null, driveKind: "hdd" }), true), "The engine and models take 29.0 GB.");
+  // A roomier drive is named with its kind, and not while a move is already running.
+  const better = { letter: "E", freeBytes: 900 * gib, totalBytes: 1000 * gib, kind: "ssd" as const };
+  assert.equal(
+    storageText(storage({ driveKind: "hdd", better }), true),
+    "The engine and models take 29.0 GB on drive D:, a hard disk, so a model takes longer to load the first time it is asked something. Drive E: (solid-state) has 900.0 GB free."
+  );
+  assert.equal(storageText(storage({ better: { ...better, kind: undefined } }), true), "The engine and models take 29.0 GB on drive D:. Drive E: has 900.0 GB free.");
+  assert.equal(storageText(storage({ better }), false), "The engine and models take 29.0 GB on drive D:.");
 });

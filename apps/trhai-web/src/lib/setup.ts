@@ -93,14 +93,18 @@ export type StorageMove = {
   note: string | null;
 };
 
+export type DriveKind = "ssd" | "hdd";
+
 export type StorageStatus = {
   /** The usual path; it may lead to another drive. */
   path: string;
   /** Where the files really are. */
   storedAt: string;
   drive: string | null;
+  /** A solid-state drive or a hard disk, when Windows says; null when it does not (or an older API). */
+  driveKind?: DriveKind | null;
   sizeBytes: number;
-  better: { letter: string; freeBytes: number; totalBytes: number } | null;
+  better: { letter: string; freeBytes: number; totalBytes: number; kind?: DriveKind } | null;
   move: StorageMove | null;
 };
 
@@ -167,6 +171,22 @@ export function moveText(move: StorageMove): string {
   if (move.state === "running") return `Moving to ${move.to}: ${formatBytes(move.doneBytes)} of ${formatBytes(move.totalBytes)}. The engine stops for a moment at the end.`;
   if (move.state === "failed") return move.error ?? "The move did not finish. The models are where they were.";
   return move.note ?? `Moved to ${move.to}.`;
+}
+
+/**
+ * Where the models are, in one sentence, and why loading can be slow: "The engine and models take
+ * 29.1 GB on drive D:, a hard disk, so a model takes longer to load the first time it is asked
+ * something." Only said, never acted on: the models stay where they are.
+ */
+export function storageText(storage: StorageStatus, offeringMove: boolean): string {
+  const where = storage.drive ? ` on drive ${storage.drive}:` : "";
+  const kind = storage.drive && storage.driveKind === "hdd"
+    ? ", a hard disk, so a model takes longer to load the first time it is asked something"
+    : storage.drive && storage.driveKind === "ssd" ? ", a solid-state drive" : "";
+  const better = storage.better && offeringMove
+    ? ` Drive ${storage.better.letter}:${storage.better.kind === "ssd" ? " (solid-state)" : storage.better.kind === "hdd" ? " (a hard disk)" : ""} has ${formatBytes(storage.better.freeBytes)} free.`
+    : "";
+  return `The engine and models take ${formatBytes(storage.sizeBytes)}${where}${kind}.${better}`;
 }
 
 /** Starts (or starts again) what the update brings: the banner's "Try again". */

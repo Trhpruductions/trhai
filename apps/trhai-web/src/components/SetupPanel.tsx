@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "../os/ui/Icon";
 import {
   describeHardware, formatBytes, initialSelection, initialToolSelection, jobPercent, moveStorage, moveText, plannedBytes, readSetup,
-  removeInstalledModel, startInstall, stepText, stopInstall, toolHasMore, toolRemainingBytes, type SetupStatus
+  removeInstalledModel, startInstall, stepText, stopInstall, storageText, toolHasMore, toolRemainingBytes, type SetupStatus
 } from "../lib/setup";
 import "./setup.css";
 
@@ -303,11 +303,7 @@ function StorageLine({ status, onStatus }: { status: SetupStatus; onStatus: (nex
 
   return (
     <section className="setup-storage" aria-label="Where the models are kept">
-      <p>
-        The engine and models take {formatBytes(storage.sizeBytes)}
-        {storage.drive ? ` on drive ${storage.drive}:` : ""}.
-        {better && !moving ? ` Drive ${better.letter}: has ${formatBytes(better.freeBytes)} free.` : ""}
-      </p>
+      <p>{storageText(storage, !moving)}</p>
       {move ? (
         <p className={`setup-note ${move.state === "failed" ? "bad" : "ok"}`} role={move.state === "failed" ? "alert" : "status"}>{moveText(move)}</p>
       ) : null}
