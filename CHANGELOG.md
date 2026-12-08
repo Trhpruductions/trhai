@@ -14,6 +14,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   quiet PC, up to the 20 s limit on a busy one. Now only the first read, at start, is waited for; after that
   the last answer is given at once and a fresh one read in the background, and a read that fails keeps
   the drives as they were. Found while fixing the same kind of hold in `buildInfo.ts`. (`storagePlacement.ts`.)
+- **The app no longer stalls while it says which build it is**: the 0.1.14 release check failed. After the
+  0.1.13 -> 0.1.14 update, a request from the window got no answer for 20 s, and the API log showed
+  `/v1/build-info` taking 73 s. Every call ran five `git` commands one after another, synchronously, and
+  that holds the whole API until they end; an installed copy has no repository, so it was all waste.
+  Now an installed copy never starts git, and a checkout reads git in the background, all five at once,
+  at most once a minute; a request is answered from what was last read. The update check, which also
+  asked, no longer runs git at all. (`buildInfo.ts`.)
 
 - **A piece of writing is as long as was asked for**: in the card check of 2026-12-08, "a 3000-word essay on
   the history of the printing press" came back as a good essay of 891 words. Nothing cut it short (a reply may

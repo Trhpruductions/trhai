@@ -76,7 +76,7 @@ import { isAllowedHost, isAllowedOrigin } from "./services/originPolicy.js";
 import { checkAvailability, generate, pinnedModel, readLocalModelConfig } from "./services/localModel.js";
 import { pickAuthorModel } from "./services/appAuthor.js";
 import { readPreferences, updatePreferences } from "./services/preferences.js";
-import { getBuildInfo } from "./services/buildInfo.js";
+import { buildInfoNow } from "./services/buildInfo.js";
 import { activateLicense, licenseStatus, removeLicense } from "./services/licensing.js";
 import { effectiveRole, featureGate, mayUse, resolvePrincipal } from "./services/access.js";
 import { issueMediaTicket } from "./services/mediaTicket.js";
@@ -586,11 +586,12 @@ export function createApp(options: AppOptions = {}) {
   // differently-architected installs of this app existed on one machine at
   // once, all under the same name, with no way to tell them apart from the
   // running window alone. This is the answer to "which one is this".
-  app.get("/v1/build-info", (_req, res) => {
+  app.get("/v1/build-info", async (_req, res) => {
     // signInRequired: a shared copy answers nothing but the sign-in to a window
     // without an account, so its sign-in screen must not offer to go on without
     // one. Said here because this is open before anyone has signed in.
-    res.json({ data: { ...getBuildInfo(), signInRequired: authorityMode() }, traceId: "trace-local" });
+    // buildInfoNow never holds the API: git is read in the background (buildInfo.ts).
+    res.json({ data: { ...(await buildInfoNow()), signInRequired: authorityMode() }, traceId: "trace-local" });
   });
 
   // The paywall. Reads stay open everywhere; what a lapsed trial or license
