@@ -43,7 +43,10 @@ test("memory: the same", () => {
   memory.recordSingleMemory(account, "I prefer tea over coffee");
   for (let index = 0; index < memory.maxTrackedSessions; index += 1) memory.recordSingleMemory(`guest-${index}`, `I prefer tea over coffee ${index}`);
   assert.equal(memory.listSessionMemories(account).length, 1);
-  assert.equal(memory.listSessionMemories("guest-0").length, 0);
+  // The oldest guest left the live store - archived, not deleted (the owner, 2026-12-08: "remember everything").
+  assert.equal(memory.retrieveSessionMemories("guest-0").length, 0);
+  assert.deepEqual(memory.listSessionMemories("guest-0").map((entry) => entry.archived), [true]);
+  assert.equal(memory.archivedMemoryCount("guest-0"), 1);
 });
 
 test("documents and to-dos: the same", () => {

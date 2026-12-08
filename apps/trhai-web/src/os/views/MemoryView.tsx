@@ -83,6 +83,7 @@ function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow;
           <strong className="os-mem-title">
             {memory.pinned ? <Icon name="pin" size={13} className="os-convo-pin" /> : null}
             {memory.title}
+            {memory.archived ? <span className="os-chip" data-tip="Kept and searched; not read with every reply. Pin, rename or file it to bring it back." data-tip-pos="below"> archived</span> : null}
           </strong>
         )}
         <div className="os-mem-actions">
@@ -231,13 +232,14 @@ export function MemoryView() {
   };
 
   const total = list?.length ?? stats?.total ?? null;
+  const archivedCount = list?.filter((memory) => memory.archived).length ?? 0;
 
   return (
     <ViewFrame
       id="memory"
       actions={(
         <>
-          <span className="os-chip accent">{total === null ? "Loading…" : `${total}${limit ? ` of ${limit}` : ""} memories`}</span>
+          <span className="os-chip accent">{total === null ? "Loading…" : `${total} memor${total === 1 ? "y" : "ies"}`}</span>
           {confirmAll ? (
             <>
               <span className="os-faint os-small">Forget every memory? Documents stay. This cannot be undone.</span>
@@ -256,7 +258,11 @@ export function MemoryView() {
         <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
             <h3 className="os-panel-title">What AETHQORIN remembers</h3>
-            {limit && total !== null ? <span className="os-faint os-small">{total} of {limit} kept · the oldest unpinned make room</span> : null}
+            {limit && total !== null ? (
+              <span className="os-faint os-small">
+                Nothing is deleted unless you forget it{archivedCount ? ` · ${archivedCount} archived: past the newest ${limit}, still searched` : ""}
+              </span>
+            ) : null}
           </header>
           <div className="os-panel-body os-stack">
             <form className="os-mem-add" onSubmit={(event) => void remember(event)}>

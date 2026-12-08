@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Nothing AETHQORIN was told is forgotten**: past 2,000 memories the oldest unpinned were deleted, and a
+  guest session moved out of the store (past 500) lost every memory it had. Now they move to an archive
+  (`assist-memory-archive.json` beside the memory file, encrypted like it, written only when it changes, so
+  the file every save rewrites stays the size it was). The newest 2,000 are still what each reply ranks;
+  the Memory screen, its search, "what do you know about me" and the memory tools list the archive too,
+  marked "archived". Pinning, renaming or filing an archived memory brings it back, and so does saying the
+  fact again (kept once, not twice); a correction replaces an archived value as it does a live one.
+  Forgetting one, forgetting everything and erasing the person's data take the archive too, and a copy of
+  their data includes it. The Memory screen no longer says "the oldest unpinned make room".
 - **Nothing AETHQORIN did is forgotten**: Settings > Activity kept the latest 300 actions per person and
   dropped the rest, and a person not seen for a while (past 200) was dropped whole. The owner (2026-12-08):
   "it should save everything they ask to do and remember everything". Now the newest 300 stay in the record

@@ -17,6 +17,8 @@ export type MemoryRow = {
   category?: string;
   /** Whether the person filed it there; otherwise its own words placed it. */
   filedByYou?: boolean;
+  /** In the archive: past the newest the replies read, kept and searched, never deleted. Pinning, renaming or filing it brings it back. */
+  archived?: boolean;
 };
 
 /** A choice of category in the filter: every memory, the ones under no category, or one category by name. */
