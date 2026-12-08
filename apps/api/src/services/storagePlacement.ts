@@ -25,7 +25,7 @@
 // A junction is only ever removed with unlinkSync, which takes the link and leaves what it points
 // to. Nothing here removes a folder recursively through a link.
 
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import {
   copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync
 } from "node:fs";
@@ -118,16 +118,62 @@ export function fixedDrives(run: Run = spawnSync as unknown as Run, platform: st
   return done.status === 0 ? parseDrives(String(done.stdout ?? "")) : [];
 }
 
-let cached: { at: number; drives: Drive[] } | null = null;
+/** Reads the drives without holding the API; null when they could not be read. */
+export type ReadDrivesLater = () => Promise<Drive[] | null>;
 
-/** fixedDrives, read at most once a minute: the set-up screen asks every second while it downloads. */
-export function fixedDrivesNow(now: number = Date.now()): Drive[] {
-  if (!cached || now - cached.at > 60_000) cached = { at: now, drives: fixedDrives() };
+/** fixedDrives in the background: the same PowerShell, run without holding the API while it starts and answers. */
+export const fixedDrivesLater: ReadDrivesLater = () => {
+  const named = process.env.TRHAI_FIXED_DRIVES;
+  if (named !== undefined) return Promise.resolve(parseDrives(named));
+  if (process.platform !== "win32") return Promise.resolve([]);
+  return new Promise((resolve) => {
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", drivesScript], { encoding: "utf8", timeout: 20_000, windowsHide: true }, (error, stdout) => {
+      resolve(error ? null : parseDrives(String(stdout ?? "")));
+    });
+  });
+};
+
+/** The drives are read again at most this often. */
+export const drivesReadEveryMs = 60_000;
+
+let cached: { at: number; drives: Drive[] } | null = null;
+let rereading = false;
+
+/**
+ * The drives, read at most once a minute: the set-up screen asks every second while it downloads.
+ * Only the very first read, at start, waits for the answer: everything placed at start needs one.
+ * After that a stale answer is given at once and a fresh one read in the background. The 0.1.14
+ * release check (2026-12-08) found the API held for over a minute by commands run while it
+ * answered (buildInfo.ts); PowerShell here starts in a second or two on a quiet PC and up to the
+ * 20 s limit on a busy one, once a minute while set-up runs. A read that fails keeps what was read
+ * before, rather than showing no drives.
+ */
+export function fixedDrivesNow(now: number = Date.now(), later: ReadDrivesLater = fixedDrivesLater): Drive[] {
+  if (!cached) {
+    cached = { at: now, drives: fixedDrives() };
+    return cached.drives;
+  }
+  if (now - cached.at > drivesReadEveryMs && !rereading) {
+    // The attempt counts as the read: whatever it gives, the next is a minute away.
+    cached = { at: now, drives: cached.drives };
+    rereading = true;
+    void later()
+      .then((drives) => { if (drives && cached) cached = { at: cached.at, drives }; })
+      .catch(() => { /* keep what was read before */ })
+      .finally(() => { rereading = false; });
+  }
   return cached.drives;
 }
 
+/** After a move: the next ask reads the drives afresh, and waits for them. */
 function forgetDrives(): void {
   cached = null;
+}
+
+/** Test seam: forget what was read, as at start. */
+export function forgetDrivesForTests(): void {
+  cached = null;
+  rereading = false;
 }
 
 /** The drive letter a path is on, upper case; null for a path without one. */

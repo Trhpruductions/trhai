@@ -45,6 +45,25 @@ test("each store is listed with what it holds and whether it is really encrypted
   assert.match(inventory.keyFile, /key/);
 });
 
+test("the archives are listed too, one entry a folder, with their size and whether every file is encrypted", () => {
+  const root = dataRoot();
+  const person = path.join(root, "activity-archive", "0123456789abcdef01234567");
+  mkdirSync(person, { recursive: true });
+  writeProtectedJsonFile(path.join(person, "2026-11.json"), { version: 1, entries: [] });
+  writeProtectedJsonFile(path.join(person, "2026-12.json"), { version: 1, entries: [] });
+  let listed = dataInventory().files.find((file) => file.name === "activity-archive/");
+  assert.ok(listed, "listed");
+  assert.match(listed.about, /past the newest 300 per person \(2 files\)/);
+  assert.equal(listed.encrypted, true);
+  assert.ok(listed.bytes > 0);
+
+  writeFileSync(path.join(person, "2026-10.json"), JSON.stringify({ version: 1, entries: [] }));
+  listed = dataInventory().files.find((file) => file.name === "activity-archive/");
+  assert.equal(listed?.encrypted, false, "one plain file and the folder is not reported encrypted");
+  assert.equal(dataInventory().files.some((file) => file.name === "task-history-archive/"), false, "an archive with nothing in it is not listed");
+  rmSync(path.join(root, "activity-archive"), { recursive: true, force: true });
+});
+
 test("encryption is read from the file's own first bytes", () => {
   const root = dataRoot();
   writeProtectedJsonFile(path.join(root, "probe.json"), { a: 1 });

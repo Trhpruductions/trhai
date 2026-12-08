@@ -76,7 +76,7 @@ import { isAllowedHost, isAllowedOrigin } from "./services/originPolicy.js";
 import { checkAvailability, generate, pinnedModel, readLocalModelConfig } from "./services/localModel.js";
 import { pickAuthorModel } from "./services/appAuthor.js";
 import { readPreferences, updatePreferences } from "./services/preferences.js";
-import { getBuildInfo } from "./services/buildInfo.js";
+import { buildInfoNow } from "./services/buildInfo.js";
 import { activateLicense, licenseStatus, removeLicense } from "./services/licensing.js";
 import { effectiveRole, featureGate, mayUse, resolvePrincipal } from "./services/access.js";
 import { issueMediaTicket } from "./services/mediaTicket.js";
@@ -117,6 +117,7 @@ import {
   describeCadence,
   isCadence,
   isScheduleAction,
+  hasArchivedRuns,
   listScheduleRuns,
   listSchedules,
   schedulePersistenceError,
@@ -586,11 +587,12 @@ export function createApp(options: AppOptions = {}) {
   // differently-architected installs of this app existed on one machine at
   // once, all under the same name, with no way to tell them apart from the
   // running window alone. This is the answer to "which one is this".
-  app.get("/v1/build-info", (_req, res) => {
+  app.get("/v1/build-info", async (_req, res) => {
     // signInRequired: a shared copy answers nothing but the sign-in to a window
     // without an account, so its sign-in screen must not offer to go on without
     // one. Said here because this is open before anyone has signed in.
-    res.json({ data: { ...getBuildInfo(), signInRequired: authorityMode() }, traceId: "trace-local" });
+    // buildInfoNow never holds the API: git is read in the background (buildInfo.ts).
+    res.json({ data: { ...(await buildInfoNow()), signInRequired: authorityMode() }, traceId: "trace-local" });
   });
 
   // The paywall. Reads stay open everywhere; what a lapsed trial or license
@@ -1326,7 +1328,7 @@ export function createApp(options: AppOptions = {}) {
         memories: listFiledMemories(sessionId),
         categories: listMemoryCategories(sessionId),
         audit: getMemoryAudit(sessionId, 20),
-        // How many are kept; past it the oldest unpinned one makes room.
+        // How many the replies read; past it the oldest unpinned move to the archive, still listed and searched.
         limit: maxMemoriesPerSession
       },
       traceId: "trace-local"
@@ -2029,7 +2031,14 @@ export function createApp(options: AppOptions = {}) {
   app.get("/v1/agent-tasks/history", (req, res) => {
     const key = requireSessionId(req.query?.sessionId, res, req);
     if (!key) return;
-    res.json({ data: { history: listFinishedTasks(key), limit: maxFinishedPerSession }, traceId: "trace-local" });
+    // Older pages come from the archive: `before` is the finishedAt of the oldest shown, and
+    // shownAtBefore how many at exactly that time are on screen already.
+    const before = typeof req.query?.before === "string" && !Number.isNaN(Date.parse(req.query.before)) ? req.query.before : undefined;
+    const shown = Number(req.query?.shownAtBefore);
+    const shownAtBefore = before && Number.isInteger(shown) && shown > 0 ? shown : 0;
+    // One more than a page, to say whether there is anything older without a second read.
+    const found = listFinishedTasks(key, { limit: maxFinishedPerSession + 1, before, shownAtBefore });
+    res.json({ data: { history: found.slice(0, maxFinishedPerSession), limit: maxFinishedPerSession, more: found.length > maxFinishedPerSession }, traceId: "trace-local" });
   });
 
   app.delete("/v1/agent-tasks/history", (req, res) => {
@@ -2327,12 +2336,14 @@ export function createApp(options: AppOptions = {}) {
 
   // Each run of one schedule, newest first: the log behind its last status.
   app.get("/v1/schedules/:scheduleId/runs", (req, res) => {
-    const runs = listScheduleRuns(req.params.scheduleId);
+    // ?all=1: the archived runs too, past the newest maxRunsKept.
+    const everything = req.query.all === "1";
+    const runs = listScheduleRuns(req.params.scheduleId, { everything });
     if (!runs) {
       res.status(404).json({ code: "NOT_FOUND", message: "Schedule not found", traceId: "trace-local" });
       return;
     }
-    res.json({ data: { runs }, traceId: "trace-local" });
+    res.json({ data: { runs, more: !everything && hasArchivedRuns(req.params.scheduleId) }, traceId: "trace-local" });
   });
 
   // Run a schedule now rather than at its time - to try one out, or to have
