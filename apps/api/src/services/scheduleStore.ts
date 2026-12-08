@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
+import { createMonthlyArchive } from "./monthlyArchive.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 
 // Scheduled work, and the arithmetic that decides when it is due.
@@ -260,6 +261,16 @@ let loaded = false;
 let persistenceEnabled = process.env.ASSIST_SCHEDULE_PERSIST !== "off";
 let lastPersistError: string | null = null;
 
+// A schedule's runs past the newest maxRunsKept: archived, not dropped (monthlyArchive.ts), under the
+// schedule's id. Deleting the schedule deletes them with it; that is the person's own choice.
+const runArchive = createMonthlyArchive<ScheduleRun>({
+  root: process.env.ASSIST_SCHEDULE_RUNS_ARCHIVE_DIR ?? path.join(path.dirname(scheduleFilePath), "schedule-runs-archive"),
+  label: "schedule runs archive",
+  persist: () => persistenceEnabled,
+  isEntry: (value): value is ScheduleRun => isRun(value),
+  monthOf: (run) => run.at.slice(0, 7)
+});
+
 export function schedulePersistenceError(): string | null {
   return lastPersistError;
 }
@@ -463,19 +474,33 @@ export function removeSchedule(id: string): boolean {
   if (next.length === schedules.length) return false;
   schedules = next;
   runsById.delete(id);
+  runArchive.erase(id);
   saveToDisk();
   return true;
 }
 
-/** A schedule's runs, newest first; null when there is no such schedule. */
-export function listScheduleRuns(id: string): ScheduleRun[] | null {
+/**
+ * A schedule's runs, newest first; null when there is no such schedule. The newest maxRunsKept,
+ * or with `everything` the archived ones after them too.
+ */
+export function listScheduleRuns(id: string, options: { everything?: boolean } = {}): ScheduleRun[] | null {
   loadFromDisk();
   if (!schedules.some((entry) => entry.id === id)) return null;
-  return (runsById.get(id) ?? []).map((run) => ({ ...run }));
+  const recent = (runsById.get(id) ?? []).map((run) => ({ ...run }));
+  if (!options.everything) return recent;
+  return [...recent, ...runArchive.all(id).reverse()];
+}
+
+/** Whether a schedule has runs older than the ones listed by default. */
+export function hasArchivedRuns(id: string): boolean {
+  return runArchive.months(id).length > 0;
 }
 
 function logRun(id: string, run: ScheduleRun): void {
-  runsById.set(id, [run, ...(runsById.get(id) ?? [])].slice(0, maxRunsKept));
+  const runs = [run, ...(runsById.get(id) ?? [])];
+  runsById.set(id, runs.slice(0, maxRunsKept));
+  // Oldest first into the archive, as it keeps them.
+  if (runs.length > maxRunsKept) runArchive.add(id, runs.slice(maxRunsKept).reverse());
 }
 
 /** Record what a run did and move the schedule on to its next occurrence. */
@@ -555,6 +580,7 @@ export function recordRun(
 export function resetSchedules(): void {
   schedules = [];
   runsById.clear();
+  runArchive.clear();
   loaded = true;
   saveToDisk();
 }

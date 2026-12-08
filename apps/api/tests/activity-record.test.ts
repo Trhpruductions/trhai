@@ -34,17 +34,72 @@ test("an entry keeps the tool, the outcome and the time - nothing a tool was giv
   assert.equal(JSON.stringify(entry).includes("private words"), false);
 });
 
-test("each person sees their own record, newest first, and the cap keeps the latest", () => {
-  for (let index = 0; index < activity.maxEntriesPerPerson + 5; index += 1) {
+test("each person sees their own record, newest first; past the record's size nothing is dropped", () => {
+  const total = activity.maxEntriesPerPerson + activity.archiveBatch + 5;
+  for (let index = 0; index < total; index += 1) {
     activity.recordActivity("person-a", { tool: `tool_${index}`, outcome: "ran" }, new Date(Date.UTC(2026, 11, 3, 0, 0, index)));
   }
   activity.recordActivity("person-b", { tool: "read_file", outcome: "ran" });
   const mine = activity.listActivity("person-a");
-  assert.equal(mine.length, activity.maxEntriesPerPerson);
-  assert.equal(mine[0].tool, `tool_${activity.maxEntriesPerPerson + 4}`, "newest first");
-  assert.equal(mine.at(-1)?.tool, "tool_5", "the oldest five were dropped");
+  assert.equal(mine.length, activity.maxEntriesPerPerson, "a screenful at a time");
+  assert.equal(mine[0].tool, `tool_${total - 1}`, "newest first");
   assert.equal(mine.some((entry) => entry.tool === "read_file"), false, "never another person's");
   assert.equal(activity.listActivity("person-a", { limit: 3 }).length, 3);
+
+  // The owner, 2026-12-08: "remember everything". The oldest are archived, not gone.
+  const everything = activity.listActivity("person-a", { everything: true });
+  assert.equal(everything.length, total);
+  assert.equal(everything.at(-1)?.tool, "tool_0");
+  assert.equal(activity.countActivity("person-a"), total);
+
+  // Paging back from the oldest shown reaches into the archive, in order, with nothing repeated.
+  const older = activity.listActivity("person-a", { before: mine.at(-1)?.at, shownAtBefore: 1 });
+  assert.equal(older.length, total - activity.maxEntriesPerPerson);
+  assert.equal(older[0].tool, `tool_${total - activity.maxEntriesPerPerson - 1}`);
+  assert.equal(older.at(-1)?.tool, "tool_0");
+  assert.deepEqual([...mine, ...older].map((entry) => entry.tool), everything.map((entry) => entry.tool));
+});
+
+test("paging never skips or repeats entries made in the same millisecond", () => {
+  const at = new Date("2026-12-04T12:00:00Z");
+  for (let index = 0; index < 7; index += 1) activity.recordActivity("person-t", { tool: `same_${index}`, outcome: "ran" }, at);
+  activity.recordActivity("person-t", { tool: "earlier", outcome: "ran" }, new Date("2026-12-04T11:00:00Z"));
+  // As the screen does it: `before` the oldest shown, and how many at that time are on screen.
+  const shown: Array<{ at: string; tool: string }> = [];
+  let page = activity.listActivity("person-t", { limit: 3 });
+  while (page.length) {
+    shown.push(...page);
+    const oldest = page.at(-1)!.at;
+    page = activity.listActivity("person-t", { limit: 3, before: oldest, shownAtBefore: shown.filter((entry) => entry.at === oldest).length });
+  }
+  const tools = shown.map((entry) => entry.tool);
+  assert.deepEqual(tools, activity.listActivity("person-t", { everything: true }).map((entry) => entry.tool));
+  assert.equal(new Set(tools).size, 8);
+});
+
+test("the archive spans months, is encrypted on disk, and is read back across them", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { looksEncrypted } = await import("../src/services/dataInventory.js");
+  const { dataFile } = await import("../src/services/dataDirectory.js");
+  const path = (await import("node:path")).default;
+  const total = activity.maxEntriesPerPerson + activity.archiveBatch;
+  // Two a day from 1 October: the archived oldest hundred fall in October and November.
+  for (let index = 0; index < total; index += 1) {
+    activity.recordActivity("person-m", { tool: "read_file", outcome: "ran" }, new Date(Date.UTC(2026, 9, 1) + index * 12 * 3600_000));
+  }
+  const root = path.join(path.dirname(process.env.ASSIST_ACTIVITY_FILE ?? dataFile("activity-record.json")), "activity-archive");
+  const folders = readdirSync(root);
+  assert.ok(folders.every((name) => /^[0-9a-f]{24}$/.test(name)), "folders are named by a hash, never by the session id");
+  const files = folders.flatMap((folder) => readdirSync(path.join(root, folder)).map((name) => path.join(root, folder, name)));
+  assert.deepEqual(files.map((file) => path.basename(file)).sort(), ["2026-10.json", "2026-11.json"]);
+  for (const file of files) {
+    assert.equal(looksEncrypted(file), true);
+    assert.equal(readFileSync(file, "utf8").includes("read_file"), false);
+  }
+  const everything = activity.listActivity("person-m", { everything: true });
+  assert.equal(everything.length, total);
+  assert.equal(everything.at(-1)?.at, new Date(Date.UTC(2026, 9, 1)).toISOString());
+  for (let index = 1; index < everything.length; index += 1) assert.ok(everything[index - 1].at >= everything[index].at, "newest first throughout");
 });
 
 test("a schedule's runs are the PC's, marked unwatched, and reached only by asking for them", () => {
@@ -123,11 +178,39 @@ test("an erasure of the person's data removes their record; the whole copy's rem
   assert.deepEqual(activity.listActivity(undefined, { includeMachine: true }), []);
 });
 
+test("a person moved out of the record to make room is archived, not erased; erasing them removes the archive", () => {
+  activity.recordActivity("person-old", { tool: "read_file", outcome: "ran" }, new Date("2026-01-05T09:00:00Z"));
+  // Two hundred more people, so the least recently seen is moved out of the record.
+  for (let index = 0; index < 200; index += 1) activity.recordActivity(`person-${index}`, { tool: "web_search", outcome: "ran" });
+  assert.deepEqual(activity.listActivity("person-old").map((entry) => entry.tool), ["read_file"], "still there, from the archive");
+  assert.equal(activity.countActivity("person-old"), 1);
+
+  const copy = buildExport({ key: "person-old", account: null }, { wholeCopy: false });
+  assert.deepEqual(copy.activity.map((entry) => entry.tool), ["read_file"], "a copy of their data includes it");
+
+  assert.equal(activity.eraseActivity("person-old"), 1);
+  assert.deepEqual(activity.listActivity("person-old", { everything: true }), [], "erased means gone, archive too");
+});
+
+test("an erasure removes the archived entries with the record", () => {
+  const total = activity.maxEntriesPerPerson + activity.archiveBatch;
+  for (let index = 0; index < total; index += 1) activity.recordActivity("person-z", { tool: "read_file", outcome: "ran" });
+  for (let index = 0; index < total; index += 1) activity.recordActivity("schedule:z", { tool: "web_search", outcome: "ran" });
+  const subject = { key: "person-z", account: null };
+  assert.equal(heldBy(subject, { wholeCopy: false }).activity, total);
+  assert.equal(buildExport(subject, { wholeCopy: true }).activity.length, total * 2);
+
+  assert.equal(eraseSubject(subject, { ownData: true, wholeCopy: false, license: false, account: false }).removed.activity, total);
+  assert.deepEqual(activity.listActivity("person-z", { everything: true }), []);
+  assert.equal(eraseSubject(subject, { ownData: false, wholeCopy: true, license: false, account: false }).removed.scheduleActivity, total);
+  assert.deepEqual(activity.listActivity(undefined, { includeMachine: true, everything: true }), []);
+});
+
 test("GET /v1/activity gives the session its own record, with the schedules' on a copy that is theirs", async () => {
   const server = createApp().listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  type Reply = { data: { includesSchedules: boolean; entries: Array<{ tool: string }> } };
+  type Reply = { data: { includesSchedules: boolean; more: boolean; entries: Array<{ tool: string; at: string }> } };
   const read = async (route: string) => (await (await fetch(`${base}${route}`)).json()) as Reply;
   try {
     activity.recordActivity("person-f", { tool: "read_file", outcome: "ran" });
@@ -140,6 +223,16 @@ test("GET /v1/activity gives the session its own record, with the schedules' on 
 
     const limited = await read("/v1/activity?sessionId=person-f&limit=1");
     assert.equal(limited.data.entries.length, 1);
+    assert.equal(limited.data.more, true, "there is more to show");
+
+    // Showing older: `before` the oldest shown, until nothing is left.
+    // The two were made in the same millisecond or nearly: shownAtBefore keeps a page from skipping either.
+    const oldest = limited.data.entries[0].at;
+    const older = await read(`/v1/activity?sessionId=person-f&limit=1&before=${encodeURIComponent(oldest)}&shownAtBefore=1`);
+    assert.equal(older.data.entries.length, 1);
+    assert.notDeepEqual(older.data.entries, limited.data.entries);
+    assert.equal(older.data.more, false);
+    assert.equal((await read("/v1/activity?sessionId=person-f&before=not-a-time")).data.entries.length, 2, "a nonsense time is ignored");
 
     // A fact saved from the person's own words in chat is listed too, though no tool call made it.
     const said = await fetch(`${base}/v1/assist`, {

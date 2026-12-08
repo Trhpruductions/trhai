@@ -37,6 +37,11 @@ export type StoredMemory = {
    * each time it is listed, so memories from before categories existed need no rewriting.
    */
   category?: string;
+  /**
+   * Set on a listed memory that is in the archive: past the cap, the oldest unpinned memories move
+   * there instead of being deleted. Never stored; touching one (pin, rename, file) brings it back.
+   */
+  archived?: boolean;
 };
 
 /** A memory as the Memory screen lists it: with the category it is under, and whether the person put it there. */
@@ -54,9 +59,11 @@ export type MemoryAuditEntry = {
 };
 
 /**
- * Cap per session so an anonymous caller cannot grow memory without bound. It was 50, and the 51st
- * fact quietly deleted the oldest: a person's name, told on the first day, was gone by the second
- * week. 2,000 is years of facts for one person, and every one is searched (server.ts).
+ * How many memories a session keeps in the live store, which every reply ranks (server.ts). It was
+ * 50, and the 51st fact quietly deleted the oldest: a person's name, told on the first day, was gone
+ * by the second week. 2,000 is years of facts for one person. Past it nothing is deleted any more:
+ * the oldest unpinned move to the archive (the owner, 2026-12-08: "remember everything"), which
+ * listing, search and "what do you know about me" still read.
  */
 export const maxMemoriesPerSession = 2000;
 /** How many memories are fed back into a single reply. */
@@ -88,6 +95,15 @@ const memoryFilePath = process.env.ASSIST_MEMORY_FILE
 let loaded = false;
 /** Disabled in tests that assert in-memory behaviour without touching disk. */
 const persistenceEnabled = process.env.ASSIST_MEMORY_PERSIST !== "off";
+
+/**
+ * The archive: memories past the live store's cap, and those of a session moved out to make room
+ * for others. Its own file, written only when it changes, so the live file every save rewrites
+ * stays the size it was. Encrypted like it.
+ */
+const archiveFilePath = process.env.ASSIST_MEMORY_ARCHIVE_FILE
+  ?? path.join(path.dirname(memoryFilePath), "assist-memory-archive.json");
+const archivedBySession = new Map<string, StoredMemory[]>();
 
 type PersistedShape = {
   version: 1;
@@ -128,6 +144,7 @@ function isStoredMemory(value: unknown): value is StoredMemory {
 function loadFromDisk(): void {
   if (loaded) return;
   loaded = true;
+  loadArchive();
   if (!persistenceEnabled || !existsSync(memoryFilePath)) return;
 
   try {
@@ -288,12 +305,14 @@ export function getMemoryAudit(sessionKey?: string, limit = 50): MemoryAuditEntr
 }
 
 function evictOldestSessionIfNeeded(): void {
-  // The oldest anonymous key goes; an account's never does (storeEviction.ts).
+  // The oldest anonymous key leaves the live store; an account's never does (storeEviction.ts).
+  // Its memories are archived, not deleted.
   while (memoriesBySession.size > maxTrackedSessions) {
     const oldestKey = evictableKey(memoriesBySession.keys());
     if (oldestKey === undefined) {
       return;
     }
+    archiveMemories(oldestKey, memoriesBySession.get(oldestKey) ?? []);
     memoriesBySession.delete(oldestKey);
     forgottenBySession.delete(oldestKey);
     ownCategoriesBySession.delete(oldestKey);
@@ -335,8 +354,14 @@ export function recordMemoriesFromMessage(sessionKey: string, message: string): 
         recordAudit(sessionKey, old.id, "forgotten", correctedDetail);
       }
     }
+    // An archived value of the same subject is the old one too.
+    for (const old of removeArchived(sessionKey, (entry) => subjects.includes(subjectOf(entry.body) ?? ""))) {
+      recordAudit(sessionKey, old.id, "forgotten", correctedDetail);
+    }
   }
 
+  // Said again, an archived fact comes back to the live store rather than being kept twice.
+  restoreArchived(sessionKey, (entry) => candidates.some((candidate) => normalizeFact(candidate.body) === normalizeFact(entry.body)));
   const existing = memoriesBySession.get(sessionKey) ?? [];
   const fresh = suppressDuplicateMemories(candidates, existing.map((entry) => entry.body));
   if (fresh.length === 0) {
@@ -355,7 +380,7 @@ export function recordMemoriesFromMessage(sessionKey: string, message: string): 
     pinned: false
   }));
 
-  memoriesBySession.set(sessionKey, applyCap([...existing, ...stored]));
+  memoriesBySession.set(sessionKey, capAndArchive(sessionKey, [...existing, ...stored]));
   unforget(sessionKey, stored.map((entry) => entry.body));
   evictOldestSessionIfNeeded();
 
@@ -445,7 +470,7 @@ export function recordSingleMemory(sessionKey: string, fact: string, category?: 
     if (filedUnder) stored.category = filedUnder;
   }
 
-  memoriesBySession.set(sessionKey, applyCap([...existing, stored]));
+  memoriesBySession.set(sessionKey, capAndArchive(sessionKey, [...existing, stored]));
   unforget(sessionKey, [stored.body]);
   evictOldestSessionIfNeeded();
   recordAudit(sessionKey, stored.id, "recorded", `Recorded via ${stored.rule}: ${stored.title}`);
@@ -459,11 +484,17 @@ export function recordSingleMemory(sessionKey: string, fact: string, category?: 
  * user instruction to keep something, so eviction must never override it.
  */
 export function applyCap<T extends { pinned: boolean }>(entries: T[]): T[] {
+  return splitAtCap(entries).kept;
+}
+
+/** What stays under the cap, and what goes over it (oldest unpinned first). */
+export function splitAtCap<T extends { pinned: boolean }>(entries: T[]): { kept: T[]; over: T[] } {
   if (entries.length <= maxMemoriesPerSession) {
-    return entries;
+    return { kept: entries, over: [] };
   }
 
   const result = [...entries];
+  const over: T[] = [];
   let overflow = result.length - maxMemoriesPerSession;
 
   for (let index = 0; index < result.length && overflow > 0; ) {
@@ -471,12 +502,95 @@ export function applyCap<T extends { pinned: boolean }>(entries: T[]): T[] {
       index += 1;
       continue;
     }
-    result.splice(index, 1);
+    over.push(...result.splice(index, 1));
     overflow -= 1;
   }
 
   // If everything is pinned the cap yields to the user's explicit intent.
-  return result;
+  return { kept: result, over };
+}
+
+/** The live store's share under the cap; what is over it goes to the archive, not away. */
+function capAndArchive(sessionKey: string, entries: StoredMemory[]): StoredMemory[] {
+  const { kept, over } = splitAtCap(entries);
+  archiveMemories(sessionKey, over);
+  return kept;
+}
+
+// ---------------------------------------------------------------------------
+// The archive
+// ---------------------------------------------------------------------------
+
+function loadArchive(): void {
+  if (!persistenceEnabled || !existsSync(archiveFilePath)) return;
+  try {
+    const parsed = readProtectedJsonFile(archiveFilePath) as { sessions?: Array<{ key?: unknown; memories?: unknown }> };
+    for (const session of parsed.sessions ?? []) {
+      if (typeof session?.key !== "string" || !Array.isArray(session.memories)) continue;
+      const memories = session.memories.filter(isStoredMemory).map((entry) => ({ ...entry, pinned: false }));
+      if (memories.length) archivedBySession.set(session.key, memories);
+    }
+  } catch {
+    // An unreadable archive must not stop the live store; it is left on disk untouched until written.
+  }
+}
+
+function saveArchive(): void {
+  if (!persistenceEnabled) return;
+  const tempPath = `${archiveFilePath}.tmp`;
+  try {
+    if (archivedBySession.size === 0) {
+      rmSync(archiveFilePath, { force: true });
+      return;
+    }
+    mkdirSync(path.dirname(archiveFilePath), { recursive: true });
+    assertProtectedJsonWritable(archiveFilePath);
+    writeProtectedJsonFile(tempPath, { version: 1, sessions: [...archivedBySession.entries()].map(([key, memories]) => ({ key, memories })) });
+    renameSync(tempPath, archiveFilePath);
+  } catch (error) {
+    lastPersistError = error instanceof Error ? error.message : String(error);
+    console.error(`assist memory archive could not be saved: ${lastPersistError}`);
+    try { rmSync(tempPath, { force: true }); } catch { /* nothing more to do */ }
+  }
+}
+
+function archiveMemories(sessionKey: string, memories: StoredMemory[]): void {
+  if (!memories.length) return;
+  const moved = memories.map(({ archived: _archived, ...entry }) => ({ ...entry, pinned: false }));
+  archivedBySession.set(sessionKey, [...(archivedBySession.get(sessionKey) ?? []), ...moved]);
+  saveArchive();
+}
+
+/** Takes archived memories out (for good, unless the caller puts them back). */
+function removeArchived(sessionKey: string, which: (entry: StoredMemory) => boolean): StoredMemory[] {
+  const archived = archivedBySession.get(sessionKey);
+  if (!archived) return [];
+  const removed = archived.filter(which);
+  if (!removed.length) return [];
+  const left = archived.filter((entry) => !removed.includes(entry));
+  if (left.length) archivedBySession.set(sessionKey, left);
+  else archivedBySession.delete(sessionKey);
+  saveArchive();
+  return removed;
+}
+
+/** Brings archived memories back to the live store, as the newest, so the cap does not take them straight back. */
+function restoreArchived(sessionKey: string, which: (entry: StoredMemory) => boolean): StoredMemory[] {
+  const restored = removeArchived(sessionKey, which);
+  if (restored.length) memoriesBySession.set(sessionKey, capAndArchive(sessionKey, [...(memoriesBySession.get(sessionKey) ?? []), ...restored]));
+  return restored;
+}
+
+/** A memory to change: from the live store, or brought back from the archive to be changed there. */
+function liveMemory(sessionKey: string, memoryId: string): StoredMemory | undefined {
+  return memoriesBySession.get(sessionKey)?.find((entry) => entry.id === memoryId)
+    ?? restoreArchived(sessionKey, (entry) => entry.id === memoryId)[0];
+}
+
+/** How many of a session's memories are in the archive. */
+export function archivedMemoryCount(sessionKey: string): number {
+  loadFromDisk();
+  return archivedBySession.get(sessionKey)?.length ?? 0;
 }
 
 /**
@@ -495,21 +609,24 @@ export function retrieveSessionMemories(
   return [...pinned, ...unpinned].slice(0, limit);
 }
 
-/** Newest first, for the memory controls UI. */
+/**
+ * Newest first, for the memory controls UI, search and "what do you know about me": the live store,
+ * then the archive (marked archived), so nothing kept is out of reach.
+ */
 export function listSessionMemories(sessionKey: string): StoredMemory[] {
   loadFromDisk();
   const entries = memoriesBySession.get(sessionKey) ?? [];
   const newestFirst = [...entries].reverse();
   const pinned = newestFirst.filter((entry) => entry.pinned);
   const unpinned = newestFirst.filter((entry) => !entry.pinned);
-  return [...pinned, ...unpinned];
+  const archived = [...(archivedBySession.get(sessionKey) ?? [])].reverse().map((entry) => ({ ...entry, archived: true }));
+  return [...pinned, ...unpinned, ...archived];
 }
 
 export function setMemoryPinned(sessionKey: string, memoryId: string, pinned: boolean): StoredMemory | null {
   loadFromDisk();
-  const entries = memoriesBySession.get(sessionKey);
-  const target = entries?.find((entry) => entry.id === memoryId);
-  if (!entries || !target) {
+  const target = liveMemory(sessionKey, memoryId);
+  if (!target) {
     return null;
   }
 
@@ -523,14 +640,12 @@ export const maxMemoryTitleLength = 120;
 
 export function relabelMemory(sessionKey: string, memoryId: string, title: string): StoredMemory | null {
   loadFromDisk();
-  const entries = memoriesBySession.get(sessionKey);
-  const target = entries?.find((entry) => entry.id === memoryId);
-  if (!entries || !target) {
-    return null;
-  }
-
   const trimmed = title.trim();
   if (!trimmed) {
+    return null;
+  }
+  const target = liveMemory(sessionKey, memoryId);
+  if (!target) {
     return null;
   }
 
@@ -610,7 +725,7 @@ export function removeMemoryCategory(sessionKey: string, name: string): boolean 
  */
 export function setMemoryCategory(sessionKey: string, memoryId: string, name: string | null): StoredMemory | null {
   loadFromDisk();
-  const target = memoriesBySession.get(sessionKey)?.find((entry) => entry.id === memoryId);
+  const target = liveMemory(sessionKey, memoryId);
   if (!target) return null;
 
   const cleaned = cleanMemoryCategory(name ?? "");
@@ -750,16 +865,13 @@ export function replaceOlderMemory(sessionKey: string, memoryId: string): boolea
 export function forgetMemory(sessionKey: string, memoryId: string): boolean {
   loadFromDisk();
   const entries = memoriesBySession.get(sessionKey);
-  if (!entries) {
+  const index = entries?.findIndex((entry) => entry.id === memoryId) ?? -1;
+  // Asked to forget, an archived memory goes too: the archive keeps what was not let go of.
+  const removed = entries && index !== -1 ? entries.splice(index, 1)[0] : removeArchived(sessionKey, (entry) => entry.id === memoryId)[0];
+  if (!removed) {
     return false;
   }
 
-  const index = entries.findIndex((entry) => entry.id === memoryId);
-  if (index === -1) {
-    return false;
-  }
-
-  const [removed] = entries.splice(index, 1);
   recordForgotten(sessionKey, [removed.body]);
   recordAudit(sessionKey, memoryId, "forgotten", forgottenDetail);
   saveToDisk();
@@ -768,13 +880,13 @@ export function forgetMemory(sessionKey: string, memoryId: string): boolean {
 
 export function forgetAllMemories(sessionKey: string): number {
   loadFromDisk();
-  const entries = memoriesBySession.get(sessionKey);
-  const count = entries?.length ?? 0;
+  const entries = [...(memoriesBySession.get(sessionKey) ?? []), ...removeArchived(sessionKey, () => true)];
+  const count = entries.length;
   if (count === 0) {
     return 0;
   }
 
-  recordForgotten(sessionKey, (entries ?? []).map((entry) => entry.body));
+  recordForgotten(sessionKey, entries.map((entry) => entry.body));
   memoriesBySession.set(sessionKey, []);
   recordAudit(sessionKey, null, "cleared", `Cleared ${count} memories`);
   saveToDisk();
@@ -790,7 +902,7 @@ export function forgetAllMemories(sessionKey: string): number {
  */
 export function eraseSessionMemory(sessionKey: string): { memories: number; forgotten: number; audit: number } {
   loadFromDisk();
-  const memories = memoriesBySession.get(sessionKey)?.length ?? 0;
+  const memories = (memoriesBySession.get(sessionKey)?.length ?? 0) + removeArchived(sessionKey, () => true).length;
   const forgotten = forgottenBySession.get(sessionKey)?.length ?? 0;
   let audit = 0;
   for (let index = auditLog.length - 1; index >= 0; index -= 1) {
@@ -818,17 +930,21 @@ export function resetAssistMemory(sessionKey?: string): void {
     memoriesBySession.delete(sessionKey);
     forgottenBySession.delete(sessionKey);
     ownCategoriesBySession.delete(sessionKey);
+    archivedBySession.delete(sessionKey);
   } else {
     memoriesBySession.clear();
     forgottenBySession.clear();
     ownCategoriesBySession.clear();
+    archivedBySession.clear();
   }
+  saveArchive();
   saveToDisk();
 }
 
 /** Test seam: drop in-process state and re-read the file, simulating a restart. */
 export function reloadAssistMemoryFromDisk(): void {
   memoriesBySession.clear();
+  archivedBySession.clear();
   forgottenBySession.clear();
   ownCategoriesBySession.clear();
   auditLog.length = 0;

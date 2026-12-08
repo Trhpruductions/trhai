@@ -8,6 +8,35 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Nothing AETHQORIN was asked to do is forgotten**: the Tasks screen kept the last 40 finished tasks per
+  person ("the oldest make room"), a guest moved out of it (past 50) lost all of theirs, and each schedule
+  kept its last 20 runs. Now what falls out goes to an archive instead, through one shared module
+  (`monthlyArchive.ts`: one encrypted file per person, or schedule, per month, written a batch at a time,
+  the folder named by a hash so a session id never names a path); the activity record uses it too. The
+  Tasks screen has "Show older" for finished work (`/v1/agent-tasks/history?before=…&shownAtBefore=…`),
+  and a schedule's log has "Show every run" (`/runs?all=1`). Removing one finished task, clearing the
+  history and erasing the person's data take the archive too, and a copy of their data includes it;
+  deleting a schedule deletes its archived runs with it.
+- **Nothing AETHQORIN was told is forgotten**: past 2,000 memories the oldest unpinned were deleted, and a
+  guest session moved out of the store (past 500) lost every memory it had. Now they move to an archive
+  (`assist-memory-archive.json` beside the memory file, encrypted like it, written only when it changes, so
+  the file every save rewrites stays the size it was). The newest 2,000 are still what each reply ranks;
+  the Memory screen, its search, "what do you know about me" and the memory tools list the archive too,
+  marked "archived". Pinning, renaming or filing an archived memory brings it back, and so does saying the
+  fact again (kept once, not twice); a correction replaces an archived value as it does a live one.
+  Forgetting one, forgetting everything and erasing the person's data take the archive too, and a copy of
+  their data includes it. The Memory screen no longer says "the oldest unpinned make room", and draws 200
+  memories at a time with "Show more": seen live with 2,474 it put 67,000 elements on the page at once.
+- **Nothing AETHQORIN did is forgotten**: Settings > Activity kept the latest 300 actions per person and
+  dropped the rest, and a person not seen for a while (past 200) was dropped whole. The owner (2026-12-08):
+  "it should save everything they ask to do and remember everything". Now the newest 300 stay in the record
+  the screen reads, and older ones move, a hundred at a time, into monthly archive files per person
+  (`activity-archive/<hash of the person>/<YYYY-MM>.json`, encrypted like the record; the folder is named by a
+  hash, so a session id never names a path). A person moved out of the record is archived, not erased. The
+  screen has "Show older", which pages back through the archive (`/v1/activity?before=…&shownAtBefore=…`:
+  actions made in the same millisecond are never skipped or repeated across pages). A copy of the person's
+  data includes all of it, the count under Privacy counts all of it, and erasing removes the archive too.
+  TASKS P3-2 (proposed memories, kept only after a yes) is dropped, by the owner's decision.
 - **Reading the drives no longer holds the app**: the free space on each drive is read with PowerShell, at
   most once a minute, and the set-up screen asks every second while it downloads. Each read after the first
   ran synchronously, holding the whole API while PowerShell started and answered: a second or two on a
