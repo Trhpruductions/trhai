@@ -8,6 +8,13 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Reading the drives no longer holds the app**: the free space on each drive is read with PowerShell, at
+  most once a minute, and the set-up screen asks every second while it downloads. Each read after the first
+  ran synchronously, holding the whole API while PowerShell started and answered: a second or two on a
+  quiet PC, up to the 20 s limit on a busy one. Now only the first read, at start, is waited for; after that
+  the last answer is given at once and a fresh one read in the background, and a read that fails keeps
+  the drives as they were. Found while fixing the same kind of hold in `buildInfo.ts`. (`storagePlacement.ts`.)
+
 - **A piece of writing is as long as was asked for**: in the card check of 2026-12-08, "a 3000-word essay on
   the history of the printing press" came back as a good essay of 891 words. Nothing cut it short (a reply may
   run to the model's whole window); the 7B model simply concludes there, as small models do, whatever the

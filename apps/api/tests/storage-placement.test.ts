@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
-  betterDrive, driveKindOf, roomySsdBytes, driveLetterOf, fixedDrives, parseDrives, placeNewRuntime, placeNewWorkspace, resetStorageMoveForTests, startStorageMove,
+  betterDrive, driveKindOf, drivesReadEveryMs, roomySsdBytes, driveLetterOf, fixedDrives, fixedDrivesNow, forgetDrivesForTests, parseDrives, placeNewRuntime, placeNewWorkspace, resetStorageMoveForTests, startStorageMove,
   storageFolderOn, storageMoveJob, storageStatus, type Drive, type MoveDeps
 } from "../src/services/storagePlacement.js";
 import { listWorkspace, readWorkspaceFile, resolveInWorkspace, writeWorkspaceFile } from "../src/services/workspace.js";
@@ -357,4 +357,42 @@ test("a move is offered only where one could start: not into a named folder, and
   mkdirSync(empty.runtime, { recursive: true });
   assert.equal(storageStatus(empty.runtime, empty.drives, {}).better, null);
   assert.equal(storageStatus(path.join(empty.root, "not-made"), empty.drives, {}).better, null);
+});
+
+test("the drives are read once at start; after that a stale answer comes at once and a fresh one is read in the background", async () => {
+  // The 0.1.14 release check (2026-12-08) found the API held by commands run while it answered;
+  // PowerShell, read here once a minute while set-up runs, can take up to 20 s on a busy PC.
+  const saved = process.env.TRHAI_FIXED_DRIVES;
+  process.env.TRHAI_FIXED_DRIVES = '[{"DeviceID":"C:","FreeSpace":10,"Size":20}]';
+  forgetDrivesForTests();
+  try {
+    let asked = 0;
+    let answer: (drives: Drive[] | null) => void = () => {};
+    const later = () => { asked += 1; return new Promise<Drive[] | null>((resolve) => { answer = resolve; }); };
+    const start = 1_000_000;
+    // The first read, at start, is waited for.
+    assert.deepEqual(fixedDrivesNow(start, later).map((d) => d.letter), ["C"]);
+    assert.equal(asked, 0, "the first read is the one at start, not a background one");
+    // Within the minute: what was read, and nothing started.
+    assert.deepEqual(fixedDrivesNow(start + 1000, later).map((d) => d.letter), ["C"]);
+    assert.equal(asked, 0);
+    // Past the minute: the old answer at once, and one read in the background, however often it is asked.
+    const stale = start + drivesReadEveryMs + 1;
+    assert.deepEqual(fixedDrivesNow(stale, later).map((d) => d.letter), ["C"]);
+    assert.deepEqual(fixedDrivesNow(stale + 1, later).map((d) => d.letter), ["C"]);
+    assert.equal(asked, 1, "one background read at a time");
+    answer([{ letter: "D", freeBytes: 5, totalBytes: 9 }]);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(fixedDrivesNow(stale + 2, later).map((d) => d.letter), ["D"], "the fresh answer once it is in");
+    // A read that fails keeps what was read before, and is not tried again at the next ask.
+    const failing = () => { asked += 1; return Promise.resolve(null); };
+    const later2 = stale + drivesReadEveryMs + 10;
+    fixedDrivesNow(later2, failing);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(fixedDrivesNow(later2 + 1, failing).map((d) => d.letter), ["D"], "a failed read leaves the drives as they were");
+    assert.equal(asked, 2);
+  } finally {
+    if (saved === undefined) delete process.env.TRHAI_FIXED_DRIVES; else process.env.TRHAI_FIXED_DRIVES = saved;
+    forgetDrivesForTests();
+  }
 });
