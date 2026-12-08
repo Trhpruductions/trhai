@@ -38,6 +38,7 @@
     "verify:packaged": "node scripts/verify/packaged-smoke.mjs",
     "verify:setup": "node scripts/verify/setup-smoke.mjs",
     "verify:update": "node scripts/verify/update-smoke.mjs",
+    "verify:links": "node --import tsx scripts/verify/download-links.mjs",
     "setup:engine": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup-engine.ps1",
     "package:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/package-win.ps1"
   }
