@@ -51,8 +51,18 @@ export function idleUnloadSeconds(env: NodeJS.ProcessEnv = process.env): number 
   const asked = Number(env.TRHAI_IDLE_UNLOAD_SECONDS);
   return asked > 0 ? asked : defaultIdleUnloadSeconds;
 }
-/** Memory kept free on the card when a model is fitted to it, in MiB. */
-const fitMarginMiB = 1024;
+/**
+ * Memory kept free on the card when a model is fitted to it, in MiB.
+ *
+ * 2 GB, not the 1 GB first measured: that was enough on a quiet PC, but the card is shared with
+ * the browser, Discord and Discord Clips, which grow after a model has loaded. In the card check of
+ * 2026-12-07, beside Discord Clips (which restarted during the run), Windows moved part of a model
+ * fitted with 1 GB to spare into system memory: one answer came at 1.8 tokens a second and another
+ * stalled for over five minutes, where the same model did 43 a second with room. A model given 2 GB
+ * to spare takes a shorter window (never under fit-ctx) or leaves a few layers to the processor,
+ * which is slower but steady, instead of stalling when another program grows.
+ */
+export const fitMarginMiB = 2048;
 /** The smallest window a model is ever given: the assistant's prompt needs it. */
 const smallestWindow = 8192;
 
@@ -167,10 +177,11 @@ export function discoverModels(modelsDir: string): EngineModelFile[] {
  *
  * `fit` is the point of the whole arrangement. Each model is given the largest
  * context window that leaves all of it on the graphics card with
- * `fitMarginMiB` to spare - measured on an 8 GB card, 9,216 tokens for an 8B
- * model and 31,232 for a 7B one, both at about 40 tokens a second. A smaller
- * margin let the 8B model take 12,800 tokens, Windows moved the overflow into
- * system memory, and it wrote a few tokens a minute.
+ * `fitMarginMiB` to spare - measured on an 8 GB card with a 1 GB margin, 9,216
+ * tokens for an 8B model and 31,232 for a 7B one, both at about 40 tokens a
+ * second. A smaller margin let the 8B model take 12,800 tokens, Windows moved
+ * the overflow into system memory, and it wrote a few tokens a minute; 1 GB
+ * then proved too little beside other programs that grow (see fitMarginMiB).
  */
 /**
  * How a family of models is sampled, where its makers publish settings that
