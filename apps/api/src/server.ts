@@ -1328,7 +1328,7 @@ export function createApp(options: AppOptions = {}) {
         memories: listFiledMemories(sessionId),
         categories: listMemoryCategories(sessionId),
         audit: getMemoryAudit(sessionId, 20),
-        // How many are kept; past it the oldest unpinned one makes room.
+        // How many the replies read; past it the oldest unpinned move to the archive, still listed and searched.
         limit: maxMemoriesPerSession
       },
       traceId: "trace-local"
