@@ -16,7 +16,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   words the model is told up front it writes in parts of about 700 words and not to conclude early, each
   next part carries on from exactly where it stopped, and the part that reaches the length ends the piece.
   A part that overshoots mid-flow gets a short ending. The parts stream one after another and are given back
-  as one piece (a repeated sentence or a "continuing:" preface at a join is taken off). Bounded: at most 10
+  as one piece (a repeated sentence or a "continuing:" preface at a join is taken off, and so is a note
+  about the parts where two meet: on the card the 4B model ended its parts with "This first section of the
+  essay provides…" and "The next section will explore…", though told not to). Checked on the card on
+  2026-12-08: the essay that came back as 891 words came back as 3,081, in three steps at 56-59 tokens a
+  second, with a proper ending. Bounded: at most 10
   parts, and a part that adds under 60 words ends it. Only for requests routed as writing, not steps of a
   plan and not once a tool has run. (`writeToLength.ts`; `writeInParts` set in `orchestrator.ts`; the parts
   in `agentLoop.ts`.)

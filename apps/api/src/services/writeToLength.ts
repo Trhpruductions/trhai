@@ -123,13 +123,42 @@ export function nextPartNote(asked: number, written: number): string {
 }
 
 /**
- * The parts as one piece. A part that opens by repeating the end of the one before (models do,
- * a sentence or so) has that much taken off; parts are joined on a paragraph break.
+ * A paragraph about the parts rather than part of the piece. Seen on the card on 2026-12-08: told to
+ * add no note about the parts, the 4B model still ended its first part with "This first section of
+ * the essay provides a comprehensive overview of…" and its second with "The next section will
+ * explore…". Only a paragraph that opens that way: "The first part of the 16th century saw…" is
+ * the piece, and stays.
+ */
+const aboutTheParts = new RegExp(
+  "^(?:\\(\\s*)?(?:"
+    + "(?:in )?(?:this|the) (?:(?:first|second|third|fourth|next|following|previous|preceding|final|last|opening|present) )?(?:section|part)"
+    + "(?: of (?:this|the|our) (?:essay|piece|story|article|report|history|discussion|account))?,? "
+    + "(?:will|has|have|provides?|provided|covers?|covered|explores?|explored|examines?|examined|discuss(?:es|ed)?|looks?|looked|turns?|"
+    + "focus(?:es|ed)?|delves?|continues?|concludes?|sets?|laid|lays?|offers?|offered|introduces?|introduced|traced?|traces|outlines?|outlined)\\b"
+    + "|in the (?:next|following|coming|final|last) (?:section|part)s?\\b"
+    + ")",
+  "i"
+);
+
+/** A part's paragraphs with any note about the parts taken off its start (fromStart) or its end. */
+function withoutPartNotes(part: string, fromStart: boolean, fromEnd: boolean): string {
+  const paragraphs = part.split(/\n\s*\n/);
+  while (fromEnd && paragraphs.length > 1 && aboutTheParts.test(paragraphs[paragraphs.length - 1].trim())) paragraphs.pop();
+  while (fromStart && paragraphs.length > 1 && aboutTheParts.test(paragraphs[0].trim())) paragraphs.shift();
+  return paragraphs.join("\n\n").trim();
+}
+
+/**
+ * The parts as one piece. Where two parts meet, a paragraph that is only a note about the parts
+ * ("The next section will explore…") is taken off, and a part that opens by repeating the end of
+ * the one before (models do, a sentence or so) has that much taken off; parts are joined on a
+ * paragraph break. A note inside a part, away from a join, is left: there it may be the piece.
  */
 export function joinParts(parts: string[]): string {
   let piece = "";
-  for (const raw of parts) {
-    let part = raw.trim();
+  const written = parts.filter((part) => part.trim());
+  for (const [index, raw] of written.entries()) {
+    let part = withoutPartNotes(raw.trim(), index > 0, index < written.length - 1);
     if (!part) continue;
     if (piece) {
       // The last sentence written, said again at the start of the next part.
