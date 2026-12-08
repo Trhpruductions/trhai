@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterSections, isSectionId, sections } from "../src/lib/settings.js";
+import { filterSections, isSectionId, sectionNeedsBringingIntoView, sections } from "../src/lib/settings.js";
 
 // The Settings app's sections and search.
 
@@ -34,4 +34,13 @@ test("About shows the app's one version; parts are listed only when they differ"
     { version: "v0.1.12", parts: "service v0.1.3, interface v0.1.0" });
   assert.deepEqual(aboutVersion({ apiVersion: "0.1.12", webVersion: "0.1.0", desktopVersion: "0.1.12" }),
     { version: "v0.1.12", parts: "interface v0.1.0" });
+});
+
+test("a section that opens out of sight is brought into view, and one in sight is left alone", () => {
+  // The page's visible part runs from 48 to 785 (below the top bar).
+  assert.equal(sectionNeedsBringingIntoView(-273, 48, 785), true, "above: the list had scrolled the page down (seen 2026-12-08)");
+  assert.equal(sectionNeedsBringingIntoView(1200, 48, 785), true, "below: a narrow window puts the body under the list");
+  assert.equal(sectionNeedsBringingIntoView(760, 48, 785), true, "only its very top showing is not in view");
+  assert.equal(sectionNeedsBringingIntoView(58, 48, 785), false);
+  assert.equal(sectionNeedsBringingIntoView(48, 48, 785), false);
 });

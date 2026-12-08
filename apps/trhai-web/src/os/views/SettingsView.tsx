@@ -23,7 +23,7 @@ import { mayManagePeople } from "../../lib/access";
 import { useEntitlements } from "../../hooks/useEntitlements";
 import { formatBytes } from "../../lib/files";
 import { readStoredPersonality, writeStoredPersonality } from "../../lib/personality";
-import { aboutVersion, filterSections, isSectionId, sections, type SectionId } from "../../lib/settings";
+import { aboutVersion, filterSections, isSectionId, sectionNeedsBringingIntoView, sections, type SectionId } from "../../lib/settings";
 import { KeyboardPanel } from "../../components/KeyboardPanel";
 import {
   applyTheme, defaultAccent, defaultBackdrop, defaultTheme, readStoredAccent, readStoredBackdrop, readStoredTheme, resolveTheme, writeStoredAccent,
@@ -313,6 +313,24 @@ export function SettingsView() {
   const open = (id: SectionId) => go("settings", id === "account" ? null : id);
   const current = sections.find((entry) => entry.id === shownSection) ?? sections[0];
 
+  // A section opened from low in the list is brought into view; otherwise its body opened out of
+  // sight above (or, on a narrow window, below) and the click seemed to do nothing. Not on the
+  // first showing: arriving at Settings leaves the page where it is.
+  const body = useRef<HTMLDivElement>(null);
+  const shownOnce = useRef(false);
+  useEffect(() => {
+    if (!shownOnce.current) {
+      shownOnce.current = true;
+      return;
+    }
+    const element = body.current;
+    if (!element) return;
+    const view = element.closest("main")?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    if (!sectionNeedsBringingIntoView(element.getBoundingClientRect().top, view.top, view.bottom)) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    element.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [shownSection]);
+
   return (
     <ViewFrame id="settings">
       <div className="os-settings-app">
@@ -335,7 +353,7 @@ export function SettingsView() {
           {shown.length === 0 ? <p className="os-faint os-small os-settings-none">No setting matches &ldquo;{query}&rdquo;.</p> : null}
         </nav>
 
-        <div className="os-settings-body" aria-label={current.label}>
+        <div className="os-settings-body" aria-label={current.label} ref={body}>
           <h3 className="os-settings-heading">{current.label}</h3>
           {shownSection === "account" ? <AccountPanel account={account.account} onSignOut={() => void account.signOut()} onSignIn={account.openSignIn} /> : null}
           {/* On a copy that holds its own accounts the plan belongs to the account, not to this PC's trial and license box. */}
