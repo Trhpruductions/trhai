@@ -68,6 +68,17 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.14",
+    date: "2026-12-08",
+    title: "Writing as long as you ask for",
+    required: true,
+    notes: [
+      "Ask for a piece of writing with a length in words (\"a 3000-word essay\", \"two thousand words\") and it comes out that long. A long piece is written in parts, one after another, and you watch it grow; the parts become one piece, without repeats or notes about the parts. Before, a model on a home PC wrote about 900 words and stopped, whatever was asked; on the graphics card it was tested on, the same essay now comes out at about 3,000.",
+      "Before every release, and every week, each file a new copy downloads (the engine, the models and the optional parts) is checked to be still there, so set-up keeps working for everyone who installs AETHQORIN.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.13",
     date: "2026-12-07",
     title: "The right model for each request, pictures made on your PC, git and tests from chat, and a light theme",
