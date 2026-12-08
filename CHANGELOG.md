@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Settings says when the models are on a hard disk**: a model loads from a hard disk far more slowly
+  than from a solid-state drive (on the PC this was built on, the models are on a 4 TB hard disk, D:, and
+  the first answer after a model loads waits on it). The storage line in Settings now says which kind of
+  drive the models are on and, on a hard disk, that this is why a model takes longer to load the first
+  time; a roomier drive it offers is named with its kind too. Only said, never acted on: where the models
+  go is still the drive with the most room. (`storagePlacement.ts` reads each drive's `MediaType` with
+  `Get-PhysicalDisk` and `Get-Partition`; a PC where those are missing still gets its drives, without a
+  kind. `storageText` in `lib/setup.ts`.)
+
 - **A model keeps 2 GB of the graphics card free, not 1 GB**: the card is shared with the browser,
   Discord and Discord Clips, and they grow after a model has loaded. In the card check of 2026-12-07,
   beside Discord Clips, Windows moved part of a model fitted with 1 GB to spare into system memory: one
