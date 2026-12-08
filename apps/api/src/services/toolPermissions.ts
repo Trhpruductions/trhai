@@ -67,6 +67,10 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   git_status: 1,
   git_log: 1,
   git_diff: 1,
+  // Finding, describing and querying a database: the file is opened read-only (sqliteDatabases.ts).
+  list_databases: 1,
+  describe_database: 1,
+  query_database: 1,
   read_file: 1,
   calculate: 1,
   current_datetime: 1,
@@ -179,6 +183,9 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   run_command: 3,
   // A project's test script can run anything a shell can: held and shown first, like a command (testRunner.ts).
   run_tests: 3,
+  // A DELETE or DROP cannot be taken back by the database itself. A whole copy is kept first, but the
+  // person still sees the exact SQL and says yes: rows are the person's data, not the app's.
+  change_database: 3,
 
   // 4 — reaches another person. A message cannot be unsent, and it goes out
   // under the user's own name and number, so each one is shown and approved:

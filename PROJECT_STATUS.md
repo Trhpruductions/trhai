@@ -9,7 +9,7 @@ shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read t
 through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
 installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
 AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
-engine, 63 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
+engine, 67 tools, free for everyone. **Released: 0.1.12 (2026-11-24, required).** The owner's PC runs it.
 Everything merged after it (#163 to #200: task-to-model routing, steps, the rename, picture making, git
 and tests from chat, the light theme, invitations and the rest in CHANGELOG.md under Unreleased) is
 unreleased, and none of it reaches any copy until 0.1.13 is published. **0.1.13 is prepared as a required
@@ -43,7 +43,7 @@ it but those copies must install it by hand).
 - The installed app: install, start, update check, required updates taken by the app itself (0.1.12+).
 - Chat with a local model; streaming; conversations stored with provenance; the reply says how it was
   made and which model, and why that model.
-- Tools, all 63 registered, permissioned and handled (TOOL_INVENTORY.md). Proven on the card with the 4B
+- Tools, all 67 registered, permissioned and handled (TOOL_INVENTORY.md). Proven on the card with the 4B
   picture model: to-do, reminders (once, on the right day), calendar, write/read file, audio file,
   transcript, document, spreadsheet, presentation, reading a picture, memory recall.
 - Memory (remember, search, pin, forget on disk too, per account or session; a new memory that

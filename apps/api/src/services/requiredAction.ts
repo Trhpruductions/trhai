@@ -4,6 +4,7 @@ import {
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
+import { asksToChangeADatabase } from "./sqliteDatabases.js";
 import { asksToChangeASchedule } from "./scheduleChange.js";
 import { asksToRunTests } from "./testRunner.js";
 
@@ -62,7 +63,11 @@ export function actionAskedFor(question: string): ActionFamily | null {
     ...(wantsASpreadsheetMade(text) ? ["make_spreadsheet"] : []),
     ...(wantsAFileMade(text) ? ["make_document"] : [])
   ];
-  return makers.length > 0 ? { tools: makers, lookups: [] } : null;
+  if (makers.length > 0) return { tools: makers, lookups: [] };
+  // "add Linus to the customers table in shop.db" answered "Added!" with nothing run. Last, so a spreadsheet
+  // or document made from a database is the file it asked for.
+  if (asksToChangeADatabase(text)) return { tools: ["change_database"], lookups: ["list_databases", "describe_database", "query_database"] };
+  return null;
 }
 
 /** The tools that could write over something the request did not name, or run anything at all. */

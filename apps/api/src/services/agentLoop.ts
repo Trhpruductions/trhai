@@ -1,4 +1,5 @@
 import { asksToRunTests } from "./testRunner.js";
+import { asksAboutDatabases, asksToChangeADatabase } from "./sqliteDatabases.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
 import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
 import {
@@ -171,6 +172,8 @@ export const maxToolRounds = 4;
 const untrustedRetrievedContentTools = new Set([
   // A repository's file names, commit messages and changes are its authors' words, not the user's.
   "git_status", "git_log", "git_diff", "git_branch",
+  // A database's rows are whoever wrote them, not the user.
+  "list_databases", "describe_database", "query_database",
   // A project's test output is the project's words, not the user's.
   "run_tests",
   "fetch_url", "list_documents", "list_files", "list_memories", "list_schedules", "look_at_image",
@@ -575,7 +578,7 @@ const mutatingTools = new Set([
   "add_schedule", "change_schedule",
   // "Committed" said over a commit git refused, or a branch said to be made when it was not:
   // git's own outcome line is what the user needs.
-  "git_commit", "git_branch", "git_init",
+  "git_commit", "git_branch", "git_init", "change_database",
   // "All tests pass" said over a run that had two failures is the claim this
   // list exists to stop: the run's own line - counts, and the names that
   // failed - is what the user needs.
@@ -1859,7 +1862,7 @@ export async function runAgent(
         // them too: stop_app is not among them, so it stays in reach while
         // run_app and build_app do not - which is what stops "stop the notes
         // app" from stopping it and then restarting it.
-        changes: wantsTranscript(question) || (intent.kind !== "read" && !wantsToStopAnApp(question) && !reshapesAnEarlierReply(question)),
+        changes: wantsTranscript(question) || asksToChangeADatabase(question) || (intent.kind !== "read" && !wantsToStopAnApp(question) && !reshapesAnEarlierReply(question)),
         // A question keeps run_command - the machine answers "is anything
         // listening on port 4000?" - and loses everything that writes.
         //
@@ -1867,7 +1870,8 @@ export async function runAgent(
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
         writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsAPictureMade(question)
-          || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question),
+          || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question)
+          || asksToChangeADatabase(question),
         memory: asksToRemember(question),
         // A question does not get to scaffold a project. Decided from the
         // request rather than from the reply, because a build has already
@@ -1901,6 +1905,7 @@ export async function runAgent(
         schedules: mentionsScheduling(question),
         // The git tools only when the request is about git; see asksAboutGit.
         git: asksAboutGit(question),
+        databases: asksAboutDatabases(question),
         // A project's tests only when the request asks for them to be run; see asksToRunTests.
         tests: asksToRunTests(question),
         // (Not for converting a file: "extract the audio from clip.mp4" names a video, and wants neither video tool.)

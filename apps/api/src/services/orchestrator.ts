@@ -301,6 +301,10 @@ export async function runAssistantOrchestrator(
   const testing = await resolveRunTests(input, approving, effectiveMessage);
   if (testing) return testing;
 
+  // A change to a database the user has just approved, or turned down.
+  const changing = await resolveChangeDatabase(input, approving, effectiveMessage);
+  if (changing) return changing;
+
   // "git status", "show the last 5 commits in my-app": git's own answer, no model.
   const gitLookup = await resolveGitLookup(input, effectiveMessage);
   if (gitLookup) return gitLookup;
@@ -1022,6 +1026,33 @@ async function resolveRunTests(
     );
   }
   return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
+}
+
+/**
+ * A change to a database, once the person has said yes to it, runs as it was shown: the held call
+ * itself, the same file and the same SQL. Handed back to the model with the approval, it could
+ * write the statements again differently, and the approval covers the tool, not the words - so it
+ * is never handed back. A no changes nothing and says so.
+ */
+async function resolveChangeDatabase(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  if (approving?.tool === "change_database") {
+    const result = await runTool(
+      { name: "change_database", arguments: approving.arguments },
+      { memories: [], knowledge: [], sessionId, request: approving.request, confirmedActions: new Set(["change_database"]) }
+    );
+    return deterministicResult(effectiveMessage, result.content, result.ok ? "database" : "failed");
+  }
+  if (!approving && isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "change_database") {
+    clearPendingConfirmation(sessionId);
+    return deterministicResult(effectiveMessage, "Not changed. The database is as it was.", "database");
+  }
+  return null;
 }
 
 /** "this project", "my repo", "the app": the one being worked on, not a folder of that name. */
