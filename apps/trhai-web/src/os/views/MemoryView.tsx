@@ -138,6 +138,9 @@ function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow;
   );
 }
 
+/** How many memories the list draws at a time. */
+const memoryPage = 200;
+
 export function MemoryView() {
   const { memories: stats, documents, workspace, refresh } = useSystem();
   const { notify } = useNotify();
@@ -177,6 +180,11 @@ export function MemoryView() {
   }, [load]);
 
   const shown = useMemo(() => filterMemories(list ?? [], query, kind, category), [list, query, kind, category]);
+  // Nothing is deleted any more, so the list only grows: drawn a page at a time, not thousands of rows
+  // at once (2,474 memories were 67,000 elements on screen). A new search or filter starts at the top.
+  const filterKey = `${query}|${kind}|${categoryChoiceValue(category)}`;
+  const [paging, setPaging] = useState({ key: filterKey, count: memoryPage });
+  const drawn = paging.key === filterKey ? paging.count : memoryPage;
   // The kind buttons count within the chosen category, so a count is what pressing it will show.
   const counts = useMemo(() => countByKind((list ?? []).filter((memory) => inCategory(memory, category))), [list, category]);
   const filed = useMemo(() => countByCategory(list ?? [], categories), [list, categories]);
@@ -310,9 +318,14 @@ export function MemoryView() {
               </div>
             ) : (
               <ul className="os-mem-list">
-                {shown.map((memory) => <MemoryItem key={memory.id} memory={memory} categories={categories} now={now} onChanged={changed} />)}
+                {shown.slice(0, drawn).map((memory) => <MemoryItem key={memory.id} memory={memory} categories={categories} now={now} onChanged={changed} />)}
               </ul>
             )}
+            {list !== null && shown.length > drawn ? (
+              <button type="button" className="os-btn os-btn-ghost os-btn-sm" onClick={() => setPaging({ key: filterKey, count: drawn + memoryPage })}>
+                Show {Math.min(memoryPage, shown.length - drawn)} more of {shown.length - drawn}
+              </button>
+            ) : null}
           </div>
         </section>
 
