@@ -106,11 +106,11 @@ test("the preset file fits every model to the card, and gives each model its fil
     { id: "qwen2.5-vl-3b", file: "C:\\m\\v\\main.gguf", mmproj: "C:\\m\\v\\mmproj.gguf", sizeBytes: 2 }
   ]);
   const lines = text.split("\n");
-  // What every model gets. fit-target 1024 is the measured margin: at 512 an
-  // 8B model took a window that spilled off an 8 GB card and crawled.
+  // What every model gets. fit-target 2048 is the margin: at 512 an 8B model took a window that
+  // spilled off an 8 GB card and crawled, and 1024 was not enough beside Discord Clips growing.
   const shared = lines.slice(lines.indexOf("[*]"), lines.indexOf("[qwen3-8b]"));
   for (const line of [
-    "fit = on", "fit-target = 1024", "fit-ctx = 8192", "jinja = true", "parallel = 1",
+    "fit = on", "fit-target = 2048", "fit-ctx = 8192", "jinja = true", "parallel = 1",
     "reasoning-format = deepseek", "sleep-idle-seconds = 300",
     // Read 512 tokens at a time rather than 2,048 (a request given up on is ended by unloading: KNOWN_ISSUES #41).
     "batch-size = 512"
