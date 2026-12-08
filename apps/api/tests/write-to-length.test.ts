@@ -85,6 +85,25 @@ test("the parts become one piece: a repeated last sentence and a 'continuing' pr
   assert.equal(joinParts(["A.", "Continuity of the trade mattered most in the guild towns, and it shaped them."]), "A.\n\nContinuity of the trade mattered most in the guild towns, and it shaped them.");
 });
 
+test("a note about the parts where two parts meet is taken off; the piece's own words stay", () => {
+  // The card's two notes (2026-12-08), at the end of part 1 and of part 2.
+  const one = "Gutenberg cast type in Mainz.\n\nThis first section of the essay provides a comprehensive overview of the invention of the printing press.";
+  const two = "Presses spread to Venice and Paris.\n\nThe next section will explore the broader intellectual movements the press shaped.";
+  const ending = "The press made knowledge alive.";
+  assert.equal(joinParts([one, two, ending]), "Gutenberg cast type in Mainz.\n\nPresses spread to Venice and Paris.\n\nThe press made knowledge alive.");
+  // At the start of a later part too.
+  assert.equal(joinParts(["A press in Mainz.", "In the next section, we turn to Venice.\n\nVenice printed Greek."]), "A press in Mainz.\n\nVenice printed Greek.");
+  // Not a note: the piece talking about a part of a century, or of a book, or a note away from a join.
+  const century = "The first part of the 16th century saw presses in every large town.";
+  assert.equal(joinParts(["A press in Mainz.", century]), `A press in Mainz.\n\n${century}`);
+  const book = "Presses spread.\n\nThe second part of the Bible took longer to set.";
+  assert.equal(joinParts([book, "Venice printed Greek."]), `${book}\n\nVenice printed Greek.`);
+  const signpost = "This section will explore the early years.\n\nGutenberg cast type in Mainz.";
+  assert.equal(joinParts([signpost]), signpost);
+  // A part that is nothing but a note is not dropped whole: it may be all the model wrote.
+  assert.equal(joinParts(["The next section will explore Venice."]), "The next section will explore Venice.");
+});
+
 test("the part that reaches the length is told to end the piece; one that overshoots mid-flow gets a short ending", () => {
   // 3,000 asked: long enough at 2,550. After 900, two more parts are needed; after 1,800, one.
   assert.equal(isLastPart(3000, 900), false);
