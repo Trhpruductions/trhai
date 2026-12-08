@@ -273,7 +273,12 @@ function plainText(text: string): string {
   return text
     .replace(/```[\w+-]*/g, " ")
     .replace(/\[\d+ images? attached\]/g, " ")
-    .replace(/[`*_#>|]/g, "")
+    // A table's dashes and pipes go; so does markup. An underscore inside a word stays: removing
+    // every one showed "customer_id" as "customerid" (seen 2026-12-08).
+    .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/gm, " ")
+    .replace(/\|/g, " ")
+    .replace(/[`*#>]/g, "")
+    .replace(/(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }

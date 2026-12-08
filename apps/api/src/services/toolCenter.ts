@@ -28,7 +28,7 @@ import { whisperStatus } from "./whisperTranscribe.js";
 // them, rather than repeated on every tool.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Git" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolReadiness = {
   state: "ready" | "off" | "needs-setup";
@@ -81,6 +81,10 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   git_commit: { area: "Git", title: "Commit", summary: "Commits the files you name, or every change, with a message. Never pushes." },
   git_branch: { area: "Git", title: "Branches", summary: "Lists, creates and switches branches, never throwing uncommitted work away." },
   git_init: { area: "Git", title: "Start a repository", summary: "Puts a project folder under git, leaving out node_modules and .env." },
+  list_databases: { area: "Databases", title: "Find databases", summary: "Finds the SQLite databases in a folder, with their sizes, and lists the database servers saved in Settings." },
+  describe_database: { area: "Databases", title: "Describe a database", summary: "Shows a database's tables, their columns and how many rows each has." },
+  query_database: { area: "Databases", title: "Query a database", summary: "Runs one read-only SQL query and shows the rows it returns." },
+  change_database: { area: "Databases", title: "Change a database", summary: "Runs SQL that changes a database, in one transaction, after a yes. An SQLite file is copied whole first; a server is not." },
   search_files: { area: "Files", title: "Search files", summary: "Finds which files contain some text, with the lines that match." },
   read_file: { area: "Files", title: "Read a file", summary: "Opens a file to read it." },
   write_file: { area: "Files", title: "Write a file", summary: "Creates or replaces a file, making folders as needed." },
@@ -139,7 +143,8 @@ export type ToolProbe = {
   pdfPrinter?: boolean;
 };
 
-const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init"]);
+const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init",
+  "list_databases", "describe_database", "query_database", "change_database"]);
 
 function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
   const ready = (note: string | null = null): ToolReadiness => ({ state: "ready", note });

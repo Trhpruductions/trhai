@@ -329,13 +329,14 @@ export function requireSignInOnSharedCopy() {
 /**
  * The routes that change the copy itself rather than do the work a plan covers: its
  * license, the email account it sends from (and its password), what is installed and
- * loaded, the network check, the preferences everyone shares, and opening a file on the
- * host PC. On a shared copy those are the owner's (settings.manage); on a person's own PC
- * they are, as ever, the person's. The features themselves - the assistant, commands,
+ * loaded, the network check, the preferences everyone shares, opening a file on the
+ * host PC, and the database servers it reaches (and their passwords). On a shared copy
+ * those are the owner's (settings.manage); on a person's own PC they are, as ever, the
+ * person's. The features themselves - the assistant, commands,
  * schedules, the flow, apps - stay what the plan and the role say (entitlements.ts), so
  * an administrator still uses everything in the product.
  */
-const managedOnSharedCopy = ["/v1/license", "/v1/messaging", "/v1/setup", "/v1/system/models", "/v1/network", "/v1/preferences", "/v1/files/open"];
+const managedOnSharedCopy = ["/v1/license", "/v1/messaging", "/v1/setup", "/v1/system/models", "/v1/network", "/v1/preferences", "/v1/files/open", "/v1/databases"];
 
 /** On a shared copy, a change to the copy itself needs the owner. */
 export function requireOwnerForCopyChangesOnSharedCopy() {
