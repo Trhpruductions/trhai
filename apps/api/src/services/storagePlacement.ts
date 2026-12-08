@@ -1,4 +1,10 @@
-// Where the engine and the models are kept: on the drive with the most room.
+// Where the engine and the models are kept: on a solid-state drive with plenty of room, or else on
+// the drive with the most room.
+//
+// The owner chose (2026-12-07): "Prefer SSD if roomy". A model loads from a solid-state drive in
+// seconds and from a hard disk far more slowly (a 7B model took 59 s just to be read from a hard
+// disk here), so a solid-state drive with at least 100 GB free wins; without one, the roomiest
+// drive does, as before.
 //
 // They live under the user's app data folder (runtimeDir: %LOCALAPPDATA%\TRHAI\runtime), on the
 // system drive - often the fullest one. On the PC this was built on that drive had 1.9 GB left
@@ -27,11 +33,30 @@ import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { engineState, restartEngine } from "./modelEngine.js";
 
-export type Drive = { letter: string; freeBytes: number; totalBytes: number };
+/**
+ * What a drive is made of, when Windows says: a solid-state drive loads a model in seconds, a
+ * hard disk takes far longer. Settings says it, and betterDrive prefers a roomy solid-state drive.
+ */
+export type DriveKind = "ssd" | "hdd";
+
+export type Drive = { letter: string; freeBytes: number; totalBytes: number; kind?: DriveKind };
+
+/** Windows' MediaType for a physical disk: SSD, HDD, SCM (storage-class memory, faster still) or Unspecified. */
+export function driveKindOf(mediaType: unknown): DriveKind | undefined {
+  const type = typeof mediaType === "string" ? mediaType.trim().toUpperCase() : "";
+  if (type === "SSD" || type === "SCM") return "ssd";
+  if (type === "HDD") return "hdd";
+  return undefined;
+}
 
 const gib = 1024 ** 3;
 /** Another drive is worth it only with this much more room than where things are. */
 const worthMovingBytes = 10 * gib;
+/**
+ * A solid-state drive with this much free is preferred over a roomier hard disk: room for every
+ * model the app offers (about 30 GB), the workspace and big jobs' working files, with plenty over.
+ */
+export const roomySsdBytes = 100 * gib;
 /** What a new copy may already have written before its first download: a few small records. */
 const smallBytes = 1024 ** 2;
 
@@ -49,15 +74,28 @@ export function parseDrives(text: string): Drive[] {
   const drives: Drive[] = [];
   for (const entry of list) {
     if (!entry || typeof entry !== "object") continue;
-    const { DeviceID, FreeSpace, Size } = entry as Record<string, unknown>;
+    const { DeviceID, FreeSpace, Size, MediaType } = entry as Record<string, unknown>;
     const letter = typeof DeviceID === "string" ? /^([a-z]):$/i.exec(DeviceID.trim())?.[1] : undefined;
     const freeBytes = Number(FreeSpace);
     const totalBytes = Number(Size);
     if (!letter || !Number.isFinite(freeBytes) || !Number.isFinite(totalBytes) || totalBytes <= 0) continue;
-    drives.push({ letter: letter.toUpperCase(), freeBytes, totalBytes });
+    const kind = driveKindOf(MediaType);
+    drives.push(kind ? { letter: letter.toUpperCase(), freeBytes, totalBytes, kind } : { letter: letter.toUpperCase(), freeBytes, totalBytes });
   }
   return drives;
 }
+
+// Each drive letter's physical disk and its MediaType. A PC where Storage's cmdlets are missing or
+// refused still gets its drives, only without a kind.
+const drivesScript = [
+  "$kind = @{}",
+  "try { $disk = @{}; " +
+    "Get-PhysicalDisk -ErrorAction Stop | ForEach-Object { $disk[[string]$_.DeviceId] = [string]$_.MediaType }; " +
+    "Get-Partition -ErrorAction Stop | Where-Object DriveLetter | ForEach-Object { $kind[[string]$_.DriveLetter] = $disk[[string]$_.DiskNumber] } " +
+    "} catch {}",
+  "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | " +
+    "Select-Object DeviceID,FreeSpace,Size,@{ n = 'MediaType'; e = { $kind[$_.DeviceID.Substring(0, 1)] } } | ConvertTo-Json -Compress"
+].join("; ");
 
 type Run = (command: string, args: string[], options: { encoding: "utf8"; timeout: number; windowsHide: boolean }) => { status: number | null; stdout: string | null };
 
@@ -75,7 +113,7 @@ export function fixedDrives(run: Run = spawnSync as unknown as Run, platform: st
   if (platform !== "win32") return [];
   const done = run("powershell.exe", [
     "-NoProfile", "-NonInteractive", "-Command",
-    "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,FreeSpace,Size | ConvertTo-Json -Compress"
+    drivesScript
   ], { encoding: "utf8", timeout: 20_000, windowsHide: true });
   return done.status === 0 ? parseDrives(String(done.stdout ?? "")) : [];
 }
@@ -106,12 +144,23 @@ export function realLocation(dir: string): string {
   }
 }
 
+/** A solid-state drive with room to spare: what betterDrive prefers. */
+export function roomySsd(drive: Drive | undefined): boolean {
+  return drive?.kind === "ssd" && drive.freeBytes >= roomySsdBytes;
+}
+
 /**
- * The drive things should be on instead of the one they are on, or null to leave them: the
- * roomiest fixed drive, when it has at least 10 GB more free.
+ * The drive things should be on instead of the one they are on, or null to leave them:
+ *   - on a solid-state drive with at least 100 GB free: stay;
+ *   - else the roomiest such solid-state drive, if there is one;
+ *   - else the roomiest fixed drive, when it has at least 10 GB more free.
+ * A drive whose kind Windows does not report is never taken for a solid-state one.
  */
 export function betterDrive(currentLetter: string | null, drives: Drive[]): Drive | null {
   if (drives.length === 0) return null;
+  if (roomySsd(drives.find((drive) => drive.letter === currentLetter))) return null;
+  const ssd = drives.filter(roomySsd).reduce<Drive | null>((most, drive) => (!most || drive.freeBytes > most.freeBytes ? drive : most), null);
+  if (ssd) return ssd;
   const best = drives.reduce((most, drive) => (drive.freeBytes > most.freeBytes ? drive : most));
   if (best.letter === currentLetter) return null;
   const current = drives.find((drive) => drive.letter === currentLetter);
@@ -186,10 +235,10 @@ export type PlaceDeps = {
 };
 
 /**
- * Before the first download: puts the runtime folder on the drive with the most room, and the
+ * Before the first download: puts the runtime folder on the drive betterDrive picks, and the
  * usual path becomes a junction to it. Returns where it went; null when it stays, which is also
  * the answer for a folder TRHAI_RUNTIME_DIR names (put there on purpose), one already placed, one
- * that holds models (moved only when someone asks), or a PC whose roomiest drive is this one.
+ * that holds models (moved only when someone asks), or a PC where this drive is already the one.
  */
 export function placeNewRuntime(runtime: string, deps: PlaceDeps = {}): string | null {
   const env = deps.env ?? process.env;
@@ -218,11 +267,11 @@ export function placeNewRuntime(runtime: string, deps: PlaceDeps = {}): string |
 /**
  * The workspace a new copy is about to make: where the pictures, the music videos and the apps
  * it builds are saved, under the home folder (Vexora\workspace) and so on the system drive. Put
- * on the drive with the most room the same way, the usual path a junction to
+ * on the drive betterDrive picks the same way, the usual path a junction to
  * <drive>:\TRHAI-Storage\workspace, so it is still found where the app, Explorer and the person
  * look for it. Only a workspace that does not exist yet: one that does holds someone's files and
  * stays where it is. Left alone when ASCEND_WORKSPACE names it, off Windows, or when this drive
- * is the roomiest. Returns where it went, or null.
+ * is already the one. Returns where it went, or null.
  */
 export function placeNewWorkspace(workspace: string, deps: PlaceDeps = {}): string | null {
   const env = deps.env ?? process.env;
@@ -296,7 +345,7 @@ export function startStorageMove(runtime: string, letter: string, deps: MoveDeps
   const from = realLocation(runtime);
   if (driveLetterOf(from) === to.letter) return { ok: false, error: `The models are on ${to.letter}: already.` };
   const files = filesUnder(from);
-  if (files.length === 0) return { ok: false, error: "Nothing is installed yet. The first download goes to the drive with the most room by itself." };
+  if (files.length === 0) return { ok: false, error: "Nothing is installed yet. The first download goes to the best drive by itself." };
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
   if (to.freeBytes < totalBytes + gib) {
     return { ok: false, error: `${to.letter}: has ${sizeText(to.freeBytes)} free, and moving needs about ${sizeText(totalBytes + gib)}.` };
@@ -381,6 +430,8 @@ export type StorageStatus = {
   /** Where the files really are. */
   storedAt: string;
   drive: string | null;
+  /** Whether that drive is a solid-state drive or a hard disk, when Windows says. */
+  driveKind: DriveKind | null;
   sizeBytes: number;
   /** A drive with much more room, to offer moving to; null when this is the right one. */
   better: Drive | null;
@@ -400,6 +451,7 @@ export function storageStatus(runtime: string, drives: Drive[] = fixedDrivesNow(
     path: runtime,
     storedAt,
     drive,
+    driveKind: drives.find((known) => known.letter === drive)?.kind ?? null,
     sizeBytes,
     better: offer ? betterDrive(drive, drives) : null,
     move: job
