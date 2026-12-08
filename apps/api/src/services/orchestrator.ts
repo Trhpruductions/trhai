@@ -21,6 +21,9 @@ import { answerClockQuestion } from "./clockQuestion.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
 import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
+import { parseDatabaseLookup } from "./sqliteDatabases.js";
+import { readConnection } from "./databaseConnections.js";
+import { splitServerTarget } from "./serverDatabases.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
@@ -301,9 +304,17 @@ export async function runAssistantOrchestrator(
   const testing = await resolveRunTests(input, approving, effectiveMessage);
   if (testing) return testing;
 
+  // A change to a database the user has just approved, or turned down.
+  const changing = await resolveChangeDatabase(input, approving, effectiveMessage);
+  if (changing) return changing;
+
   // "git status", "show the last 5 commits in my-app": git's own answer, no model.
   const gitLookup = await resolveGitLookup(input, effectiveMessage);
   if (gitLookup) return gitLookup;
+
+  // "list databases", "what's in shop.db": the database's own answer, no model.
+  const databaseLookup = approving ? null : await resolveDatabaseLookup(input, effectiveMessage);
+  if (databaseLookup) return databaseLookup;
 
   // Images sent with the message go to the vision model with the question.
   const looking = !approving && !resuming ? await resolveImages(input) : null;
@@ -1024,6 +1035,33 @@ async function resolveRunTests(
   return deterministicResult(effectiveMessage, result.content, result.ok ? "tests" : "failed");
 }
 
+/**
+ * A change to a database, once the person has said yes to it, runs as it was shown: the held call
+ * itself, the same file and the same SQL. Handed back to the model with the approval, it could
+ * write the statements again differently, and the approval covers the tool, not the words - so it
+ * is never handed back. A no changes nothing and says so.
+ */
+async function resolveChangeDatabase(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  if (approving?.tool === "change_database") {
+    const result = await runTool(
+      { name: "change_database", arguments: approving.arguments },
+      { memories: [], knowledge: [], sessionId, request: approving.request, confirmedActions: new Set(["change_database"]) }
+    );
+    return deterministicResult(effectiveMessage, result.content, result.ok ? "database" : "failed");
+  }
+  if (!approving && isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "change_database") {
+    clearPendingConfirmation(sessionId);
+    return deterministicResult(effectiveMessage, "Not changed. The database is as it was.", "database");
+  }
+  return null;
+}
+
 /** "this project", "my repo", "the app": the one being worked on, not a folder of that name. */
 const theProjectAtHand = /^(?:this|the\s+current|my|our|the)?\s*(?:project|repo|repository|app|folder|code)$/i;
 
@@ -1055,6 +1093,24 @@ async function resolveGitLookup(input: OrchestratorInput, effectiveMessage: stri
     }
   );
   return deterministicResult(effectiveMessage, result.ok ? gitReplyForChat(asked.tool, result.content) : result.content, result.ok ? "git" : "failed");
+}
+
+/** A plain look at databases, answered by the tool itself; see parseDatabaseLookup. */
+async function resolveDatabaseLookup(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const asked = parseDatabaseLookup(effectiveMessage, (target) => readConnection(splitServerTarget(target).name) !== null);
+  if (!asked) return null;
+  if (input.sessionId) setActivity(input.sessionId, asked.tool);
+  const result = await runTool(
+    { name: asked.tool, arguments: { ...asked.args } },
+    {
+      memories: [],
+      knowledge: [],
+      request: effectiveMessage,
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+      ...(input.unattended ? { unattended: true } : {})
+    }
+  );
+  return deterministicResult(effectiveMessage, result.content, result.ok ? "database" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "

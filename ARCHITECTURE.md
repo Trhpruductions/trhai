@@ -120,7 +120,7 @@ needs, once per bundle generation).
 
 ## Tools
 
-63 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
+67 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
 all with gating, handlers and coverage. The loop offers tools by intent (`availableTools` options);
 `run_command` is offered only with machine access on.
 

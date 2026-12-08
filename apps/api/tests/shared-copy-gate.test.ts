@@ -128,7 +128,11 @@ test("on a shared copy, a change to the copy itself is the owner's, not a member
       ["POST", "/v1/setup/required", undefined],
       ["PATCH", "/v1/preferences", { personality: "direct" }],
       ["POST", "/v1/network/check", undefined],
-      ["POST", "/v1/files/open", { path: "x.txt" }]
+      ["POST", "/v1/files/open", { path: "x.txt" }],
+      // The test first, while nothing is saved: the owner gets "not found", and no connection is ever tried.
+      ["POST", "/v1/databases/game-server/test", undefined],
+      ["PUT", "/v1/databases/game-server", { host: "localhost", user: "reader" }],
+      ["DELETE", "/v1/databases/game-server", undefined]
     ];
     for (const [method, route, body] of changes) {
       const asMember = await call(method, route, member, body);

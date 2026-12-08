@@ -101,6 +101,26 @@ function BlockNode({ block }: { block: Block }) {
 
   if (block.kind === "rule") return <hr className="md-rule" />;
 
+  if (block.kind === "table") {
+    // Real table elements, so a screen reader can move by row and column. A
+    // wide table scrolls inside its own box rather than widening the reply.
+    const align = (column: number) => block.align[column] ?? undefined;
+    return (
+      <div className="md-table-wrap" tabIndex={0} role="region" aria-label="Table">
+        <table className="md-table">
+          <thead>
+            <tr>{block.header.map((cell, column) => <th key={column} scope="col" style={{ textAlign: align(column) }}><InlineNodes nodes={cell} /></th>)}</tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, index) => (
+              <tr key={index}>{row.map((cell, column) => <td key={column} style={{ textAlign: align(column) }}><InlineNodes nodes={cell} /></td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   return <p className="md-p"><InlineNodes nodes={block.children} /></p>;
 }
 

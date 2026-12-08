@@ -53,12 +53,24 @@ export function backUpBeforeChange(original: string, now: Date = new Date()): Fi
   } catch {
     return null;
   }
+  const copy = backupCopyPath(original, now);
+  copyFileSync(original, copy, constants.COPYFILE_EXCL);
+  return recordBackup({ at: now.toISOString(), original: path.resolve(original), copy, bytes }, now);
+}
+
+/**
+ * Where a copy of this file made now goes; its day's folder is made. For a copy something else
+ * writes - a database copies itself with VACUUM INTO, which stays whole while it is in use.
+ */
+export function backupCopyPath(original: string, now: Date = new Date()): string {
   const { day, time } = stamp(now);
   const folder = path.join(backupsRoot(), day);
   mkdirSync(folder, { recursive: true });
-  const copy = path.join(folder, `${time}-${randomBytes(2).toString("hex")}-${path.basename(original)}`);
-  copyFileSync(original, copy, constants.COPYFILE_EXCL);
-  const backup: FileBackup = { at: now.toISOString(), original: path.resolve(original), copy, bytes };
+  return path.join(folder, `${time}-${randomBytes(2).toString("hex")}-${path.basename(original)}`);
+}
+
+/** Lists a copy that has been made, then tidies the old ones. */
+export function recordBackup(backup: FileBackup, now: Date = new Date()): FileBackup {
   appendFileSync(path.join(backupsRoot(), indexName), `${JSON.stringify(backup)}\n`);
   try {
     pruneBackups(now);

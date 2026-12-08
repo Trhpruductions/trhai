@@ -65,6 +65,8 @@ export type HeldCounts = {
     schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean;
     /** Absent from a service older than the file history; then nothing is claimed about it. */
     fileChanges?: number; fileBackups?: number;
+    /** Database servers saved in Settings. Absent from a service older than the database tools. */
+    databaseServers?: number;
   };
 };
 
@@ -153,7 +155,7 @@ export function describeErasure(held: HeldCounts | null, scope: EraseScope): str
       ? `, the record of ${plural(copy.fileChanges ?? 0, "file change", "file changes")} and ${plural(copy.fileBackups ?? 0, "backup copy", "backup copies")} of files it changed (the files themselves stay)`
       : "";
     lines.push(copy
-      ? `${plural(copy.schedules, "schedule", "schedules")}${copy.automationFlow ? ", the automation flow" : ""}, the preferences${copy.emailAccount ? ", the saved email account and its password" : ""}${fileHistory}`
+      ? `${plural(copy.schedules, "schedule", "schedules")}${copy.automationFlow ? ", the automation flow" : ""}, the preferences${copy.emailAccount ? ", the saved email account and its password" : ""}${copy.databaseServers ? `, ${plural(copy.databaseServers, "saved database server", "saved database servers")} and their passwords (the databases stay)` : ""}${fileHistory}`
       : "the schedules, the automation flow, the preferences, the saved email account, and the history and backup copies of files AETHQORIN changed");
   }
   if (scope.license) lines.push("the key on this PC");
