@@ -68,6 +68,19 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.15",
+    date: "2026-12-08",
+    title: "Databases, and tables you can read",
+    required: true,
+    notes: [
+      "Ask about a database and AETHQORIN looks into it. SQLite files in your workspace need nothing set up: say \"list databases\", \"what's in shop.db?\", or ask about a table's rows. A MySQL or MariaDB server is added once in Settings > Databases; its password is kept encrypted on this PC and is never shown again. Looking is read-only, and at most 200 rows come back.",
+      "A change to a database is shown to you first, as the exact SQL, and runs only when you say yes. It runs in one go: if any part fails, nothing changes. An SQLite file is copied whole before the change, and the copy is listed with your other file backups. On a server no copy is kept, and the question says so.",
+      "Tables now show as tables in chat. A query's rows, and any table the assistant writes, used to come out as one long line of | characters. Read aloud, a table is announced (\"a table of 4 rows\") instead of being read cell by cell.",
+      "In Settings, a section picked from low in the list now comes into view. Before, it could open out of sight, so the click seemed to do nothing. The port box in Settings > Databases and in Texts and email no longer runs past the edge of its panel, and the chat list keeps the underscores in names like customer_id.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.14",
     date: "2026-12-08",
     title: "Writing as long as you ask for, and nothing forgotten",
