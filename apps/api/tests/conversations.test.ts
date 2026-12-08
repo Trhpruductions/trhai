@@ -185,6 +185,9 @@ test("the list's preview is plain words, not markup", () => {
   appendTurn("k", "user", "hello world in python", undefined, c);
   appendTurn("k", "assistant", "```python\nprint(\"Hello, World!\")\n```\n**Done.**", undefined, c);
   assert.equal(listConversations("k")[0].preview, "print(\"Hello, World!\") Done.");
+  // An underscore inside a word is part of it; a table reads as its words.
+  appendTurn("k", "assistant", "shop.db: no such column: _o.customer_id_\n\n| name | city |\n| --- | :---: |\n| Ada | London |\n\n1 row.", undefined, c);
+  assert.equal(listConversations("k")[0].preview, "shop.db: no such column: o.customer_id name city Ada London 1 row.");
 });
 
 test("conversation ids are checked, not trusted", () => {

@@ -2,13 +2,14 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **63 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **67 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
-video), and 9 since (six git tools, `run_tests`, `change_schedule`, `make_picture`).
+video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
+tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`).
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (28) read and report; **2 development** (27) create and change in the workspace;
-**3 destructive** (6) ask the person first; **4 external** (2) ask the person first and leave the PC.
+Permission levels: **1 safe** (31) read and report; **2 development** (27) create and change in the workspace;
+**3 destructive** (7) ask the person first; **4 external** (2) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
 (`commandsArmed()`), and is refused outright on a scheduled (unattended) run.
@@ -32,6 +33,10 @@ when a request plainly asks for it.
 | 7d | git_commit | 2 | no (never pushes; hooks not run) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7e | git_branch | 2 | no (lists, creates, switches; never deletes or discards) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7f | git_init | 2 | no (a folder already in a repository is left alone) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
+| 7g | list_databases | 1 | no (also the saved MySQL/MariaDB servers, or the databases on one) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7h | describe_database | 1 | no (SQLite opened read-only in a child process with a time limit; a server through information_schema) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7i | query_database | 1 | no (read-only file, or START TRANSACTION READ ONLY on a server; one statement; 200 rows) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7j | change_database | 3 | yes (exact SQL shown; a yes replays it as shown; one transaction; an SQLite file is copied whole first, a server is not and the confirmation says so) | databases (asksAboutDatabases, a saved server named), writes, changes | sqliteDatabases.ts, serverDatabases.ts | yes | 3 | a saved server only |
 | 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 23 | no |
 | 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 2 | no |
 | 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 11 | no |
@@ -94,7 +99,7 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 - **Counted as a change** (`mutatingTools`, used to catch a reply that claims work it did not do): every level-2
   and level-3 tool except `edit_file` (left out on purpose; see `toolPermissions.ts` ~177) and `run_command`.
 - **One family when plainly asked** (`requiredAction.ts`): tasks, calendar, schedules, transcripts, audio files,
-  media conversion, made files; the general writers are withheld for that turn; a reply with none run is not
+  media conversion, made files, a change to a database; the general writers are withheld for that turn; a reply with none run is not
   allowed to say it was done; a plain list question is read for the model (`readInstead`).
 - **Confirmation flow**: the gate in `runToolUncounted` refuses a level-3/4 call with `needsConfirmation`; the
   orchestrator holds it as `pendingConfirmation`; the next "yes" in that session runs it once (`confirmedActions`).
@@ -112,7 +117,8 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 
 ## Not tools (asked for, absent)
 
-GitHub (pull requests, issues, pushing: the git tools never push), databases, deployment and health checks,
+GitHub (pull requests, issues, pushing: the git tools never push), Postgres and other database servers (the database
+tools reach SQLite files and MySQL/MariaDB servers), deployment and health checks,
 project management, test generation, dependency auditing, code-quality analysis: none exists as a tool.
 `run_command` can run `gh`, `npm audit` and the like when machine access is on, which is how such work happens
 today, without the structure, verification or audit a dedicated tool would give. See ROADMAP.md.

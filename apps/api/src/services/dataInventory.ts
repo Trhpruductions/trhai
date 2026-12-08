@@ -28,7 +28,8 @@ const about: Array<[RegExp, string]> = [
   [/^assist-flow\.json$/, "The automation flow"],
   [/^preferences\.json$/, "Preferences"],
   [/^command-arm\.json$/, "The machine-access switch"],
-  [/^network-access\.json$/, "The key other devices need, when they are let in"]
+  [/^network-access\.json$/, "The key other devices need, when they are let in"],
+  [/^database-connections\.json$/, "The database servers added in Settings, with their passwords"]
 ];
 
 function describe(name: string): string {

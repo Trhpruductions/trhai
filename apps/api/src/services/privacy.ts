@@ -13,6 +13,7 @@ import { countActivity, eraseActivity, eraseMachineActivity, listActivity } from
 import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
+import { listConnections, removeAllConnections } from "./databaseConnections.js";
 import { clearEvents } from "./executionLog.js";
 import { clearFlow, getFlow } from "./flowStore.js";
 import { eraseSessionMemory, listForgottenFacts, listOwnMemoryCategories, listSessionMemories } from "./assistMemoryStore.js";
@@ -210,6 +211,8 @@ export type PersonalDataExport = {
     automationFlow: ReturnType<typeof getFlow>;
     preferences: ReturnType<typeof readPreferences>;
     emailAccount: ReturnType<typeof describeEmailAccount>;
+    /** The database servers saved in Settings, without their passwords. */
+    databaseServers: ReturnType<typeof listConnections>;
     license: ReturnType<typeof licenseStatus>["license"];
   };
   notIncluded: string[];
@@ -220,6 +223,7 @@ export const notInExport: string[] = [
   "Passwords. AETHQORIN keeps only a one-way hash of your password, which cannot be turned back into it.",
   "Recovery codes and sign-in session tokens, for the same reason: only hashes of them are kept.",
   "The password of a saved email account. The address, server and port are included; the password is never put in a file.",
+  "The passwords of saved database servers, for the same reason. Each server's name, address, port and user are included.",
   "The key that encrypts AETHQORIN's files on this PC.",
   "Your files in the workspace folder. They are your own files, in a folder you can open; AETHQORIN does not copy or delete them.",
   "The engine, models and voices. They are software that was downloaded, not information about you.",
@@ -263,6 +267,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
         automationFlow: getFlow(),
         preferences: readPreferences(),
         emailAccount: describeEmailAccount(),
+        databaseServers: listConnections(),
         license: licenseStatus().license
       }
       : null,
@@ -280,7 +285,7 @@ export type HeldCounts = {
   /** Entries in the record of what AETHQORIN did for the person. */
   activity: number;
   /** Only where the person may deal with the whole copy; otherwise null. */
-  thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; license: boolean; fileChanges: number; fileBackups: number };
+  thisCopy: null | { schedules: number; automationFlow: boolean; emailAccount: boolean; databaseServers: number; license: boolean; fileChanges: number; fileBackups: number };
 };
 
 /** How much of each kind AETHQORIN holds for the person, so the screen can say exactly what an erasure would remove. */
@@ -299,6 +304,7 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
         schedules: listSchedules().length,
         automationFlow: getFlow() !== null,
         emailAccount: describeEmailAccount().configured,
+        databaseServers: listConnections().length,
         license: licenseStatus().license !== null,
         fileChanges: readChangeJournal().length,
         fileBackups: listBackups().length
@@ -435,6 +441,8 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
     attempt("automation flow", () => { removed.automationFlow = clearFlow() ? 1 : 0; return removed.automationFlow ? "removed" : "none saved"; });
     attempt("preferences", () => { resetPreferences(); removed.preferences = 1; return "set back to their defaults"; });
     attempt("email account", () => { removed.emailAccount = removeEmailAccount() ? 1 : 0; return removed.emailAccount ? "removed, with its password" : "none saved"; });
+    // The servers themselves and what is in them are the person's and stay; only how to reach them goes.
+    attempt("database servers", () => { removed.databaseServers = removeAllConnections(); return `${removed.databaseServers} removed, with their passwords; the databases themselves were not touched`; });
     // Both hold the text of the person's files: the journal what each change wrote and replaced, the
     // backups whole copies of files outside the workspace. The files themselves are theirs and stay.
     attempt("file history", () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { normalizeSpelling } from "./spelling.js";
 import { matchMemories, type FactMatch } from "./factWording.js";
@@ -73,6 +73,14 @@ import { describeTranscript, parseTranscriptFormat, transcribeFile, transcriptFo
 import type { TaskItem } from "./taskListStore.js";
 import { describeTasks, findTask, maxTaskLength, sameTask, type TodoAccess } from "./todoTools.js";
 import { gitBranch, gitCommit, gitDiff, gitInit, gitLog, gitStatus, refusalForProgramSettings, repositoryAt, type Repository } from "./gitTools.js";
+import {
+  changeDatabase, changeRefusal, describeDatabase, findDatabases, formatDescription, formatQueryResult, isSqliteFile, maxQueryRows,
+  queryDatabase, splitStatements
+} from "./sqliteDatabases.js";
+import { backupCopyPath, recordBackup } from "./fileBackups.js";
+import { listConnections, readConnection, type DatabaseConnection } from "./databaseConnections.js";
+import { authorityMode } from "./access.js";
+import { changeServer, commitsOnItsOwn, describeServer, queryServer, serverChangeRefusal, splitServerTarget } from "./serverDatabases.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 
 // What the assistant can actually do.
@@ -333,6 +341,8 @@ export type ToolContext = {
    */
   authorApp?: (description: string, cancel?: AbortSignal) => Promise<{ ok: true; text: string } | { ok: false; reason: string }>;
 };
+
+const databaseArgument = "The database file's path, or the name of a database server saved in Settings > Databases; add /<database> for one database on it, as in game-server/qbcore.";
 
 export const toolDefinitions: ToolDefinition[] = [
   {
@@ -814,6 +824,76 @@ export const toolDefinitions: ToolDefinition[] = [
           from: { type: "string", description: "For create: the branch or commit to start from. Default: the current commit." }
         },
         required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_databases",
+      description:
+        "Find the SQLite databases (.db, .sqlite, .sqlite3, .db3) in a folder and the folders inside it, "
+        + "with each one's size and when it last changed, and the MySQL or MariaDB servers saved in Settings > Databases. "
+        + "Given a saved server's name, lists the databases on that server.",
+      parameters: {
+        type: "object",
+        properties: {
+          folder: { type: "string", description: "Where to look, or a saved server's name. Omit for the workspace." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "describe_database",
+      description:
+        "Show what is in a database: its tables and views, each one's columns, and how many rows each table has. "
+        + "Look at this before writing a query, so the query names columns that exist.",
+      parameters: {
+        type: "object",
+        properties: {
+          database: { type: "string", description: databaseArgument }
+        },
+        required: ["database"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "query_database",
+      description:
+        "Run one SQL query that reads (SELECT, WITH, SHOW, PRAGMA, EXPLAIN) on a database and get the rows, "
+        + `at most ${maxQueryRows}. It runs read-only, so a query can never change anything. `
+        + "To count or total, ask SQL for it (COUNT, SUM, GROUP BY) rather than reading every row.",
+      parameters: {
+        type: "object",
+        properties: {
+          database: { type: "string", description: databaseArgument },
+          sql: { type: "string", description: "One SQL statement that reads." }
+        },
+        required: ["database", "sql"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "change_database",
+      description:
+        "Change a database: INSERT, UPDATE, DELETE, CREATE, ALTER or DROP. The person sees the exact SQL and says yes "
+        + "before it runs, and every statement runs in one transaction: all of it happens, or none of it. For an SQLite "
+        + "file a whole copy is kept first; on a server no copy is kept. Use query_database first to check which rows "
+        + "the change will touch.",
+      parameters: {
+        type: "object",
+        properties: {
+          database: { type: "string", description: databaseArgument },
+          sql: { type: "string", description: "The statements to run, separated by semicolons." }
+        },
+        required: ["database", "sql"]
       }
     }
   },
@@ -1644,7 +1724,7 @@ const scaffoldingTools = new Set(["build_app", "plan_app"]);
  * the port" is an ordinary thing to ask.
  */
 const machineChangingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app"
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app", "change_database"
 ]);
 
 /**
@@ -1706,7 +1786,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -1776,6 +1856,8 @@ const timeTools = new Set(["current_datetime"]);
 const statusTools = new Set(["system_status"]);
 /** Offered only when the request is about git; see asksAboutGit. */
 const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init"]);
+/** Offered only when the request is about a database; see asksAboutDatabases. */
+const databaseTools = new Set(["list_databases", "describe_database", "query_database", "change_database"]);
 /** Offered only when the request asks for something to be started; see asksToStartSomething. */
 const launchTools = new Set(["run_app"]);
 
@@ -1810,7 +1892,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1847,6 +1929,7 @@ export function availableTools(
   const allowTranscripts = options.transcripts ?? true;
   const allowPictures = options.pictures ?? true;
   const allowGit = options.git ?? true;
+  const allowDatabases = options.databases ?? true;
 
   return toolDefinitions.filter((definition) => {
     const name = definition.function.name;
@@ -1901,6 +1984,7 @@ export function availableTools(
     if (!allowPictures && pictureTools.has(name)) return false;
     // Only when the request is about git; see asksAboutGit.
     if (!allowGit && gitTools.has(name)) return false;
+    if (!allowDatabases && databaseTools.has(name)) return false;
     return true;
   }).sort((a, b) => (offerOrder.get(a.function.name) ?? 0) - (offerOrder.get(b.function.name) ?? 0));
 }
@@ -2163,6 +2247,65 @@ function gitFolder(
     ceiling: granted ? undefined : path.dirname(path.resolve(workspaceRoot())),
     reachable: (where) => access(where).ok
   };
+}
+
+/**
+ * A database server saved in Settings > Databases that a tool call names: "game-server", or
+ * "game-server/qbcore" for one database on it. Null for anything else, a file path included.
+ */
+/**
+ * On a shared copy the saved servers are the owner's: reached only while machine access is on, the
+ * owner's switch for everything beyond the workspace. On a person's own PC they are simply theirs.
+ */
+function serverOutOfReach(): string | null {
+  return authorityMode() && !commandsArmed()
+    ? "On a shared copy, the database servers saved in Settings are reached only while machine access is on."
+    : null;
+}
+
+function savedServer(asked: string): { connection: DatabaseConnection; database?: string; label: string } | null {
+  const text = asked.trim();
+  if (!/^[a-z0-9][a-z0-9_-]{0,39}(?:\/[A-Za-z0-9_$-]{1,64})?$/i.test(text)) return null;
+  const { name, database } = splitServerTarget(text);
+  const connection = readConnection(name);
+  if (!connection) return null;
+  const chosen = database ?? connection.database;
+  return { connection, ...(database ? { database } : {}), label: chosen ? `${connection.name}/${chosen}` : connection.name };
+}
+
+/**
+ * The database file a database tool was pointed at, as far as this request may reach. A bare name
+ * ("shop.db") that is not in the workspace's top folder is looked for further down it.
+ */
+async function databaseFile(
+  call: ToolCall,
+  context: ToolContext,
+  intent: "read" | "write"
+): Promise<{ ok: true; file: string } | { ok: false; content: string }> {
+  const asked = (requireString(call.arguments.database) ?? requireString(call.arguments.path) ?? "").trim();
+  if (!asked) return { ok: false, content: `${call.name} needs the database: its file's path. list_databases finds them.` };
+  const access = (where: string) => resolveForAccess(expandKnownFolder(where) ?? where, {
+    granted: commandsArmed() && !context.unattended, intent, insideWorkspace: resolveInWorkspace
+  });
+  let verdict = access(asked);
+  if (verdict.ok && !existsSync(verdict.path) && !/[\\/:]/.test(asked)) {
+    const named = (await findDatabases(workspaceRoot()))
+      .find((entry) => path.basename(entry.path).toLowerCase() === asked.toLowerCase());
+    if (named) verdict = access(named.path);
+  }
+  if (!verdict.ok) return { ok: false, content: verdict.reason };
+  if (!existsSync(verdict.path)) return { ok: false, content: `There is no database at ${verdict.path}. list_databases finds the ones there are.` };
+  if (!isSqliteFile(verdict.path)) return { ok: false, content: `${verdict.path} is not an SQLite database.` };
+  return { ok: true, file: verdict.path };
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+function sizeOf(bytes: number): string {
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
 /** A list of paths as a model sends it: an array, or one string. */
@@ -2582,6 +2725,31 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     call.arguments = { ...call.arguments, project: target.project, command: approvedCommand ?? target.command.label };
   }
 
+  // change_database is held with the database's full path and the exact SQL, both checked here:
+  // what the person approves is what runs, and a statement that could only be refused, or a file
+  // that is not a database, is said now rather than after a "yes".
+  if (isRegistered && call.name === "change_database") {
+    if (context.unattended) {
+      return { ok: false, content: "Nothing was changed. A scheduled run has nobody to approve a change to a database, so it cannot make one." };
+    }
+    const sql = (requireString(call.arguments.sql) ?? "").trim();
+    const server = savedServer(requireString(call.arguments.database) ?? "");
+    if (server) {
+      const refused = serverOutOfReach();
+      if (refused) return { ok: false, content: refused };
+      const refusal = serverChangeRefusal(sql);
+      if (refusal) return { ok: false, content: refusal };
+      // `server` marks it for the confirmation, which says no copy is kept.
+      call.arguments = { database: server.label, sql, server: true };
+    } else {
+      const target = await databaseFile(call, context, "write");
+      if (!target.ok) return target;
+      const refusal = changeRefusal(sql);
+      if (refusal) return { ok: false, content: refusal };
+      call.arguments = { database: target.file, sql };
+    }
+  }
+
   // Machine access on is the authorisation for commands, a project's test command included.
   const preAuthorised = (call.name === "run_command" || call.name === "run_tests") && commandsArmed();
 
@@ -2617,6 +2785,113 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
   }
 
   switch (call.name) {
+    case "list_databases": {
+      const named = requireString(call.arguments.folder)?.trim() ?? "";
+      const server = named ? savedServer(named) : null;
+      if (server) {
+        const refused = serverOutOfReach();
+        if (refused) return { ok: false, content: refused };
+        try {
+          return { ok: true, content: await describeServer(server.connection, undefined, undefined, { listDatabases: true }) };
+        } catch (error) {
+          return { ok: false, content: error instanceof Error ? error.message : String(error) };
+        }
+      }
+      const asked = named || ".";
+      const verdict = resolveForAccess(expandKnownFolder(asked) ?? asked, {
+        granted: commandsArmed() && !context.unattended, intent: "read", insideWorkspace: resolveInWorkspace
+      });
+      if (!verdict.ok) return { ok: false, content: verdict.reason };
+      const found = await findDatabases(verdict.path);
+      const files = found.length === 0
+        ? `There are no SQLite databases in ${verdict.path} or the folders inside it.`
+        : `${plural(found.length, "SQLite database")} in ${verdict.path}, newest first:\n`
+          + found.map((entry) => `- ${entry.path} (${sizeOf(entry.bytes)}, changed ${entry.modifiedAt.slice(0, 10)})`).join("\n");
+      const servers = listConnections();
+      const saved = servers.length === 0 ? "" : `\n\n${plural(servers.length, "database server")} saved in Settings > Databases:\n`
+        + servers.map((entry) => `- ${entry.name}: ${entry.user}@${entry.host}:${entry.port}${entry.database ? `, database ${entry.database}` : ""}`).join("\n");
+      return { ok: true, content: `${files}${saved}` };
+    }
+
+    case "describe_database":
+    case "query_database": {
+      const server = savedServer(requireString(call.arguments.database) ?? "");
+      if (server) {
+        const refused = serverOutOfReach();
+        if (refused) return { ok: false, content: refused };
+        try {
+          if (call.name === "describe_database") return { ok: true, content: await describeServer(server.connection, server.database) };
+          const sql = (requireString(call.arguments.sql) ?? "").trim();
+          if (!sql) return { ok: false, content: "query_database needs the SQL to run." };
+          return { ok: true, content: formatQueryResult(await queryServer(server.connection, server.database, sql)) };
+        } catch (error) {
+          return { ok: false, content: `${server.label}: ${error instanceof Error ? error.message : String(error)}` };
+        }
+      }
+      const target = await databaseFile(call, context, "read");
+      if (!target.ok) return target;
+      try {
+        if (call.name === "describe_database") {
+          return { ok: true, content: formatDescription(path.basename(target.file), await describeDatabase(target.file)) };
+        }
+        const sql = (requireString(call.arguments.sql) ?? "").trim();
+        if (!sql) return { ok: false, content: "query_database needs the SQL to run." };
+        return { ok: true, content: formatQueryResult(await queryDatabase(target.file, sql)) };
+      } catch (error) {
+        return { ok: false, content: `${path.basename(target.file)}: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    }
+
+    case "change_database": {
+      // Checked and filled in before the confirmation gate, above.
+      const sql = String(call.arguments.sql);
+      const server = call.arguments.server === true ? savedServer(String(call.arguments.database)) : null;
+      if (call.arguments.server === true) {
+        if (!server) return { ok: false, content: `Nothing was changed: ${String(call.arguments.database)} is no longer saved in Settings > Databases.` };
+        try {
+          const result = await changeServer(server.connection, server.database, sql);
+          return {
+            ok: true,
+            content: `Changed ${server.label}: ${plural(splitStatements(sql).length, "statement")} ran, ${plural(result.changes, "row")} changed. `
+              + "No copy was kept: databases on a server are not copied first."
+          };
+        } catch (error) {
+          const committed = commitsOnItsOwn(sql)
+            ? " CREATE, ALTER, DROP, RENAME and TRUNCATE take effect as they run, so any of those before the failure stayed."
+            : "";
+          return { ok: false, content: `Nothing was changed in ${server.label}: ${error instanceof Error ? error.message : String(error)}${committed}` };
+        }
+      }
+      const file = String(call.arguments.database);
+      const name = path.basename(file);
+      const now = new Date();
+      let copy: string;
+      try {
+        copy = backupCopyPath(file, now);
+      } catch (error) {
+        return { ok: false, content: `Nothing was changed in ${name}: there was nowhere to keep a copy of it first (${error instanceof Error ? error.message : String(error)}).` };
+      }
+      try {
+        const result = await changeDatabase(file, sql, { backup: copy });
+        let bytes = 0;
+        try {
+          bytes = statSync(copy).size;
+        } catch {
+          // Listed all the same; the size is only for Data & privacy.
+        }
+        recordBackup({ at: now.toISOString(), original: path.resolve(file), copy, bytes }, now);
+        const statements = splitStatements(sql).length;
+        return {
+          ok: true,
+          content: `Changed ${name}: ${plural(statements, "statement")} ran, ${plural(result.changes, "row")} changed. `
+            + `A copy of the database from just before is at ${copy}.`
+        };
+      } catch (error) {
+        rmSync(copy, { force: true });
+        return { ok: false, content: `Nothing was changed in ${name}: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    }
+
     case "search_memory": {
       const query = requireString(call.arguments.query);
       if (!query) return { ok: false, content: "search_memory needs a query." };

@@ -27,7 +27,10 @@ export type Block =
   | { kind: "code"; language: string | null; text: string }
   | { kind: "list"; ordered: boolean; items: Inline[][] }
   | { kind: "quote"; children: Inline[] }
-  | { kind: "rule" };
+  | { kind: "rule" }
+  | { kind: "table"; align: TableAlign[]; header: Inline[][]; rows: Inline[][][] };
+
+export type TableAlign = "left" | "center" | "right" | null;
 
 /**
  * Schemes a link may use.
@@ -145,6 +148,39 @@ const orderedItem = /^(\d+)[.)]\s+(.*)$/;
 const unorderedItem = /^[-*+]\s+(.*)$/;
 const headingLine = /^(#{1,6})\s+(.*)$/;
 const ruleLine = /^\s*([-*_])\s*(\1\s*){2,}$/;
+const tableSeparator = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+
+/**
+ * Whether `line` and the one after it start a table: a row with a pipe in it,
+ * then a row of dashes. The second line is what makes it a table: a sentence
+ * that mentions "a | b" is still a sentence.
+ */
+function startsTable(line: string, next: string | undefined): boolean {
+  return line.includes("|") && line.trim() !== "" && next !== undefined && tableSeparator.test(next) && next.includes("-") && next.includes("|");
+}
+
+/**
+ * The cells of one table row, the same way the document maker reads them: an
+ * escaped pipe is a pipe, and a pipe inside inline code is not a column.
+ */
+function splitRow(line: string): string[] {
+  let text = line.trim();
+  if (text.startsWith("|")) text = text.slice(1);
+  if (text.endsWith("|") && !text.endsWith("\\|")) text = text.slice(0, -1);
+  const cells: string[] = [];
+  let cell = "";
+  for (let at = 0; at < text.length; at += 1) {
+    if (text[at] === "\\" && text[at + 1] === "|") { cell += "|"; at += 1; continue; }
+    if (text[at] === "`") {
+      const end = text.indexOf("`", at + 1);
+      if (end > 0) { cell += text.slice(at, end + 1); at = end; continue; }
+    }
+    if (text[at] === "|") { cells.push(cell.trim()); cell = ""; continue; }
+    cell += text[at];
+  }
+  cells.push(cell.trim());
+  return cells;
+}
 
 /**
  * Parse a reply into blocks.
@@ -208,6 +244,29 @@ export function parseMarkdown(source: string): Block[] {
         children: parseInline(heading[2])
       });
       index += 1;
+      continue;
+    }
+
+    // A table. Until 2026-12-08 there was none here, and a query's rows - or
+    // any table a model wrote - showed as one long line of pipes. It ends at
+    // the first line without a pipe, so "4 rows." under it stays a sentence.
+    if (startsTable(line, lines[index + 1])) {
+      flushParagraph();
+      const header = splitRow(line);
+      const align = splitRow(lines[index + 1]).map((cell): TableAlign => {
+        const left = cell.startsWith(":");
+        const right = cell.endsWith(":");
+        return left && right ? "center" : right ? "right" : left ? "left" : null;
+      });
+      index += 2;
+      const rows: Inline[][][] = [];
+      while (index < lines.length && lines[index].trim() !== "" && lines[index].includes("|")) {
+        const cells = splitRow(lines[index]);
+        // As many cells as the header: a short row is filled, a long one cut.
+        rows.push(Array.from({ length: header.length }, (_, column) => parseInline(cells[column] ?? "")));
+        index += 1;
+      }
+      blocks.push({ kind: "table", align: header.map((_, column) => align[column] ?? null), header: header.map((cell) => parseInline(cell)), rows });
       continue;
     }
 
@@ -289,6 +348,13 @@ export function speakableText(source: string): string {
       return `(${lines} ${lines === 1 ? "line" : "lines"} of ${language}code)`;
     }
     if (block.kind === "rule") return "";
+    // Announced, like code: every cell read aloud in turn is no use to a
+    // listener, but the columns and the size say what is on screen.
+    if (block.kind === "table") {
+      const columns = block.header.map((cell) => inlineText(cell).trim()).filter(Boolean);
+      const rows = block.rows.length;
+      return `(a table of ${rows} ${rows === 1 ? "row" : "rows"}${columns.length ? `: ${columns.join(", ")}` : ""})`;
+    }
     if (block.kind === "list") {
       // Ends each item with a full stop so the voice pauses between them
       // rather than running the whole list into one sentence.

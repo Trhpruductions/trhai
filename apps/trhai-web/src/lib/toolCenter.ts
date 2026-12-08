@@ -3,7 +3,7 @@
 // the list is grouped. Pure, so the wording is testable without a screen.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Git" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolUsage = {
   uses: number;
@@ -41,11 +41,11 @@ export const toolFilters: Array<{ id: ToolFilter; label: string }> = [
 export const levels: Record<ToolEntry["level"], { label: string; meaning: string; tone: string }> = {
   1: { label: "Looks only", meaning: "Reads, searches and works things out. Runs on its own.", tone: "ok" },
   2: { label: "Makes changes", meaning: "Creates and changes files, documents, apps and schedules. Runs on its own.", tone: "accent" },
-  3: { label: "Can't be undone", meaning: "Deletes something that cannot be brought back, or runs commands. Asks you first - except commands, while machine access is on.", tone: "warn" },
+  3: { label: "Can't be undone", meaning: "Deletes or changes something that cannot be brought back, such as a database's rows, or runs commands. Asks you first - except commands, while machine access is on.", tone: "warn" },
   4: { label: "Reaches outside", meaning: "Sends something from you to someone else. Always asks you first.", tone: "danger" }
 };
 
-export const areaOrder: ToolArea[] = ["Memory", "Documents", "Files", "Git", "Apps", "Web", "Schedules", "Tasks", "Time and maths", "Media", "Messages", "This PC"];
+export const areaOrder: ToolArea[] = ["Memory", "Documents", "Files", "Git", "Databases", "Apps", "Web", "Schedules", "Tasks", "Time and maths", "Media", "Messages", "This PC"];
 
 /** "Not used yet", or "Used 12 times · last 5m ago" - `ago` turns a time into words. */
 export function usageLine(usage: ToolUsage, ago: (iso: string) => string): string {

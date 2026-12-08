@@ -1,7 +1,7 @@
 // The Settings app's sections, and what a search of them keeps. Pure, so it
 // is testable without a screen.
 
-export type SectionId = "account" | "billing" | "people" | "updates" | "models" | "assistant" | "voice" | "appearance" | "keyboard" | "messaging" | "notifications" | "activity" | "data" | "privacy" | "legal" | "about";
+export type SectionId = "account" | "billing" | "people" | "updates" | "models" | "assistant" | "voice" | "appearance" | "keyboard" | "messaging" | "databases" | "notifications" | "activity" | "data" | "privacy" | "legal" | "about";
 
 export type Section = { id: SectionId; label: string; summary: string; keywords: string };
 
@@ -17,6 +17,7 @@ export const sections: Section[] = [
   { id: "appearance", label: "Appearance", summary: "Light or dark, and what stands behind everything.", keywords: "background scene theme look plain still living light dark mode bright windows" },
   { id: "keyboard", label: "Keyboard", summary: "Every shortcut, and the switch for the single-key one.", keywords: "keyboard shortcuts keys hotkeys slash accessibility" },
   { id: "messaging", label: "Texts and email", summary: "Your email account and Phone Link.", keywords: "email smtp texts sms phone link mail" },
+  { id: "databases", label: "Databases", summary: "The MySQL and MariaDB servers the assistant may look at.", keywords: "database databases mysql mariadb sql server connection host port query tables" },
   { id: "notifications", label: "Notifications", summary: "Desktop notifications for reminders and schedules.", keywords: "notifications reminders desktop alerts" },
   { id: "activity", label: "Activity", summary: "What AETHQORIN did for you, and when.", keywords: "activity history log record audit what did tools ran run held asked approved declined yes no schedules unattended" },
   { id: "data", label: "Data and privacy", summary: "Where your data is kept, and how.", keywords: "data privacy encryption encrypted storage files backup folder key" },
