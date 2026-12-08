@@ -67,6 +67,12 @@ jobs:
           node scripts/release-notes.mjs "${{ steps.tag.outputs.version }}" (Join-Path $env:RUNNER_TEMP "release-notes.txt") @flags
           if ($LASTEXITCODE -ne 0) { throw "no release note for ${{ steps.tag.outputs.version }}" }
 
+      # A new copy has nothing until set-up downloads the engine and a model from their makers.
+      # A file a maker moved or removed would break set-up for every new copy, so every file it
+      # downloads must still answer, with its pinned size, before a release goes out.
+      - name: Every file a new copy downloads is still there
+        run: npm run verify:links
+
       - name: Build the installer
         shell: pwsh
         run: npm run package:win
