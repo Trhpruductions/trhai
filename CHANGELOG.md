@@ -8,6 +8,18 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **A piece of writing is as long as was asked for**: in the card check of 2026-12-08, "a 3000-word essay on
+  the history of the printing press" came back as a good essay of 891 words. Nothing cut it short (a reply may
+  run to the model's whole window); the 7B model simply concludes there, as small models do, whatever the
+  prompt says. Now a writing request that names a length in words ("a 3000-word essay", "3,000 words", "2.5k
+  words", "two thousand words"; not "under 500 words", which is a limit) is written in parts: over 1,200
+  words the model is told up front it writes in parts of about 700 words and not to conclude early, each
+  next part carries on from exactly where it stopped, and the part that reaches the length ends the piece.
+  A part that overshoots mid-flow gets a short ending. The parts stream one after another and are given back
+  as one piece (a repeated sentence or a "continuing:" preface at a join is taken off). Bounded: at most 10
+  parts, and a part that adds under 60 words ends it. Only for requests routed as writing, not steps of a
+  plan and not once a tool has run. (`writeToLength.ts`; `writeInParts` set in `orchestrator.ts`; the parts
+  in `agentLoop.ts`.)
 - **Every file a new copy downloads is checked before a release and every week**: a new copy has nothing
   until set-up downloads the engine and a model from their makers, and each file is pinned to a tag or a
   commit with its size. A maker moving or removing one would break set-up for every new copy, and no test

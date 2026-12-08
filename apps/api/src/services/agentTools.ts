@@ -218,6 +218,12 @@ export type ToolContext = {
    */
   writingOnly?: boolean;
   /**
+   * A piece of writing, not a step of a plan: when it names a length in words, it is written in
+   * parts until it reaches that length (writeToLength.ts). Set by the orchestrator for requests
+   * routed as writing; a request that makes a file goes through the tools and is never split.
+   */
+  writeInParts?: boolean;
+  /**
    * The agent the user has made active, from the shared catalogue.
    *
    * A lens, not a capability: it changes what the assistant keeps in view and

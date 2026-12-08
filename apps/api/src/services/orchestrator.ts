@@ -2652,7 +2652,8 @@ async function answerWithLocalModel(
     // calculator-call-build-app and snake-game-call-build-app - right at the
     // front, wrong from there on.
     request: input.userMessage,
-    ...(writingOnly ? { writingOnly: true } : {})
+    ...(writingOnly ? { writingOnly: true } : {}),
+    ...(routing.kind === "creative" && !input.partOfPlan ? { writeInParts: true } : {})
   }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel);
 
     // Declined rather than done: asked once more, told to do it in full - by the next model for this
