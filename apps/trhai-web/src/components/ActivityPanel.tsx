@@ -18,13 +18,14 @@ import {
 // be on screen. Where this copy is the person's own, the schedules' runs are in
 // it too, marked as having happened with nobody watching.
 
-type ActivityData = { entries: ActivityEntry[]; includesSchedules: boolean };
+type ActivityData = { entries: ActivityEntry[]; includesSchedules: boolean; more?: boolean };
 
 export function ActivityPanel() {
   const [data, setData] = useState<ActivityData | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<ActivityFilter>("all");
+  const [readingOlder, setReadingOlder] = useState(false);
 
   const load = useCallback(() => apiGet<ActivityData>(`/v1/activity?sessionId=${encodeURIComponent(sessionId())}`).then((result) => {
     if (result.ok) {
@@ -44,6 +45,20 @@ export function ActivityPanel() {
     });
   }, []);
 
+  // Nothing is forgotten: past the newest 300, older actions are archived, and read a page at a time.
+  const older = useCallback(() => {
+    const oldest = data?.entries.at(-1)?.at;
+    if (!oldest || !data) return;
+    // Entries can share a millisecond: say how many at that time are already on screen.
+    const shownAtBefore = data.entries.filter((entry) => entry.at === oldest).length;
+    setReadingOlder(true);
+    void apiGet<ActivityData>(`/v1/activity?sessionId=${encodeURIComponent(sessionId())}&before=${encodeURIComponent(oldest)}&shownAtBefore=${shownAtBefore}`).then((result) => {
+      setReadingOlder(false);
+      if (result.ok) setData((now) => now ? { ...now, entries: [...now.entries, ...result.data.entries], more: result.data.more } : result.data);
+      else setProblem(result.reason);
+    });
+  }, [data]);
+
   const choices = activityFilters.filter((option) => option.id !== "schedules" || data?.includesSchedules);
   const shown = data ? filterActivity(data.entries, filter) : [];
   const groups = groupByDay(shown);
@@ -60,7 +75,7 @@ export function ActivityPanel() {
       <div className="os-panel-body os-stack">
         <p className="os-small os-dim">
           Each tool it ran for you, each action it held for your yes, and what you answered. Only which tool, how it went and when
-          are kept - never what a tool was given or what it found - and only the latest 300.
+          are kept - never what a tool was given or what it found. Nothing is dropped: older actions are archived, and shown here a page at a time.
           {data?.includesSchedules ? " Runs from your schedules are here too." : ""}
         </p>
         {problem ? <p className="os-task-alert"><Icon name="alert" size={14} />{problem}</p> : null}
@@ -99,6 +114,11 @@ export function ActivityPanel() {
                 </ul>
               </div>
             ))}
+            {data.more ? (
+              <button type="button" className="os-btn os-btn-ghost os-btn-sm" disabled={readingOlder} onClick={older}>
+                {readingOlder ? "Reading…" : "Show older"}
+              </button>
+            ) : null}
           </>
         ) : !problem ? <p className="os-faint">Reading…</p> : null}
         <p className="os-faint os-small">Erasing your data under Privacy and consent removes this record too.</p>

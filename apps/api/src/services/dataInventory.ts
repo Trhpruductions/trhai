@@ -16,6 +16,7 @@ const about: Array<[RegExp, string]> = [
   [/backup/i, "A backup copy, kept from before a change to how something is stored"],
   [/^accounts\.json$/, "Accounts - passwords are kept only as salted hashes"],
   [/^assist-memory\.json$/, "What AETHQORIN remembers about you"],
+  [/^assist-memory-archive\.json$/, "Memories past the newest 2,000 - kept and searched, never deleted unless you forget them"],
   [/^conversations\.json$/, "Your conversations"],
   [/^assist-knowledge\.json$/, "Your documents"],
   [/^assist-schedules\.json$/, "Schedules, and every run of each"],
@@ -99,6 +100,46 @@ export function encryptPlainStores(directory: string = dataRoot()): { encrypted:
   return { encrypted, failed };
 }
 
+/**
+ * The archives (monthlyArchive.ts): what a store no longer holds itself, kept rather than dropped.
+ * Folders of per-person monthly files; each listed as one entry, with its size and whether every
+ * file in it is encrypted.
+ */
+const archiveFolders: Array<[string, string]> = [
+  ["activity-archive", "Older entries of the activity record, past the newest 300 per person"],
+  ["task-history-archive", "Older finished work, past the newest 40 per person"],
+  ["schedule-runs-archive", "Older runs of each schedule, past the newest 20"]
+];
+
+function archiveSummary(folder: string): { files: number; bytes: number; newestAt: number; encrypted: boolean } {
+  const summary = { files: 0, bytes: 0, newestAt: 0, encrypted: true };
+  const walk = (directory: string) => {
+    let names: string[] = [];
+    try {
+      names = readdirSync(directory);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const full = path.join(directory, name);
+      try {
+        const info = statSync(full);
+        if (info.isDirectory()) walk(full);
+        else if (name.endsWith(".json")) {
+          summary.files += 1;
+          summary.bytes += info.size;
+          summary.newestAt = Math.max(summary.newestAt, info.mtimeMs);
+          if (!looksEncrypted(full)) summary.encrypted = false;
+        }
+      } catch {
+        continue;
+      }
+    }
+  };
+  walk(folder);
+  return summary;
+}
+
 export function dataInventory(): { directory: string; keyFile: string; workspace: string; files: DataFile[] } {
   const directory = dataRoot();
   let names: string[] = [];
@@ -119,6 +160,11 @@ export function dataInventory(): { directory: string; keyFile: string; workspace
     } catch {
       continue;
     }
+  }
+  for (const [folder, what] of archiveFolders) {
+    const held = archiveSummary(path.join(directory, folder));
+    if (held.files === 0) continue;
+    files.push({ name: `${folder}/`, about: `${what} (${held.files} file${held.files === 1 ? "" : "s"})`, bytes: held.bytes, modifiedAt: held.newestAt, encrypted: held.encrypted });
   }
   // The copies of files from outside the workspace are a folder, not a store, and still the person's
   // data: listed with what they hold and how much room they take.

@@ -160,14 +160,19 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
   const [showLog, setShowLog] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [runs, setRuns] = useState<ScheduleRun[] | null>(null);
+  // Past the newest twenty, runs are archived, not dropped; "Show every run" reads them all.
+  const [moreRuns, setMoreRuns] = useState(false);
+  const [everyRun, setEveryRun] = useState(false);
   const [starting, setStarting] = useState(false);
   const name = schedule.name || "Untitled schedule";
   const path = `/v1/schedules/${encodeURIComponent(schedule.id)}`;
 
   const loadRuns = useCallback(async () => {
-    const result = await apiGet<{ runs: ScheduleRun[] }>(`${path}/runs`);
-    if (result.ok) setRuns(result.data.runs);
-  }, [path]);
+    const result = await apiGet<{ runs: ScheduleRun[]; more?: boolean }>(`${path}/runs${everyRun ? "?all=1" : ""}`);
+    if (!result.ok) return;
+    setRuns(result.data.runs);
+    setMoreRuns(Boolean(result.data.more));
+  }, [path, everyRun]);
 
   // Read when the log opens, and again whenever its latest run changes under it.
   useEffect(() => {
@@ -275,6 +280,9 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
                   })}
                 </ol>
               )}
+          {moreRuns && !everyRun ? (
+            <button type="button" className="os-btn os-btn-ghost os-btn-sm" onClick={() => setEveryRun(true)}>Show every run</button>
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -588,6 +596,11 @@ export function TasksView() {
   const { notify } = useNotify();
   const [history, setHistory] = useState<FinishedTask[] | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  // Nothing finished is dropped: past the newest page it is archived, and read back a page at a time.
+  const [older, setOlder] = useState<FinishedTask[]>([]);
+  const [hotMore, setHotMore] = useState(false);
+  const [olderMore, setOlderMore] = useState(false);
+  const [readingOlder, setReadingOlder] = useState(false);
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
@@ -603,11 +616,35 @@ export function TasksView() {
   const anyRunning = taskRunning || runningSchedules.length > 0;
 
   const loadHistory = useCallback(async () => {
-    const result = await apiGet<{ history: FinishedTask[]; limit?: number }>(`/v1/agent-tasks/history?sessionId=${sid()}`);
+    const result = await apiGet<{ history: FinishedTask[]; limit?: number; more?: boolean }>(`/v1/agent-tasks/history?sessionId=${sid()}`);
     if (!result.ok) return;
     setHistory(result.data.history);
+    setHotMore(Boolean(result.data.more));
     if (typeof result.data.limit === "number") setLimit(result.data.limit);
   }, []);
+
+  // The newest page, then the older pages read so far, each task once.
+  const allHistory = useMemo(() => {
+    if (!history) return null;
+    const ids = new Set(history.map((task) => task.id));
+    return [...history, ...older.filter((task) => !ids.has(task.id))];
+  }, [history, older]);
+  const moreHistory = older.length ? olderMore : hotMore;
+
+  const showOlder = useCallback(async () => {
+    const oldest = allHistory?.at(-1)?.finishedAt;
+    if (!oldest || !allHistory) return;
+    // Tasks can finish in the same millisecond: say how many at that time are on screen.
+    const shownAtBefore = allHistory.filter((task) => task.finishedAt === oldest).length;
+    setReadingOlder(true);
+    const result = await apiGet<{ history: FinishedTask[]; more?: boolean }>(
+      `/v1/agent-tasks/history?sessionId=${sid()}&before=${encodeURIComponent(oldest)}&shownAtBefore=${shownAtBefore}`
+    );
+    setReadingOlder(false);
+    if (!result.ok) return;
+    setOlder((now) => [...now, ...result.data.history]);
+    setOlderMore(Boolean(result.data.more));
+  }, [allHistory]);
 
   // Read on arrival, and again whenever the current task moves: finishing is
   // what puts a new entry in the history.
@@ -632,7 +669,7 @@ export function TasksView() {
   }, [anyRunning]);
 
   const counts = useMemo(() => countWork(current, history ?? [], allSchedules), [current, history, allSchedules]);
-  const shownHistory = useMemo(() => filterHistory(history ?? [], query, filter), [history, query, filter]);
+  const shownHistory = useMemo(() => filterHistory(allHistory ?? [], query, filter), [allHistory, query, filter]);
   const shownSchedules = useMemo(() => filterSchedules(allSchedules, query), [allSchedules, query]);
   const nextUp = useMemo(() => orderSchedules(allSchedules).find((schedule) => schedule.enabled && !schedule.running && schedule.nextDueAt), [allSchedules]);
   const waiting = needsYou(current);
@@ -654,6 +691,7 @@ export function TasksView() {
     const result = await apiDelete(`/v1/agent-tasks/history?sessionId=${sid()}`);
     if (result.ok) notify({ level: "success", title: "History cleared", body: "Schedules and to-dos are untouched.", source: "TASKS" });
     else notify({ level: "error", title: "Could not clear the history", body: result.reason, source: "TASKS" });
+    if (result.ok) setOlder([]);
     void loadHistory();
   };
 
@@ -740,7 +778,7 @@ export function TasksView() {
               <header className="os-panel-head">
                 <h3 className="os-panel-title">History</h3>
                 <div className="os-panel-tools">
-                  {history && limit ? <span className="os-faint os-small">{history.length} of {limit} kept · the oldest make room</span> : null}
+                  {history && limit ? <span className="os-faint os-small">Nothing finished is dropped · older work is archived, a page at a time</span> : null}
                   {confirmClear ? (
                     <>
                       <span className="os-faint os-small">Clear the whole history?</span>
@@ -766,10 +804,16 @@ export function TasksView() {
                   ) : (
                     <ul className="os-hist-list">
                       {shownHistory.map((task) => (
-                        <HistoryItem key={task.id} task={task} now={now} busy={busy} onAskAgain={toChat} onRemoved={() => void loadHistory()} />
+                        <HistoryItem key={task.id} task={task} now={now} busy={busy} onAskAgain={toChat}
+                          onRemoved={() => { setOlder((now) => now.filter((entry) => entry.id !== task.id)); void loadHistory(); }} />
                       ))}
                     </ul>
                   )}
+                {moreHistory && history?.length ? (
+                  <button type="button" className="os-btn os-btn-ghost os-btn-sm" disabled={readingOlder} onClick={() => void showOlder()}>
+                    {readingOlder ? "Reading…" : "Show older"}
+                  </button>
+                ) : null}
               </div>
             </section>
           ) : null}

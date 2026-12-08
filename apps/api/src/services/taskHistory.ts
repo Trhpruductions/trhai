@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
+import { createMonthlyArchive } from "./monthlyArchive.js";
 import { evictableKey } from "./storeEviction.js";
 import { listEvents, type ExecutionEvent } from "./executionLog.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
@@ -52,9 +53,11 @@ export type FinishedTask = {
 };
 
 /**
- * Caps, so an unauthenticated caller cannot grow the file without bound and
- * the write each finished task makes stays small. Every task here cost a
- * model turn to produce, so the realistic size is far below them.
+ * Caps on the working set, so the write each finished task makes stays small.
+ * Past them nothing is deleted any more: the oldest finished tasks, and a
+ * session moved out to make room, go to the archive (monthlyArchive.ts), which
+ * the Tasks screen pages back through (the owner, 2026-12-08: "it should save
+ * everything they ask to do").
  */
 export const maxFinishedPerSession = 40;
 export const maxTrackedHistorySessions = 50;
@@ -68,7 +71,7 @@ const historyFilePath = process.env.ASSIST_TASK_HISTORY_FILE
 const persistenceEnabled = process.env.ASSIST_TASK_HISTORY_PERSIST !== "off";
 let loaded = false;
 
-/** Newest first. Map order is recency of use, so the first key is evicted first. */
+/** Newest first. Map order is recency of use, so the first key is moved out first. */
 const historyByKey = new Map<string, FinishedTask[]>();
 
 const finishedStatuses: FinishedStatus[] = ["succeeded", "failed", "blocked", "interrupted"];
@@ -138,6 +141,15 @@ function saveToDisk(): void {
   }
 }
 
+// What the working set no longer holds: task-history-archive/<hash of the person>/<YYYY-MM>.json.
+const archive = createMonthlyArchive<FinishedTask>({
+  root: process.env.ASSIST_TASK_HISTORY_ARCHIVE_DIR ?? path.join(path.dirname(historyFilePath), "task-history-archive"),
+  label: "task history archive",
+  persist: persistenceEnabled,
+  isEntry: (value): value is FinishedTask => isFinishedTask(value),
+  monthOf: (task) => task.finishedAt.slice(0, 7)
+});
+
 function stepFrom(event: ExecutionEvent): FinishedStep {
   return {
     kind: event.kind,
@@ -196,11 +208,15 @@ export function recordFinishedTask(
   // Delete then set: the session moves to the end of the map's order, so the
   // one evicted when there are too many is the one used least recently.
   historyByKey.delete(key);
-  historyByKey.set(key, [record, ...list.filter((entry) => entry.id !== task.id)].slice(0, maxFinishedPerSession));
-  // The least recently used anonymous key goes; an account's never does (storeEviction.ts).
+  const next = [record, ...list.filter((entry) => entry.id !== task.id)];
+  historyByKey.set(key, next.slice(0, maxFinishedPerSession));
+  // Past the cap, the oldest go to the archive, not away.
+  if (next.length > maxFinishedPerSession) archive.add(key, next.slice(maxFinishedPerSession).reverse());
+  // The least recently used anonymous key leaves the working set, archived; an account's never does (storeEviction.ts).
   while (historyByKey.size > maxTrackedHistorySessions) {
     const oldest = evictableKey(historyByKey.keys());
     if (oldest === undefined) break;
+    archive.add(oldest, [...(historyByKey.get(oldest) ?? [])].reverse());
     historyByKey.delete(oldest);
   }
 
@@ -256,28 +272,57 @@ export async function runTrackedTask<T>(key: string | undefined, startedAt: stri
   }
 }
 
-export function listFinishedTasks(key: string): FinishedTask[] {
+/**
+ * Newest first: the working set, then - with `before` (the finishedAt of the oldest shown) - the
+ * archive, a page at a time; `everything` gives the lot, for a copy of the person's data. Tasks can
+ * finish in the same millisecond: `shownAtBefore` says how many at exactly `before` were shown.
+ */
+export function listFinishedTasks(
+  key: string,
+  options: { limit?: number; before?: string; shownAtBefore?: number; everything?: boolean } = {}
+): FinishedTask[] {
   loadFromDisk();
-  return (historyByKey.get(key) ?? []).map(copy);
+  const hot = historyByKey.get(key) ?? [];
+  const before = options.before;
+  const skip = before === undefined ? 0 : Math.max(0, Math.floor(options.shownAtBefore ?? 0));
+  const limit = options.everything ? Number.POSITIVE_INFINITY : (options.limit ?? maxFinishedPerSession) + skip;
+  const newestFirst = (tasks: FinishedTask[]) =>
+    tasks.filter((task) => before === undefined || task.finishedAt <= before).sort((left, right) => right.finishedAt.localeCompare(left.finishedAt));
+  const found = newestFirst([...hot]);
+  for (const month of archive.months(key)) {
+    if (found.length >= limit) break;
+    if (before !== undefined && month !== "undated" && month > before.slice(0, 7)) continue;
+    found.push(...newestFirst(archive.read(key, month).reverse()));
+  }
+  let skipped = 0;
+  return found.filter((task) => task.finishedAt !== before || ++skipped > skip).slice(0, limit - skip).map(copy);
+}
+
+/** How many finished tasks a person has, kept and archived. */
+export function countFinishedTasks(key: string): number {
+  return listFinishedTasks(key, { everything: true }).length;
 }
 
 export function forgetFinishedTask(key: string, id: string): boolean {
   loadFromDisk();
   const list = historyByKey.get(key);
-  if (!list?.some((entry) => entry.id === id)) return false;
-  const next = list.filter((entry) => entry.id !== id);
-  if (next.length > 0) historyByKey.set(key, next);
-  else historyByKey.delete(key);
-  saveToDisk();
-  return true;
+  if (list?.some((entry) => entry.id === id)) {
+    const next = list.filter((entry) => entry.id !== id);
+    if (next.length > 0) historyByKey.set(key, next);
+    else historyByKey.delete(key);
+    saveToDisk();
+    return true;
+  }
+  // Asked to forget one, an archived task goes too: the archive keeps what was not let go of.
+  return archive.remove(key, (entry) => entry.id === id).length > 0;
 }
 
-/** Empty the session's history; how many entries it held. */
+/** Empty the session's history, archive included; how many entries it held. */
 export function clearFinishedTasks(key: string): number {
   loadFromDisk();
-  const count = historyByKey.get(key)?.length ?? 0;
-  if (count === 0) return 0;
-  historyByKey.delete(key);
+  const count = countFinishedTasks(key);
+  archive.erase(key);
+  if (!historyByKey.delete(key)) return count;
   saveToDisk();
   return count;
 }
@@ -286,6 +331,7 @@ export function clearFinishedTasks(key: string): number {
 export function resetTaskHistory(): void {
   loaded = true;
   historyByKey.clear();
+  archive.clear();
   saveToDisk();
 }
 

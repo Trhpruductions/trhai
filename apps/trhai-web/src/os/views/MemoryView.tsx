@@ -83,6 +83,7 @@ function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow;
           <strong className="os-mem-title">
             {memory.pinned ? <Icon name="pin" size={13} className="os-convo-pin" /> : null}
             {memory.title}
+            {memory.archived ? <span className="os-chip" data-tip="Kept and searched; not read with every reply. Pin, rename or file it to bring it back." data-tip-pos="below"> archived</span> : null}
           </strong>
         )}
         <div className="os-mem-actions">
@@ -137,6 +138,9 @@ function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow;
   );
 }
 
+/** How many memories the list draws at a time. */
+const memoryPage = 200;
+
 export function MemoryView() {
   const { memories: stats, documents, workspace, refresh } = useSystem();
   const { notify } = useNotify();
@@ -176,6 +180,11 @@ export function MemoryView() {
   }, [load]);
 
   const shown = useMemo(() => filterMemories(list ?? [], query, kind, category), [list, query, kind, category]);
+  // Nothing is deleted any more, so the list only grows: drawn a page at a time, not thousands of rows
+  // at once (2,474 memories were 67,000 elements on screen). A new search or filter starts at the top.
+  const filterKey = `${query}|${kind}|${categoryChoiceValue(category)}`;
+  const [paging, setPaging] = useState({ key: filterKey, count: memoryPage });
+  const drawn = paging.key === filterKey ? paging.count : memoryPage;
   // The kind buttons count within the chosen category, so a count is what pressing it will show.
   const counts = useMemo(() => countByKind((list ?? []).filter((memory) => inCategory(memory, category))), [list, category]);
   const filed = useMemo(() => countByCategory(list ?? [], categories), [list, categories]);
@@ -231,13 +240,14 @@ export function MemoryView() {
   };
 
   const total = list?.length ?? stats?.total ?? null;
+  const archivedCount = list?.filter((memory) => memory.archived).length ?? 0;
 
   return (
     <ViewFrame
       id="memory"
       actions={(
         <>
-          <span className="os-chip accent">{total === null ? "Loading…" : `${total}${limit ? ` of ${limit}` : ""} memories`}</span>
+          <span className="os-chip accent">{total === null ? "Loading…" : `${total} memor${total === 1 ? "y" : "ies"}`}</span>
           {confirmAll ? (
             <>
               <span className="os-faint os-small">Forget every memory? Documents stay. This cannot be undone.</span>
@@ -256,7 +266,11 @@ export function MemoryView() {
         <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
             <h3 className="os-panel-title">What AETHQORIN remembers</h3>
-            {limit && total !== null ? <span className="os-faint os-small">{total} of {limit} kept · the oldest unpinned make room</span> : null}
+            {limit && total !== null ? (
+              <span className="os-faint os-small">
+                Nothing is deleted unless you forget it{archivedCount ? ` · ${archivedCount} archived: past the newest ${limit}, still searched` : ""}
+              </span>
+            ) : null}
           </header>
           <div className="os-panel-body os-stack">
             <form className="os-mem-add" onSubmit={(event) => void remember(event)}>
@@ -304,9 +318,14 @@ export function MemoryView() {
               </div>
             ) : (
               <ul className="os-mem-list">
-                {shown.map((memory) => <MemoryItem key={memory.id} memory={memory} categories={categories} now={now} onChanged={changed} />)}
+                {shown.slice(0, drawn).map((memory) => <MemoryItem key={memory.id} memory={memory} categories={categories} now={now} onChanged={changed} />)}
               </ul>
             )}
+            {list !== null && shown.length > drawn ? (
+              <button type="button" className="os-btn os-btn-ghost os-btn-sm" onClick={() => setPaging({ key: filterKey, count: drawn + memoryPage })}>
+                Show {Math.min(memoryPage, shown.length - drawn)} more of {shown.length - drawn}
+              </button>
+            ) : null}
           </div>
         </section>
 

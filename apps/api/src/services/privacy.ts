@@ -9,7 +9,7 @@ import {
 } from "./accounts.js";
 import { redactAuditSubject } from "./audit.js";
 import { forgetAccountInInvitations } from "./invitations.js";
-import { eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
+import { countActivity, eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
 import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
@@ -23,7 +23,7 @@ import { readPreferences, resetPreferences } from "./preferences.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { listSchedules, resetSchedules } from "./scheduleStore.js";
 import { clearTask, getTask } from "./taskStore.js";
-import { clearFinishedTasks, listFinishedTasks } from "./taskHistory.js";
+import { clearFinishedTasks, countFinishedTasks, listFinishedTasks } from "./taskHistory.js";
 import { listTasks, resetTasks } from "./taskListStore.js";
 import { listEvents, resetCalendar } from "./calendarStore.js";
 import { clearChangeJournal, readChangeJournal } from "./changeJournal.js";
@@ -259,8 +259,8 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     todos: listTasks(key),
     calendar: listEvents(key),
     currentWork: getTask(key),
-    finishedWork: listFinishedTasks(key),
-    activity: listActivity(key, { includeMachine: options.wholeCopy }),
+    finishedWork: listFinishedTasks(key, { everything: true }),
+    activity: listActivity(key, { includeMachine: options.wholeCopy, everything: true }),
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules(),
@@ -297,8 +297,8 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
     documents: listDocuments(key).length,
     todos: listTasks(key).length,
     calendarEvents: listEvents(key).length,
-    finishedWork: listFinishedTasks(key).length,
-    activity: listActivity(key).length,
+    finishedWork: countFinishedTasks(key),
+    activity: countActivity(key),
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules().length,
