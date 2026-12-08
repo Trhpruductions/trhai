@@ -65,7 +65,16 @@ export type MemoryAuditEntry = {
  * the oldest unpinned move to the archive (the owner, 2026-12-08: "remember everything"), which
  * listing, search and "what do you know about me" still read.
  */
-export const maxMemoriesPerSession = 2000;
+export const maxMemoriesPerSession = memoryCapFromEnvironment();
+
+/**
+ * 2,000, unless a test asks for fewer (ASSIST_MEMORY_CAP): the archive's tests need a session past the
+ * cap, and 2,000 saves of an encrypted file took four minutes of the suite.
+ */
+function memoryCapFromEnvironment(): number {
+  const asked = Number(process.env.ASSIST_MEMORY_CAP);
+  return Number.isInteger(asked) && asked > 0 ? asked : 2000;
+}
 /** How many memories are fed back into a single reply. */
 export const memoryRetrievalLimit = 5;
 /** The endpoint is unauthenticated, so session count is capped too. */
