@@ -299,3 +299,33 @@ test("a realistic reply reads as prose", () => {
 
   assert.equal(spoken, "Here's how. Steps. Install it. Run it. (1 line of bash code) That's it.");
 });
+
+// Tables. Until 2026-12-08 there were none, and a database query's rows - or
+// any table a model wrote - showed in chat as one long line of pipes.
+
+test("a table is read as a header, its alignment and its rows", () => {
+  const blocks = parseMarkdown("Here they are:\n| Name | Qty | Price |\n|:-----|:---:|------:|\n| **Tea** | 2 | 3.50 |\n| Milk | 1 |\n| Cake | 4 | 2 | extra |\n4 rows.");
+  assert.deepEqual(blocks.map((block) => block.kind), ["paragraph", "table", "paragraph"], "the line without a pipe under it stays a sentence");
+  const table = blocks[1];
+  assert.equal(table.kind, "table");
+  if (table.kind !== "table") return;
+  assert.deepEqual(table.header.map(inlineText), ["Name", "Qty", "Price"]);
+  assert.deepEqual(table.align, ["left", "center", "right"]);
+  assert.deepEqual(table.rows.map((row) => row.map(inlineText)), [["Tea", "2", "3.50"], ["Milk", "1", ""], ["Cake", "4", "2"]], "a short row is filled and a long one cut");
+  assert.equal(table.rows[0][0][0].kind, "bold", "a cell keeps its formatting");
+});
+
+test("an escaped pipe and a pipe inside code are not columns; a sentence with a pipe is not a table", () => {
+  const table = first("| a | b |\n|---|---|\n| x \\| y | `p|q` |");
+  assert.equal(table.kind, "table");
+  if (table.kind !== "table") return;
+  assert.deepEqual(table.rows[0].map(inlineText), ["x | y", "p|q"]);
+  assert.equal(table.rows[0][1][0].kind, "code");
+  assert.deepEqual(parseMarkdown("use a | b to pipe\nand more").map((block) => block.kind), ["paragraph"]);
+  assert.equal(first("A | B\n--|--\n1 | 2").kind, "table", "the outer pipes are optional");
+});
+
+test("a table is announced, not read cell by cell", () => {
+  assert.equal(speakableText("Done.\n\n| name | city |\n| --- | --- |\n| Ada | London |\n| Grace | New York |\n\n2 rows."), "Done. (a table of 2 rows: name, city) 2 rows.");
+  assert.equal(speakableText("| only |\n|---|\n| one |"), "(a table of 1 row: only)");
+});

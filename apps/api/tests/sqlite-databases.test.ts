@@ -83,6 +83,14 @@ test("a query reads, caps rows and cells, and shows blobs by size", async () => 
   const text = formatQueryResult(people);
   assert.match(text, /\| name \| note \| photo \|/);
   assert.match(text, /\| Grace \| x+… \| NULL \|/);
+  // What chat shows: a table, then the count as a sentence - not one line of pipes (seen in the
+  // live view 2026-12-08). A pipe inside a value stays in its cell.
+  const { inlineText, parseMarkdown } = await import("@ascend/shared");
+  const shown = parseMarkdown(formatQueryResult({ columns: ["name", "said"], rows: [["Ada", "a | b"], ["Linus", null]], truncated: false }));
+  assert.deepEqual(shown.map((block) => block.kind), ["table", "paragraph"]);
+  const table = shown[0];
+  assert.ok(table.kind === "table");
+  assert.deepEqual(table.rows.map((row) => row.map(inlineText)), [["Ada", "a | b"], ["Linus", "NULL"]]);
 
   const orders = await queryDatabase(file, "select * from orders");
   assert.equal(orders.rows.length, maxQueryRows);

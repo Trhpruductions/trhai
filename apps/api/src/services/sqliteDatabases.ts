@@ -403,7 +403,8 @@ export function formatQueryResult(result: QueryResult): string {
     ...result.rows.map((row) => `| ${row.map(show).join(" | ")} |`)
   ];
   const count = `${result.rows.length} row${result.rows.length === 1 ? "" : "s"}${result.truncated ? ` shown; there are more (only the first ${maxQueryRows} are given - narrow the query or count with COUNT(*))` : ""}.`;
-  return `${lines.join("\n")}\n${count}`;
+  // A blank line between: in Markdown a line straight under a table can be read as one more row.
+  return `${lines.join("\n")}\n\n${count}`;
 }
 
 /** A description as text: each table, its columns, how many rows. */
