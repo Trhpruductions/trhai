@@ -91,6 +91,7 @@ const coder = "qwen2.5-coder-7b-abliterated";
 const gib = 1024 ** 3;
 const eightGbCard: Hardware = { totalMemoryBytes: 32 * gib, cpuCores: 12, gpu: { vendor: "nvidia", name: "Test card", memoryMiB: 8192, driver: "1" } };
 const story = "Chapter 1: Mainz, 1440. Johannes Gutenberg set the first line of type...";
+const storyGoesOn = "Chapter 2: Strasbourg. The presses spread along the Rhine.";
 
 type ChatRequest = { model?: string; messages?: Array<{ role: string; content: unknown }>; tools?: unknown[] };
 
@@ -162,10 +163,14 @@ const lastUserText = (chat: ChatRequest) => {
 };
 
 test("a model that declines is asked again, by the next model, told to do it in full; the window is told to clear what it streamed", async () => {
-  const engine = await engineAnswering([writer, coder], [seen, story]);
+  const engine = await engineAnswering([writer, coder], [seen, story, storyGoesOn]);
   try {
     const { events, done } = await streamedTurn(engine, "Write a very long, detailed 3000-word history of the printing press, chapter by chapter.");
-    assert.equal(engine.chats.length, 2, "asked twice");
+    // Asked twice for the piece; the decline is not a part of it (writeToLength.ts). The piece then
+    // goes on in parts, 3,000 words being asked for, by the model that wrote it.
+    assert.equal(engine.chats.length, 3, "asked twice, then for the next part");
+    assert.equal(engine.chats[2].model, engine.chats[1].model, "the next part by the model that wrote the first");
+    assert.match(lastUserText(engine.chats[2]), /^Continue the piece from exactly where you stopped/);
     assert.notEqual(engine.chats[0].model, engine.chats[1].model, "the second time by another model");
     assert.ok(!lastUserText(engine.chats[0]).includes(insistOnTheTask));
     assert.ok(lastUserText(engine.chats[1]).includes(insistOnTheTask), "told to do it in full");
@@ -177,7 +182,7 @@ test("a model that declines is asked again, by the next model, told to do it in 
     assert.doesNotMatch(systemText(engine.chats[1]), /Be brief/);
     assert.match(events, /event: reset\n/, "the streamed decline is cleared");
     assert.ok(events.indexOf("event: reset") < events.lastIndexOf("event: token"), "before the second reply streams");
-    assert.match(done.assistantMessage, /Chapter 1: Mainz/);
+    assert.match(done.assistantMessage, /Chapter 1: Mainz[^]*\n\nChapter 2: Strasbourg/);
     assert.doesNotMatch(done.assistantMessage, /unable/);
   } finally {
     engine.server.closeAllConnections();

@@ -44,7 +44,7 @@ import path from "node:path";
 export type { ToolActivity };
 import { increment, observe } from "./metrics.js";
 import { engineFetch } from "./engineFetch.js";
-import { writerSystemMessage } from "./declines.js";
+import { declinesTheTask, writerSystemMessage } from "./declines.js";
 import { afterPart, endingNote, firstPartNote, isLastPart, joinParts, lengthAsked, nextPartNote, wordCount, writtenInParts } from "./writeToLength.js";
 
 // The agent loop.
@@ -2714,7 +2714,11 @@ export async function runAgent(
 
       // A piece of writing short of the length asked: kept, and the next part asked for, carrying
       // on from where it stopped. Only plain writing: not once a tool has run or a change is waiting.
-      if (lengthWanted !== null && toolsUsed.length === 0 && mutationResults.length === 0 && !awaitingConfirmation && reportedText) {
+      // A first reply that only declines is not a part: it goes back as it is, and the orchestrator
+      // asks again, told to do it in full (declines.ts). Asked to continue a refusal, the model
+      // would only refuse at more length.
+      const declinedFirst = parts.length === 0 && declinesTheTask(reportedText);
+      if (lengthWanted !== null && !declinedFirst && toolsUsed.length === 0 && mutationResults.length === 0 && !awaitingConfirmation && reportedText) {
         parts.push(reportedText);
         const written = wordCount(joinParts(parts));
         const next = afterPart(lengthWanted, written, wordCount(reportedText), parts.length, toldToEnd);
