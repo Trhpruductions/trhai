@@ -85,9 +85,16 @@ export function registerPrivacyRoutes(app: Express): void {
     const includesSchedules = mayHandleWholeCopy(principal.role);
     const asked = Number(req.query.limit);
     const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, maxEntriesPerPerson) : maxEntriesPerPerson;
+    // Older pages come from the archive: `before` is the time of the oldest entry already shown.
+    const before = typeof req.query.before === "string" && !Number.isNaN(Date.parse(req.query.before)) ? req.query.before : undefined;
+    // How many of the entries at exactly that time were shown already: a page can end inside a millisecond.
+    const shown = Number(req.query.shownAtBefore);
+    const shownAtBefore = before && Number.isInteger(shown) && shown > 0 ? shown : 0;
+    // One more than asked, to say whether there is anything older without a second read.
+    const found = subject ? listActivity(subject.key, { includeMachine: includesSchedules, limit: limit + 1, before, shownAtBefore }) : [];
     res.setHeader("Cache-Control", "no-store");
     res.json({
-      data: { entries: subject ? listActivity(subject.key, { includeMachine: includesSchedules, limit }) : [], includesSchedules },
+      data: { entries: found.slice(0, limit), includesSchedules, more: found.length > limit },
       traceId
     });
   });

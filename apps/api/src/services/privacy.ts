@@ -9,7 +9,7 @@ import {
 } from "./accounts.js";
 import { redactAuditSubject } from "./audit.js";
 import { forgetAccountInInvitations } from "./invitations.js";
-import { eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
+import { countActivity, eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
 import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
@@ -256,7 +256,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     calendar: listEvents(key),
     currentWork: getTask(key),
     finishedWork: listFinishedTasks(key),
-    activity: listActivity(key, { includeMachine: options.wholeCopy }),
+    activity: listActivity(key, { includeMachine: options.wholeCopy, everything: true }),
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules(),
@@ -293,7 +293,7 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
     todos: listTasks(key).length,
     calendarEvents: listEvents(key).length,
     finishedWork: listFinishedTasks(key).length,
-    activity: listActivity(key).length,
+    activity: countActivity(key),
     thisCopy: options.wholeCopy
       ? {
         schedules: listSchedules().length,

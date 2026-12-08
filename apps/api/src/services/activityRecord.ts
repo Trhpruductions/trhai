@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
@@ -43,7 +44,10 @@ export type ActivityEntry = {
   unattended?: boolean;
 };
 
+/** The newest entries kept in the record itself, for the screen; older ones are archived, never dropped. */
 export const maxEntriesPerPerson = 300;
+/** Entries are moved to the archive this many at a time, so it is written once per this many runs, not after every one. */
+export const archiveBatch = 100;
 const maxPeople = 200;
 const outcomes: ActivityOutcome[] = ["ran", "no-result", "held", "approved", "declined"];
 
@@ -66,7 +70,7 @@ function load(): void {
     const parsed = readProtectedJsonFile(recordPath) as { people?: Array<{ key?: unknown; entries?: unknown }> };
     for (const person of parsed.people ?? []) {
       if (typeof person?.key !== "string" || !Array.isArray(person.entries)) continue;
-      byPerson.set(person.key, person.entries.filter(isEntry).slice(-maxEntriesPerPerson));
+      byPerson.set(person.key, person.entries.filter(isEntry));
     }
   } catch {
     // An unreadable record must not stop a tool from running; it starts again.
@@ -145,49 +149,156 @@ export function recordActivity(key: string | undefined, entry: Omit<ActivityEntr
   if (entry.action) clean.action = entry.action.slice(0, 80);
   if (entry.unattended || fromSchedule) clean.unattended = true;
   entries.push(clean);
-  // Most recently active last, so the person least recently seen is the one dropped.
+  // Past the record's size, the oldest batch goes to the archive: nothing is forgotten (the owner,
+  // 2026-12-08: "remember everything"), and the record the screen reads stays small.
+  if (entries.length >= maxEntriesPerPerson + archiveBatch) archiveEntries(owner, entries.splice(0, entries.length - maxEntriesPerPerson));
+  // Most recently active last, so the person least recently seen is the one moved out.
   byPerson.delete(owner);
-  byPerson.set(owner, entries.slice(-maxEntriesPerPerson));
+  byPerson.set(owner, entries);
   while (byPerson.size > maxPeople) {
     const oldest = byPerson.keys().next().value;
     if (oldest === undefined || oldest === owner) break;
+    archiveEntries(oldest, byPerson.get(oldest) ?? []);
     byPerson.delete(oldest);
   }
   saveSoon();
 }
 
-/** Newest first: the person's own entries, and the schedules' runs on this PC when asked for. */
-export function listActivity(key: string | undefined, options: { includeMachine?: boolean; limit?: number } = {}): ActivityEntry[] {
+/**
+ * Newest first: the person's own entries, and the schedules' runs on this PC when asked for.
+ * The record holds the newest; `before` (the time of the oldest entry already shown) pages back
+ * through the archive, and `everything` returns the lot, for a copy of the person's data.
+ * Several entries can share a millisecond, so a page can end part-way through them: `shownAtBefore`
+ * says how many of those at exactly `before` were already shown, and only those are skipped.
+ */
+export function listActivity(
+  key: string | undefined,
+  options: { includeMachine?: boolean; limit?: number; before?: string; shownAtBefore?: number; everything?: boolean } = {}
+): ActivityEntry[] {
   load();
-  const own = key && !isMachineKey(key) ? byPerson.get(key) ?? [] : [];
-  const machine = options.includeMachine ? byPerson.get(machineKey) ?? [] : [];
-  // Each list is kept oldest first; reversed before a stable sort, entries made in the
-  // same millisecond still come out newest first.
-  return [...[...own].reverse(), ...[...machine].reverse()]
-    .sort((left, right) => right.at.localeCompare(left.at))
-    .slice(0, options.limit ?? maxEntriesPerPerson);
+  const keys = [...(key && !isMachineKey(key) ? [key] : []), ...(options.includeMachine ? [machineKey] : [])];
+  const before = options.before;
+  const skip = before === undefined ? 0 : Math.max(0, Math.floor(options.shownAtBefore ?? 0));
+  const limit = options.everything ? Number.POSITIVE_INFINITY : (options.limit ?? maxEntriesPerPerson) + skip;
+  const newestFirst = (entries: ActivityEntry[]) =>
+    // Each list is kept oldest first; reversed before a stable sort, entries made in the
+    // same millisecond still come out newest first.
+    entries.reverse().filter((entry) => before === undefined || entry.at <= before).sort((left, right) => right.at.localeCompare(left.at));
+  const page = (found: ActivityEntry[]) => {
+    let skipped = 0;
+    return found.filter((entry) => entry.at !== before || ++skipped > skip).slice(0, limit - skip);
+  };
+  const found = newestFirst(keys.flatMap((owner) => [...(byPerson.get(owner) ?? [])]));
+  if (found.length >= limit && !options.everything) return page(found);
+  // Older than the record: the archive, a month at a time, newest month first, until there are enough.
+  const months = [...new Set(keys.flatMap((owner) => archivedMonths(owner)))].sort().reverse();
+  for (const month of months) {
+    if (before !== undefined && month > before.slice(0, 7)) continue;
+    found.push(...newestFirst(keys.flatMap((owner) => readArchiveMonth(owner, month))));
+    if (found.length >= limit) break;
+  }
+  return page(found);
 }
 
-/** Erase one person's record. Returns how many entries went. Never the PC's own record. */
+/** How many entries a person has altogether, in the record and the archive. */
+export function countActivity(key: string | undefined, options: { includeMachine?: boolean } = {}): number {
+  return listActivity(key, { ...options, everything: true }).length;
+}
+
+/** Erase one person's record and archive. Returns how many entries went. Never the PC's own record. */
 export function eraseActivity(key: string): number {
   if (isMachineKey(key)) return 0;
   load();
-  const count = byPerson.get(key)?.length ?? 0;
+  const count = countActivity(key);
   if (byPerson.delete(key)) save();
+  eraseArchive(key);
   return count;
 }
 
-/** Erase the schedules' runs - part of erasing the whole copy. */
+/** Erase the schedules' runs, record and archive - part of erasing the whole copy. */
 export function eraseMachineActivity(): number {
   load();
-  const count = byPerson.get(machineKey)?.length ?? 0;
+  const count = listActivity(undefined, { includeMachine: true, everything: true }).length;
   if (byPerson.delete(machineKey)) save();
+  eraseArchive(machineKey);
   return count;
+}
+
+// The archive: entries past the record's size, kept rather than dropped. One encrypted file per
+// person per month (activity-archive/<person>/<YYYY-MM>.json); the person's folder is named by a
+// hash of their key, so a session id can never name a path. Written a batch at a time.
+const archiveRoot = process.env.ASSIST_ACTIVITY_ARCHIVE_DIR ?? path.join(path.dirname(recordPath), "activity-archive");
+/** With persistence off (tests, a copy that keeps nothing on disk) the archive is kept in memory. */
+const archiveInMemory = new Map<string, Map<string, ActivityEntry[]>>();
+
+function archiveFolder(owner: string): string {
+  return path.join(archiveRoot, createHash("sha256").update(owner).digest("hex").slice(0, 24));
+}
+
+function archiveEntries(owner: string, entries: ActivityEntry[]): void {
+  if (!entries.length) return;
+  const byMonth = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const month = entry.at.slice(0, 7);
+    byMonth.set(month, [...(byMonth.get(month) ?? []), entry]);
+  }
+  for (const [month, moved] of byMonth) {
+    if (!persistenceEnabled) {
+      const months = archiveInMemory.get(owner) ?? new Map<string, ActivityEntry[]>();
+      months.set(month, [...(months.get(month) ?? []), ...moved]);
+      archiveInMemory.set(owner, months);
+      continue;
+    }
+    try {
+      const file = path.join(archiveFolder(owner), `${month}.json`);
+      mkdirSync(path.dirname(file), { recursive: true });
+      const kept = existsSync(file) ? readArchiveFile(file) : [];
+      const temp = `${file}.tmp`;
+      assertProtectedJsonWritable(file);
+      writeProtectedJsonFile(temp, { version: 1, entries: [...kept, ...moved] });
+      renameSync(temp, file);
+      recordPersistSuccess("activity archive");
+    } catch (error) {
+      // Reported, and never allowed to fail what it was recording.
+      recordPersistFailure("activity archive", error);
+    }
+  }
+}
+
+function readArchiveFile(file: string): ActivityEntry[] {
+  try {
+    const parsed = readProtectedJsonFile(file) as { entries?: unknown };
+    return Array.isArray(parsed.entries) ? parsed.entries.filter(isEntry) : [];
+  } catch {
+    return [];
+  }
+}
+
+function archivedMonths(owner: string): string[] {
+  if (!persistenceEnabled) return [...(archiveInMemory.get(owner)?.keys() ?? [])];
+  try {
+    return readdirSync(archiveFolder(owner)).filter((name) => /^\d{4}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 7));
+  } catch {
+    return [];
+  }
+}
+
+function readArchiveMonth(owner: string, month: string): ActivityEntry[] {
+  if (!persistenceEnabled) return [...(archiveInMemory.get(owner)?.get(month) ?? [])];
+  return readArchiveFile(path.join(archiveFolder(owner), `${month}.json`));
+}
+
+function eraseArchive(owner: string): void {
+  archiveInMemory.delete(owner);
+  if (!persistenceEnabled) return;
+  rmSync(archiveFolder(owner), { recursive: true, force: true });
 }
 
 /** Test seam. */
 export function resetActivity(): void {
   loaded = true;
   byPerson.clear();
+  archiveInMemory.clear();
+  if (persistenceEnabled) rmSync(archiveRoot, { recursive: true, force: true });
   save();
 }

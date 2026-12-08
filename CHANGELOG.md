@@ -8,6 +8,16 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Nothing AETHQORIN did is forgotten**: Settings > Activity kept the latest 300 actions per person and
+  dropped the rest, and a person not seen for a while (past 200) was dropped whole. The owner (2026-12-08):
+  "it should save everything they ask to do and remember everything". Now the newest 300 stay in the record
+  the screen reads, and older ones move, a hundred at a time, into monthly archive files per person
+  (`activity-archive/<hash of the person>/<YYYY-MM>.json`, encrypted like the record; the folder is named by a
+  hash, so a session id never names a path). A person moved out of the record is archived, not erased. The
+  screen has "Show older", which pages back through the archive (`/v1/activity?before=…&shownAtBefore=…`:
+  actions made in the same millisecond are never skipped or repeated across pages). A copy of the person's
+  data includes all of it, the count under Privacy counts all of it, and erasing removes the archive too.
+  TASKS P3-2 (proposed memories, kept only after a yes) is dropped, by the owner's decision.
 - **A piece of writing is as long as was asked for**: in the card check of 2026-12-08, "a 3000-word essay on
   the history of the printing press" came back as a good essay of 891 words. Nothing cut it short (a reply may
   run to the model's whole window); the 7B model simply concludes there, as small models do, whatever the
