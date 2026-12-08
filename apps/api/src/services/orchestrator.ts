@@ -21,6 +21,7 @@ import { answerClockQuestion } from "./clockQuestion.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
 import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
+import { parseDatabaseLookup } from "./sqliteDatabases.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
@@ -308,6 +309,10 @@ export async function runAssistantOrchestrator(
   // "git status", "show the last 5 commits in my-app": git's own answer, no model.
   const gitLookup = await resolveGitLookup(input, effectiveMessage);
   if (gitLookup) return gitLookup;
+
+  // "list databases", "what's in shop.db": the database's own answer, no model.
+  const databaseLookup = approving ? null : await resolveDatabaseLookup(input, effectiveMessage);
+  if (databaseLookup) return databaseLookup;
 
   // Images sent with the message go to the vision model with the question.
   const looking = !approving && !resuming ? await resolveImages(input) : null;
@@ -1086,6 +1091,24 @@ async function resolveGitLookup(input: OrchestratorInput, effectiveMessage: stri
     }
   );
   return deterministicResult(effectiveMessage, result.ok ? gitReplyForChat(asked.tool, result.content) : result.content, result.ok ? "git" : "failed");
+}
+
+/** A plain look at databases, answered by the tool itself; see parseDatabaseLookup. */
+async function resolveDatabaseLookup(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const asked = parseDatabaseLookup(effectiveMessage);
+  if (!asked) return null;
+  if (input.sessionId) setActivity(input.sessionId, asked.tool);
+  const result = await runTool(
+    { name: asked.tool, arguments: { ...asked.args } },
+    {
+      memories: [],
+      knowledge: [],
+      request: effectiveMessage,
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+      ...(input.unattended ? { unattended: true } : {})
+    }
+  );
+  return deterministicResult(effectiveMessage, result.content, result.ok ? "database" : "failed");
 }
 
 export const screenNotShared = "I can only see your screen when a picture of it comes with your message. "

@@ -180,6 +180,34 @@ export function asksToChangeADatabase(message: string): boolean {
   return /^(?:(?:please|ok(?:ay)?|now|and|then)[\s,]+)*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:insert|add|update|delete|remove|drop|alter|rename|change|set|create|fix|clear|empty|put)\b/i.test(text);
 }
 
+// --- plain lookups, answered without a model -----------------------------------
+
+export type DatabaseLookup =
+  | { tool: "list_databases"; args: Record<string, never> }
+  | { tool: "describe_database"; args: { database: string } }
+  | { tool: "query_database"; args: { database: string; sql: string } };
+
+const databaseFileName = String.raw`["']?([^\s"']+\.(?:db|sqlite3?|db3))["']?`;
+const listingAsk = /^(?:(?:please|ok(?:ay)?)[\s,]+)?(?:(?:can|could|would) you\s+)?(?:list|find|show(?:\s+me)?|what are)\s+(?:all\s+)?(?:my\s+|the\s+)?(?:sqlite\s+)?databases(?:\s+(?:are\s+)?(?:there|here|in\s+(?:my|the)\s+workspace))?[\s?.!]*$/i;
+const listingQuestion = /^(?:what|which)\s+(?:sqlite\s+)?databases\s+(?:are\s+there|do\s+(?:i|we)\s+have|are\s+in\s+(?:my|the)\s+workspace)[\s?.!]*$/i;
+const describingAsk = new RegExp(String.raw`^(?:(?:please|ok(?:ay)?)[\s,]+)?(?:(?:can|could|would) you\s+)?(?:describe|(?:show|list)(?:\s+me)?(?:\s+the)?\s+(?:tables|schema)\s+(?:in|of)|what(?:'s| is)\s+in|what\s+tables\s+(?:are|does)\s+(?:in\s+)?)\s*` + databaseFileName + String.raw`(?:\s+have)?[\s?.!]*$`, "i");
+const queryingAsk = new RegExp(String.raw`^(?:query|run\s+(?:this\s+)?(?:query\s+)?(?:on|in|against))\s+` + databaseFileName + String.raw`\s*[:,]?\s*((?:select|with|pragma|explain)\b[\s\S]+)$`, "i");
+
+/**
+ * A message that is nothing but a look at databases: "list databases", "what's in shop.db",
+ * "show the tables in data/app.sqlite", "query shop.db: select * from customers". Anything worded
+ * beyond the lookup is the model's.
+ */
+export function parseDatabaseLookup(message: string): DatabaseLookup | null {
+  const text = (message ?? "").trim();
+  if (listingAsk.test(text) || listingQuestion.test(text)) return { tool: "list_databases", args: {} };
+  const querying = queryingAsk.exec(text);
+  if (querying) return { tool: "query_database", args: { database: querying[1], sql: querying[2].trim() } };
+  const describing = describingAsk.exec(text);
+  if (describing) return { tool: "describe_database", args: { database: describing[1] } };
+  return null;
+}
+
 /** Kinds of statement that only read. Anything else is a change, and goes through change_database. */
 const readingKinds = new Set(["SELECT", "WITH", "EXPLAIN", "VALUES", "PRAGMA"]);
 

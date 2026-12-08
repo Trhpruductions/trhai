@@ -18,7 +18,8 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   stopped after 15 seconds: Node's SQLite is synchronous and would otherwise hold every request behind a slow
   query. Outside the workspace needs machine access; a scheduled run cannot change a database. Offered only when a
   request is about a database; a plain "add ... to the ... table" holds the turn to `change_database`.
-  The Tool Center has a Databases area. 67 tools now.
+  "list databases", "what's in shop.db?" and "query shop.db: SELECT ..." are answered by the tools themselves,
+  with no model. The Tool Center has a Databases area. 67 tools now.
 - **Reading the drives no longer holds the app**: the free space on each drive is read with PowerShell, at
   most once a minute, and the set-up screen asks every second while it downloads. Each read after the first
   ran synchronously, holding the whole API while PowerShell started and answered: a second or two on a

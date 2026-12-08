@@ -165,6 +165,26 @@ test("a yes runs the change exactly as it was shown; a no changes nothing", asyn
   assert.deepEqual(names(file), ["Ada"]);
 });
 
+test("a plain look at databases is answered without a model", async () => {
+  const { parseDatabaseLookup } = await import("../src/services/sqliteDatabases.js");
+  assert.deepEqual(parseDatabaseLookup("list databases"), { tool: "list_databases", args: {} });
+  assert.deepEqual(parseDatabaseLookup("What databases are there?"), { tool: "list_databases", args: {} });
+  assert.deepEqual(parseDatabaseLookup("what's in shop.db?"), { tool: "describe_database", args: { database: "shop.db" } });
+  assert.deepEqual(parseDatabaseLookup("show me the tables in data/app.sqlite"), { tool: "describe_database", args: { database: "data/app.sqlite" } });
+  assert.deepEqual(parseDatabaseLookup("what tables does shop.db have"), { tool: "describe_database", args: { database: "shop.db" } });
+  assert.deepEqual(parseDatabaseLookup("query shop.db: SELECT name FROM customers"), { tool: "query_database", args: { database: "shop.db", sql: "SELECT name FROM customers" } });
+  for (const message of ["list databases I should learn", "what's in shop.db and why is it slow", "query shop.db: delete from customers", "what is a database?"]) {
+    assert.equal(parseDatabaseLookup(message), null, message);
+  }
+
+  shop();
+  const described = await runAssistantOrchestrator({ mode: "general", sessionId: "db-lookup", userMessage: "what's in shop.db?" });
+  assert.equal(described.strategy, "database");
+  assert.match(described.assistantMessage, /^shop\.db: 1 table\n- customers \(2 rows\)/);
+  const queried = await runAssistantOrchestrator({ mode: "general", sessionId: "db-lookup", userMessage: "query shop.db: select count(*) as people from customers" });
+  assert.match(queried.assistantMessage, /\| people \|\n\| --- \|\n\| 2 \|/);
+});
+
 test("in the agent loop, a change asked for is held for the person, not run", async () => {
   const file = shop();
   const { fakeEngine } = await import("./helpers/fakeEngine.js");
