@@ -187,7 +187,9 @@ export type DatabaseLookup =
   | { tool: "describe_database"; args: { database: string } }
   | { tool: "query_database"; args: { database: string; sql: string } };
 
-const databaseFileName = String.raw`["']?([^\s"']+\.(?:db|sqlite3?|db3))["']?`;
+// A database file ("shop.db"), or a name that may be a saved server ("game-server", "game-server/qbcore");
+// a name counts only when the caller says it is saved (parseDatabaseLookup's isSavedServer).
+const databaseFileName = String.raw`["']?([^\s"']+\.(?:db|sqlite3?|db3)|[a-z0-9][a-z0-9_-]{0,39}(?:/[A-Za-z0-9_$-]{1,64})?)["']?`;
 const listingAsk = /^(?:(?:please|ok(?:ay)?)[\s,]+)?(?:(?:can|could|would) you\s+)?(?:list|find|show(?:\s+me)?|what are)\s+(?:all\s+)?(?:my\s+|the\s+)?(?:sqlite\s+)?databases(?:\s+(?:are\s+)?(?:there|here|in\s+(?:my|the)\s+workspace))?[\s?.!]*$/i;
 const listingQuestion = /^(?:what|which)\s+(?:sqlite\s+)?databases\s+(?:are\s+there|do\s+(?:i|we)\s+have|are\s+in\s+(?:my|the)\s+workspace)[\s?.!]*$/i;
 const describingAsk = new RegExp(String.raw`^(?:(?:please|ok(?:ay)?)[\s,]+)?(?:(?:can|could|would) you\s+)?(?:describe|(?:show|list)(?:\s+me)?(?:\s+the)?\s+(?:tables|schema)\s+(?:in|of)|what(?:'s| is)\s+in|what\s+tables\s+(?:are|does)\s+(?:in\s+)?)\s*` + databaseFileName + String.raw`(?:\s+have)?[\s?.!]*$`, "i");
@@ -198,13 +200,15 @@ const queryingAsk = new RegExp(String.raw`^(?:query|run\s+(?:this\s+)?(?:query\s
  * "show the tables in data/app.sqlite", "query shop.db: select * from customers". Anything worded
  * beyond the lookup is the model's.
  */
-export function parseDatabaseLookup(message: string): DatabaseLookup | null {
+export function parseDatabaseLookup(message: string, isSavedServer: (name: string) => boolean = () => false): DatabaseLookup | null {
   const text = (message ?? "").trim();
   if (listingAsk.test(text) || listingQuestion.test(text)) return { tool: "list_databases", args: {} };
+  // "what's in the garage" is not a database: a bare name is one only when it is a saved server.
+  const known = (target: string) => /\.(?:db|sqlite3?|db3)$/i.test(target) || isSavedServer(target);
   const querying = queryingAsk.exec(text);
-  if (querying) return { tool: "query_database", args: { database: querying[1], sql: querying[2].trim() } };
+  if (querying && known(querying[1])) return { tool: "query_database", args: { database: querying[1], sql: querying[2].trim() } };
   const describing = describingAsk.exec(text);
-  if (describing) return { tool: "describe_database", args: { database: describing[1] } };
+  if (describing && known(describing[1])) return { tool: "describe_database", args: { database: describing[1] } };
   return null;
 }
 

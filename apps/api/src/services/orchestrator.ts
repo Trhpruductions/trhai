@@ -22,6 +22,8 @@ import type { RunningApp, StartResult } from "./appRunner.js";
 import { setActivity } from "./agentActivity.js";
 import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
 import { parseDatabaseLookup } from "./sqliteDatabases.js";
+import { readConnection } from "./databaseConnections.js";
+import { splitServerTarget } from "./serverDatabases.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
@@ -1095,7 +1097,7 @@ async function resolveGitLookup(input: OrchestratorInput, effectiveMessage: stri
 
 /** A plain look at databases, answered by the tool itself; see parseDatabaseLookup. */
 async function resolveDatabaseLookup(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
-  const asked = parseDatabaseLookup(effectiveMessage);
+  const asked = parseDatabaseLookup(effectiveMessage, (target) => readConnection(splitServerTarget(target).name) !== null);
   if (!asked) return null;
   if (input.sessionId) setActivity(input.sessionId, asked.tool);
   const result = await runTool(

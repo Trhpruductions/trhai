@@ -1,5 +1,6 @@
 import { asksToRunTests } from "./testRunner.js";
 import { asksAboutDatabases, asksToChangeADatabase } from "./sqliteDatabases.js";
+import { mentionsSavedServer } from "./databaseConnections.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
 import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
 import {
@@ -1905,7 +1906,7 @@ export async function runAgent(
         schedules: mentionsScheduling(question),
         // The git tools only when the request is about git; see asksAboutGit.
         git: asksAboutGit(question),
-        databases: asksAboutDatabases(question),
+        databases: asksAboutDatabases(question) || mentionsSavedServer(question),
         // A project's tests only when the request asks for them to be run; see asksToRunTests.
         tests: asksToRunTests(question),
         // (Not for converting a file: "extract the audio from clip.mp4" names a video, and wants neither video tool.)

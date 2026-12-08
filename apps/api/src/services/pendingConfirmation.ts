@@ -173,8 +173,11 @@ export function describePendingAction(pending: PendingConfirmation): {
     case "run_tests":
       return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}` };
     // The database and the exact SQL: a yes is to these statements on this file and nothing else.
+    // On a server no copy is kept first, and that is said before the yes, not after.
     case "change_database":
-      return { verb: "Change this database", target: `${argument("database")}\n\n${argument("sql")}` };
+      return pending.arguments?.server === true
+        ? { verb: "Change this database on a server (no copy is kept first)", target: `${argument("database")}\n\n${argument("sql")}` }
+        : { verb: "Change this database", target: `${argument("database")}\n\n${argument("sql")}` };
     case "delete_app":
       if (pending.arguments?.clearStopped === true) {
         const count = pending.arguments?.count;

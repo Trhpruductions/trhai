@@ -105,6 +105,8 @@ import {
 import { maxSynthesisCharacters, piperStatus, synthesize, type Cadence } from "./services/piperSpeech.js";
 import { describeEmailAccount, knownProviders, readEmailAccount, removeEmailAccount, saveEmailAccount } from "./services/emailAccount.js";
 import { phoneLinkStatus, sendWithAccount } from "./services/messaging.js";
+import { listConnections, readConnection, removeConnection, saveConnection } from "./services/databaseConnections.js";
+import { testServer } from "./services/serverDatabases.js";
 import { extractDocumentText, maxDocumentBytes } from "./services/documentText.js";
 import { maxImagesPerTurn, parseImages, warmVisionModel } from "./services/vision.js";
 import { warmUpEngine, warmUpStatus } from "./services/warmUp.js";
@@ -725,6 +727,40 @@ export function createApp(options: AppOptions = {}) {
   app.delete("/v1/messaging/email", (_req, res) => {
     removeEmailAccount();
     res.json({ data: { email: describeEmailAccount() }, traceId: "trace-local" });
+  });
+
+  // The database servers the database tools reach (MySQL, MariaDB). The password goes in and never
+  // comes back out - see databaseConnections.ts. On a shared copy, changing them is the owner's.
+  app.get("/v1/databases", (_req, res) => {
+    res.json({ data: { servers: listConnections() }, traceId: "trace-local" });
+  });
+
+  app.put("/v1/databases/:name", (req, res) => {
+    const saved = saveConnection({ ...(req.body ?? {}), name: req.params.name });
+    if (!saved.ok) {
+      res.status(400).json({ code: "INVALID_REQUEST", message: saved.message, traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { server: saved.connection, servers: listConnections() }, traceId: "trace-local" });
+  });
+
+  app.delete("/v1/databases/:name", (req, res) => {
+    removeConnection(req.params.name);
+    res.json({ data: { servers: listConnections() }, traceId: "trace-local" });
+  });
+
+  // Connects and asks the server its version - only when the person presses the button for it.
+  app.post("/v1/databases/:name/test", async (req, res) => {
+    const connection = readConnection(req.params.name);
+    if (!connection) {
+      res.status(404).json({ code: "NOT_FOUND", message: "No database server is saved under that name.", traceId: "trace-local" });
+      return;
+    }
+    try {
+      res.json({ data: { ok: true, message: await testServer(connection) }, traceId: "trace-local" });
+    } catch (error) {
+      res.json({ data: { ok: false, message: error instanceof Error ? error.message : String(error) }, traceId: "trace-local" });
+    }
   });
 
   // A test email to the account's own address - sent only when the user

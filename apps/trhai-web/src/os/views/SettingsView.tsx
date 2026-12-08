@@ -10,6 +10,7 @@ import { BillingPanel } from "../../components/BillingPanel";
 import { UpdatesPanel } from "../../components/UpdatesPanel";
 import { SetupPanel } from "../../components/SetupPanel";
 import { MessagingPanel } from "../../components/MessagingPanel";
+import { DatabasesPanel } from "../../components/DatabasesPanel";
 import { VoicePicker } from "../../components/VoicePicker";
 import { PersonalityPicker } from "../../components/PersonalityPicker";
 import { AgentPicker } from "../../components/AgentPicker";
@@ -381,6 +382,7 @@ export function SettingsView() {
           {shownSection === "appearance" ? <AppearancePanel /> : null}
           {shownSection === "keyboard" ? <KeyboardPanel /> : null}
           {shownSection === "messaging" ? <MessagingPanel /> : null}
+          {shownSection === "databases" ? <DatabasesPanel /> : null}
           {shownSection === "notifications" ? <NotificationsPanel /> : null}
           {shownSection === "activity" ? <ActivityPanel /> : null}
           {shownSection === "data" ? <DataPanel /> : null}

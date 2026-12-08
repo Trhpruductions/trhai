@@ -33,10 +33,10 @@ when a request plainly asks for it.
 | 7d | git_commit | 2 | no (never pushes; hooks not run) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7e | git_branch | 2 | no (lists, creates, switches; never deletes or discards) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
 | 7f | git_init | 2 | no (a folder already in a repository is left alone) | git (asksAboutGit), writes | gitTools.ts | yes | 1 | no |
-| 7g | list_databases | 1 | no | databases (asksAboutDatabases) | sqliteDatabases.ts | yes | 1 | no |
-| 7h | describe_database | 1 | no (opened read-only, in a child process with a time limit) | databases (asksAboutDatabases) | sqliteDatabases.ts | yes | 1 | no |
-| 7i | query_database | 1 | no (read-only; one statement; 200 rows) | databases (asksAboutDatabases) | sqliteDatabases.ts | yes | 1 | no |
-| 7j | change_database | 3 | yes (exact SQL shown; a yes replays it as shown; whole copy kept first; one transaction) | databases (asksAboutDatabases), writes, changes | sqliteDatabases.ts | yes | 2 | no |
+| 7g | list_databases | 1 | no (also the saved MySQL/MariaDB servers, or the databases on one) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7h | describe_database | 1 | no (SQLite opened read-only in a child process with a time limit; a server through information_schema) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7i | query_database | 1 | no (read-only file, or START TRANSACTION READ ONLY on a server; one statement; 200 rows) | databases (asksAboutDatabases, a saved server named) | sqliteDatabases.ts, serverDatabases.ts | yes | 2 | a saved server only |
+| 7j | change_database | 3 | yes (exact SQL shown; a yes replays it as shown; one transaction; an SQLite file is copied whole first, a server is not and the confirmation says so) | databases (asksAboutDatabases, a saved server named), writes, changes | sqliteDatabases.ts, serverDatabases.ts | yes | 3 | a saved server only |
 | 8 | read_file | 1 | no | always (not when `readers` false) | workspace.ts, documentText.ts | yes | 23 | no |
 | 9 | search_files | 1 | no | always | searchFiles (in file) | yes | 2 | no |
 | 10 | calculate | 1 | no | arithmetic | arithmetic.ts | yes | 11 | no |
@@ -117,8 +117,8 @@ the person's own SMTP/text account); the model downloads in Settings do too. Eve
 
 ## Not tools (asked for, absent)
 
-GitHub (pull requests, issues, pushing: the git tools never push), database servers (MySQL, MariaDB, Postgres:
-the database tools read and change SQLite files only), deployment and health checks,
+GitHub (pull requests, issues, pushing: the git tools never push), Postgres and other database servers (the database
+tools reach SQLite files and MySQL/MariaDB servers), deployment and health checks,
 project management, test generation, dependency auditing, code-quality analysis: none exists as a tool.
 `run_command` can run `gh`, `npm audit` and the like when machine access is on, which is how such work happens
 today, without the structure, verification or audit a dedicated tool would give. See ROADMAP.md.

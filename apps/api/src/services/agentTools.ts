@@ -78,6 +78,9 @@ import {
   queryDatabase, splitStatements
 } from "./sqliteDatabases.js";
 import { backupCopyPath, recordBackup } from "./fileBackups.js";
+import { listConnections, readConnection, type DatabaseConnection } from "./databaseConnections.js";
+import { authorityMode } from "./access.js";
+import { changeServer, commitsOnItsOwn, describeServer, queryServer, serverChangeRefusal, splitServerTarget } from "./serverDatabases.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 
 // What the assistant can actually do.
@@ -338,6 +341,8 @@ export type ToolContext = {
    */
   authorApp?: (description: string, cancel?: AbortSignal) => Promise<{ ok: true; text: string } | { ok: false; reason: string }>;
 };
+
+const databaseArgument = "The database file's path, or the name of a database server saved in Settings > Databases; add /<database> for one database on it, as in game-server/qbcore.";
 
 export const toolDefinitions: ToolDefinition[] = [
   {
@@ -828,11 +833,12 @@ export const toolDefinitions: ToolDefinition[] = [
       name: "list_databases",
       description:
         "Find the SQLite databases (.db, .sqlite, .sqlite3, .db3) in a folder and the folders inside it, "
-        + "with each one's size and when it last changed.",
+        + "with each one's size and when it last changed, and the MySQL or MariaDB servers saved in Settings > Databases. "
+        + "Given a saved server's name, lists the databases on that server.",
       parameters: {
         type: "object",
         properties: {
-          folder: { type: "string", description: "Where to look. Omit for the workspace." }
+          folder: { type: "string", description: "Where to look, or a saved server's name. Omit for the workspace." }
         },
         required: []
       }
@@ -843,12 +849,12 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "describe_database",
       description:
-        "Show what is in an SQLite database: its tables and views, each one's columns, and how many rows each table has. "
+        "Show what is in a database: its tables and views, each one's columns, and how many rows each table has. "
         + "Look at this before writing a query, so the query names columns that exist.",
       parameters: {
         type: "object",
         properties: {
-          database: { type: "string", description: "The database file's path." }
+          database: { type: "string", description: databaseArgument }
         },
         required: ["database"]
       }
@@ -859,13 +865,13 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "query_database",
       description:
-        "Run one SQL query that reads (SELECT, WITH, PRAGMA, EXPLAIN) on an SQLite database and get the rows, "
-        + `at most ${maxQueryRows}. The database is opened read-only, so a query can never change it. `
+        "Run one SQL query that reads (SELECT, WITH, SHOW, PRAGMA, EXPLAIN) on a database and get the rows, "
+        + `at most ${maxQueryRows}. It runs read-only, so a query can never change anything. `
         + "To count or total, ask SQL for it (COUNT, SUM, GROUP BY) rather than reading every row.",
       parameters: {
         type: "object",
         properties: {
-          database: { type: "string", description: "The database file's path." },
+          database: { type: "string", description: databaseArgument },
           sql: { type: "string", description: "One SQL statement that reads." }
         },
         required: ["database", "sql"]
@@ -877,13 +883,14 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "change_database",
       description:
-        "Change an SQLite database: INSERT, UPDATE, DELETE, CREATE, ALTER or DROP. The person sees the exact SQL and says yes "
-        + "before it runs. A whole copy of the database is kept first, and every statement runs in one transaction: "
-        + "all of it happens, or none of it. Use query_database first to check which rows the change will touch.",
+        "Change a database: INSERT, UPDATE, DELETE, CREATE, ALTER or DROP. The person sees the exact SQL and says yes "
+        + "before it runs, and every statement runs in one transaction: all of it happens, or none of it. For an SQLite "
+        + "file a whole copy is kept first; on a server no copy is kept. Use query_database first to check which rows "
+        + "the change will touch.",
       parameters: {
         type: "object",
         properties: {
-          database: { type: "string", description: "The database file's path." },
+          database: { type: "string", description: databaseArgument },
           sql: { type: "string", description: "The statements to run, separated by semicolons." }
         },
         required: ["database", "sql"]
@@ -2243,6 +2250,30 @@ function gitFolder(
 }
 
 /**
+ * A database server saved in Settings > Databases that a tool call names: "game-server", or
+ * "game-server/qbcore" for one database on it. Null for anything else, a file path included.
+ */
+/**
+ * On a shared copy the saved servers are the owner's: reached only while machine access is on, the
+ * owner's switch for everything beyond the workspace. On a person's own PC they are simply theirs.
+ */
+function serverOutOfReach(): string | null {
+  return authorityMode() && !commandsArmed()
+    ? "On a shared copy, the database servers saved in Settings are reached only while machine access is on."
+    : null;
+}
+
+function savedServer(asked: string): { connection: DatabaseConnection; database?: string; label: string } | null {
+  const text = asked.trim();
+  if (!/^[a-z0-9][a-z0-9_-]{0,39}(?:\/[A-Za-z0-9_$-]{1,64})?$/i.test(text)) return null;
+  const { name, database } = splitServerTarget(text);
+  const connection = readConnection(name);
+  if (!connection) return null;
+  const chosen = database ?? connection.database;
+  return { connection, ...(database ? { database } : {}), label: chosen ? `${connection.name}/${chosen}` : connection.name };
+}
+
+/**
  * The database file a database tool was pointed at, as far as this request may reach. A bare name
  * ("shop.db") that is not in the workspace's top folder is looked for further down it.
  */
@@ -2701,12 +2732,22 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     if (context.unattended) {
       return { ok: false, content: "Nothing was changed. A scheduled run has nobody to approve a change to a database, so it cannot make one." };
     }
-    const target = await databaseFile(call, context, "write");
-    if (!target.ok) return target;
     const sql = (requireString(call.arguments.sql) ?? "").trim();
-    const refusal = changeRefusal(sql);
-    if (refusal) return { ok: false, content: refusal };
-    call.arguments = { ...call.arguments, database: target.file, sql };
+    const server = savedServer(requireString(call.arguments.database) ?? "");
+    if (server) {
+      const refused = serverOutOfReach();
+      if (refused) return { ok: false, content: refused };
+      const refusal = serverChangeRefusal(sql);
+      if (refusal) return { ok: false, content: refusal };
+      // `server` marks it for the confirmation, which says no copy is kept.
+      call.arguments = { database: server.label, sql, server: true };
+    } else {
+      const target = await databaseFile(call, context, "write");
+      if (!target.ok) return target;
+      const refusal = changeRefusal(sql);
+      if (refusal) return { ok: false, content: refusal };
+      call.arguments = { database: target.file, sql };
+    }
   }
 
   // Machine access on is the authorisation for commands, a project's test command included.
@@ -2745,19 +2786,48 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
   switch (call.name) {
     case "list_databases": {
-      const asked = requireString(call.arguments.folder)?.trim() || ".";
+      const named = requireString(call.arguments.folder)?.trim() ?? "";
+      const server = named ? savedServer(named) : null;
+      if (server) {
+        const refused = serverOutOfReach();
+        if (refused) return { ok: false, content: refused };
+        try {
+          return { ok: true, content: await describeServer(server.connection, undefined, undefined, { listDatabases: true }) };
+        } catch (error) {
+          return { ok: false, content: error instanceof Error ? error.message : String(error) };
+        }
+      }
+      const asked = named || ".";
       const verdict = resolveForAccess(expandKnownFolder(asked) ?? asked, {
         granted: commandsArmed() && !context.unattended, intent: "read", insideWorkspace: resolveInWorkspace
       });
       if (!verdict.ok) return { ok: false, content: verdict.reason };
       const found = await findDatabases(verdict.path);
-      if (found.length === 0) return { ok: true, content: `There are no SQLite databases in ${verdict.path} or the folders inside it.` };
-      const lines = found.map((entry) => `- ${entry.path} (${sizeOf(entry.bytes)}, changed ${entry.modifiedAt.slice(0, 10)})`);
-      return { ok: true, content: `${plural(found.length, "SQLite database")} in ${verdict.path}, newest first:\n${lines.join("\n")}` };
+      const files = found.length === 0
+        ? `There are no SQLite databases in ${verdict.path} or the folders inside it.`
+        : `${plural(found.length, "SQLite database")} in ${verdict.path}, newest first:\n`
+          + found.map((entry) => `- ${entry.path} (${sizeOf(entry.bytes)}, changed ${entry.modifiedAt.slice(0, 10)})`).join("\n");
+      const servers = listConnections();
+      const saved = servers.length === 0 ? "" : `\n\n${plural(servers.length, "database server")} saved in Settings > Databases:\n`
+        + servers.map((entry) => `- ${entry.name}: ${entry.user}@${entry.host}:${entry.port}${entry.database ? `, database ${entry.database}` : ""}`).join("\n");
+      return { ok: true, content: `${files}${saved}` };
     }
 
     case "describe_database":
     case "query_database": {
+      const server = savedServer(requireString(call.arguments.database) ?? "");
+      if (server) {
+        const refused = serverOutOfReach();
+        if (refused) return { ok: false, content: refused };
+        try {
+          if (call.name === "describe_database") return { ok: true, content: await describeServer(server.connection, server.database) };
+          const sql = (requireString(call.arguments.sql) ?? "").trim();
+          if (!sql) return { ok: false, content: "query_database needs the SQL to run." };
+          return { ok: true, content: formatQueryResult(await queryServer(server.connection, server.database, sql)) };
+        } catch (error) {
+          return { ok: false, content: `${server.label}: ${error instanceof Error ? error.message : String(error)}` };
+        }
+      }
       const target = await databaseFile(call, context, "read");
       if (!target.ok) return target;
       try {
@@ -2774,8 +2844,25 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
     case "change_database": {
       // Checked and filled in before the confirmation gate, above.
-      const file = String(call.arguments.database);
       const sql = String(call.arguments.sql);
+      const server = call.arguments.server === true ? savedServer(String(call.arguments.database)) : null;
+      if (call.arguments.server === true) {
+        if (!server) return { ok: false, content: `Nothing was changed: ${String(call.arguments.database)} is no longer saved in Settings > Databases.` };
+        try {
+          const result = await changeServer(server.connection, server.database, sql);
+          return {
+            ok: true,
+            content: `Changed ${server.label}: ${plural(splitStatements(sql).length, "statement")} ran, ${plural(result.changes, "row")} changed. `
+              + "No copy was kept: databases on a server are not copied first."
+          };
+        } catch (error) {
+          const committed = commitsOnItsOwn(sql)
+            ? " CREATE, ALTER, DROP, RENAME and TRUNCATE take effect as they run, so any of those before the failure stayed."
+            : "";
+          return { ok: false, content: `Nothing was changed in ${server.label}: ${error instanceof Error ? error.message : String(error)}${committed}` };
+        }
+      }
+      const file = String(call.arguments.database);
       const name = path.basename(file);
       const now = new Date();
       let copy: string;

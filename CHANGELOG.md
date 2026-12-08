@@ -8,6 +8,19 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Database servers** (TASKS P4-4, MySQL and MariaDB): Settings > Databases adds a server under a short name
+  ("game-server"), with the person's own password, kept encrypted on the PC and never sent back. The same four
+  database tools then take that name, or `name/database`, wherever they take an SQLite file: `list_databases`
+  lists what is on it, `describe_database` its tables and columns (row counts are the server's own estimate, so
+  it is quick on any size), and `query_database` runs one reading statement inside `START TRANSACTION READ ONLY`,
+  reading at most 200 rows off the wire. `change_database` is held as before; the confirmation says that no copy
+  is kept on a server, and a yes runs the statements in one transaction. Refused in a change: anything that ends
+  the transaction, `SET`, `USE`, `LOAD` (the driver also has local files switched off), `GRANT`/`REVOKE`, users
+  and roles, `INTO OUTFILE`, `CALL`. A time limit is kept on the server (MariaDB `max_statement_time`, MySQL
+  `MAX_EXECUTION_TIME`) and on this side. On a shared copy, adding or changing servers is the owner's, and the
+  assistant reaches a server only while machine access is on. A copy of your data lists the servers without
+  passwords; erasing the copy removes them (the databases stay). Driver: `mysql2` 3.26 (MIT), loaded only when a
+  server is used. "what's in game-server?" is answered with no model.
 - **Database tools** (TASKS P4-4, SQLite): the assistant can find the SQLite databases in a folder
   (`list_databases`), show what is in one (`describe_database`: tables, views, columns, row counts) and query it
   (`query_database`: one statement that reads, at most 200 rows, the file opened read-only). `change_database`
