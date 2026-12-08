@@ -8,12 +8,19 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **New copies prefer a solid-state drive with room**: the owner chose "Prefer SSD if roomy". The models,
+  the workspace and big jobs' working files go on a solid-state drive with at least 100 GB free when
+  there is one, and otherwise on the drive with the most room, as before; a drive whose kind Windows does
+  not report is never taken for a solid-state one. A copy already on a hard disk is offered a move to such
+  a drive in Settings (never moved by itself); a copy on one is no longer offered a roomier hard disk. On
+  the PC this was built on nothing changes: C: is solid-state but has 37 GB free, so the models stay on
+  D:. (`roomySsd` and `betterDrive` in `storagePlacement.ts`.)
+
 - **Settings says when the models are on a hard disk**: a model loads from a hard disk far more slowly
   than from a solid-state drive (on the PC this was built on, the models are on a 4 TB hard disk, D:, and
   the first answer after a model loads waits on it). The storage line in Settings now says which kind of
   drive the models are on and, on a hard disk, that this is why a model takes longer to load the first
-  time; a roomier drive it offers is named with its kind too. Only said, never acted on: where the models
-  go is still the drive with the most room. (`storagePlacement.ts` reads each drive's `MediaType` with
+  time; a roomier drive it offers is named with its kind too. (`storagePlacement.ts` reads each drive's `MediaType` with
   `Get-PhysicalDisk` and `Get-Partition`; a PC where those are missing still gets its drives, without a
   kind. `storageText` in `lib/setup.ts`.)
 

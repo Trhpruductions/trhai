@@ -4,8 +4,9 @@
 // They were made in the system's temp folder, on the system drive, which is often the fullest. A
 // narrated video is rendered frame by frame as pictures before it is encoded: ten minutes at 60
 // frames a second is 36,000 of them, gigabytes, on a drive that on the PC this was built on had
-// 1.9 GB left. So they go where the models go (storagePlacement.ts): on the PC's roomiest fixed
-// drive when it has at least 10 GB more free than the temp folder's, in <drive>:\TRHAI-Storage\work.
+// 1.9 GB left. So they go where the models go (storagePlacement.ts betterDrive): a solid-state
+// drive with at least 100 GB free, or else the PC's roomiest fixed drive when it has at least 10 GB
+// more free than the temp folder's, in <drive>:\TRHAI-Storage\work.
 // Otherwise, and off Windows, the temp folder as before.
 //
 // Each job removes its own folder when it ends. One a crash left behind is removed at the next
@@ -33,7 +34,7 @@ function workFolderOn(letter: string, deps: WorkDeps): string {
   return path.join(deps.rootOf?.(letter) ?? `${letter}:/`, "TRHAI-Storage", "work");
 }
 
-/** The folder a big job's working folder goes in: the roomiest drive's, or the temp folder. */
+/** The folder a big job's working folder goes in: the better drive's (betterDrive), or the temp folder. */
 export function workParent(deps: WorkDeps = {}): string {
   const temp = deps.temp ?? tmpdir();
   if ((deps.platform ?? process.platform) !== "win32") return temp;
