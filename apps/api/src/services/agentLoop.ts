@@ -45,6 +45,7 @@ export type { ToolActivity };
 import { increment, observe } from "./metrics.js";
 import { engineFetch } from "./engineFetch.js";
 import { writerSystemMessage } from "./declines.js";
+import { afterPart, endingNote, firstPartNote, isLastPart, joinParts, lengthAsked, nextPartNote, wordCount, writtenInParts } from "./writeToLength.js";
 
 // The agent loop.
 //
@@ -1552,6 +1553,20 @@ export async function runAgent(
   // the question is remembered by where it is, not found as the last one.
   const neverShortened = [0, messages.length - 1];
 
+  // A piece of writing that names a length in words is written in parts until it reaches it
+  // (writeToLength.ts): told up front when it is long, then asked for each next part. The parts
+  // written so far, and the rounds they took, which do not come out of the tool budget.
+  const lengthWanted = context.writeInParts ? lengthAsked(context.request ?? question) : null;
+  if (writtenInParts(lengthWanted)) {
+    const last = messages[messages.length - 1];
+    last.content = `${last.content}\n\n${firstPartNote(lengthWanted)}`;
+  }
+  const parts: string[] = [];
+  let partRounds = 0;
+  // Whether the part being written was told to end the piece. A piece not planned in parts is
+  // asked for whole, so its first reply ends it.
+  let toldToEnd = !writtenInParts(lengthWanted);
+
   const toolsUsed: ToolOutcome[] = [];
   let awaitingConfirmation: { tool: string; arguments: Record<string, unknown> } | undefined;
 
@@ -1784,7 +1799,7 @@ export async function runAgent(
     if (process.env.ASSIST_DEBUG) console.log(`[agent]   correction ${correctionRounds} spent`);
   };
 
-  for (let round = 0; round <= maxToolRounds + correctionRounds; round += 1) {
+  for (let round = 0; round <= maxToolRounds + correctionRounds + partRounds; round += 1) {
     // On the last round, or the round after fetch_url failed, tools are
     // withheld, which forces an answer rather than another attempt at
     // something the model was not going to conclude on.
@@ -1797,7 +1812,7 @@ export async function runAgent(
     // what it gathered. And none once the order's changes are made: see
     // changeBudget.
     // None at all when asked only to write (writingOnly, declines.ts).
-    const offerTools = !context.writingOnly && round < maxToolRounds + correctionRounds && !fetchUrlFailed
+    const offerTools = !context.writingOnly && partRounds === 0 && round < maxToolRounds + correctionRounds && !fetchUrlFailed
       && webGathersDone < maxWebGathers && !orderComplete();
 
     // What this turn actually offers, decided once and used twice: sent to
@@ -2155,6 +2170,10 @@ export async function runAgent(
     // the next would start over. A change made earlier in the turn still
     // stands as the answer, as it does when the model stalls.
     if (response.done_reason === "length") {
+      // A later part of a long piece that ran on: the parts before it are the piece.
+      if (parts.length > 0) {
+        return { ok: true, text: joinParts(parts), model: typeof response.model === "string" ? response.model : config.model, toolsUsed, actionAudit: auditFor("prose") };
+      }
       const early = reportWhatWasDone(config.model, ranPastTheLimit);
       if (early) return early;
       return { ok: false, reason: replyTooLong(config), toolsUsed };
@@ -2690,6 +2709,29 @@ export async function runAgent(
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
           actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
+        };
+      }
+
+      // A piece of writing short of the length asked: kept, and the next part asked for, carrying
+      // on from where it stopped. Only plain writing: not once a tool has run or a change is waiting.
+      if (lengthWanted !== null && toolsUsed.length === 0 && mutationResults.length === 0 && !awaitingConfirmation && reportedText) {
+        parts.push(reportedText);
+        const written = wordCount(joinParts(parts));
+        const next = afterPart(lengthWanted, written, wordCount(reportedText), parts.length, toldToEnd);
+        if (next !== "done") {
+          partRounds += 1;
+          toldToEnd = next === "ending" || isLastPart(lengthWanted, written);
+          messages.push({ role: "assistant", content: rawText });
+          messages.push({ role: "user", content: next === "ending" ? endingNote : nextPartNote(lengthWanted, written) });
+          onToken?.("\n\n");
+          continue;
+        }
+        return {
+          ok: true,
+          text: joinParts(parts),
+          model: typeof response.model === "string" ? response.model : config.model,
+          toolsUsed,
+          actionAudit: auditFor("prose")
         };
       }
 
