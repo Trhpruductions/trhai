@@ -22,7 +22,7 @@ import { readPreferences, resetPreferences } from "./preferences.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { listSchedules, resetSchedules } from "./scheduleStore.js";
 import { clearTask, getTask } from "./taskStore.js";
-import { clearFinishedTasks, listFinishedTasks } from "./taskHistory.js";
+import { clearFinishedTasks, countFinishedTasks, listFinishedTasks } from "./taskHistory.js";
 import { listTasks, resetTasks } from "./taskListStore.js";
 import { listEvents, resetCalendar } from "./calendarStore.js";
 import { clearChangeJournal, readChangeJournal } from "./changeJournal.js";
@@ -255,7 +255,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     todos: listTasks(key),
     calendar: listEvents(key),
     currentWork: getTask(key),
-    finishedWork: listFinishedTasks(key),
+    finishedWork: listFinishedTasks(key, { everything: true }),
     activity: listActivity(key, { includeMachine: options.wholeCopy, everything: true }),
     thisCopy: options.wholeCopy
       ? {
@@ -292,7 +292,7 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
     documents: listDocuments(key).length,
     todos: listTasks(key).length,
     calendarEvents: listEvents(key).length,
-    finishedWork: listFinishedTasks(key).length,
+    finishedWork: countFinishedTasks(key),
     activity: countActivity(key),
     thisCopy: options.wholeCopy
       ? {

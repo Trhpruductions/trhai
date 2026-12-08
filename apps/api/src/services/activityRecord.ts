@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
+import { createMonthlyArchive } from "./monthlyArchive.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { recordPersistFailure, recordPersistSuccess } from "./persistenceHealth.js";
 
@@ -191,10 +191,10 @@ export function listActivity(
   const found = newestFirst(keys.flatMap((owner) => [...(byPerson.get(owner) ?? [])]));
   if (found.length >= limit && !options.everything) return page(found);
   // Older than the record: the archive, a month at a time, newest month first, until there are enough.
-  const months = [...new Set(keys.flatMap((owner) => archivedMonths(owner)))].sort().reverse();
+  const months = [...new Set(keys.flatMap((owner) => archive.months(owner)))].sort().reverse();
   for (const month of months) {
     if (before !== undefined && month > before.slice(0, 7)) continue;
-    found.push(...newestFirst(keys.flatMap((owner) => readArchiveMonth(owner, month))));
+    found.push(...newestFirst(keys.flatMap((owner) => archive.read(owner, month))));
     if (found.length >= limit) break;
   }
   return page(found);
@@ -211,7 +211,7 @@ export function eraseActivity(key: string): number {
   load();
   const count = countActivity(key);
   if (byPerson.delete(key)) save();
-  eraseArchive(key);
+  archive.erase(key);
   return count;
 }
 
@@ -220,85 +220,28 @@ export function eraseMachineActivity(): number {
   load();
   const count = listActivity(undefined, { includeMachine: true, everything: true }).length;
   if (byPerson.delete(machineKey)) save();
-  eraseArchive(machineKey);
+  archive.erase(machineKey);
   return count;
 }
 
-// The archive: entries past the record's size, kept rather than dropped. One encrypted file per
-// person per month (activity-archive/<person>/<YYYY-MM>.json); the person's folder is named by a
-// hash of their key, so a session id can never name a path. Written a batch at a time.
-const archiveRoot = process.env.ASSIST_ACTIVITY_ARCHIVE_DIR ?? path.join(path.dirname(recordPath), "activity-archive");
-/** With persistence off (tests, a copy that keeps nothing on disk) the archive is kept in memory. */
-const archiveInMemory = new Map<string, Map<string, ActivityEntry[]>>();
-
-function archiveFolder(owner: string): string {
-  return path.join(archiveRoot, createHash("sha256").update(owner).digest("hex").slice(0, 24));
-}
+// The archive: entries past the record's size, kept rather than dropped (monthlyArchive.ts):
+// activity-archive/<hash of the person>/<YYYY-MM>.json, encrypted, written a batch at a time.
+const archive = createMonthlyArchive<ActivityEntry>({
+  root: process.env.ASSIST_ACTIVITY_ARCHIVE_DIR ?? path.join(path.dirname(recordPath), "activity-archive"),
+  label: "activity archive",
+  persist: persistenceEnabled,
+  isEntry,
+  monthOf: (entry) => entry.at.slice(0, 7)
+});
 
 function archiveEntries(owner: string, entries: ActivityEntry[]): void {
-  if (!entries.length) return;
-  const byMonth = new Map<string, ActivityEntry[]>();
-  for (const entry of entries) {
-    const month = entry.at.slice(0, 7);
-    byMonth.set(month, [...(byMonth.get(month) ?? []), entry]);
-  }
-  for (const [month, moved] of byMonth) {
-    if (!persistenceEnabled) {
-      const months = archiveInMemory.get(owner) ?? new Map<string, ActivityEntry[]>();
-      months.set(month, [...(months.get(month) ?? []), ...moved]);
-      archiveInMemory.set(owner, months);
-      continue;
-    }
-    try {
-      const file = path.join(archiveFolder(owner), `${month}.json`);
-      mkdirSync(path.dirname(file), { recursive: true });
-      const kept = existsSync(file) ? readArchiveFile(file) : [];
-      const temp = `${file}.tmp`;
-      assertProtectedJsonWritable(file);
-      writeProtectedJsonFile(temp, { version: 1, entries: [...kept, ...moved] });
-      renameSync(temp, file);
-      recordPersistSuccess("activity archive");
-    } catch (error) {
-      // Reported, and never allowed to fail what it was recording.
-      recordPersistFailure("activity archive", error);
-    }
-  }
-}
-
-function readArchiveFile(file: string): ActivityEntry[] {
-  try {
-    const parsed = readProtectedJsonFile(file) as { entries?: unknown };
-    return Array.isArray(parsed.entries) ? parsed.entries.filter(isEntry) : [];
-  } catch {
-    return [];
-  }
-}
-
-function archivedMonths(owner: string): string[] {
-  if (!persistenceEnabled) return [...(archiveInMemory.get(owner)?.keys() ?? [])];
-  try {
-    return readdirSync(archiveFolder(owner)).filter((name) => /^\d{4}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 7));
-  } catch {
-    return [];
-  }
-}
-
-function readArchiveMonth(owner: string, month: string): ActivityEntry[] {
-  if (!persistenceEnabled) return [...(archiveInMemory.get(owner)?.get(month) ?? [])];
-  return readArchiveFile(path.join(archiveFolder(owner), `${month}.json`));
-}
-
-function eraseArchive(owner: string): void {
-  archiveInMemory.delete(owner);
-  if (!persistenceEnabled) return;
-  rmSync(archiveFolder(owner), { recursive: true, force: true });
+  if (entries.length) archive.add(owner, entries);
 }
 
 /** Test seam. */
 export function resetActivity(): void {
   loaded = true;
   byPerson.clear();
-  archiveInMemory.clear();
-  if (persistenceEnabled) rmSync(archiveRoot, { recursive: true, force: true });
+  archive.clear();
   save();
 }

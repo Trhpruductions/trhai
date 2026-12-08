@@ -74,5 +74,7 @@ test("finished work: the same, at its smaller cap", () => {
   finish(account);
   for (let index = 0; index < history.maxTrackedHistorySessions; index += 1) finish(`guest-${index}`);
   assert.equal(history.listFinishedTasks(account).length, 1);
-  assert.equal(history.listFinishedTasks("guest-0").length, 0);
+  // The oldest guest's left the working set - archived, not deleted.
+  assert.equal(history.listFinishedTasks("guest-0").length, 1, "still listed, from the archive");
+  assert.equal(history.countFinishedTasks("guest-0"), 1);
 });

@@ -8,6 +8,15 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.12)
 
+- **Nothing AETHQORIN was asked to do is forgotten**: the Tasks screen kept the last 40 finished tasks per
+  person ("the oldest make room"), a guest moved out of it (past 50) lost all of theirs, and each schedule
+  kept its last 20 runs. Now what falls out goes to an archive instead, through one shared module
+  (`monthlyArchive.ts`: one encrypted file per person, or schedule, per month, written a batch at a time,
+  the folder named by a hash so a session id never names a path); the activity record uses it too. The
+  Tasks screen has "Show older" for finished work (`/v1/agent-tasks/history?before=…&shownAtBefore=…`),
+  and a schedule's log has "Show every run" (`/runs?all=1`). Removing one finished task, clearing the
+  history and erasing the person's data take the archive too, and a copy of their data includes it;
+  deleting a schedule deletes its archived runs with it.
 - **Nothing AETHQORIN was told is forgotten**: past 2,000 memories the oldest unpinned were deleted, and a
   guest session moved out of the store (past 500) lost every memory it had. Now they move to an archive
   (`assist-memory-archive.json` beside the memory file, encrypted like it, written only when it changes, so

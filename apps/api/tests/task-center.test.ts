@@ -26,12 +26,12 @@ process.env.ASCEND_PREFERENCES_FILE = path.join(dataDir, "preferences.json");
 const { createApp } = await import("../src/server.js");
 const { getTask, isTaskRunning, markTaskRunning, recordTask, resetTasks, updateTask } = await import("../src/services/taskStore.js");
 const {
-  archiveIfInterrupted, clearFinishedTasks, forgetFinishedTask, listFinishedTasks, maxFinishedPerSession,
+  archiveIfInterrupted, clearFinishedTasks, countFinishedTasks, forgetFinishedTask, listFinishedTasks, maxFinishedPerSession,
   recordFinishedTask, reloadTaskHistoryFromDisk, resetTaskHistory, runTrackedTask, stepsSince
 } = await import("../src/services/taskHistory.js");
 const { beginEvent, endEvent, recordEvent, resetExecutionLog } = await import("../src/services/executionLog.js");
 const {
-  addSchedule, claimRun, listScheduleRuns, maxRunsKept, recordRun, reloadSchedulesFromDisk, removeSchedule, resetSchedules
+  addSchedule, claimRun, hasArchivedRuns, listScheduleRuns, maxRunsKept, recordRun, reloadSchedulesFromDisk, removeSchedule, resetSchedules
 } = await import("../src/services/scheduleStore.js");
 const { runScheduleNow } = await import("../src/services/scheduler.js");
 const { resetAccounts } = await import("../src/services/accounts.js");
@@ -163,22 +163,31 @@ test("only this attempt's steps are kept, not the ones before it", () => {
   assert.deepEqual(stepsSince("th-g", since).map((event) => event.label), ["This run's write"]);
 });
 
-test("the history is capped, survives a restart, and can be cleared one entry or all at once", () => {
+test("the history keeps a page, archives the rest, survives a restart, and can be cleared one entry or all at once", () => {
   fresh();
-  for (let index = 0; index < maxFinishedPerSession + 3; index += 1) {
-    recordFinishedTask("th-h", finish("th-h", `Task ${index}`, { status: "succeeded", lastResult: "ok" }), []);
+  const total = maxFinishedPerSession + 3;
+  for (let index = 0; index < total; index += 1) {
+    recordFinishedTask("th-h", finish("th-h", `Task ${index}`, { status: "succeeded", lastResult: "ok" }), [],
+      { now: new Date(Date.UTC(2026, 11, 1, 0, 0, index)) });
   }
   const list = listFinishedTasks("th-h");
   assert.equal(list.length, maxFinishedPerSession);
-  assert.equal(list[0].request, `Task ${maxFinishedPerSession + 2}`, "newest first");
+  assert.equal(list[0].request, `Task ${total - 1}`, "newest first");
+
+  // The owner, 2026-12-08: "it should save everything they ask to do". The oldest three are archived, not gone.
+  const older = listFinishedTasks("th-h", { before: list.at(-1)!.finishedAt, shownAtBefore: 1 });
+  assert.deepEqual(older.map((task) => task.request), ["Task 2", "Task 1", "Task 0"]);
+  assert.equal(countFinishedTasks("th-h"), total);
 
   reloadTaskHistoryFromDisk();
   assert.equal(listFinishedTasks("th-h").length, maxFinishedPerSession, "still there after a restart");
+  assert.equal(listFinishedTasks("th-h", { everything: true }).length, total, "and the archive");
 
   assert.equal(forgetFinishedTask("th-h", list[0].id), true);
   assert.equal(forgetFinishedTask("th-h", list[0].id), false);
-  assert.equal(clearFinishedTasks("th-h"), maxFinishedPerSession - 1);
-  assert.deepEqual(listFinishedTasks("th-h"), []);
+  assert.equal(forgetFinishedTask("th-h", older[0].id), true, "forgetting reaches into the archive");
+  assert.equal(clearFinishedTasks("th-h"), total - 2);
+  assert.deepEqual(listFinishedTasks("th-h", { everything: true }), [], "cleared, archive and all");
 });
 
 // ---- schedule runs ----------------------------------------------------------
@@ -215,7 +224,7 @@ test("a missed run is logged at the time it was due", () => {
   assert.equal(run.durationMs, undefined);
 });
 
-test("the run log is capped, survives a restart, keeps an unfinished run as interrupted, and goes with its schedule", () => {
+test("the run log keeps the newest, archives the rest, survives a restart, keeps an unfinished run as interrupted, and goes with its schedule", () => {
   resetSchedules();
   remindEvery30("sr-c");
   for (let index = 0; index < maxRunsKept + 5; index += 1) {
@@ -230,8 +239,15 @@ test("the run log is capped, survives a restart, keeps an unfinished run as inte
   assert.equal(runs[0].status, "interrupted", "a run that never reported back still says so after a restart");
   assert.equal(runs[1].detail, `Run ${maxRunsKept + 4}`);
 
+  // Nothing dropped: the older runs are archived, oldest last, and listed when asked for.
+  const all = listScheduleRuns("sr-c", { everything: true }) ?? [];
+  assert.equal(all.length, maxRunsKept + 6);
+  assert.equal(all.at(-1)?.detail, "Run 0");
+  assert.equal(hasArchivedRuns("sr-c"), true);
+
   assert.equal(removeSchedule("sr-c"), true);
   assert.equal(listScheduleRuns("sr-c"), null);
+  assert.equal(hasArchivedRuns("sr-c"), false, "deleting the schedule took its archived runs too");
 });
 
 test("a schedule cannot be started a second time while its first run is still going", () => {
@@ -298,6 +314,7 @@ test("a signed-in user's task, history and steps are read under their account, n
     assert.equal(history.body.data.history.length, 1);
     assert.equal(history.body.data.history[0].request, "Explain what makes an error message readable.");
     assert.equal(history.body.data.limit, maxFinishedPerSession);
+    assert.equal(history.body.data.more, false);
 
     // The browser's own id, without the account, holds none of it.
     assert.equal((await call(server.baseUrl, "GET", "/v1/agent-tasks?sessionId=browser-a")).body.data.tasks.length, 0);
