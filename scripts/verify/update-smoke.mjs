@@ -192,13 +192,19 @@ async function takeUpdate(from, to, feedFolder, picture, pageText) {
 
     const back = await until(180, async () => (await fetch("http://127.0.0.1:4000/health", { signal: AbortSignal.timeout(2000) })).ok);
     check(`${label}: the app comes back by itself after the update`, Boolean(back), `nothing answered on port 4000 in 3 minutes; restart helper: ${restartLog(profile)}`);
+    // The installer can bring the app back before the restart helper has finished. The helper then
+    // starts the app itself unless a copy is running. Stopped before it decides, the copy it starts
+    // would be running beside the program checked next. So the helper's last word is waited for.
+    const helperDone = restartLog(profile) === "(no restart log)" || await until(120, () => /already running|starting the app|no longer installed/.test(restartLog(profile)));
+    console.log(`     restart helper${helperDone ? "" : " (still waiting after 2 minutes)"}: ${restartLog(profile)}`);
     done = true;
   } catch (error) {
     check(`${label}: the update ran to its end`, false, error instanceof Error ? error.message : String(error));
   } finally {
     feed.close();
-    await stopInstalled();
+    const quiet = await stopInstalled();
     if (!done) console.error(`What the app (${from}) wrote:\n${output.slice(-2500)}`);
+    if (!quiet) console.error(`The program from ${installed} was still running, or ports 4000 and 3210 still busy, a minute after it was stopped.`);
   }
 
   console.log(`\nStarting the updated program (${to}):`);

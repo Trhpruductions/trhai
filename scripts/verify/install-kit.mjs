@@ -124,15 +124,42 @@ export async function listening(port) {
   return tries.some(Boolean);
 }
 
-/** Stops every process running from the installed program's folder, and waits for its two ports to be free. */
-export async function stopInstalled() {
+/** Stops every process running from the installed program's folder, once; how many there were. */
+function stopInstalledOnce() {
   try {
-    execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command",
-      "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $env:SMOKE_EXE } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"],
-    { stdio: "ignore", env: { ...process.env, SMOKE_EXE: installedExe } });
-  } catch { /* nothing left */ }
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    if (!(await listening(4000)) && !(await listening(3210))) return;
+    const stopped = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command",
+      "$n = 0; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($env:SMOKE_DIR, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $n++ }; $n"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, SMOKE_DIR: installed + path.sep } });
+    return Number(stopped.trim()) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Stops every process running from the installed program's folder, and waits for its two ports to
+ * be free. True once nothing from the folder has run and nothing has held either port for three
+ * seconds; false if that never happened within a minute.
+ *
+ * Stopped again and again, not once: a copy can start after the list is taken. Found 2026-12-08,
+ * when the update check failed on a pull request that changed nothing in the app. After an update
+ * the app comes back, and the restart helper may still be waiting on the installer. Stopped once,
+ * the copy started next was left running. It held ports 4000 and 3210, so the updated program the
+ * check started next could not start its own services.
+ */
+export async function stopInstalled() {
+  const began = Date.now();
+  let quietSince = null;
+  while (Date.now() - began < 60000) {
+    const stopped = stopInstalledOnce();
+    const busy = (await listening(4000)) || (await listening(3210));
+    if (stopped === 0 && !busy) {
+      quietSince ??= Date.now();
+      if (Date.now() - quietSince >= 3000) return true;
+    } else {
+      quietSince = null;
+    }
     await pause(500);
   }
+  return false;
 }
