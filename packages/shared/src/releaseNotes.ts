@@ -70,10 +70,12 @@ export const releaseNotes: ReleaseNote[] = [
   {
     version: "0.1.14",
     date: "2026-12-08",
-    title: "Writing as long as you ask for",
+    title: "Writing as long as you ask for, and nothing forgotten",
     required: true,
     notes: [
       "Ask for a piece of writing with a length in words (\"a 3000-word essay\", \"two thousand words\") and it comes out that long. A long piece is written in parts, one after another, and you watch it grow; the parts become one piece, without repeats or notes about the parts. Before, a model on a home PC wrote about 900 words and stopped, whatever was asked; on the graphics card it was tested on, the same essay now comes out at about 3,000.",
+      "Nothing is forgotten. What AETHQORIN did, what you asked it to remember, the work it finished and every run of each schedule used to be kept only up to a limit, and the oldest were deleted. Now the oldest are archived on your PC, encrypted, instead: Show older in Activity and in Tasks, and Show every run in a schedule's log, read them back, and the Memory screen and its search still find archived memories. Pin, rename or file one and it is back in use. Forgetting something, clearing a history or erasing your data removes the archived copies too, and a copy of your data includes them.",
+      "The app no longer pauses while it checks which version it is or how much room each drive has. Each check used to hold everything else, for up to a minute on a busy PC.",
       "Before every release, and every week, each file a new copy downloads (the engine, the models and the optional parts) is checked to be still there, so set-up keeps working for everyone who installs AETHQORIN.",
       "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
     ]
