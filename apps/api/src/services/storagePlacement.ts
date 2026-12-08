@@ -27,7 +27,22 @@ import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { engineState, restartEngine } from "./modelEngine.js";
 
-export type Drive = { letter: string; freeBytes: number; totalBytes: number };
+/**
+ * What a drive is made of, when Windows says: a solid-state drive loads a model in seconds, a
+ * hard disk takes far longer. Only told, never used to choose where things go: the owner chose
+ * the roomiest drive, a hard disk here, over the faster one.
+ */
+export type DriveKind = "ssd" | "hdd";
+
+export type Drive = { letter: string; freeBytes: number; totalBytes: number; kind?: DriveKind };
+
+/** Windows' MediaType for a physical disk: SSD, HDD, SCM (storage-class memory, faster still) or Unspecified. */
+export function driveKindOf(mediaType: unknown): DriveKind | undefined {
+  const type = typeof mediaType === "string" ? mediaType.trim().toUpperCase() : "";
+  if (type === "SSD" || type === "SCM") return "ssd";
+  if (type === "HDD") return "hdd";
+  return undefined;
+}
 
 const gib = 1024 ** 3;
 /** Another drive is worth it only with this much more room than where things are. */
@@ -49,15 +64,28 @@ export function parseDrives(text: string): Drive[] {
   const drives: Drive[] = [];
   for (const entry of list) {
     if (!entry || typeof entry !== "object") continue;
-    const { DeviceID, FreeSpace, Size } = entry as Record<string, unknown>;
+    const { DeviceID, FreeSpace, Size, MediaType } = entry as Record<string, unknown>;
     const letter = typeof DeviceID === "string" ? /^([a-z]):$/i.exec(DeviceID.trim())?.[1] : undefined;
     const freeBytes = Number(FreeSpace);
     const totalBytes = Number(Size);
     if (!letter || !Number.isFinite(freeBytes) || !Number.isFinite(totalBytes) || totalBytes <= 0) continue;
-    drives.push({ letter: letter.toUpperCase(), freeBytes, totalBytes });
+    const kind = driveKindOf(MediaType);
+    drives.push(kind ? { letter: letter.toUpperCase(), freeBytes, totalBytes, kind } : { letter: letter.toUpperCase(), freeBytes, totalBytes });
   }
   return drives;
 }
+
+// Each drive letter's physical disk and its MediaType. A PC where Storage's cmdlets are missing or
+// refused still gets its drives, only without a kind.
+const drivesScript = [
+  "$kind = @{}",
+  "try { $disk = @{}; " +
+    "Get-PhysicalDisk -ErrorAction Stop | ForEach-Object { $disk[[string]$_.DeviceId] = [string]$_.MediaType }; " +
+    "Get-Partition -ErrorAction Stop | Where-Object DriveLetter | ForEach-Object { $kind[[string]$_.DriveLetter] = $disk[[string]$_.DiskNumber] } " +
+    "} catch {}",
+  "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | " +
+    "Select-Object DeviceID,FreeSpace,Size,@{ n = 'MediaType'; e = { $kind[$_.DeviceID.Substring(0, 1)] } } | ConvertTo-Json -Compress"
+].join("; ");
 
 type Run = (command: string, args: string[], options: { encoding: "utf8"; timeout: number; windowsHide: boolean }) => { status: number | null; stdout: string | null };
 
@@ -75,7 +103,7 @@ export function fixedDrives(run: Run = spawnSync as unknown as Run, platform: st
   if (platform !== "win32") return [];
   const done = run("powershell.exe", [
     "-NoProfile", "-NonInteractive", "-Command",
-    "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,FreeSpace,Size | ConvertTo-Json -Compress"
+    drivesScript
   ], { encoding: "utf8", timeout: 20_000, windowsHide: true });
   return done.status === 0 ? parseDrives(String(done.stdout ?? "")) : [];
 }
@@ -381,6 +409,8 @@ export type StorageStatus = {
   /** Where the files really are. */
   storedAt: string;
   drive: string | null;
+  /** Whether that drive is a solid-state drive or a hard disk, when Windows says. */
+  driveKind: DriveKind | null;
   sizeBytes: number;
   /** A drive with much more room, to offer moving to; null when this is the right one. */
   better: Drive | null;
@@ -400,6 +430,7 @@ export function storageStatus(runtime: string, drives: Drive[] = fixedDrivesNow(
     path: runtime,
     storedAt,
     drive,
+    driveKind: drives.find((known) => known.letter === drive)?.kind ?? null,
     sizeBytes,
     better: offer ? betterDrive(drive, drives) : null,
     move: job
