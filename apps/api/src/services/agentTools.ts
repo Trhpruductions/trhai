@@ -82,6 +82,7 @@ import { listConnections, readConnection, type DatabaseConnection } from "./data
 import { authorityMode } from "./access.js";
 import { changeServer, commitsOnItsOwn, describeServer, queryServer, serverChangeRefusal, splitServerTarget } from "./serverDatabases.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
+import type { ProjectRecall } from "./projectRecall.js";
 
 // What the assistant can actually do.
 //
@@ -157,6 +158,8 @@ export type AgentLens = { name: string; role: string; description: string; focus
 export type ToolContext = {
   /** Memories available to this session. */
   memories: ScorableMemory[];
+  /** What is known about the project a request is about (projectRecall.ts); given with the question. */
+  recallProject?: (request: string, workingIn: string | null) => ProjectRecall | null;
   /** Knowledge passages available to this session. */
   knowledge: Array<ScorableMemory & { documentTitle: string }>;
   /**

@@ -12,6 +12,7 @@ import { letGoOfStuckModel, loadEngineModel } from "./modelEngine.js";
 import { recordModelCall, recordModelToolCall, type ModelCallOutcome } from "./modelUsage.js";
 import { engineError, readCompletion, toWireMessages } from "./engineChat.js";
 import { recordContextUse } from "./contextUse.js";
+import { noteRecall, recallNote } from "./projectRecall.js";
 import { estimateTokens, fitPromptToWindow, fitToolResult, promptBudgetTokens, requestTokens } from "./contextBudget.js";
 import { sendingTools } from "./messaging.js";
 import {
@@ -1530,6 +1531,12 @@ export async function runAgent(
     ? await readMachineStatus(context, driveNamedIn(question))
     : null;
 
+  // What is already known about the project in hand, given with the question rather than left for
+  // the model to search for (projectRecall.ts). Not for a piece of writing, which is the person's
+  // own words to be written, not a project to be worked on.
+  const recall = context.writingOnly ? null : context.recallProject?.(question, activeProject(context.sessionId)) ?? null;
+  if (recall && context.sessionId) noteRecall(context.sessionId, recall);
+
   // The request as the model reads it.
   const asked = place ? `${question}\n\n${place.note}` : question;
   const messages: ChatMessage[] = [
@@ -1550,6 +1557,7 @@ export async function runAgent(
         // Only when the request is about the time: a line that changes every minute,
         // on every question, would give the engine a different prompt each time.
         + (mentionsTime(question) ? `\n\n(The time on this machine now is ${clockNow}.)` : "")
+        + (recall ? `\n\n${recallNote(recall)}` : "")
     }
   ];
   // The rules and the question: the two messages that are never shortened to

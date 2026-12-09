@@ -58,6 +58,9 @@ function mentions(text: string, name: string): boolean {
   return false;
 }
 
+/** Whether `text` names `name` as whole words; projectRecall.ts finds a project in a request with it. */
+export const mentionsName = mentions;
+
 // The rules that captured a memory already say when it is about the person themselves.
 const personalRules = new Set(["profile", "introduction", "named-relation", "favourite"]);
 

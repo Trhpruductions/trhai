@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "../../components/Markdown";
-import { replyProvenance, unanswered } from "../../components/provenance";
+import { recallLabel, replyProvenance, unanswered } from "../../components/provenance";
 import type { ChatMessage } from "../../hooks/useAssistant";
 import { apiGet } from "../../lib/api";
 import { madeFilesInText } from "../../lib/files";
@@ -59,6 +59,7 @@ function Message({ message, last, onConfirm, onRegenerate }: {
         {!message.streaming ? (
           <footer className="os-msg-meta">
             {credit ? <span className="os-faint">{credit}</span> : null}
+            {recallLabel(message.recalled) ? <span className="os-chip" title="Given to the model with your question, from your saved memories">{recallLabel(message.recalled)}</span> : null}
             {(message.toolsUsed ?? []).map((tool, index) => (
               <span key={`${tool.name}-${index}`} className={`os-chip ${tool.ok ? "" : "warn"}`}>{tool.name.replace(/_/g, " ")}</span>
             ))}
