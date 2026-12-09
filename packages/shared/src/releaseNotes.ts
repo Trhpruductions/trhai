@@ -43,9 +43,22 @@ export type ReleaseNote = {
  */
 export const requiredUpdateLine = "Required update: TRH AI downloads this one by itself and restarts to install it.";
 
-/** Whether the text of a release page marks it as required: the line, on a line of its own. */
+/**
+ * The same line as copies built during the rename look for: on 2026-12-02 the line was briefly made
+ * from PUBLIC_BRAND, so a copy built from master that day reads "AETHQORIN" where every published
+ * copy reads "TRH AI". No published release holds it, but such copies are installed - the owner's
+ * own among them, versioned 0.1.12 - and to them a page without this line is an ordinary release:
+ * offered, never taken by itself. Found on 2026-12-09, when that copy saw 0.1.15 as not required.
+ * A required page carries both lines from 0.1.16 on. THESE WORDS NEVER CHANGE either.
+ */
+export const renameEraRequiredLine = "Required update: AETHQORIN downloads this one by itself and restarts to install it.";
+
+/** Every wording of the line some installed copy looks for. */
+const requiredLines = [requiredUpdateLine, renameEraRequiredLine];
+
+/** Whether the text of a release page marks it as required: either wording of the line, on a line of its own. */
 export function isRequiredReleaseText(text: string): boolean {
-  return text.split(/\r?\n/).some((line) => line.trim() === requiredUpdateLine);
+  return text.split(/\r?\n/).some((line) => requiredLines.includes(line.trim()));
 }
 
 /**
@@ -57,7 +70,7 @@ export function releasePageToShow(text: string): string {
   const lines = text.split(/\r?\n/);
   const kept: string[] = [];
   for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].trim() === requiredUpdateLine) {
+    if (requiredLines.includes(lines[index].trim())) {
       if ((lines[index + 1] ?? "x").trim() === "") index += 1;
       continue;
     }
@@ -273,7 +286,7 @@ export function releasePageText(version: string, options: { candidate?: boolean 
     note.title,
     "",
     // Not on a release candidate's page: it is a pre-release, which no installed copy is offered or downloads.
-    ...(note.required && !options.candidate ? [requiredUpdateLine, ""] : []),
+    ...(note.required && !options.candidate ? [requiredUpdateLine, renameEraRequiredLine, ""] : []),
     ...note.notes.map((line) => `- ${line}`),
     "",
     ...(options.candidate ? ["This is a release candidate, published for testing. Installed copies of AETHQORIN are not offered it.", ""] : []),
