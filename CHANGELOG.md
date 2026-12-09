@@ -6,7 +6,25 @@ copy installs by itself) - that file is the source for the released sections bel
 "What's new" reads it too. Unreleased work is listed here first, by pull request, newest at the top.
 Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
-## Unreleased (on master, after v0.1.12)
+## Unreleased (on master, after v0.1.16)
+
+Nothing yet.
+
+## v0.1.16 - 2026-12-09 (required)
+
+- **Project recall** (TASKS P3-4, #237): a request that names one of the person's own memory categories
+  ("add a shop to Free City RP"), or that is about the project the conversation is working in, reaches the
+  model with up to five of their memories about that project, pinned first, then newest, each cut at 300
+  characters. Under the reply: "Recalled 3 memories about Free City RP". Not for a writing-only request.
+- **Updates reach a running copy within the quarter hour** (#238): the desktop looked for a release every
+  six hours; now every 15 minutes, and 15 s after the PC wakes. When the API's reading of the release page
+  (kept six hours) is of another version than the one found, it is read again before deciding whether the
+  release is required, so a required release is no longer offered and left waiting.
+- **Copies built during the rename take required updates** (#239, KNOWN_ISSUES #42): a copy built from
+  master on 2026-12-02 looks for "Required update: AETHQORIN downloads..."; every published page said
+  "TRH AI", so to it 0.1.13 to 0.1.15 were ordinary releases. A required page carries both lines now.
+
+## v0.1.15 - 2026-12-09 (required)
 
 - **Database servers** (TASKS P4-4, MySQL and MariaDB): Settings > Databases adds a server under a short name
   ("game-server"), with the person's own password, kept encrypted on the PC and never sent back. The same four
@@ -33,6 +51,9 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   request is about a database; a plain "add ... to the ... table" holds the turn to `change_database`.
   "list databases", "what's in shop.db?" and "query shop.db: SELECT ..." are answered by the tools themselves,
   with no model. The Tool Center has a Databases area. 67 tools now.
+
+## v0.1.14 - 2026-12-08 (required)
+
 - **Nothing AETHQORIN was asked to do is forgotten**: the Tasks screen kept the last 40 finished tasks per
   person ("the oldest make room"), a guest moved out of it (past 50) lost all of theirs, and each schedule
   kept its last 20 runs. Now what falls out goes to an archive instead, through one shared module
@@ -100,6 +121,8 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   pinned size. It runs in the Release workflow before the installer is built and every Monday
   (`.github/workflows/links.yml`). (`downloadLinks.ts` finds the links by walking the catalogues, so a
   new file is checked without being listed.)
+
+## v0.1.13 - 2026-12-08 (required)
 
 - **New copies prefer a solid-state drive with room**: the owner chose "Prefer SSD if roomy". The models,
   the workspace and big jobs' working files go on a solid-state drive with at least 100 GB free when
