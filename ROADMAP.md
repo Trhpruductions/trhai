@@ -11,9 +11,10 @@ A local-first assistant that runs its own llama.cpp engine, with 67 tools (files
 to-do, calendar, schedules, web, media, audio, transcripts, pictures, app building, git, tests, commands,
 messages), a desktop
 shell that installs and updates itself, free for everyone, every reply labelled with how it was produced.
-Shipped as 0.1.12 on 2026-11-24. The last two releases were about honesty and reach: a request that asks
-for an action gets done or the person is told it did not, and the installed window reaches its own API
-again after two broken versions.
+Shipped as 0.1.16 on 2026-12-09, after 0.1.13 to 0.1.15 in the two days before it: the right model for
+each request, steps, pictures, git and tests from chat, writing as long as asked, nothing forgotten,
+database tools, and project recall. Every one was a required update, and from 0.1.16 updates reach a
+running copy within the quarter hour, the rename-era copies included.
 
 ## Principles that order the work
 
@@ -32,7 +33,8 @@ narrows and enforces, `modelRouting` picks the model, the loop corrects a reply 
 What is missing: a plan for a request that needs several tools in sequence with verification between
 steps ("build it, run it, test it, document it"), and a report of done / not done at the end. Build it on
 the existing loop as a planner that emits steps the loop already knows how to run, not a second agent.
-Per-model statistics so routing can be judged. Routing proven on the card and released (0.1.13).
+Per-model statistics so routing can be judged. Routing released (0.1.13); proven on the card with several
+models still to do (P2-4).
 
 **Phase 3 - Memory and context.** Categories and project tags, proposed memories the person approves,
 contradictions flagged, project-aware retrieval when a related task starts. The stores exist
@@ -58,9 +60,11 @@ tests for the thinly covered tools; the graphics-card battery as a repo script.
 download budget, licences and signing decided, superseded code removed or kept on purpose, then a stable
 release with the documentation complete.
 
-## Progress (2026-12-06)
+## Progress (2026-12-06; released 2026-12-08 and 2026-12-09)
 
-Since the audit, all unreleased until 0.1.13 (held for the run on the card): phase 2 has steps
+Everything below was released in 0.1.13 to 0.1.16; since this was written, phase 3 has categories (P3-1)
+and project recall (P3-4), proposed memories were dropped on the owner's word (P3-2), and phase 4 has the
+database tools (P4-4). As of 2026-12-06: phase 2 has steps
 (`workPlan.ts`), the per-model record with loads, and routing that respects a picked model, and is open
 only on the card run (P2-4); phase 3 has contradictions flagged, with categories and proposed memories
 still to do; phase 4 has git, `run_tests` and backups, with database tools waiting on a design the owner
