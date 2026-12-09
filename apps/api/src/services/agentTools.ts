@@ -22,7 +22,7 @@ import { describeMadePicture, makePicture } from "./pictureMaker.js";
 import { describeMadeSpreadsheet, makeSpreadsheet, parseSpreadsheetFormats } from "./spreadsheetMaker.js";
 import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
-import { noteStepFile } from "./stepWorld.js";
+import { noteStepFile, noteStepItem, type StepItem } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { authorPrompt, findAppFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
 import { verifyBuiltProject } from "./buildVerification.js";
@@ -144,6 +144,8 @@ export type ToolResult = {
    * done (stepWorld.ts).
    */
   path?: string;
+  /** What a tool added to one of the person's lists; a plan looks for each before a step is called done (stepWorld.ts). */
+  made?: StepItem[];
 };
 
 /** What the assistant needs to know about an active agent; see ToolContext.agent. */
@@ -2643,6 +2645,7 @@ export async function runTool(call: ToolCall, context: ToolContext): Promise<Too
     const result = await runToolUncounted(call, context);
     // A step of a plan looks for this file before it is called done (stepWorld.ts).
     if (result.ok && result.path) noteStepFile(call.name, result.path);
+    if (result.ok) for (const item of result.made ?? []) noteStepItem(item);
     if (registered) {
       recordToolUse(call.name, result.needsConfirmation ? "held" : result.ok ? "ok" : "no-result", Date.now() - started);
       // A held call is recorded where the offer is made (recordPendingConfirmation), in the
@@ -4484,7 +4487,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       // Already there is a success with nothing left to do, not a refusal: refused, the
       // model rewords the task until one gets past (the schedule tool learnt the same).
       if (already.length > 0) lines.push(`Already on the list: ${already.join("; ")}`);
-      return { ok: true, content: lines.join("\n") };
+      return {
+        ok: true,
+        content: lines.join("\n"),
+        ...(added.length > 0 ? { made: added.map((task) => ({ kind: "task" as const, id: task.id, name: task.title })) } : {})
+      };
     }
     case "complete_task":
     case "remove_task": {
@@ -4577,7 +4584,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const added = context.calendar.add({ title, startsAt, notes, allDay });
       return added
-        ? { ok: true, content: `Added to your calendar: ${eventWhen(added)}: ${added.title}` }
+        ? { ok: true, content: `Added to your calendar: ${eventWhen(added)}: ${added.title}`, made: [{ kind: "event", id: added.id, name: added.title }] }
         : { ok: false, content: "That could not be put on the calendar. Nothing was added." };
     }
     case "remove_event": {
@@ -4721,7 +4728,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       return {
         ok: true,
-        content: `Scheduled "${saved.name}": ${describeCadence(saved.cadence)}.`
+        content: `Scheduled "${saved.name}": ${describeCadence(saved.cadence)}.`,
+        made: [{ kind: "schedule", id: saved.id, name: saved.name }]
       };
     }
 
