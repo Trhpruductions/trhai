@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
-    "electron": "44.5.1",
+    "electron": "44.12.2",
     "electron-builder": "^26.0.12",
     "typescript": "^5.9.2"
   },

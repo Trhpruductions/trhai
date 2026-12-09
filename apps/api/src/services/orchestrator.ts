@@ -33,7 +33,7 @@ import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
-import { missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
+import { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
   approvesTheSend,
@@ -2866,14 +2866,24 @@ async function runPlan(input: OrchestratorInput, steps: string[]): Promise<Orche
   for (let index = 0; index < steps.length; index += 1) {
     const step = steps[index];
     if (input.cancel?.aborted) { stoppedAt = index; break; }
-    const { result, files } = await watchingStep(() => runAssistantOrchestrator({ ...input, userMessage: step, history, partOfPlan: true, onToken: undefined }));
-    // The reply is one piece of evidence; the file it says it wrote is another, and it is looked for.
-    const missing = stepSucceeded(result) ? missingAfterStep(files, result.toolsUsed) : [];
-    const done = stepSucceeded(result) && missing.length === 0;
-    const said = missing.length > 0 ? missingFilesNote(missing) : firstLine(result.assistantMessage);
+    const { result, files, items } = await watchingStep(() => runAssistantOrchestrator({ ...input, userMessage: step, history, partOfPlan: true, onToken: undefined }));
+    // The reply is one piece of evidence; the file it says it wrote is another, and it is looked for,
+    // and so is each task, event and schedule it says it added, in its list.
+    const replied = stepSucceeded(result);
+    const missing = replied ? missingAfterStep(files, result.toolsUsed) : [];
+    const gone = replied
+      ? goneAfterStep(items, result.toolsUsed, {
+        task: input.todo ? () => input.todo!.list() : undefined,
+        event: input.calendar ? () => input.calendar!.list() : undefined,
+        schedule: () => listSchedules()
+      })
+      : [];
+    const found = [missing.length > 0 ? missingFilesNote(missing) : "", gone.length > 0 ? goneItemsNote(gone) : ""].filter(Boolean).join(" ");
+    const done = replied && !found;
+    const said = found || firstLine(result.assistantMessage);
     outcomes.push({ step, done, said });
     // The next step reads what this one said, so it is told what was found too.
-    const told = missing.length > 0 ? [result.assistantMessage, missingFilesNote(missing)].join("\n\n") : result.assistantMessage;
+    const told = found ? [result.assistantMessage, found].join("\n\n") : result.assistantMessage;
     history.push({ role: "user", content: step }, { role: "assistant", content: told });
     toolsUsed.push(...(result.toolsUsed ?? []));
     lastModel = result.model || lastModel;

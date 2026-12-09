@@ -93,10 +93,10 @@ takes each required release by itself, and from 0.1.16 so does a copy built from
   "not done" reply; with one model installed nothing changes. The 4B picture model is the default for new
   copies for this reason.
 - **Multi-step work**: a request that asks for several things in order is done as steps, each checked
-  and reported (`workPlan.ts`); one question that lists things stays one question (#194). Unreleased,
-  stand-in engine only. A step is judged by its reply and, when its tools report writing a file, by
-  that file being on disk (`stepWorld.ts`); checking the rest of the world per step (an app answers, a
-  reminder is in the list) is still to do.
+  and reported (`workPlan.ts`); one question that lists things stays one question (#194). Released in
+  0.1.13; stand-in engine only. A step is judged by its reply, by any file its tools report writing being
+  on disk, and by any task, calendar event or schedule they report adding being in its list
+  (`stepWorld.ts`). Checking that a built app answers, per step, is still to do.
 - **Memory organisation**: contradictions are flagged, and memories are sorted into categories (three
   built in, the rest the person's own) with a filter on the Memory screen (TASKS P3-1); the assistant's
   `search_memory` and `list_memories` take a category too. Proposed memories were dropped (TASKS P3-2).
