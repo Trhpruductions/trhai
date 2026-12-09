@@ -14,17 +14,16 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, powerMonitor } from "electron";
 import updaterPackage from "electron-updater";
 import {
-  encodedCommand, helperLaunches, helperPowerShell, mayPostponeRequired, plainUpdateError, relaunchScript, requiredPostponeMs, takesRequiredByItself,
-  updateSupport, type DesktopUpdateStatus
+  afterWakeCheckMs, encodedCommand, helperLaunches, helperPowerShell, mayPostponeRequired, needsFreshReading, plainUpdateError, relaunchScript,
+  requiredPostponeMs, takesRequiredByItself, updateRecheckMs, updateSupport, type DesktopUpdateStatus
 } from "./updateState.js";
 
 const { autoUpdater } = updaterPackage;
 
 const statusChannel = "ascend:update-status";
-const recheckMs = 6 * 60 * 60 * 1000;
 /** The API's own reading of the release page, which says whether the release is required. The packaged API is always on 4000. */
 const apiUpdatesUrl = "http://127.0.0.1:4000/v1/updates";
 /** How long after a required update is ready the app restarts into it by itself: the window's own countdown, when it can show one. */
@@ -141,9 +140,9 @@ function noteRequiredTried(version: string): void {
 }
 
 /** The latest release as the API read it from the release page, or null when the API could not say. */
-async function latestOnThePage(): Promise<{ version: string; required?: boolean } | null> {
+async function latestOnThePage(fresh = false): Promise<{ version: string; required?: boolean } | null> {
   try {
-    const response = await fetch(apiUpdatesUrl, { signal: AbortSignal.timeout(8000) });
+    const response = await fetch(fresh ? `${apiUpdatesUrl}?refresh=1` : apiUpdatesUrl, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const body = await response.json() as { data?: { latest?: { version: string; required?: boolean } | null } };
     return body.data?.latest ?? null;
@@ -153,7 +152,10 @@ async function latestOnThePage(): Promise<{ version: string; required?: boolean 
 }
 
 async function takeRequiredByItself(version: string): Promise<void> {
-  if (!takesRequiredByItself(await latestOnThePage(), version, requiredTried())) return;
+  let latest = await latestOnThePage();
+  // The API's reading may be older than what the updater just found: read the page again (needsFreshReading).
+  if (needsFreshReading(latest, version)) latest = await latestOnThePage(true);
+  if (!takesRequiredByItself(latest, version, requiredTried())) return;
   requiredPending = version;
   console.log(`[updater] ${version} is a required update: downloading it without being asked`);
   await download();
@@ -212,7 +214,11 @@ export function startUpdater(register: Register): void {
   autoUpdater.on("error", (error) => publish({ state: "error", message: plainUpdateError(error) }));
 
   // A little after start, when the window and the services are up, then every
-  // few hours for a window left open.
+  // quarter of an hour for a window left open, so a release reaches a running
+  // copy within the hour it is published (updateRecheckMs). And again soon after
+  // the PC wakes: a copy asleep through a release should not wait for the next
+  // quarter to find it.
   setTimeout(() => void check(), 20_000);
-  setInterval(() => void check(), recheckMs);
+  setInterval(() => void check(), updateRecheckMs);
+  powerMonitor.on("resume", () => { setTimeout(() => void check(), afterWakeCheckMs); });
 }

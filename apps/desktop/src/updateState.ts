@@ -166,3 +166,26 @@ export function takesRequiredByItself(
   if (release.version !== available) return false;
   return tried !== available;
 }
+
+/**
+ * How often a running copy looks for a new release. It was every six hours, so a copy left open
+ * could go most of a working day without seeing one, a required one included. A look is a small
+ * read of the public release page and latest.yml, with no key and nothing downloaded.
+ */
+export const updateRecheckMs = 15 * 60 * 1000;
+
+/** How long after the PC wakes from sleep the app looks again: long enough for the network to be back. */
+export const afterWakeCheckMs = 15_000;
+
+/**
+ * Whether the API's reading of the release page must be taken again before deciding whether the
+ * version the updater just found is required.
+ *
+ * The API keeps its reading for six hours (services/updates.ts). The updater looks far more often,
+ * so it can find a release the API's reading is older than. takesRequiredByItself then saw two
+ * different versions and said no, and a required update waited for the API's reading to run out -
+ * up to six hours - before the copy took it. A reading that is not of the version found is read again.
+ */
+export function needsFreshReading(release: { version: string } | null | undefined, available: string | null): boolean {
+  return Boolean(available) && (!release || release.version !== available);
+}
