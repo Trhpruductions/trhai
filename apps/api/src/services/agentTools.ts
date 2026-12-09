@@ -84,6 +84,7 @@ import { authorityMode } from "./access.js";
 import { changeServer, commitsOnItsOwn, describeServer, queryServer, serverChangeRefusal, splitServerTarget } from "./serverDatabases.js";
 import { driveArgument, eventDayWord, eventScopeArgument, given, taskScopeArgument } from "./toolArguments.js";
 import type { ProjectRecall } from "./projectRecall.js";
+import type { CategoryMemories } from "./memoryByCategory.js";
 
 // What the assistant can actually do.
 //
@@ -159,6 +160,11 @@ export type AgentLens = { name: string; role: string; description: string; focus
 export type ToolContext = {
   /** Memories available to this session. */
   memories: ScorableMemory[];
+  /**
+   * The memories filed under one category, read from the store (live and archive), or the
+   * categories there are when the name is none of them (memoryByCategory.ts).
+   */
+  memoriesInCategory?: (name: string) => CategoryMemories;
   /** What is known about the project a request is about (projectRecall.ts); given with the question. */
   recallProject?: (request: string, workingIn: string | null) => ProjectRecall | null;
   /** Knowledge passages available to this session. */
@@ -359,7 +365,11 @@ export const toolDefinitions: ToolDefinition[] = [
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "What to look for, in the user's own words." }
+          query: { type: "string", description: "What to look for, in the user's own words." },
+          category: {
+            type: "string",
+            description: "Optional: search only the memories filed under this category (a project or part of their life the user named, such as \"Business\" or a project name)."
+          }
         },
         required: ["query"]
       }
@@ -403,9 +413,19 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "list_memories",
       description:
-        "List everything currently saved in memory. Use this when the user asks what you know "
-        + "or remember about them, rather than guessing at a search term.",
-      parameters: { type: "object", properties: {}, required: [] }
+        "List everything currently saved in memory, or only what is filed under one category. Use "
+        + "this when the user asks what you know or remember about them, or about one of their "
+        + "projects or categories, rather than guessing at a search term.",
+      parameters: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            description: "Optional: list only the memories filed under this category, such as \"Personal\" or a project name."
+          }
+        },
+        required: []
+      }
     }
   },
   {
@@ -2085,6 +2105,28 @@ function requireString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/** The most memories list_memories shows from one category; the rest are said to be there. */
+const categoryListLimit = 100;
+
+/**
+ * The memories a memory tool reads: all of them, or only those filed under the category it was
+ * given (memoryByCategory.ts). A category that is not one of the person's is refused with the
+ * names there are, so the model can try again with a real one instead of reading everything.
+ */
+function narrowToCategory(
+  value: unknown,
+  context: ToolContext
+): { ok: true; memories: ScorableMemory[]; category: string | null; where: string } | { ok: false; content: string } {
+  const asked = requireString(value);
+  if (!asked) return { ok: true, memories: context.memories, category: null, where: "" };
+  const looked = context.memoriesInCategory?.(asked);
+  if (!looked) return { ok: false, content: `Memory categories cannot be read here, so nothing was looked up under "${asked}".` };
+  if (looked.kind === "unknown") {
+    return { ok: false, content: `There is no memory category called "${asked}". The categories are: ${looked.categories.join(", ")}.` };
+  }
+  return { ok: true, memories: looked.memories, category: looked.category, where: ` under ${looked.category}` };
+}
+
 /** A line number, given as a number or as digits in a string; undefined otherwise. */
 function lineArgument(value: unknown): number | undefined {
   const parsed = typeof value === "number" ? value : typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : NaN;
@@ -2935,9 +2977,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const query = requireString(call.arguments.query);
       if (!query) return { ok: false, content: "search_memory needs a query." };
 
-      const matches = selectRelevantMemories(query, context.memories, searchLimit);
+      const narrowed = narrowToCategory(call.arguments.category, context);
+      if (!narrowed.ok) return narrowed;
+      const matches = selectRelevantMemories(query, narrowed.memories, searchLimit);
       if (matches.length === 0) {
-        return { ok: false, content: `Nothing in the user's saved memory matches "${query}".` };
+        return { ok: false, content: `Nothing in the user's saved memory${narrowed.where} matches "${query}".` };
       }
 
       return {
@@ -3079,6 +3123,23 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     }
 
     case "list_memories": {
+      const narrowed = narrowToCategory(call.arguments.category, context);
+      if (!narrowed.ok) return narrowed;
+      if (narrowed.category) {
+        if (narrowed.memories.length === 0) {
+          return { ok: false, content: `Nothing is filed under ${narrowed.category} yet.` };
+        }
+        const shown = narrowed.memories.slice(0, categoryListLimit);
+        const more = narrowed.memories.length - shown.length;
+        return {
+          ok: true,
+          content: [
+            `Filed under ${narrowed.category} (${narrowed.memories.length}):`,
+            ...shown.map((memory) => `- ${memory.body}`),
+            ...(more > 0 ? [`(and ${more} more under ${narrowed.category}; search_memory with this category finds any of them)`] : [])
+          ].join("\n")
+        };
+      }
       if (context.memories.length === 0) {
         return { ok: false, content: "There is nothing saved in memory yet." };
       }

@@ -21,10 +21,10 @@ when a request plainly asks for it.
 
 | # | Tool | Level | Confirm | Offered by | Handler delegates to | Arg validation | Tests mentioning it | Leaves the PC |
 |---|---|---|---|---|---|---|---|---|
-| 1 | search_memory | 1 | no | always | memoryRelevance.ts | yes | 9 | no |
+| 1 | search_memory | 1 | no | always | memoryRelevance.ts; with `category`, memoryByCategory.ts | yes | 10 | no |
 | 2 | search_documents | 1 | no | always | memoryRelevance.ts (knowledge) | yes | 3 | no |
 | 3 | search_conversation | 1 | no | always | memoryRelevance.ts (conversation) | yes | 2 | no |
-| 4 | list_memories | 1 | no | always | context.memories | n/a | 2 | no |
+| 4 | list_memories | 1 | no | always | context.memories; with `category`, memoryByCategory.ts | yes | 3 | no |
 | 5 | list_documents | 1 | no | always | context.documents | n/a | 2 | no |
 | 6 | read_document | 1 | no | always (not when `readers` false) | findDocument, contextBudget.ts | yes | 2 | no |
 | 7 | list_files | 1 | no | always | workspace.ts | yes | 6 | no |
