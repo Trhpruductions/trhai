@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  encodedCommand, helperLaunches, helperPowerShell, maxRequiredPostpones, mayPostponeRequired, plainUpdateError, relaunchScript, requiredPostponeMs, takesRequiredByItself, updateSupport
+  afterWakeCheckMs, encodedCommand, helperLaunches, helperPowerShell, maxRequiredPostpones, mayPostponeRequired, needsFreshReading, plainUpdateError,
+  relaunchScript, requiredPostponeMs, takesRequiredByItself, updateRecheckMs, updateSupport
 } from "../src/updateState.js";
 
 // Which copies update themselves, and how a failure is said.
@@ -113,4 +114,27 @@ test("a required update's restart can be put off while one is waiting, four time
   assert.equal(mayPostponeRequired(true, 3), true);
   assert.equal(mayPostponeRequired(true, 4), false, "two hours in all");
   assert.equal(mayPostponeRequired(false, 0), false, "nothing waiting, nothing to put off");
+});
+
+test("a running copy looks for a release every quarter of an hour, and soon after waking", () => {
+  // It was every six hours: a copy left open could miss a required release for most of a day.
+  assert.ok(updateRecheckMs <= 15 * 60 * 1000, "a release reaches a running copy within the hour");
+  // Not so often that it reads the release page more than a few times an hour.
+  assert.ok(updateRecheckMs >= 5 * 60 * 1000);
+  assert.ok(afterWakeCheckMs >= 5_000 && afterWakeCheckMs <= 60_000, "after waking, once the network is back");
+});
+
+test("the API's reading of the release page is taken again when it is older than what the updater found", () => {
+  // The API keeps its reading six hours; the updater finds 0.1.16 while the reading still says 0.1.15.
+  assert.equal(needsFreshReading({ version: "0.1.15" }, "0.1.16"), true);
+  assert.equal(needsFreshReading(null, "0.1.16"), true, "no reading at all is read again too");
+  // The same version: nothing to read again.
+  assert.equal(needsFreshReading({ version: "0.1.16" }, "0.1.16"), false);
+  // Nothing found: nothing to decide.
+  assert.equal(needsFreshReading({ version: "0.1.15" }, null), false);
+  // With the fresh reading the required release is taken; with the stale one it was not.
+  const stale = { version: "0.1.15", required: true };
+  const fresh = { version: "0.1.16", required: true };
+  assert.equal(takesRequiredByItself(stale, "0.1.16", null), false);
+  assert.equal(takesRequiredByItself(fresh, "0.1.16", null), true);
 });
