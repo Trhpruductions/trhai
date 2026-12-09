@@ -9,7 +9,7 @@ shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read t
 through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
 installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
 AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
-engine, 67 tools, free for everyone. **Released: 0.1.16 (2026-12-09, required).** Four required releases
+engine, 68 tools, free for everyone. **Released: 0.1.16 (2026-12-09, required).** Four required releases
 shipped in two days: 0.1.13 (2026-12-08: task-to-model routing, steps, the rename, picture making, git and
 tests from chat, the light theme, invitations), 0.1.14 (2026-12-08: writing as long as asked, nothing
 forgotten), 0.1.15 (2026-12-09: database tools) and 0.1.16 (2026-12-09: project recall, updates found

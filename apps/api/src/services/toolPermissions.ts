@@ -66,6 +66,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // Reading a repository's state and history changes nothing (gitTools.ts).
   git_status: 1,
   git_log: 1,
+  // npm audit reads the lock file and asks the registry; it runs none of the project's scripts and changes nothing.
+  audit_dependencies: 1,
   git_diff: 1,
   // Finding, describing and querying a database: the file is opened read-only (sqliteDatabases.ts).
   list_databases: 1,

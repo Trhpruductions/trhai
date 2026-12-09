@@ -66,6 +66,7 @@ import {
 import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
 import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
+import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
 } from "./calendarTools.js";
@@ -1578,6 +1579,23 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "audit_dependencies",
+      description:
+        "Check a project's npm packages for known security vulnerabilities (npm audit) and report how many, how "
+        + "serious, in which packages, and whether `npm audit fix` can mend them. Changes nothing. Use it when the user "
+        + "asks whether a project's packages or dependencies are safe, have vulnerabilities, or need an audit.",
+      parameters: {
+        type: "object",
+        properties: {
+          project: { type: "string", description: "The project's folder in the workspace. Omit for the project worked on most recently." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "stop_app",
       description: "Stop an app that run_app started.",
       parameters: {
@@ -1812,6 +1830,8 @@ const memoryWritingTools = new Set(["remember"]);
 const clockTools = new Set(["shift_time"]);
 /** Offered only when the request asks for tests to be run; see asksToRunTests. */
 const testTools = new Set(["run_tests"]);
+/** Offered only when the request asks whether a project's packages are safe; see asksForDependencyAudit. */
+const auditTools = new Set(["audit_dependencies"]);
 /** Offered only when the request is about something recurring; see mentionsScheduling. */
 const scheduleTools = new Set(["add_schedule", "change_schedule"]);
 /** Offered only when the request is about the user's own to-do list; see wantsTodo. */
@@ -1895,7 +1915,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1913,6 +1933,7 @@ export function availableTools(
   const allowMemory = options.memory ?? true;
   const allowSchedules = options.schedules ?? true;
   const allowTests = options.tests ?? true;
+  const allowAudit = options.audit ?? true;
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
   const allowVideo = options.video ?? true;
@@ -1950,6 +1971,7 @@ export function availableTools(
     if (!allowMemory && memoryWritingTools.has(name)) return false;
     if (!allowSchedules && scheduleTools.has(name)) return false;
     if (!allowTests && testTools.has(name)) return false;
+    if (!allowAudit && auditTools.has(name)) return false;
     // The to-do list only when the request is about it; see wantsTodo.
     if (!allowTasks && taskTools.has(name)) return false;
     if (!allowCalendar && calendarTools.has(name)) return false;
@@ -2145,11 +2167,29 @@ function runningAppNames(context: ToolContext): string[] {
  */
 function testTarget(call: ToolCall, context: ToolContext):
   { ok: true; project: string; dir: string; command: TestCommand } | { ok: false; content: string } {
+  const folder = projectFolderFor(call, context, {
+    unnamed: "run_tests needs project: the folder in the workspace whose tests to run. Nothing was run.",
+    nothingThere: (project) => `There is no project folder called "${project}" in the workspace, so no tests were run.`
+  });
+  if (!folder.ok) return folder;
+  const { project, dir } = folder;
+  const found = detectTestCommand(dir);
+  if (!found.ok) return { ok: false, content: `No tests were run in ${project}: ${found.reason}.` };
+  return { ok: true, project, dir, command: found.command };
+}
+
+/**
+ * The project folder a tool was pointed at: the one it named, read loosely against the built apps,
+ * or the project worked on most recently. Inside the workspace only.
+ */
+function projectFolderFor(
+  call: ToolCall,
+  context: ToolContext,
+  words: { unnamed: string; nothingThere: (project: string) => string }
+): { ok: true; project: string; dir: string } | { ok: false; content: string } {
   const given = requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null;
   const asked = appTheUserNamed(builtAppNames(context), given, context.request) ?? activeProject(context.sessionId);
-  if (!asked) {
-    return { ok: false, content: "run_tests needs project: the folder in the workspace whose tests to run. Nothing was run." };
-  }
+  if (!asked) return { ok: false, content: words.unnamed };
   const folderAt = (name: string): string | null => {
     const resolved = resolveInWorkspace(name);
     try {
@@ -2161,12 +2201,8 @@ function testTarget(call: ToolCall, context: ToolContext):
   // A folder named exactly is that folder; otherwise the loose name is read against the built apps.
   const project = folderAt(asked) ? asked : resolveBuiltProject(context, asked);
   const dir = folderAt(project);
-  if (!dir) {
-    return { ok: false, content: `There is no project folder called "${project}" in the workspace, so no tests were run.` };
-  }
-  const found = detectTestCommand(dir);
-  if (!found.ok) return { ok: false, content: `No tests were run in ${project}: ${found.reason}.` };
-  return { ok: true, project, dir, command: found.command };
+  if (!dir) return { ok: false, content: words.nothingThere(project) };
+  return { ok: true, project, dir };
 }
 
 /** Every built app, running or not; the running list when no built-app list is wired. */
@@ -3737,6 +3773,18 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       noteProjectTouched(context.sessionId, `${target.project}/package.json`);
       const run = await runProjectTests(target.dir, target.command);
       return describeTestRun(target.project, target.command, run);
+    }
+
+    case "audit_dependencies": {
+      const folder = projectFolderFor(call, context, {
+        unnamed: "audit_dependencies needs project: the folder in the workspace whose packages to check. Nothing was checked.",
+        nothingThere: (project) => `There is no project folder called "${project}" in the workspace, so nothing was checked.`
+      });
+      if (!folder.ok) return folder;
+      const auditable = auditableProject(folder.dir);
+      if (!auditable.ok) return { ok: false, content: `The packages in ${folder.project} could not be checked: ${auditable.reason}.` };
+      const { report, seconds } = await runDependencyAudit(folder.dir);
+      return describeAudit(folder.project, report, seconds);
     }
 
     case "stop_app": {

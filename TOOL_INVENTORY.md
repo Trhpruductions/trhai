@@ -2,13 +2,14 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **67 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **68 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
 video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
-tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`).
+tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`), and
+`audit_dependencies` of 2026-12-09.
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (31) read and report; **2 development** (27) create and change in the workspace;
+Permission levels: **1 safe** (32) read and report; **2 development** (27) create and change in the workspace;
 **3 destructive** (7) ask the person first; **4 external** (2) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
@@ -54,6 +55,7 @@ when a request plainly asks for it.
 | 22 | summarize_document | 1 | no | summaries | summarize.ts (local model) | yes | 2 | no |
 | 23 | look_at_image | 1 | no | images | vision.ts (local picture model) | yes | 3 | no |
 | 24 | stop_app | 1 | no | always | appRunner.ts | yes | 2 | no |
+| 24b | audit_dependencies | 1 | no (runs `npm audit`, which runs none of the project's scripts and changes nothing; workspace projects only) | audit (`asksForDependencyAudit`) | dependencyAudit.ts | yes | 1 | **yes** (package names and versions, to the npm registry) |
 | 25 | music_video_status | 1 | no | musicVideo | musicVideoJob.ts | n/a | 2 | no |
 | 26 | remember | 2 | no | memory, writes | context.saveMemory | yes | 7 | no |
 | 27 | pin_memory | 2 | no | writes | context.pinMemory | yes | 2 | no |
