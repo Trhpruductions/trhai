@@ -81,6 +81,17 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.16",
+    date: "2026-12-09",
+    title: "It remembers your projects, and updates arrive sooner",
+    required: true,
+    notes: [
+      "Ask about one of your projects and AETHQORIN already knows what you have told it about that project. A request that names one of your own memory categories (\"add a shop to Free City RP\"), or that is about the project the conversation is working in, reaches the model with up to five of your memories about that project, pinned ones first. Under the reply it says so: \"Recalled 3 memories about Free City RP\". Before, it knew only what it thought to search for.",
+      "Updates reach an open copy within a quarter of an hour. While open, AETHQORIN looked for a new version every six hours; it now looks every 15 minutes, and again as soon as the PC wakes from sleep. A required update found that way is no longer held back for hours by an old reading of the release page. A copy built during the rename to AETHQORIN, which only offered required updates, now takes them by itself too.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.15",
     date: "2026-12-08",
     title: "Databases, and tables you can read",
