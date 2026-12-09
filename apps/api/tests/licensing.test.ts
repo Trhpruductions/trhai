@@ -236,3 +236,35 @@ test("the earlier of the two records wins, and a second record dated in the futu
   assert.equal(status.state, "trial");
   assert.ok(Date.parse(status.trialStartedAt as string) <= Date.now());
 });
+
+test("a second signing key is accepted next to the first, and an override stands alone", async () => {
+  const { acceptedSigningKeys, signedByAny } = await import("../src/services/licensing.js");
+  const config = await import("../src/services/licenseConfig.js");
+  const first = generateKeyPairSync("ed25519");
+  const second = generateKeyPairSync("ed25519");
+  const stranger = generateKeyPairSync("ed25519");
+  const spki = (key: typeof first.publicKey) => key.export({ type: "spki", format: "der" }).toString("base64");
+  const message = Buffer.from("a signed license", "utf8");
+  const by = (pair: typeof first) => sign(null, message, pair.privateKey);
+
+  const built = acceptedSigningKeys(undefined, spki(first.publicKey), [spki(second.publicKey)]);
+  assert.deepEqual(built, [spki(first.publicKey), spki(second.publicKey)]);
+  assert.equal(signedByAny(message, by(first), built), true, "the first key still works");
+  assert.equal(signedByAny(message, by(second), built), true, "the second key works");
+  assert.equal(signedByAny(message, by(stranger), built), false, "a stranger's key does not");
+  assert.equal(signedByAny(Buffer.from("changed"), by(second), built), false, "a changed message does not");
+  assert.equal(signedByAny(message, by(second), ["not a key", spki(first.publicKey)]), false, "an unreadable key is skipped, not trusted");
+
+  // A copy that sets its own key (the tests do) trusts that one alone.
+  assert.deepEqual(acceptedSigningKeys(` ${spki(stranger.publicKey)} `, spki(first.publicKey), [spki(second.publicKey)]), [spki(stranger.publicKey)]);
+  assert.equal(signedByAny(message, by(first), acceptedSigningKeys(spki(stranger.publicKey), spki(first.publicKey), [spki(second.publicKey)])), false);
+
+  // What this build carries: the owner's two keys, both real Ed25519 public keys, and different.
+  const carried = [config.licensePublicKeyBase64, ...config.additionalLicensePublicKeysBase64];
+  assert.equal(new Set(carried).size, carried.length, "no key is listed twice");
+  assert.equal(config.additionalLicensePublicKeysBase64.length, 1);
+  for (const base64 of carried) {
+    assert.equal(signedByAny(message, sign(null, message, generateKeyPairSync("ed25519").privateKey), [base64]), false);
+    assert.doesNotThrow(() => signedByAny(message, by(first), [base64]));
+  }
+});
