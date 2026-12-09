@@ -13,7 +13,10 @@ const workspace = mkdtempSync(path.join(tmpdir(), "trhai-step-world-"));
 process.env.ASCEND_WORKSPACE = workspace;
 process.env.ASSIST_TASKS_PERSIST = "off";
 process.env.ASSIST_TASK_PERSIST = "off";
-const { missingAfterStep, missingFilesNote, noteStepFile, watchingStep } = await import("../src/services/stepWorld.js");
+process.env.ASSIST_SCHEDULE_PERSIST = "off";
+const { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, noteStepFile, watchingStep } = await import("../src/services/stepWorld.js");
+const { listSchedules, resetSchedules } = await import("../src/services/scheduleStore.js");
+type TaskItem = import("../src/services/taskListStore.js").TaskItem;
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
 const { getResumableTask, resetTasks: resetWork } = await import("../src/services/taskStore.js");
@@ -121,5 +124,105 @@ test("a step that says it wrote a file that is not there is not done, and the pl
     assert.match(result.assistantMessage, /2\. what is 12 times 12\? — not started\./);
     assert.equal(getResumableTask(key)?.request, "what is 12 times 12?", "what is left can be continued");
     assert.ok((result.toolsUsed ?? []).some((tool) => tool.name === "write_file" && tool.ok), "the tool did report success");
+  });
+});
+
+// The same for what a step adds to a list (TASKS P2-2, "a reminder is in the list"): a task, a
+// calendar event or a schedule the step's tool said it added is looked for in its list.
+
+test("an item a tool reported adding is looked for in its list", () => {
+  const items = [
+    { kind: "task" as const, id: "t1", name: "buy milk" },
+    { kind: "event" as const, id: "e1", name: "Dentist" },
+    { kind: "schedule" as const, id: "s1", name: "Water the plants" }
+  ];
+  const lists = { task: () => [{ id: "t1" }], event: () => [{ id: "e1" }], schedule: () => [{ id: "s1" }] };
+  assert.deepEqual(goneAfterStep(items, [], lists), []);
+  assert.deepEqual(goneAfterStep(items, [], { ...lists, task: () => [] }).map((item) => item.id), ["t1"]);
+  assert.deepEqual(goneAfterStep(items, [], { task: () => [], event: () => [], schedule: () => [] }).map((item) => item.id), ["t1", "e1", "s1"]);
+  // A step that took something away on purpose is not judged for that kind, only that kind.
+  assert.deepEqual(goneAfterStep(items, [{ name: "remove_task" }], { task: () => [], event: () => [], schedule: () => [{ id: "s1" }] }).map((item) => item.id), ["e1"]);
+  assert.deepEqual(goneAfterStep(items, [{ name: "complete_task" }, { name: "remove_event" }], { task: () => [], event: () => [], schedule: () => [{ id: "s1" }] }), []);
+  // A list that cannot be read here, or fails to, says nothing either way.
+  assert.deepEqual(goneAfterStep(items, [], {}), []);
+  assert.deepEqual(goneAfterStep(items, [], { task: () => { throw new Error("locked"); } }), []);
+});
+
+test("the note says what was added and which list it is missing from", () => {
+  assert.equal(goneItemsNote([{ kind: "task", id: "t1", name: "buy milk" }]), `It reported adding "buy milk", but it is not in your tasks now.`);
+  assert.equal(goneItemsNote([{ kind: "event", id: "e1", name: "Dentist" }, { kind: "schedule", id: "s1", name: "Water" }]),
+    `It reported adding "Dentist", "Water", but they are not in your calendar or your schedules now.`);
+  assert.match(goneItemsNote(["a", "b", "c", "d"].map((id) => ({ kind: "task" as const, id, name: id }))), /"a", "b", "c" and 1 more, but they are not in your tasks now\.$/);
+});
+
+function memoryTodo(): { access: import("../src/services/todoTools.js").TodoAccess; tasks: TaskItem[] } {
+  const tasks: TaskItem[] = [];
+  return {
+    tasks,
+    access: {
+      list: () => [...tasks],
+      add: (title) => { const task = { id: `t${tasks.length + 1}`, title, done: false, createdAt: "2026-12-09T00:00:00.000Z" }; tasks.push(task); return task; },
+      setDone: () => null,
+      remove: () => false
+    }
+  };
+}
+
+test("the task, event and schedule tools say what they added, and a watched step keeps it", async () => {
+  resetSchedules();
+  const todo = memoryTodo();
+  const events: Array<{ id: string; title: string; startsAt: string; allDay: boolean }> = [];
+  const calendar = {
+    list: () => [...events] as never[],
+    add: (input: { title: string; startsAt: string; allDay?: boolean }) => { const event = { id: `e${events.length + 1}`, title: input.title, startsAt: input.startsAt, allDay: input.allDay ?? false }; events.push(event); return event as never; },
+    remove: () => false
+  };
+  const context = { ...toolContext, todo: todo.access, calendar };
+  const { items } = await watchingStep(async () => {
+    assert.equal((await runTool({ name: "add_task", arguments: { title: "buy milk" } }, context)).ok, true);
+    assert.equal((await runTool({ name: "add_task", arguments: { title: "buy milk" } }, context)).ok, true, "already there is a success");
+    assert.equal((await runTool({ name: "add_event", arguments: { title: "Dentist", at: "2026-12-20 10:00" } }, context)).ok, true);
+    const scheduled = await runTool({ name: "add_schedule", arguments: { name: "Water the plants", reminder: "Water the plants", daily_at: "09:00" } }, context);
+    assert.equal(scheduled.ok, true, scheduled.content);
+  });
+  assert.deepEqual(items.map((item) => [item.kind, item.name]), [["task", "buy milk"], ["event", "Dentist"], ["schedule", "Water the plants"]],
+    "each once; the second add_task added nothing, so it names nothing");
+  assert.deepEqual(goneAfterStep(items, [], { task: todo.access.list, event: calendar.list, schedule: () => listSchedules() }), []);
+  todo.tasks.length = 0;
+  assert.deepEqual(goneAfterStep(items, [], { task: todo.access.list, event: calendar.list, schedule: () => listSchedules() }).map((item) => item.name), ["buy milk"]);
+  resetSchedules();
+});
+
+const taskThenSum = "add buy milk to my tasks; after that, what is 12 times 12?";
+
+test("a plan step whose task is on the list is done, and one whose task is not there is not", async () => {
+  resetWork();
+  const kept = memoryTodo();
+  await withEngine([
+    { message: { content: "", tool_calls: [{ function: { name: "add_task", arguments: { title: "buy milk" } } }] } },
+    { message: { content: "Added buy milk to your tasks." } },
+    { message: { content: "12 times 12 is 144." } }
+  ], async () => {
+    const result = await runAssistantOrchestrator({ mode: "general", sessionId: "step-items-1", userMessage: taskThenSum, todo: kept.access });
+    assert.equal(result.strategy, "steps");
+    assert.match(result.assistantMessage, /^Done, all 2 steps\./);
+    assert.deepEqual(kept.tasks.map((task) => task.title), ["buy milk"]);
+  });
+
+  resetWork();
+  // The list takes the task and then loses it: what a store that failed to keep it looks like from here.
+  const losing = memoryTodo();
+  const access = { ...losing.access, list: () => [] as TaskItem[] };
+  await withEngine([
+    { message: { content: "", tool_calls: [{ function: { name: "add_task", arguments: { title: "buy milk" } } }] } },
+    { message: { content: "Added buy milk to your tasks." } }
+  ], async () => {
+    const key = "step-items-2";
+    const result = await runAssistantOrchestrator({ mode: "general", sessionId: key, userMessage: taskThenSum, todo: access });
+    assert.equal(result.strategy, "steps");
+    assert.match(result.assistantMessage, /^Done 0 of 2 steps\./);
+    assert.match(result.assistantMessage, /1\. add buy milk to my tasks — not done\. It reported adding "buy milk", but it is not in your tasks now\./);
+    assert.match(result.assistantMessage, /2\. what is 12 times 12\? — not started\./);
+    assert.equal(getResumableTask(key)?.request, "what is 12 times 12?");
   });
 });
