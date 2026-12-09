@@ -23,6 +23,8 @@ export type ChatMessage = {
   /** Why that model: the kind of task the request was read as, in a few words. */
   routing?: { kind: string; reason: string };
   toolsUsed?: Array<{ name: string; ok: boolean }>;
+  /** What was recalled about the project in hand and given to the model with the question. */
+  recalled?: { project: string; count: number };
   /** Files this reply made, as paths in the workspace, so the screen can offer to open them. */
   files?: string[];
   /**
@@ -122,6 +124,11 @@ function restoredMessages(turns: StoredTurnPayload[]): ChatMessage[] {
     model: turn.model,
     ...(isRouting(turn.routing) ? { routing: turn.routing } : {})
   }));
+}
+
+function isRecall(value: unknown): value is { project: string; count: number } {
+  const candidate = value as { project?: unknown; count?: unknown } | null;
+  return Boolean(candidate) && typeof candidate?.project === "string" && typeof candidate?.count === "number" && candidate.count > 0;
 }
 
 function isRouting(value: unknown): value is { kind: string; reason: string } {
@@ -461,6 +468,7 @@ export function useAssistant() {
         toolsUsed: data.toolsUsed as ChatMessage["toolsUsed"],
         ...(madeFilesFrom(data.files).length > 0 ? { files: madeFilesFrom(data.files) } : {}),
         ...(isContextUse(data.context) ? { context: data.context } : {}),
+        ...(isRecall(data.recalled) ? { recalled: data.recalled } : {}),
         ...(isPendingConfirmation(data.pendingConfirmation) ? { pendingConfirmation: data.pendingConfirmation } : {})
       };
 

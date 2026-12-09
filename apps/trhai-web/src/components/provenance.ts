@@ -102,6 +102,12 @@ export function replyProvenance(strategy: string | undefined, model: string | un
   }
 }
 
+/** What the model was given about the project in hand: "Recalled 3 memories about Free City RP". */
+export function recallLabel(recalled: { project: string; count: number } | undefined): string | null {
+  if (!recalled || recalled.count < 1 || !recalled.project) return null;
+  return `Recalled ${recalled.count} ${recalled.count === 1 ? "memory" : "memories"} about ${recalled.project}`;
+}
+
 /** A reply with no answer in it, which is tried again rather than regenerated. */
 export function unanswered(strategy: string | undefined): boolean {
   return strategy === "error" || strategy === "stopped" || strategy === "failed";

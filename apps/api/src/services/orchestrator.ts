@@ -71,6 +71,7 @@ import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js"
 import { engineFetch } from "./engineFetch.js";
 import { declinesTheTask, insistOnTheTask } from "./declines.js";
 import { recordModelDecline } from "./modelUsage.js";
+import type { ProjectRecall } from "./projectRecall.js";
 
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -112,6 +113,12 @@ export type OrchestratorInput = {
    * older than those must still find it.
    */
   listMemories?: () => Array<{ id: string; body: string; pinned?: boolean }>;
+  /**
+   * What is known about the project a request is about (projectRecall.ts): read from the store by the
+   * caller, given to the model with the question. `workingIn` is the workspace project the
+   * conversation is in.
+   */
+  recallProject?: (request: string, workingIn: string | null) => ProjectRecall | null;
   /** Clears the session's memory, for "forget everything". Returns how many went. */
   forgetAllMemories?: () => number;
   /** The machine's schedules, described, for "what schedules do I have". */
@@ -2672,6 +2679,7 @@ async function answerWithLocalModel(
     // own request takes it below.
     cancel: input.cancel,
     sessionId: input.sessionId,
+    recallProject: input.recallProject,
     impliedFile: input.impliedFile,
     agent: input.agent,
     // The same stand-ins the approval uses, so the check before a message is

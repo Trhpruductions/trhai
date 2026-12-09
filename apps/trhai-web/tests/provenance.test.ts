@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { answerCredit, answeredFromModelAlone, replyProvenance, sourceLabels, sourcesFor, unanswered } from "../src/components/provenance.js";
+import { answerCredit, answeredFromModelAlone, recallLabel, replyProvenance, sourceLabels, sourcesFor, unanswered } from "../src/components/provenance.js";
 
 // A badge saying where an answer came from is a claim about the answer, so
 // every case here is the same question: can it credit a source that did not
@@ -170,4 +170,12 @@ test("the credit says why that model, when the API chose it for the kind of task
   assert.equal(replyProvenance("generated", "local/qwen3-4b-instruct-2507-abliterated", { kind: "quick", reason: "a quick one" }), "Written by qwen3-4b-instruct-2507-abliterated, chosen for a quick one");
   assert.equal(replyProvenance("generated", "local/qwen3-8b", null), "Written by qwen3-8b", "a reply from before, with no reason recorded");
   assert.equal(replyProvenance("answer", "local/qwen3-8b", { kind: "quick", reason: "a quick one" }), "Quoted from your saved notes", "only a written reply names its model");
+});
+
+test("what was recalled about a project is labelled as that, and nothing is claimed without it", () => {
+  assert.equal(recallLabel({ project: "Free City RP", count: 3 }), "Recalled 3 memories about Free City RP");
+  assert.equal(recallLabel({ project: "Nexus Forge", count: 1 }), "Recalled 1 memory about Nexus Forge");
+  assert.equal(recallLabel({ project: "Nexus Forge", count: 0 }), null);
+  assert.equal(recallLabel({ project: "", count: 2 }), null);
+  assert.equal(recallLabel(undefined), null);
 });

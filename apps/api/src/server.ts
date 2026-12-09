@@ -15,6 +15,7 @@ import {
 import { isModelName, listChatModels } from "./services/modelCatalog.js";
 import { takeContextUse } from "./services/contextUse.js";
 import { takeMadeFiles } from "./services/madeFiles.js";
+import { recallForProject, takeRecall } from "./services/projectRecall.js";
 import { registerFileOpenRoutes } from "./fileOpenRoutes.js";
 import { registerDocumentPreviewRoutes } from "./documentPreviewRoutes.js";
 import {
@@ -36,6 +37,7 @@ import {
   addMemoryCategory,
   listFiledMemories,
   listMemoryCategories,
+  listOwnMemoryCategories,
   removeMemoryCategory,
   setMemoryCategory
 } from "./services/assistMemoryStore.js";
@@ -302,6 +304,10 @@ function buildAssistInput(
     calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
     forgottenFacts: sessionId ? listForgottenFacts(sessionId) : [],
     listMemories: sessionId ? () => listSessionMemories(sessionId) : undefined,
+    // What is known about the project a request is about, given with it (projectRecall.ts).
+    recallProject: sessionId
+      ? (request: string, workingIn: string | null) => recallForProject(request, workingIn, listFiledMemories(sessionId), listOwnMemoryCategories(sessionId))
+      : undefined,
     forgetAllMemories: sessionId ? () => forgetAllMemories(sessionId) : undefined,
     listSchedules: () => listSchedules().map((schedule) => ({
       id: schedule.id,
@@ -446,7 +452,7 @@ function readTurnContext(req: express.Request, message: string) {
   const sessionId = resolveMemoryKey(req, normalizeSessionId(req.body?.sessionId));
   // A measurement left by an earlier request that failed must not be reported
   // as this one's. Nor the files an earlier request made.
-  if (sessionId) { takeContextUse(sessionId); takeMadeFiles(sessionId); }
+  if (sessionId) { takeContextUse(sessionId); takeMadeFiles(sessionId); takeRecall(sessionId); }
   // A new request starts a fresh trace. The panel is for watching the work
   // happening now; keeping every step since the browser opened would bury the
   // one that matters at the moment it matters most.
@@ -804,7 +810,7 @@ export function createApp(options: AppOptions = {}) {
       const sessionId = resolveMemoryKey(req, normalizeSessionId(req.body?.sessionId));
       // A measurement left by an earlier request that failed must not be
       // reported as this one's. Nor the files an earlier request made.
-      if (sessionId) { takeContextUse(sessionId); takeMadeFiles(sessionId); }
+      if (sessionId) { takeContextUse(sessionId); takeMadeFiles(sessionId); takeRecall(sessionId); }
       const savedMemories = sessionId ? recordMemoriesFromMessage(sessionId, message) : [];
       if (sessionId && savedMemories.length > 0) recordActivity(sessionId, { tool: "remember", outcome: "ran" });
       // Widen the candidate set: the composer scores for relevance, so limiting to
@@ -859,6 +865,10 @@ export function createApp(options: AppOptions = {}) {
         calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
         forgottenFacts: sessionId ? listForgottenFacts(sessionId) : [],
         listMemories: sessionId ? () => listSessionMemories(sessionId) : undefined,
+        // What is known about the project a request is about, given with it (projectRecall.ts).
+        recallProject: sessionId
+          ? (request: string, workingIn: string | null) => recallForProject(request, workingIn, listFiledMemories(sessionId), listOwnMemoryCategories(sessionId))
+          : undefined,
         forgetAllMemories: sessionId ? () => forgetAllMemories(sessionId) : undefined,
         listSchedules: () => listSchedules().map((schedule) => ({
           id: schedule.id,
@@ -935,6 +945,8 @@ export function createApp(options: AppOptions = {}) {
           // The files this turn made, as paths in the workspace, so the screen
           // can offer to open them.
           files: takeMadeFiles(sessionId),
+          // What was recalled about the project in hand and given with the question (projectRecall.ts).
+          recalled: sessionId ? takeRecall(sessionId) : null,
           // Report what was actually used so the client can label provenance
           // from the server's behaviour rather than from what it hoped to send.
           // Both counts mean "actually used in the reply", not "sent to the model".
@@ -1891,7 +1903,7 @@ export function createApp(options: AppOptions = {}) {
       // the tokens it happened to receive - which conversation it is now in,
       // and how full the model's context window was when it was asked.
       finished = true;
-      send("done", { ...result, conversationId, context: sessionId ? takeContextUse(sessionId) : null, files: takeMadeFiles(sessionId) });
+      send("done", { ...result, conversationId, context: sessionId ? takeContextUse(sessionId) : null, files: takeMadeFiles(sessionId), recalled: sessionId ? takeRecall(sessionId) : null });
     } catch (error) {
       // An error mid-stream cannot be a status code — the headers are long
       // gone — so it is an event the client can render as a failed turn.
