@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareVersions, isRequiredReleaseText, releaseNotes, releasePageText, releasePageToShow, requiredUpdateLine, type ReleaseNote } from "../src/releaseNotes.js";
+import { compareVersions, isRequiredReleaseText, releaseNotes, releasePageText, releasePageToShow, renameEraRequiredLine, requiredUpdateLine, type ReleaseNote } from "../src/releaseNotes.js";
 
 const note: ReleaseNote = {
   version: "2.3.4",
@@ -28,7 +28,8 @@ test("a required release's page carries the one fixed line, under the title, and
   assert.equal(lines[0], "A title for people");
   assert.equal(lines[1], "");
   assert.equal(lines[2], requiredUpdateLine);
-  assert.equal(lines[3], "");
+  assert.equal(lines[3], renameEraRequiredLine);
+  assert.equal(lines[4], "");
   assert.equal(isRequiredReleaseText(text), true);
   assert.equal(isRequiredReleaseText(releasePageText("2.3.4", {}, [note]) ?? ""), false);
   // A release candidate is a pre-release that no installed copy is offered, so it does not promise the download.
@@ -59,7 +60,8 @@ test("the app shows a release page without the line that is there for copies to 
   assert.ok(!shown.includes(requiredUpdateLine));
   assert.ok(!shown.includes("TRH AI downloads"));
   // The title, then an empty line, then the notes: the line's own empty line went with it.
-  assert.deepEqual(shown.split("\n").slice(0, 3), ["A title for people", "", page.split("\n")[4]]);
+  assert.deepEqual(shown.split("\n").slice(0, 3), ["A title for people", "", page.split("\n")[5]]);
+  assert.ok(!shown.includes(renameEraRequiredLine));
   // Whatever the line ends, and a page without the line is left as it is.
   assert.ok(!releasePageToShow(page.replace(/\n/g, "\r\n")).includes(requiredUpdateLine));
   const ordinary = releasePageText("2.3.4", {}, [note]) ?? "";
@@ -77,6 +79,24 @@ test("the line is found on a line of its own, whatever the line ends, and nowher
   assert.equal(isRequiredReleaseText(requiredUpdateLine.toLowerCase()), false);
   assert.equal(isRequiredReleaseText(requiredUpdateLine.slice(0, -1)), false);
   assert.equal(isRequiredReleaseText(""), false);
+});
+
+test("a required page also reaches copies built during the rename, which look for the AETHQORIN wording", () => {
+  // A copy built from master on 2026-12-02 (the owner's own install, versioned 0.1.12) compares a
+  // page's lines with this sentence. 0.1.15's page did not carry it, so that copy offered 0.1.15 and
+  // never took it by itself.
+  assert.equal(renameEraRequiredLine, "Required update: AETHQORIN downloads this one by itself and restarts to install it.");
+  const asRenameEraReads = (text: string) => text.split(/\r?\n/).some((line) => line.trim() === "Required update: AETHQORIN downloads this one by itself and restarts to install it.");
+  const asVersion0112Reads = (text: string) => text.split(/\r?\n/).some((line) => line.trim() === "Required update: TRH AI downloads this one by itself and restarts to install it.");
+  const page = releasePageText("2.3.4", {}, [{ ...note, required: true }]) ?? "";
+  assert.equal(asRenameEraReads(page), true);
+  assert.equal(asVersion0112Reads(page), true, "and still every published copy");
+  // An ordinary page carries neither.
+  assert.equal(asRenameEraReads(releasePageText("2.3.4", {}, [note]) ?? ""), false);
+  // This copy reads either wording as required, and shows neither.
+  assert.equal(isRequiredReleaseText(`Title\n\n${renameEraRequiredLine}\n\n- A change`), true);
+  assert.equal(releasePageToShow(`Title\n\n${renameEraRequiredLine}\n\n- A change`), "Title\n\n- A change");
+  assert.equal(isRequiredReleaseText(`- ${renameEraRequiredLine}`), false, "a bullet that quotes it is not it");
 });
 
 test("no note is required until its version is one that a copy can be forced to, or its page would promise what the copy will not do", () => {
