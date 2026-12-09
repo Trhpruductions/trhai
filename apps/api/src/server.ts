@@ -16,6 +16,7 @@ import { isModelName, listChatModels } from "./services/modelCatalog.js";
 import { takeContextUse } from "./services/contextUse.js";
 import { takeMadeFiles } from "./services/madeFiles.js";
 import { recallForProject, takeRecall } from "./services/projectRecall.js";
+import { memoriesInCategory } from "./services/memoryByCategory.js";
 import { registerFileOpenRoutes } from "./fileOpenRoutes.js";
 import { registerDocumentPreviewRoutes } from "./documentPreviewRoutes.js";
 import {
@@ -308,6 +309,8 @@ function buildAssistInput(
     recallProject: sessionId
       ? (request: string, workingIn: string | null) => recallForProject(request, workingIn, listFiledMemories(sessionId), listOwnMemoryCategories(sessionId))
       : undefined,
+    // The memory tools narrowed to one category: what the Memory screen shows under it.
+    memoriesInCategory: sessionId ? (name: string) => memoriesInCategory(name, listFiledMemories(sessionId), listMemoryCategories(sessionId)) : undefined,
     forgetAllMemories: sessionId ? () => forgetAllMemories(sessionId) : undefined,
     listSchedules: () => listSchedules().map((schedule) => ({
       id: schedule.id,
@@ -869,6 +872,8 @@ export function createApp(options: AppOptions = {}) {
         recallProject: sessionId
           ? (request: string, workingIn: string | null) => recallForProject(request, workingIn, listFiledMemories(sessionId), listOwnMemoryCategories(sessionId))
           : undefined,
+        // The memory tools narrowed to one category: what the Memory screen shows under it.
+        memoriesInCategory: sessionId ? (name: string) => memoriesInCategory(name, listFiledMemories(sessionId), listMemoryCategories(sessionId)) : undefined,
         forgetAllMemories: sessionId ? () => forgetAllMemories(sessionId) : undefined,
         listSchedules: () => listSchedules().map((schedule) => ({
           id: schedule.id,

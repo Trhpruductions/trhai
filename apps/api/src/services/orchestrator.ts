@@ -72,6 +72,7 @@ import { engineFetch } from "./engineFetch.js";
 import { declinesTheTask, insistOnTheTask } from "./declines.js";
 import { recordModelDecline } from "./modelUsage.js";
 import type { ProjectRecall } from "./projectRecall.js";
+import type { CategoryMemories } from "./memoryByCategory.js";
 
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -119,6 +120,8 @@ export type OrchestratorInput = {
    * conversation is in.
    */
   recallProject?: (request: string, workingIn: string | null) => ProjectRecall | null;
+  /** The memories filed under one category, for search_memory and list_memories (memoryByCategory.ts). */
+  memoriesInCategory?: (name: string) => CategoryMemories;
   /** Clears the session's memory, for "forget everything". Returns how many went. */
   forgetAllMemories?: () => number;
   /** The machine's schedules, described, for "what schedules do I have". */
@@ -2680,6 +2683,7 @@ async function answerWithLocalModel(
     cancel: input.cancel,
     sessionId: input.sessionId,
     recallProject: input.recallProject,
+    memoriesInCategory: input.memoriesInCategory,
     impliedFile: input.impliedFile,
     agent: input.agent,
     // The same stand-ins the approval uses, so the check before a message is
