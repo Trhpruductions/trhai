@@ -40,6 +40,17 @@ export function filterSections(query: string): Section[] {
 }
 
 /**
+ * Whether a section's body, just opened, has to be brought into view: its top is above the
+ * visible part of the page, or below it. Found 2026-12-08: a section low in the list (Databases,
+ * Legal) scrolled the page down with the list, and the body - at the top beside it - opened out
+ * of sight, so a click seemed to do nothing. On a narrow window, where the body sits under the
+ * list, it opened below the bottom edge instead.
+ */
+export function sectionNeedsBringingIntoView(bodyTop: number, viewTop: number, viewBottom: number): boolean {
+  return bodyTop < viewTop || bodyTop > viewBottom - 40;
+}
+
+/**
  * Settings > About's version: one number, the app's - what an update names and
  * what a person quotes (KNOWN_ISSUES #12: it showed three). An installed copy
  * stamps all three parts with it; only a copy running from source has parts
