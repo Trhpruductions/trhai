@@ -81,6 +81,22 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.18",
+    date: "2026-12-10",
+    title: "Business, growth and picture tools, two new screens, and a room that answers",
+    required: true,
+    notes: [
+      "Run your business from the chat. Say \"add Dana to my contacts\", \"invoice Dana $450 for the logo, due in 14 days\", \"I spent $60 on supplies\" or \"start a timer for the Harbor job\". AETHQORIN keeps your contacts, invoices and quotes, income and expenses, and hours, in whole cents. An invoice can be marked paid, a quote turned into an invoice, and deleting a record asks first.",
+      "Edit a picture by asking: \"make photos/cat.png 800 wide\", \"cut it to a square\", \"turn it left\", \"make it black and white\", \"save it as a smaller JPEG\". It always makes a new file beside the original, never overwrites it, and reads the result back to check it. It needs ffmpeg, which Settings, Engine and models installs.",
+      "Keep track of your growth. Set goals with milestones, make flashcard decks that bring each card back on a schedule (the ones you miss come back today, the ones you know come back later), and log achievements and skills for reviews and resumes. If a word could mean two milestones, it asks which.",
+      "Two new screens in the Work group: Business (this month's income, expenses and profit, what you are owed and what is overdue, hours and a running timer, a six-month chart, best clients, every invoice and quote, your contacts) and Growth (goals as progress rings with milestones you tick, a flip-card study mode with Space and keys 1 to 4, decks, skills and your career log). They show the same records the chat keeps, and the privacy screen counts, copies and erases them with the rest.",
+      "A room that answers. The assistant's core is a lit-glass orb, and the scene behind it reacts when it listens and when it speaks. Voices play at the pace they were trained at, so speech no longer drags.",
+      "Weather, prices, scores and \"near me\": ask for a live fact by name and the web tools are offered for it.",
+      "A license key can ask for release candidates before everyone else; ordinary copies still see full releases only.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.17",
     date: "2026-12-10",
     title: "Security fixes, a packages check, and plans that check their work",
