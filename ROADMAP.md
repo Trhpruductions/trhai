@@ -7,7 +7,7 @@ acceptance tests; this file holds the shape and the reasons.
 
 ## Where it stands
 
-A local-first assistant that runs its own llama.cpp engine, with 68 tools (files, documents, memory,
+A local-first assistant that runs its own llama.cpp engine, with 73 tools (files, documents, memory,
 to-do, calendar, schedules, web, media, audio, transcripts, pictures, app building, git, tests, commands,
 messages), a desktop
 shell that installs and updates itself, free for everyone, every reply labelled with how it was produced.

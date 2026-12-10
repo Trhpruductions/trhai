@@ -97,7 +97,7 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 - No TODO/FIXME/XXX/HACK markers in `apps/` or `packages/` source.
 - No test is skipped or marked flaky today; two historical flakes were fixed. Under heavy load the `build_app`
   self-check and the x264 render have failed once each and passed alone.
-- All 68 tools have a definition, a handler and a permission level; none would fall to the "unknown is destructive"
+- All 73 tools have a definition, a handler and a permission level; none would fall to the "unknown is destructive"
   default.
 
 ## Added from the architecture audit (2026-11-29)

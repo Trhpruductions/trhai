@@ -28,7 +28,7 @@ import { whisperStatus } from "./whisperTranscribe.js";
 // them, rather than repeated on every tool.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Business" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolReadiness = {
   state: "ready" | "off" | "needs-setup";
@@ -108,6 +108,11 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   add_event: { area: "Tasks", title: "Add to the calendar", summary: "Puts an appointment, a meeting or a birthday on your calendar, on a day and at a time or all day." },
   remove_event: { area: "Tasks", title: "Remove from the calendar", summary: "Takes an event off your calendar for good. Asks first." },
   remove_task: { area: "Tasks", title: "Remove a task", summary: "Takes a task off the list for good. Asks first." },
+  manage_contacts: { area: "Business", title: "Customers and contacts", summary: "Keeps your customer list: adds a person or company with their email and phone, finds them, updates them." },
+  manage_invoices: { area: "Business", title: "Quotes and invoices", summary: "Makes numbered quotes and invoices added up to the cent, shows what is unpaid or overdue, marks them paid, turns a quote into an invoice." },
+  manage_ledger: { area: "Business", title: "Income and expenses", summary: "Enters money in and out, and reports income, expenses and net by month or year, with a breakdown by category." },
+  track_time: { area: "Business", title: "Track hours", summary: "Starts and stops a timer or logs hours after the fact, and totals the time by client, with what it is worth at your rate." },
+  remove_business_record: { area: "Business", title: "Remove a business record", summary: "Deletes one contact, income or expense, or logged time for good. Asks first. Quotes and invoices are voided, never deleted." },
   calculate: { area: "Time and maths", title: "Calculate", summary: "Works out arithmetic exactly, rather than guessing." },
   current_datetime: { area: "Time and maths", title: "Date and time", summary: "Reads today's date and the time on this PC." },
   days_between: { area: "Time and maths", title: "Days between", summary: "Counts the days between two dates." },

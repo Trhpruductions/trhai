@@ -29,7 +29,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsSpeechFile, wantsTodo, wantsCalendar, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -575,6 +575,8 @@ export function wordsCarriedBy(call: { name: string; arguments?: Record<string, 
 const mutatingTools = new Set([
   // "I added that to your list." said nothing about what; the tool's own line names the task.
   "add_task", "complete_task", "remove_task", "add_event", "remove_event",
+  // "Invoice sent!" said nothing of the number or the total; the tool's own line is what the user checks.
+  "manage_contacts", "manage_invoices", "manage_ledger", "track_time", "remove_business_record",
   "remember", "forget", "write_document", "update_document", "delete_document",
   "pin_memory", "write_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file",
   // "I added the schedule for you." said nothing about when. The tool's
@@ -1883,7 +1885,7 @@ export async function runAgent(
         // But "extract the audio from clip.mp4 as an mp3" has no verb the classifier knows and is taken for a statement,
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
-        writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsAPictureMade(question)
+        writes: !onlyAsks || wantsMediaConverted(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsBusiness(question) || wantsAPictureMade(question)
           || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question)
           || asksToChangeADatabase(question),
         memory: asksToRemember(question),
@@ -1946,6 +1948,8 @@ export async function runAgent(
         tasks: wantsTodo(question),
         // The user's own calendar, when the request is about it; see wantsCalendar.
         calendar: wantsCalendar(question),
+        // The user's own business books, when the request is about them; see wantsBusiness.
+        business: wantsBusiness(question),
         // The knowledge base is written only when keeping something is asked
         // for - "save", "note", "document" - or a saved document is named.
         // "Write a two-sentence product description for a water bottle" asks

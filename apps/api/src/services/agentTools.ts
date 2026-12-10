@@ -68,6 +68,7 @@ import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
 import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
+import { businessToolNames, runBusinessTool, type BusinessAccess, type BusinessToolName } from "./businessTools.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
 } from "./calendarTools.js";
@@ -207,6 +208,8 @@ export type ToolContext = {
   todo?: TodoAccess;
   /** The caller's calendar, behind /v1/calendar; absent where there is no session to keep one for. */
   calendar?: CalendarAccess;
+  /** The caller's small-business books (contacts, quotes and invoices, ledger, hours); absent where there is no session to keep them for. */
+  business?: BusinessAccess;
   /**
    * Earlier turns of this conversation, oldest first.
    *
@@ -1430,6 +1433,129 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "manage_contacts",
+      description:
+        "The user's own customer and contact list (a small CRM): add a person or company with their email, phone and notes, "
+        + "find or list them, or update their details. Use it when the user asks to add, save, look up or change a customer, "
+        + "client or contact. action is add, find, list or update. It says what was saved; tell the user that.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, find, list or update." },
+          name: { type: "string", description: "The person's name (for find or update, part of it is enough)." },
+          company: { type: "string", description: "Their company." },
+          email: { type: "string", description: "Their email address." },
+          phone: { type: "string", description: "Their phone number." },
+          notes: { type: "string", description: "A note about them." },
+          new_name: { type: "string", description: "For update: a corrected name." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_invoices",
+      description:
+        "The user's own quotes and invoices, numbered (INV-0001, QUO-0001) and added up to the cent. action create makes one for a "
+        + "client from its items (one line each: description | quantity | price), with optional tax_percent and due_days; kind is invoice (the default) or quote. "
+        + "list shows them (which: open, paid, overdue or all), show prints one in full, mark sets status paid/open/accepted/declined/void "
+        + "(paid enters the income in the ledger), convert turns a quote into an invoice, void cancels one without deleting it. "
+        + "Use it when the user asks to make, send, check or settle a quote or invoice. The totals are worked out by the tool: never add them yourself. "
+        + "To give the client a file, pass what it shows to make_document.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "create, list, show, mark, convert or void." },
+          kind: { type: "string", description: "For create: invoice (default) or quote." },
+          client: { type: "string", description: "For create: who it is for." },
+          items: { type: "string", description: "For create: the lines, one per line, written description | quantity | price - for example: Logo design | 1 | 450. Leave the quantity out for one." },
+          tax_percent: { type: "number", description: "For create: tax as a percentage, e.g. 7. Leave out for none." },
+          due_days: { type: "number", description: "For create or convert: days until it is due." },
+          due_on: { type: "string", description: "For create: the due date, YYYY-MM-DD." },
+          date: { type: "string", description: "For create: the date it is made, YYYY-MM-DD (default today)." },
+          notes: { type: "string", description: "For create: a note printed on it, e.g. payment terms." },
+          number: { type: "string", description: "For show, mark, convert, void: INV-0001 or QUO-0001." },
+          status: { type: "string", description: "For mark: paid, open, accepted, declined or void." },
+          which: { type: "string", description: "For list: open, paid, overdue or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_ledger",
+      description:
+        "The user's own income and expenses. action add enters one (kind income or expense, an amount, a description, optional category, "
+        + "client and date YYYY-MM-DD, default today); list shows them; report totals income, expenses and net for a period "
+        + "(period: YYYY-MM for a month, YYYY for a year, or all) with a breakdown by category. Use it when the user says they spent, "
+        + "earned or were paid something, or asks how the business did. The sums are worked out by the tool: never add them yourself. "
+        + "It keeps records; it is not tax or accounting advice.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, list or report." },
+          kind: { type: "string", description: "For add: income (money in) or expense (money out)." },
+          amount: { type: "number", description: "For add: a positive amount, e.g. 49.99." },
+          description: { type: "string", description: "For add: what it was." },
+          category: { type: "string", description: "For add: e.g. Software, Travel, Sales." },
+          client: { type: "string", description: "For add: who it was from or for." },
+          date: { type: "string", description: "For add: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For list or report: YYYY-MM, YYYY, or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "track_time",
+      description:
+        "The user's own work hours. action start begins a timer (client, description), stop ends it and logs the time, add logs hours or "
+        + "minutes worked after the fact (client, description, optional date YYYY-MM-DD), list shows what was logged, and report totals the hours "
+        + "by client for a period (period: YYYY-MM, YYYY or all) and, with rate (the price of one hour), what that is worth. Use it when the user "
+        + "wants to track, log or total their time.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "start, stop, add, list or report." },
+          client: { type: "string", description: "Who the work was for." },
+          description: { type: "string", description: "What the work was." },
+          hours: { type: "number", description: "For add: hours worked, e.g. 1.5." },
+          minutes: { type: "number", description: "For add: minutes worked, instead of hours." },
+          date: { type: "string", description: "For add: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For list or report: YYYY-MM, YYYY, or all." },
+          rate: { type: "number", description: "For report: the price of one hour, to value the time." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "remove_business_record",
+      description:
+        "Delete one record from the user's business books for good: a contact (what: contact, reference: their name), or a ledger entry or "
+        + "logged time (what: ledger or time, reference: last, or its number counting from the newest, 1 being the last one). Only when the user asks "
+        + "for it to be removed, deleted or undone. A quote or invoice is never deleted: use manage_invoices void.",
+      parameters: {
+        type: "object",
+        properties: {
+          what: { type: "string", description: "contact, ledger or time." },
+          reference: { type: "string", description: "The contact's name, or last / a number for an entry." }
+        },
+        required: ["what", "reference"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "current_datetime",
       description:
         "The current date and time on the user's machine. Use this for anything involving today, "
@@ -1830,7 +1956,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init", "change_database"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -1861,6 +1987,8 @@ const scheduleTools = new Set(["add_schedule", "change_schedule"]);
 const taskTools = new Set(["list_tasks", "add_task", "complete_task", "remove_task"]);
 /** Offered when the request is about the calendar; see wantsCalendar. */
 const calendarTools = new Set(["list_events", "add_event", "remove_event"]);
+/** Offered when the request is about the person's own business records - quotes, invoices, income and expenses, hours, customers; see wantsBusiness. */
+const businessTools = new Set<string>(businessToolNames);
 /** Offered only when the request is about a video; see mentionsVideo. */
 const videoTools = new Set(["make_video"]);
 /** Offered only when the request is about a music video; see mentionsMusicVideo. Then make_video is withheld: it makes narrated slides, not a video of a song. */
@@ -1938,7 +2066,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1959,6 +2087,7 @@ export function availableTools(
   const allowAudit = options.audit ?? true;
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
+  const allowBusiness = options.business ?? true;
   const allowVideo = options.video ?? true;
   const allowMusicVideo = options.musicVideo ?? true;
   const allowDocumentWrites = options.documents ?? true;
@@ -1998,6 +2127,8 @@ export function availableTools(
     // The to-do list only when the request is about it; see wantsTodo.
     if (!allowTasks && taskTools.has(name)) return false;
     if (!allowCalendar && calendarTools.has(name)) return false;
+    // The small-business books only when the request is about them; see wantsBusiness.
+    if (!allowBusiness && businessTools.has(name)) return false;
     if (!allowVideo && videoTools.has(name)) return false;
     if (!allowMusicVideo && musicVideoTools.has(name)) return false;
     // Asked for a music video, the narrated-slides tool is not the one wanted.
@@ -4718,6 +4849,14 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return context.calendar.remove(found.event.id)
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
+    }
+    case "manage_contacts":
+    case "manage_invoices":
+    case "manage_ledger":
+    case "track_time":
+    case "remove_business_record": {
+      if (!context.business) return { ok: false, content: "There are no business books here, so nothing was read or changed." };
+      return runBusinessTool(call.name as BusinessToolName, call.arguments, context.business, (context.now ?? (() => new Date()))());
     }
     case "add_schedule": {
       const name = requireString(call.arguments.name);

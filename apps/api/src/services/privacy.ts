@@ -26,6 +26,7 @@ import { clearTask, getTask } from "./taskStore.js";
 import { clearFinishedTasks, countFinishedTasks, listFinishedTasks } from "./taskHistory.js";
 import { listTasks, resetTasks } from "./taskListStore.js";
 import { listEvents, resetCalendar } from "./calendarStore.js";
+import { countBusinessRecords, readBook, resetBusiness } from "./businessStore.js";
 import { clearChangeJournal, readChangeJournal } from "./changeJournal.js";
 import { eraseBackups, listBackups } from "./fileBackups.js";
 import { workspaceRoot } from "./workspace.js";
@@ -201,6 +202,8 @@ export type PersonalDataExport = {
   documents: ReturnType<typeof listDocuments>;
   todos: ReturnType<typeof listTasks>;
   calendar: ReturnType<typeof listEvents>;
+  /** The small-business books: contacts, quotes and invoices, income and expenses, hours. */
+  business: ReturnType<typeof readBook>;
   currentWork: ReturnType<typeof getTask>;
   finishedWork: ReturnType<typeof listFinishedTasks>;
   /** Which tools ran for the person and when, without what they were given or returned; with the schedules' runs where the whole copy is theirs. */
@@ -258,6 +261,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     documents: listDocuments(key),
     todos: listTasks(key),
     calendar: listEvents(key),
+    business: readBook(key),
     currentWork: getTask(key),
     finishedWork: listFinishedTasks(key, { everything: true }),
     activity: listActivity(key, { includeMachine: options.wholeCopy, everything: true }),
@@ -281,6 +285,8 @@ export type HeldCounts = {
   documents: number;
   todos: number;
   calendarEvents: number;
+  /** Contacts, quotes, invoices, income and expense entries and logged hours together. */
+  businessRecords: number;
   finishedWork: number;
   /** Entries in the record of what AETHQORIN did for the person. */
   activity: number;
@@ -297,6 +303,7 @@ export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldC
     documents: listDocuments(key).length,
     todos: listTasks(key).length,
     calendarEvents: listEvents(key).length,
+    businessRecords: countBusinessRecords(key),
     finishedWork: countFinishedTasks(key),
     activity: countActivity(key),
     thisCopy: options.wholeCopy
@@ -429,6 +436,7 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
     attempt("documents", () => { removed.documents = listDocuments(key).length; resetKnowledge(key); return `${removed.documents} removed`; });
     attempt("to-dos", () => { removed.todos = listTasks(key).length; resetTasks(key); return `${removed.todos} removed`; });
     attempt("calendar", () => { removed.calendarEvents = listEvents(key).length; resetCalendar(key); return `${removed.calendarEvents} removed`; });
+    attempt("business books", () => { removed.businessRecords = countBusinessRecords(key); resetBusiness(key); return `${removed.businessRecords} removed`; });
     attempt("current work", () => { removed.currentWork = clearTask(key) ? 1 : 0; return removed.currentWork ? "removed" : "none"; });
     attempt("finished work", () => { removed.finishedWork = clearFinishedTasks(key); return `${removed.finishedWork} removed`; });
     attempt("run trace", () => { clearEvents(key); return "cleared"; });

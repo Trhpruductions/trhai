@@ -98,6 +98,7 @@ import { getSystemCapabilities, toolsByLevel } from "./services/systemCapabiliti
 import { describeTools, probeTools } from "./services/toolCenter.js";
 import { addTask, listTasks, removeTask, setTaskDone } from "./services/taskListStore.js";
 import { todoAccessFor } from "./services/todoTools.js";
+import { businessAccessFor } from "./services/businessTools.js";
 import { calendarAccessFor, maxEventNotesLength, maxEventTitleLength, readEventMoment } from "./services/calendarTools.js";
 import { addCalendarEvent, listEvents as listCalendarEvents, removeCalendarEvent } from "./services/calendarStore.js";
 import {
@@ -303,6 +304,7 @@ function buildAssistInput(
     // The Tasks screen's list, for the to-do tools; nothing to reach without a session.
     todo: sessionId ? todoAccessFor(sessionId) : undefined,
     calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
+    business: sessionId ? businessAccessFor(sessionId) : undefined,
     forgottenFacts: sessionId ? listForgottenFacts(sessionId) : [],
     listMemories: sessionId ? () => listSessionMemories(sessionId) : undefined,
     // What is known about the project a request is about, given with it (projectRecall.ts).
@@ -866,6 +868,7 @@ export function createApp(options: AppOptions = {}) {
         // The Tasks screen's list, for the to-do tools; nothing to reach without a session.
         todo: sessionId ? todoAccessFor(sessionId) : undefined,
         calendar: sessionId ? calendarAccessFor(sessionId) : undefined,
+        business: sessionId ? businessAccessFor(sessionId) : undefined,
         forgottenFacts: sessionId ? listForgottenFacts(sessionId) : [],
         listMemories: sessionId ? () => listSessionMemories(sessionId) : undefined,
         // What is known about the project a request is about, given with it (projectRecall.ts).

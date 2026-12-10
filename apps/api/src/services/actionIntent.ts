@@ -1251,6 +1251,24 @@ export function wantsCalendar(message: string): boolean {
   if (calendarNamed.test(text) && calendarVerbs.test(text)) return true;
   return whensMyNext.test(text) || haveIGotAnything.test(text) || whatHaveIGotOn.test(text) || bookingAnAppointment.test(text);
 }
+
+const notMyBooks = /\b(?:invoices?|expenses?|ledger|crm|bookkeeping|timesheets?|time\s+tracker|accounting)\s+(?:app|apps|application|software|system|template|schema|table|database|api|module|website|site|page|dashboard|tool)\b|\b(?:famous|inspirational|motivational|movie|book|daily)\s+quotes?\b|\bquote\s+of\s+the\b|\bin\s+quotes\b|\bquote\s+(?:this|that|the\s+(?:text|line|passage|following))\b/i;
+const invoicing = /\b(?:(?:make|create|draft|write|raise|generate|send|prepare|issue|start)\s+(?:\w+\s+){0,3}?(?:invoice|quote|quotation)s?|(?:invoice|quote|quotation)s?\s+(?:for|to)\s+[A-Za-z]|(?:unpaid|overdue|outstanding|open)\s+invoices?|invoices?\s+(?:is|are|was|were)?\s*(?:paid|unpaid|overdue|outstanding)|mark\s+(?:\w+\s+){0,3}?(?:paid|void)|(?:void|cancel)\s+(?:\w+\s+){0,2}?invoice|(?:convert|turn)\s+(?:\w+\s+){0,3}?quote\b|who\s+owes\s+me|bill\s+[A-Z][a-z]+)\b/i;
+const bookkeeping = /\b(?:(?:log|record|add|enter|track|book)\s+(?:\w+\s+){0,3}?(?:expenses?|income|revenue|sales|receipts?)\b|(?:expenses?|income|revenue|profit|sales|spending)\s+(?:for|in|this|last|so\s+far)\s+\w+|(?:profit|loss|net)\s+(?:and|&)\s+(?:loss|profit)|how\s+much\s+(?:did\s+i|have\s+i|money\s+did\s+i)\s+(?:make|earn|spend|spent|earned|bring\s+in)|\bi\s+(?:spent|paid)\s+\$?\d[\d,.]*\s+(?:on|for)\b|\b(?:client|customer)\s+paid\s+me\b|\bi\s+(?:got\s+paid|earned|made)\s+\$?\d[\d,.]*\b|\bmonthly\s+(?:report|books|expenses|income)\b|\bbookkeeping\b)/i;
+const hoursTracking = /\b(?:(?:log|track|record|add)\s+(?:\w+\s+){0,2}?(?:hours?|time)\b|(?:start|stop|end|pause)\s+(?:the\s+|my\s+|a\s+)?(?:work\s+)?timer\b|how\s+many\s+hours\s+(?:did|have)\s+i\b|hours\s+(?:this|last)\s+(?:week|month)\b|timesheet\b|time\s+(?:spent|worked)\s+(?:on|for)\b)/i;
+const customerList = /\b(?:(?:add|save|put)\s+(?:\w+\s+){0,4}?(?:to|in|into)\s+(?:my\s+)?(?:contacts|customers|clients|crm)\b|new\s+(?:client|customer|contact)\b|(?:my|the)\s+(?:customer|client|contact)s?\s+list\b|(?:find|look\s+up|pull\s+up|what(?:'s|\s+is))\s+(?:\w+\s+){0,2}?(?:customer|client|contact)\b)/i;
+
+/**
+ * Whether a request is about the person's own small-business records - a quote or invoice for a
+ * client, what came in or went out, the hours they worked, the people they deal with - so the
+ * business tools are worth offering. Not an app to build, a question about what an invoice is, a
+ * quotation of some words, or a template (those are answered or written in the reply).
+ */
+export function wantsBusiness(message: string): boolean {
+  const text = message ?? "";
+  if (notMyBooks.test(text) || asksWhatItIs.test(text) || wantsSomethingBuilt(text)) return false;
+  return invoicing.test(text) || bookkeeping.test(text) || hoursTracking.test(text) || customerList.test(text);
+}
 /**
  * When a reminder is for, said as a time: a clock time ("at 3 pm", "at 15:30", "at noon", "at three o'clock") or a
  * stretch from now ("in twenty minutes", "in an hour"). Only where it is said as the time - "about the 3pm appointment"

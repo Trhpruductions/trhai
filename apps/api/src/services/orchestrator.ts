@@ -10,6 +10,7 @@ import { inOwnName } from "./requiredAction.js";
 import { appNamedIn, driveNamedIn, readingsFor, readingsOnTheirOwnLines, readMachineStatus, runTool, type AgentLens } from "./agentTools.js";
 import type { TodoAccess } from "./todoTools.js";
 import type { CalendarAccess } from "./calendarTools.js";
+import type { BusinessAccess } from "./businessTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import { workspaceRoot } from "./workspace.js";
 import { readdirSync } from "node:fs";
@@ -99,6 +100,8 @@ export type OrchestratorInput = {
   /** The Tasks screen's list, for the to-do tools; absent without a session. */
   todo?: TodoAccess;
   calendar?: CalendarAccess;
+  /** The caller's business books, for the business tools; absent without a session. */
+  business?: BusinessAccess;
   /** Facts the user asked to forget this session; see ComposerInput.forgottenFacts. */
   forgottenFacts?: ForgottenFact[];
   /** The file "it" means this turn; see resolveFilePronoun. Set by the orchestrator. */
@@ -2665,6 +2668,7 @@ async function answerWithLocalModel(
     forgetMemory: input.forgetMemory,
     todo: input.todo,
     calendar: input.calendar,
+    business: input.business,
     documents: input.documents,
     saveDocument: input.saveDocument,
     updateDocument: input.updateDocument,
