@@ -51,6 +51,15 @@ is consulted.
   under *Settings, Plan*; it makes **the account with that email** the
   owner or administrator of that copy. Take the key off the PC and the role goes
   with it, at once.
+
+  **Two signing keys (from 0.1.17).** A copy built with 0.1.17 or later accepts a
+  key signed by either of two keys: the first (`licensePublicKeyBase64`) and a
+  second (`additionalLicensePublicKeysBase64`, both in `licenseConfig.ts`), so keys
+  can be issued from either PC. Each private half stays only on the PC that made it.
+  Issue from the second with `--key <folder>\trhai-license-private.pem`. Copies
+  older than 0.1.17 know only the first key and refuse the second's keys, so give
+  such a key only to someone on 0.1.17 or later. Retiring the second key means
+  removing its line: every key it signed then stops working in copies built after.
 - **On a copy that holds its own accounts** (`TRHAI_AUTHORITY=on`): the owner is
   made from the machine itself, by someone with shell access to it and to its data
   key - nothing reachable over the network can do it:

@@ -29,7 +29,7 @@ import { createPublicKey, randomUUID, verify as verifySignature, type KeyObject 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
-import { checkoutUrl as configuredCheckoutUrl, licensePublicKeyBase64, paidEdition, priceText as configuredPriceText } from "./licenseConfig.js";
+import { additionalLicensePublicKeysBase64, checkoutUrl as configuredCheckoutUrl, licensePublicKeyBase64, paidEdition, priceText as configuredPriceText } from "./licenseConfig.js";
 import { assertProtectedJsonWritable, protectedJsonLooksEncrypted, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { runtimeDir } from "./modelEngine.js";
 
@@ -149,9 +149,26 @@ function paywallDisabled(): boolean {
   return !paidEdition;
 }
 
-function publicKey(): KeyObject {
-  const base64 = process.env.TRHAI_LICENSE_PUBLIC_KEY?.trim() || licensePublicKeyBase64;
-  return createPublicKey({ key: Buffer.from(base64, "base64"), type: "spki", format: "der" });
+/**
+ * The keys a license may be signed with. An environment override (the tests'
+ * own key, or one copy's) stands alone; otherwise the built-in key and the
+ * additional ones the owner added in licenseConfig.
+ */
+export function acceptedSigningKeys(override: string | undefined, primary: string, additional: readonly string[]): string[] {
+  const own = override?.trim();
+  return own ? [own] : [primary, ...additional];
+}
+
+/** Whether the signature was made by any one of the given public keys (SPKI, base64). A key that cannot be read is skipped. */
+export function signedByAny(signed: Buffer, signature: Buffer, bases: readonly string[]): boolean {
+  return bases.some((base64) => {
+    try {
+      const key: KeyObject = createPublicKey({ key: Buffer.from(base64, "base64"), type: "spki", format: "der" });
+      return verifySignature(null, signed, key, signature);
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** Builds the key string from a payload and its signature. The issuing script and the tests do the same. */
@@ -199,12 +216,10 @@ export function parseLicenseKey(raw: unknown): ParsedKey {
   if (signed.toString("base64url") !== payloadText || signature.toString("base64url") !== signatureText) {
     return { ok: false, error: "This key's signature does not check out. Copy it again, exactly as it was sent." };
   }
-  let valid = false;
-  try {
-    valid = verifySignature(null, signed, publicKey(), signature);
-  } catch {
-    valid = false;
-  }
+  const valid = signedByAny(
+    signed, signature,
+    acceptedSigningKeys(process.env.TRHAI_LICENSE_PUBLIC_KEY, licensePublicKeyBase64, additionalLicensePublicKeysBase64)
+  );
   if (!valid) return { ok: false, error: "This key's signature does not check out. Copy it again, exactly as it was sent." };
   return { ok: true, payload };
 }
