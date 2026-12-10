@@ -2,6 +2,10 @@
 //
 //   node scripts/licensing/issue.mjs --email someone@example.com --plan pro [--expires 2027-10-13] [--seats 1] [--key path\to\private.pem]
 //   node scripts/licensing/issue.mjs --email someone@example.com --role admin
+//   node scripts/licensing/issue.mjs --email tester@example.com --early
+//
+// --early lets the copy that holds the key see release candidates (pre-releases) before everyone
+// else does. Owner and administrator keys have that without it.
 //
 // Prints the key, which is what the buyer is sent. Each run also appends a
 // line to issued-licenses.jsonl beside the private key, so the owner has a
@@ -25,6 +29,7 @@ const option = (name) => {
 };
 const email = option("email");
 const role = option("role");
+const early = args.includes("--early");
 const plan = option("plan") ?? (role ? "team" : "personal");
 const expires = option("expires");
 const seats = option("seats");
@@ -58,6 +63,7 @@ const payload = {
   email: email.trim().toLowerCase(),
   issuedAt: new Date().toISOString(),
   ...(role ? { role } : {}),
+  ...(early ? { channel: "early" } : {}),
   ...(expires ? { expiresAt: new Date(`${expires}T23:59:59Z`).toISOString() } : {}),
   ...(seats ? { seats: Number(seats) } : {})
 };

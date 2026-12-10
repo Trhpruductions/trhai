@@ -14,6 +14,7 @@
 
 import { compareVersions, isRequiredReleaseText, notesUpTo, releaseNotes, releasePageToShow, type ReleaseNote } from "@ascend/shared";
 import { getBuildInfo } from "./buildInfo.js";
+import { wantsEarlyVersions } from "./licensing.js";
 
 export type LatestRelease = {
   version: string;
@@ -30,6 +31,8 @@ export type LatestRelease = {
    * and restarts into it, where it would otherwise only offer it.
    */
   required: boolean;
+  /** A release candidate: offered only to copies whose key asks for early versions (licensing.ts, wantsEarlyVersions). */
+  prerelease: boolean;
 };
 
 export type UpdateCheck = {
@@ -45,10 +48,12 @@ export type UpdateCheck = {
 };
 
 const defaultFeedUrl = "https://api.github.com/repos/Trhpruductions/trhai/releases/latest";
+/** The list, which includes pre-releases; what a copy with an early-versions key reads. */
+const earlyFeedUrl = "https://api.github.com/repos/Trhpruductions/trhai/releases?per_page=10";
 const cacheMs = 6 * 60 * 60 * 1000;
 const timeoutMs = 8000;
 
-type Cached = { latest: LatestRelease | null; checkedAt: string; error: string | null };
+type Cached = { latest: LatestRelease | null; checkedAt: string; error: string | null; early: boolean };
 let cached: Cached | null = null;
 let inFlight: Promise<Cached> | null = null;
 
@@ -101,28 +106,35 @@ export function parseRelease(value: unknown): LatestRelease | null {
     // (releaseNotes.ts), and the screens say an update is required themselves.
     notes: releasePageToShow(body).trim().slice(0, 4000),
     // Read from the whole page, not the part that is kept.
-    required: isRequiredReleaseText(body)
+    required: isRequiredReleaseText(body),
+    prerelease: release.prerelease === true
   };
 }
 
-async function fetchLatest(fetcher: typeof fetch): Promise<Cached> {
+/** The newest usable release in a feed answer: one release (the "latest" shape) or a list of them. */
+export function newestRelease(body: unknown): LatestRelease | null {
+  const found = (Array.isArray(body) ? body : [body]).map(parseRelease).filter((release): release is LatestRelease => release !== null);
+  return found.sort((a, b) => compareVersions(b.version, a.version))[0] ?? null;
+}
+
+async function fetchLatest(fetcher: typeof fetch, early: boolean): Promise<Cached> {
   const checkedAt = new Date().toISOString();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetcher(process.env.TRHAI_UPDATE_FEED_URL?.trim() || defaultFeedUrl, {
+    const response = await fetcher(process.env.TRHAI_UPDATE_FEED_URL?.trim() || (early ? earlyFeedUrl : defaultFeedUrl), {
       headers: { Accept: "application/vnd.github+json", "User-Agent": `TRH-AI/${currentVersion()}` },
       signal: controller.signal
     });
-    if (response.status === 404) return { latest: null, checkedAt, error: "No release has been published yet." };
-    if (!response.ok) return { latest: null, checkedAt, error: `The release feed answered ${response.status}.` };
-    const latest = parseRelease(await response.json());
+    if (response.status === 404) return { latest: null, checkedAt, error: "No release has been published yet.", early };
+    if (!response.ok) return { latest: null, checkedAt, error: `The release feed answered ${response.status}.`, early };
+    const latest = newestRelease(await response.json());
     return latest
-      ? { latest, checkedAt, error: null }
-      : { latest: null, checkedAt, error: "The release feed did not describe a release." };
+      ? { latest, checkedAt, error: null, early }
+      : { latest: null, checkedAt, error: "The release feed did not describe a release.", early };
   } catch (error) {
     const reason = error instanceof Error && error.name === "AbortError" ? "took too long to answer" : "could not be reached";
-    return { latest: null, checkedAt, error: `The release feed ${reason}. AETHQORIN will try again later.` };
+    return { latest: null, checkedAt, error: `The release feed ${reason}. AETHQORIN will try again later.`, early };
   } finally {
     clearTimeout(timer);
   }
@@ -141,9 +153,11 @@ export async function checkForUpdates(options: { refresh?: boolean; fetcher?: ty
     return { ...base, latest: null, updateAvailable: false, checkedAt: null, checkError: "Checking for updates is switched off (TRHAI_UPDATE_CHECK=off)." };
   }
   const now = options.now ?? new Date();
-  const fresh = cached && now.getTime() - Date.parse(cached.checkedAt) < cacheMs;
+  // An answer read as an ordinary copy is not reused once a key asks for early versions, or the other way about.
+  const early = wantsEarlyVersions(now);
+  const fresh = cached && cached.early === early && now.getTime() - Date.parse(cached.checkedAt) < cacheMs;
   if (!fresh || options.refresh) {
-    inFlight ??= fetchLatest(options.fetcher ?? fetch).then((result) => {
+    inFlight ??= fetchLatest(options.fetcher ?? fetch, early).then((result) => {
       cached = result;
       inFlight = null;
       return result;
