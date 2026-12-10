@@ -1,4 +1,5 @@
 import { asksToRunTests } from "./testRunner.js";
+import { asksForDependencyAudit } from "./dependencyAudit.js";
 import { asksAboutDatabases, asksToChangeADatabase } from "./sqliteDatabases.js";
 import { mentionsSavedServer } from "./databaseConnections.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
@@ -178,6 +179,8 @@ const untrustedRetrievedContentTools = new Set([
   "list_databases", "describe_database", "query_database",
   // A project's test output is the project's words, not the user's.
   "run_tests",
+  // An advisory's title is the registry's words, not the user's.
+  "audit_dependencies",
   "fetch_url", "list_documents", "list_files", "list_memories", "list_schedules", "look_at_image",
   "read_document", "read_file", "run_command", "search_conversation", "search_documents", "search_files",
   "search_memory", "summarize_document", "system_status", "web_search"
@@ -585,6 +588,8 @@ const mutatingTools = new Set([
   // list exists to stop: the run's own line - counts, and the names that
   // failed - is what the user needs.
   "run_tests",
+  // "Your packages are safe" said over a report of three vulnerabilities is the same claim.
+  "audit_dependencies",
   // The rendering succeeded and the model still answered "I'm sorry, I can't
   // complete that request." Its own line - Rendered "Login Flow" - is the truth
   // the user needs, and the contradictory refusal is dropped below.
@@ -1917,6 +1922,8 @@ export async function runAgent(
         databases: asksAboutDatabases(question) || mentionsSavedServer(question),
         // A project's tests only when the request asks for them to be run; see asksToRunTests.
         tests: asksToRunTests(question),
+        // A project's packages checked for vulnerabilities only when that is asked; see asksForDependencyAudit.
+        audit: asksForDependencyAudit(question),
         // (Not for converting a file: "extract the audio from clip.mp4" names a video, and wants neither video tool.)
         video: mentionsVideo(question) && !wantsMediaConverted(question),
         // A music video, the one made from a song, when the request is about one.
