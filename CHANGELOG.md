@@ -6,9 +6,26 @@ copy installs by itself) - that file is the source for the released sections bel
 "What's new" reads it too. Unreleased work is listed here first, by pull request, newest at the top.
 Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
-## Unreleased (on master, after v0.1.16)
+## Unreleased (on master, after v0.1.17)
 
 Nothing yet.
+
+## v0.1.17 - 2026-12-10 (required)
+
+- **Security updates** (#245): `audit_dependencies` run on this repository found 25 known vulnerabilities in 928
+  packages, 2 critical (`next` 16.3.8, an unauthenticated remote-code flaw in the image optimisation API; and
+  `cross-spawn` 7.0.6, command injection on Windows). `next` and `eslint-config-next` 16.3.8 to 16.5.1, `electron`
+  44.5.1 to 44.12.2 (same major) and 36 packages by `npm audit fix` without `--force`. After: 12, none critical;
+  the one high (`tar`) and eleven moderates are all inside `electron-builder`, which builds the installer and is not
+  shipped, and are fixable only by a major downgrade (KNOWN_ISSUES #44).
+- **`audit_dependencies`** (#244, tool 68, level 1): runs `npm audit --json` in a workspace project and lists the
+  worst ten with how each is mended; changes nothing; only package names and versions go to the npm registry.
+- **Memory by category** (#242, TASKS P3-1): `search_memory` and `list_memories` take a `category`; an unknown one
+  lists the real ones.
+- **Plan steps check what they add** (#243, TASKS P2-2): a task, calendar event or schedule a step reports adding
+  must be in its list before the step counts as done.
+- **A second license signing key** (#246): `additionalLicensePublicKeysBase64` in `licenseConfig.ts`; a key signed by
+  either is accepted. Copies older than 0.1.17 refuse the second key's keys (docs/28).
 
 ## v0.1.16 - 2026-12-09 (required)
 

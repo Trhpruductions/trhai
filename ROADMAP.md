@@ -14,7 +14,9 @@ shell that installs and updates itself, free for everyone, every reply labelled 
 Shipped as 0.1.16 on 2026-12-09, after 0.1.13 to 0.1.15 in the two days before it: the right model for
 each request, steps, pictures, git and tests from chat, writing as long as asked, nothing forgotten,
 database tools, and project recall. Every one was a required update, and from 0.1.16 updates reach a
-running copy within the quarter hour, the rename-era copies included.
+running copy within the quarter hour, the rename-era copies included. 0.1.17 followed on 2026-12-10: security
+updates, a package-audit tool, memory by category, plan steps checked against their lists and a second license
+signing key.
 
 ## Principles that order the work
 

@@ -1,0 +1,59 @@
+# AETHQORIN master directive: what exists, what is missing, what to build first
+
+Written 2026-12-10 against master 266af9d (0.1.16 released, 0.1.17 in preparation). Milestone 1 of the
+directive ("review the existing codebase, preserve what works, identify missing systems, set a roadmap").
+Statuses come from PROJECT_STATUS.md and from reading the voice code. Nothing here was run on a real
+microphone or card.
+
+## Where each part of the directive stands
+
+| Directive item | Status | Evidence / gap |
+|---|---|---|
+| Local speech to text | Built | whisper.cpp, installed by the app (docs/14) |
+| Local text to speech | Built | Piper neural voice, installed by the app, browser voice as fallback (docs/13) |
+| Voice view with live state | Built | VoiceView: orb, listening and speaking states, mic level |
+| Hands-free loop, voice activity detection | Built, **never tested on a real microphone** | useMicrophone.ts, voiceActivity.ts (157 lines, unit-tested) |
+| Mute voice from any screen | Built | |
+| Interrupt the AI while it speaks (barge-in) | **Not confirmed** | no barge-in found in the voice code; needs a test |
+| Push-to-talk mode | **Not built** (tap to start and stop exists) | |
+| Pause and resume a conversation | **Not confirmed** | |
+| Microphone and speaker device selection | **Not built** | no device list in useMicrophone |
+| Voice transcripts and live transcription on screen | **Not confirmed** | conversations are stored; the voice screen's live text needs checking |
+| Voice settings (voice, speed) | Partly | five voices for audio files; check what the voice screen exposes |
+| Project awareness | Partly | 0.1.16 recalls memories for the project in hand; no project workspace record (name, stack, tasks done, tasks open, decisions) |
+| File read, create, edit | Built | tools, with a 30-day copy before a file outside the workspace changes |
+| Commands, tests, git (status, log, diff, commit, branch; never push) | Built | run_command needs machine access (on by default); run_tests; audit_dependencies (0.1.17) |
+| Permission levels, confirmations, activity log | Built | four levels; Settings, Activity |
+| GitHub, deployment, project-management tools | **Not built** | listed in PROJECT_STATUS as not started |
+| Build an app from a description | Built, for zero-dependency Node apps | appAuthor.ts |
+| **Guided game development (concept, GDD, engine setup, system by system, testing, release)** | **Not built** | the largest gap. No GDD tool, no engine project scaffolding (Godot, Unity, Unreal), no phase tracker |
+| Explain, step, check, next (teaching loop) | Partly | multi-step work exists (workPlan); no teaching mode that pauses for the user |
+| Everyday assistant (writing, research, plans, maths) | Built | tools, documents, spreadsheets, presentations, memory, web search |
+| Local-first, no API keys, no cloud | Built | |
+| Switch between local models | Built | model record, routing |
+| CPU fallback, performance settings | Partly | engine is sized to the PC; no settings screen for quantisation |
+| Model preference "Qwen 2.5 Coder 7B" | **Conflicts with current evidence** | the 7B coder answers in words instead of calling a tool in about a third of action requests; the 4B picture model is the default for that reason |
+| Branding, black and silver interface | Not checked | the shell has dark and light themes |
+
+## Recommended order
+
+1. **Prove and finish voice (Milestone 2 is mostly built).** Test hands-free on a real microphone (needs the
+   owner's PC and microphone; ask first), then add barge-in, a push-to-talk mode, a device picker, pause and
+   resume, and a live transcript. Each is small; the real-microphone test is the unknown.
+2. **Guided game development (Milestone 5, the missing core).** Build it on what exists, one slice at a time,
+   each proven by creating real files:
+   - a game project record (title, genre, engine, phase, decisions) kept in the project workspace;
+   - a tool that writes the Game Design Document from the answers so far (Markdown in the project folder);
+   - a Godot project scaffold first (free, text-based scenes and scripts, so the app can read and edit them and
+     run its own checks); Unity and Unreal afterwards, which need their own heavy installs;
+   - the teaching loop: explain, build, say how to test, check, wait for the user.
+3. **Project workspace record (Milestone 3).** Name, stack, folder, done, open, known issues, decisions, shown on
+   a screen and recalled automatically.
+4. **GitHub, deploy and project-management tools (Milestone 4 remainder).**
+5. Interface polish and release preparation (Milestone 6).
+
+## Things the directive asks that I will not claim without proof
+
+- Voice "works" only after it has been used on a real microphone; today it is unit-tested only.
+- A game step is "done" only when the files exist on disk and the project's own check ran.
+- Nothing here needs a cloud service or an API key.
