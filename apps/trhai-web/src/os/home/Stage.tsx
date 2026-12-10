@@ -16,7 +16,7 @@ import { useBackdropAnchor } from "../shell/Backdrop";
 // the latest exchange. The core's state, the words and the stage rail all come
 // from the same real state (corePresence); none of them is decoration.
 
-function CoreCanvas({ size }: { size: number }) {
+export function CoreCanvas({ size }: { size: number }) {
   const { core } = useAssistantState();
   const { micAmplitude, speechAmplitude } = useLevels();
   const { mic, speech } = useVoice();

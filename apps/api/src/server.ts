@@ -6,7 +6,7 @@ import morgan from "morgan";
 import { agentById } from "@ascend/shared";
 import { runAssistantOrchestrator } from "./services/orchestrator.js";
 import type { AgentLens } from "./services/agentTools.js";
-import { clearActivity, getActivity } from "./services/agentActivity.js";
+import { clearActivity, getActivity, getFound } from "./services/agentActivity.js";
 import { normalizeAssistHistory } from "./services/assistContext.js";
 import {
   appendTurn, cleanTitle, clearConversation, currentConversationId, deleteConversation, dropLastExchange, getConversation,
@@ -2435,7 +2435,10 @@ export function createApp(options: AppOptions = {}) {
         // Real elapsed time in the current stage, and what each finished one
         // actually took — measured, never estimated.
         stageMs: stage ? Math.max(0, Date.now() - stage.startedAt) : null,
-        completedStages: stage?.completed ?? []
+        completedStages: stage?.completed ?? [],
+        // What a web search found this turn and the page being read, for the live scene.
+        sources: getFound(sessionId).sources,
+        reading: getFound(sessionId).reading
       },
       traceId: "trace-local"
     });

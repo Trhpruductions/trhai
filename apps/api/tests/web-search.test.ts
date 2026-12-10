@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { parseResults, resolveResultUrl, webSearch, maxSearchResults } from "../src/services/webSearch.js";
 import type { RawFetchOutcome } from "../src/services/webFetch.js";
 import { wantsWebSearch } from "../src/services/actionIntent.js";
+import { clearActivity, getFound } from "../src/services/agentActivity.js";
 import { runTool } from "../src/services/agentTools.js";
 
 // A DuckDuckGo HTML-endpoint page: two real results, an interleaved sponsored
@@ -217,4 +218,44 @@ test("web_search needs a query", async () => {
   );
   assert.equal(result.ok, false);
   assert.match(result.content, /something to search for/i);
+});
+
+test("the live scene is told what a search found and which page is being read, and only that", async () => {
+  const sessionId = "scene-session";
+  clearActivity(sessionId);
+  assert.deepEqual(getFound(sessionId), { sources: [], reading: null });
+
+  await runTool(
+    { name: "web_search", arguments: { query: "cats" } },
+    {
+      memories: [], knowledge: [], sessionId,
+      searchWeb: async () => ({
+        ok: true, query: "cats",
+        results: [
+          { title: "All About Cats", url: "https://www.cats.example/guide", snippet: "" },
+          { title: "Not a web address", url: "javascript:alert(1)", snippet: "" }
+        ]
+      })
+    }
+  );
+  const afterSearch = getFound(sessionId);
+  assert.deepEqual(afterSearch.sources, [{ title: "All About Cats", url: "https://www.cats.example/guide", host: "cats.example" }],
+    "a result that is not a real address is left out, and www is dropped from the host");
+  assert.equal(afterSearch.reading, null);
+
+  await runTool(
+    { name: "fetch_url", arguments: { url: "https://www.cats.example/guide" } },
+    { memories: [], knowledge: [], sessionId, fetchPage: async () => ({ ok: true, title: "All About Cats", url: "https://www.cats.example/guide", text: "Cats.", truncated: false }) }
+  );
+  assert.equal(getFound(sessionId).reading, "https://www.cats.example/guide");
+  assert.equal(getFound(sessionId).sources.length, 1, "a page already in the results is not added twice");
+
+  await runTool(
+    { name: "fetch_url", arguments: { url: "https://other.example/page" } },
+    { memories: [], knowledge: [], sessionId, fetchPage: async () => ({ ok: false, reason: "no" }) }
+  );
+  assert.equal(getFound(sessionId).sources.length, 2, "a page read that the search did not list is shown too");
+
+  clearActivity(sessionId);
+  assert.deepEqual(getFound(sessionId), { sources: [], reading: null }, "ending the turn clears it");
 });

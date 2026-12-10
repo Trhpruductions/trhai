@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { asksAboutTheScreen, speakableText } from "@ascend/shared";
 import {
-  useAssistant, type AssistantStatus, type ChatMessage, type ConversationFilter, type ConversationSummary
+  useAssistant, type AssistantStatus, type ChatMessage, type ConversationFilter, type ConversationSummary, type FoundSources
 } from "../../hooks/useAssistant";
 import { useMicrophone } from "../../hooks/useMicrophone";
 import { useSpeech } from "../../hooks/useSpeech";
 import { finished, spokenStart, withTool, type StepLine } from "../../lib/stepWords";
+import { sceneWanted } from "../../lib/sceneRules";
+import { optionalStorage } from "../../lib/storageConsent";
 import { useCues } from "../../hooks/useCues";
 import { useReminders } from "../../hooks/useReminders";
 import { useExecutionEvents, type ExecutionEvent } from "../../hooks/useExecutionEvents";
@@ -27,7 +29,6 @@ import type { Agent } from "@ascend/shared";
 import { useNotify } from "./notify";
 import { useNav } from "./nav";
 import { useSystem } from "./system";
-import { optionalStorage } from "../../lib/storageConsent";
 
 // The conversation, the composer and the voice - everything that was the old
 // page's own state, moved here so every workspace shares one of each.
@@ -50,6 +51,10 @@ type AssistantApi = {
   status: AssistantStatus;
   /** What AETHQORIN is doing this turn, one line per tool as it really started. */
   steps: StepLine[];
+  /** The web pages a search found this turn and the one being read. */
+  found: FoundSources;
+  /** The core's full scene: open while tools are really working; Esc or Minimize holds it shut for the turn. */
+  scene: { visible: boolean; enabled: boolean; setEnabled: (on: boolean) => void; minimize: () => void };
   restored: boolean;
   busy: boolean;
   /** The core's state and its words, from real state alone - see corePresence. */
@@ -137,10 +142,11 @@ const LevelContext = createContext<Levels>({ micAmplitude: 0, speechAmplitude: u
 const ActivityContext = createContext<ActivityEntry[]>([]);
 
 const activityLimit = 80;
+const sceneKey = "trhai.scene.v1";
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const {
-    messages, status, restored, send, stop, clear, regenerate,
+    messages, status, found, restored, send, stop, clear, regenerate,
     conversationId, conversations, loadConversations, newConversation, openConversation,
     renameConversation, pinConversation, archiveConversation, deleteConversation, conversationModel, chooseModel
   } = useAssistant();
@@ -335,6 +341,24 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const stepCounter = useRef(0);
   const spokenTurn = useRef(false);
   const turnCounter = useRef(0);
+  // The scene: on unless turned off (remembered only where choices may be stored), minimized per turn.
+  const [sceneEnabled, setSceneEnabledState] = useState(true);
+  const [minimizedTurn, setMinimizedTurn] = useState<number | null>(null);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice, read after mount
+      if (optionalStorage().getItem(sceneKey) === "off") setSceneEnabledState(false);
+    } catch { /* not stored: stays on */ }
+  }, []);
+  const setSceneEnabled = useCallback((on: boolean) => {
+    setSceneEnabledState(on);
+    try { optionalStorage().setItem(sceneKey, on ? "on" : "off"); } catch { /* not worth failing over */ }
+  }, []);
+  const requestsMade = useMemo(() => messages.filter((message) => message.role === "user").length, [messages]);
+  const sceneVisible = sceneWanted({
+    enabled: sceneEnabled, minimizedTurn, turn: requestsMade, state: status.state, steps: steps.length, speaking: speech.speaking
+  });
+  const minimizeScene = useCallback(() => setMinimizedTurn(requestsMade), [requestsMade]);
   const vad = useRef<VoiceActivityState>(initialVoiceActivity(0));
 
   // Read through refs: the microphone's state object changes every frame
@@ -524,11 +548,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       : status.state === "executing" ? 1 : status.state === "thinking" ? 0.6 : 0;
 
   const assistant = useMemo<AssistantApi>(() => ({
-    messages, status, steps, restored, busy, core, label, send, stop, clear, regenerate,
+    messages, status, steps, found, scene: { visible: sceneVisible, enabled: sceneEnabled, setEnabled: setSceneEnabled, minimize: minimizeScene },
+    restored, busy, core, label, send, stop, clear, regenerate,
     draft, setDraft, attachments, attachNote, sharing, screenShareable, ask, addImages, addFiles, attachScreen,
     removeAttachment, openImagePicker, attentive, setAttentive, lastAsked, lastReply, replyFromThisRun,
     dismissedReplyId, dismissReply: setDismissedReplyId, agent, setAgent, executionEvents
-  }), [messages, status, steps, restored, busy, core, label, send, stop, clear, regenerate, draft, attachments, attachNote, sharing,
+  }), [messages, status, steps, found, sceneVisible, sceneEnabled, setSceneEnabled, minimizeScene, restored, busy, core, label, send, stop, clear, regenerate, draft, attachments, attachNote, sharing,
     screenShareable, ask, addImages, addFiles, attachScreen, removeAttachment, openImagePicker, attentive, lastAsked, lastReply,
     replyFromThisRun, dismissedReplyId, agent, executionEvents]);
 
