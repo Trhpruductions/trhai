@@ -568,6 +568,25 @@ export function wantsMediaConverted(message: string): boolean {
   return conversionVerbs.test(text) && mediaFileNamed.test(text);
 }
 
+const imageFileNamed = /[\w\-. ()]+\.(?:png|jpe?g|webp|bmp|gif|tiff?)\b/i;
+const editingAPicture = /\b(?:resize|re-?size|shrink|downsize|enlarge|upscale|scale\s+(?:down|up)|crop|rotate|flip|mirror|compress|optimi[sz]e|gr[ae]yscale|desaturate|(?:half|double|twice|a\s+third|a\s+quarter)\s+(?:of\s+)?(?:the|its)\s+size|\d{2,5}\s*(?:px|pixels?)\s+(?:wide|high|tall)|to\s+\d{1,4}\s*(?:%|percent)|(?:black\s*(?:and|&)\s*white)|make\s+(?:[\w.()\-]+\s+){0,3}?(?:smaller|bigger|larger|square|lighter|black\s*(?:and|&)\s*white|gr[ae]y)|turn\s+(?:[\w.()\-]+\s+){0,3}?(?:around|sideways|upright|upside\s+down|90|180|270)|save\s+(?:[\w.()\-]+\s+){0,3}?as\s+(?:an?\s+)?\.?(?:png|jpe?g|webp)|convert\s+(?:[\w.()\-]+\s+){0,3}?(?:to|into)\s+(?:an?\s+)?\.?(?:png|jpe?g|webp))\b/i;
+const aPictureOfTheirs = /\b(?:my|this|that|the|these|those|attached|saved|downloaded)\s+(?:\w+\s+){0,2}?(?:photos?|pictures?|images?|screenshots?|logos?|pics?|selfies?|headshots?|jpe?gs?|pngs?)\b/i;
+const notPictureEditing = /\b(?:css|html|react|component|canvas|svg|div|function|javascript|typescript|website|web\s*page|app|cartoon|anime|painting|style|stable\s+diffusion|prompt)\b/i;
+
+/**
+ * Whether a request asks to edit a picture the person already has - resize it, cut it to a shape,
+ * turn it, make it black and white, compress it, save it as another kind - so edit_image is worth
+ * offering. A picture named by its file, or called "my photo" / "this screenshot", with a verb that
+ * changes one. Not a new picture made from words (make_picture), not code that resizes images, and
+ * not a question about how it is done.
+ */
+export function wantsImageEdited(message: string): boolean {
+  const text = message ?? "";
+  if (asksWhatItIs.test(text) || notPictureEditing.test(text)) return false;
+  if (!editingAPicture.test(text)) return false;
+  return imageFileNamed.test(text) || aPictureOfTheirs.test(text);
+}
+
 const speechFileFormat = "(?:mp3|wav|m4a|flac|ogg|opus)";
 const makingWord = /\b(?:make|create|generate|produce|record|need|want|save|export|get|give|do)\b/i;
 const sayingVerbs = /\b(?:read|say|speak|narrate|voice|record|dictate)\b/i;

@@ -2,15 +2,15 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **73 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **74 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
 video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
 tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`), and
 `audit_dependencies` of 2026-12-09, and the five business tools of 2026-12-10 (`manage_contacts`,
-`manage_invoices`, `manage_ledger`, `track_time`, `remove_business_record`).
+`manage_invoices`, `manage_ledger`, `track_time`, `remove_business_record`) and `edit_image` of the same day.
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (32) read and report; **2 development** (31) create and change in the workspace;
+Permission levels: **1 safe** (32) read and report; **2 development** (32) create and change in the workspace;
 **3 destructive** (8) ask the person first; **4 external** (2) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
@@ -95,6 +95,7 @@ when a request plainly asks for it.
 | 57 | manage_ledger | 2 | no | business, writes | businessTools.ts | yes | 1 | no |
 | 58 | track_time | 2 | no | business, writes | businessTools.ts | yes | 1 | no |
 | 59 | remove_business_record | 3 | **yes** | business, writes | businessTools.ts | yes | 2 | no |
+| 60 | edit_image | 2 | no | pictureEdits, changes, writes (`wantsImageEdited`) | imageEditor.ts (ffmpeg) | yes (every size, turn, shape, format; read back and checked) | 1 | no |
 
 "Tests mentioning it" counts files under `apps/api/tests` that name the tool; it says the tool is exercised, not
 that every branch is. Three tools reach the internet by design (`fetch_url`, `web_search`, the two senders through

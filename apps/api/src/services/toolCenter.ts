@@ -68,6 +68,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   make_document: { area: "Documents", title: "Make a Word or PDF file", summary: "Makes a Word document, PDF, web page, Markdown or text file from what you ask for, and saves it where you can open, print or send it." },
   make_spreadsheet: { area: "Documents", title: "Make an Excel file", summary: "Makes an Excel workbook or a CSV file from your data, with working formulas for the totals, and saves it where you can open it in Excel." },
   make_presentation: { area: "Documents", title: "Make a PowerPoint file", summary: "Makes a presentation from an outline - a PowerPoint file, a PDF of its slides, or both - with speaker notes if you ask for them, and saves it where you can open it in PowerPoint." },
+  edit_image: { area: "Media", title: "Edit a picture", summary: "Resizes, crops to a shape, turns, flips, makes black and white, compresses or re-saves a picture you already have, as a new file; the original is never touched." },
   convert_media: { area: "Files", title: "Convert audio and video", summary: "Changes a song, a recording or a video into another format (MP3, WAV, M4A, FLAC, Ogg, Opus, MP4), pulls the sound out of a video, or cuts it down to a part. Saves a new file and leaves the original alone." },
   transcribe_file: { area: "Files", title: "Write out a recording", summary: "Turns the speech in an audio or video file into a text transcript or subtitles (TXT, SRT or VTT), on this PC, and saves it beside the recording." },
   make_picture: { area: "Files", title: "Make a picture", summary: "Makes a new picture from a description - a photo, a painting, an illustration, a wallpaper - on this PC's graphics card, and saves it as a PNG." },
@@ -200,6 +201,11 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
     return ready(probe.ffmpeg
       ? "Spoken with a Piper voice on this PC, with no account, as MP3, WAV, M4A, FLAC, Ogg or Opus."
       : "Spoken with a Piper voice on this PC, with no account. WAV works as it is; the other formats need ffmpeg.");
+  }
+  if (name === "edit_image") {
+    return probe.ffmpeg
+      ? ready("Edited with ffmpeg on this PC, with no account. Reads what it made back and checks its size; the original is never touched.")
+      : { state: "needs-setup", note: "Needs ffmpeg installed - it is what edits a picture." };
   }
   if (name === "convert_media") {
     return probe.ffmpeg

@@ -117,6 +117,7 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   make_presentation: 2,
   // New audio and video files from one the user named, never replacing a file and never touching the original.
   convert_media: 2,
+  edit_image: 2,
   // A new audio file spoken from text the user gave, never replacing a file.
   speak_to_file: 2,
   // A new picture made from a description, never replacing a file.

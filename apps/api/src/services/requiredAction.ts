@@ -1,6 +1,6 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
-  mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsCalendar, wantsMediaConverted,
+  mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsCalendar, wantsMediaConverted, wantsImageEdited,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
@@ -58,6 +58,8 @@ export function actionAskedFor(question: string): ActionFamily | null {
   if (wantsTodo(text)) return { tools: ["list_tasks", "add_task", "complete_task", "remove_task"], lookups: [] };
   if (wantsTranscript(text)) return { tools: ["transcribe_file"], lookups: [] };
   if (wantsSpeechFile(text)) return { tools: ["speak_to_file"], lookups: [] };
+  // A picture they already have comes before a new one made from words: "make my photo smaller" is an edit.
+  if (wantsImageEdited(text)) return { tools: ["edit_image"], lookups: [] };
   if (wantsAPictureMade(text)) return { tools: ["make_picture"], lookups: [] };
   if (wantsMediaConverted(text)) return { tools: ["convert_media"], lookups: [] };
   // Which kind of file is the model's to judge when the words fit more than one: "a Word document of the

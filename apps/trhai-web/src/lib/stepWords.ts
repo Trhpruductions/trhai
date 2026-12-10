@@ -28,6 +28,7 @@ const sentences: Record<string, string> = {
   make_music_video: "Making the music video",
   music_video_status: "Checking the music video",
   convert_media: "Converting the file",
+  edit_image: "Editing the picture",
   speak_to_file: "Turning text into audio",
   transcribe_file: "Transcribing the recording",
   plan_app: "Planning the app",
