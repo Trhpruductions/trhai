@@ -356,7 +356,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
   const requestsMade = useMemo(() => messages.filter((message) => message.role === "user").length, [messages]);
   const sceneVisible = sceneWanted({
-    enabled: sceneEnabled, minimizedTurn, turn: requestsMade, state: status.state, steps: steps.length, speaking: speech.speaking
+    enabled: sceneEnabled, minimizedTurn, turn: requestsMade, state: status.state, steps: steps.length, speaking: speech.speaking || speech.preparing
   });
   const minimizeScene = useCallback(() => setMinimizedTurn(requestsMade), [requestsMade]);
   const vad = useRef<VoiceActivityState>(initialVoiceActivity(0));
