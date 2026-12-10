@@ -120,7 +120,7 @@ needs, once per bundle generation).
 
 ## Tools
 
-68 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
+78 tools in `agentTools.ts`, four permission levels in `toolPermissions.ts`; TOOL_INVENTORY.md lists them
 all with gating, handlers and coverage. The loop offers tools by intent (`availableTools` options);
 `run_command` is offered only with machine access on.
 
@@ -159,7 +159,7 @@ In memory only: files made this turn, a pending confirmation (10 minutes, single
 ## Permissions and safety
 
 - Levels: 1 safe (read, search, web, look), 2 development (writes in the workspace, runs automatically),
-  3 destructive (forget, delete_document, remove_task, remove_event, run_command: ask first),
+  3 destructive (forget, delete_document, remove_task, remove_event, remove_business_record, remove_growth_record, run_command: ask first),
   4 external (send_text, send_email: ask first). An unlisted tool would count as 3.
 - Confirmation: the gate returns `needsConfirmation`; the reply carries `pendingConfirmation`; the UI
   shows a dialog; "yes" or "send it" consumes it once within 10 minutes.

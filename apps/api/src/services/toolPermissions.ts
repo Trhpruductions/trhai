@@ -117,6 +117,7 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   make_presentation: 2,
   // New audio and video files from one the user named, never replacing a file and never touching the original.
   convert_media: 2,
+  edit_image: 2,
   // A new audio file spoken from text the user gave, never replacing a file.
   speak_to_file: 2,
   // A new picture made from a description, never replacing a file.
@@ -125,6 +126,17 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   list_events: 1,
   add_event: 2,
   remove_event: 3,
+  // The business books: reading is level 1 in effect, but these tools also write, so level 2 like add_task; deleting is its own tool.
+  manage_contacts: 2,
+  manage_invoices: 2,
+  manage_ledger: 2,
+  track_time: 2,
+  remove_business_record: 3,
+  // The growth records: the same ladder - these also write, so level 2; deleting is its own tool.
+  manage_goals: 2,
+  study_cards: 2,
+  career_log: 2,
+  remove_growth_record: 3,
   transcribe_file: 2,
   write_file: 2,
   // A commit or a branch is ordinary development and undoable with git itself; nothing here pushes,

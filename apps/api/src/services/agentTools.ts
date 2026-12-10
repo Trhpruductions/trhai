@@ -68,6 +68,9 @@ import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
 import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
+import { describeMadeImage, editImage, imageFormatList, parseImageFormat, parseImageQuality, parseShape, parseTurn, readPixels, type ImageEdit } from "./imageEditor.js";
+import { growthToolNames, runGrowthTool, type GrowthAccess, type GrowthToolName } from "./growthTools.js";
+import { businessToolNames, runBusinessTool, type BusinessAccess, type BusinessToolName } from "./businessTools.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
 } from "./calendarTools.js";
@@ -207,6 +210,10 @@ export type ToolContext = {
   todo?: TodoAccess;
   /** The caller's calendar, behind /v1/calendar; absent where there is no session to keep one for. */
   calendar?: CalendarAccess;
+  /** The caller's small-business books (contacts, quotes and invoices, ledger, hours); absent where there is no session to keep them for. */
+  business?: BusinessAccess;
+  /** The caller's professional-development records (goals, flashcards, career log); absent where there is no session to keep them for. */
+  growth?: GrowthAccess;
   /**
    * Earlier turns of this conversation, oldest first.
    *
@@ -1147,6 +1154,43 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "edit_image",
+      description:
+        "Edit a PICTURE FILE the user already has - a photo, a screenshot, a logo - and save the result as a NEW file: make it "
+        + "smaller or a given size, cut it to a shape (square, 16:9), turn or flip it, make it black and white, compress it, or "
+        + "save it as another kind of picture (png, jpg, webp). source is the picture's path (in the workspace, or Desktop, "
+        + "Downloads or Pictures on this PC, or a full path - those need machine access). Give only what was asked: width and/or "
+        + "height in pixels (one alone keeps its shape), or percent (50 is half the size); crop_to a shape like square or 16:9, "
+        + "cut from the middle; rotate 90, 180 or 270; flip horizontal or vertical; grayscale true; format; quality small "
+        + "(compress), normal or high. It never replaces a file, leaves the original as it was, reads what it made back and "
+        + "checks its size, and says where the new file is - give the user that. It does not make a new picture from words "
+        + "(that is make_picture) and does nothing with audio, video or documents.",
+      parameters: {
+        type: "object",
+        properties: {
+          source: { type: "string", description: "The path of the picture to edit." },
+          width: { type: "number", description: "New width in pixels." },
+          height: { type: "number", description: "New height in pixels." },
+          percent: { type: "number", description: "Make it this percentage of its size (50 is half). Instead of width and height." },
+          crop_to: { type: "string", description: "Cut it, from the middle, to a shape: square, 16:9, 4:3, 4:5 ..." },
+          rotate: { type: "string", description: "Turn it: 90 (clockwise), 180 or 270." },
+          flip: { type: "string", description: "Mirror it: horizontal or vertical." },
+          grayscale: { type: "boolean", description: "true to make it black and white." },
+          format: { type: "string", description: `The kind of picture to save as: ${imageFormatList.join(", ")}. Left out, the original's kind.` },
+          quality: { type: "string", description: "small (compress it), normal or high. Left out, normal." },
+          title: { type: "string", description: "What to call the new file. If left out, the original's name with 'edited'." },
+          folder: {
+            type: "string",
+            description: "Only if the user said where: a folder in the workspace, or Desktop, Downloads or Documents on this PC, or a full path (these need machine access). Left out, the new file goes beside the original."
+          }
+        },
+        required: ["source"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "speak_to_file",
       description:
         "Read TEXT aloud into a new AUDIO FILE - an MP3, WAV, M4A, FLAC, Ogg or Opus - in one of the voices on this PC, "
@@ -1424,6 +1468,228 @@ export const toolDefinitions: ToolDefinition[] = [
           event: { type: "string", description: "The event's number in the list, or its words." }
         },
         required: ["event"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_contacts",
+      description:
+        "The user's own customer and contact list (a small CRM): add a person or company with their email, phone and notes, "
+        + "find or list them, or update their details. Use it when the user asks to add, save, look up or change a customer, "
+        + "client or contact. action is add, find, list or update. It says what was saved; tell the user that.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, find, list or update." },
+          person: { type: "string", description: "The person's name (for find or update, part of it is enough)." },
+          company: { type: "string", description: "Their company." },
+          email: { type: "string", description: "Their email address." },
+          phone: { type: "string", description: "Their phone number." },
+          notes: { type: "string", description: "A note about them." },
+          new_name: { type: "string", description: "For update: a corrected name." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_invoices",
+      description:
+        "The user's own quotes and invoices, numbered (INV-0001, QUO-0001) and added up to the cent. action create makes one for a "
+        + "client from its items (one line each: description | quantity | price), with optional tax_percent and due_days; kind is invoice (the default) or quote. "
+        + "list shows them (which: open, paid, overdue or all), show prints one in full, mark sets status paid/open/accepted/declined/void "
+        + "(paid enters the income in the ledger), convert turns a quote into an invoice, void cancels one without deleting it. "
+        + "Use it when the user asks to make, send, check or settle a quote or invoice. The totals are worked out by the tool: never add them yourself. "
+        + "To give the client a file, pass what it shows to make_document.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "create, list, show, mark, convert or void." },
+          kind: { type: "string", description: "For create: invoice (default) or quote." },
+          client: { type: "string", description: "For create: who it is for." },
+          items: { type: "string", description: "For create: the lines, one per line, written description | quantity | price - for example: Logo design | 1 | 450. Leave the quantity out for one." },
+          tax_percent: { type: "number", description: "For create: tax as a percentage, e.g. 7. Leave out for none." },
+          due_days: { type: "number", description: "For create or convert: days until it is due." },
+          due_on: { type: "string", description: "For create: the due date, YYYY-MM-DD." },
+          date: { type: "string", description: "For create: the date it is made, YYYY-MM-DD (default today)." },
+          notes: { type: "string", description: "For create: a note printed on it, e.g. payment terms." },
+          number: { type: "string", description: "For show, mark, convert, void: INV-0001 or QUO-0001." },
+          status: { type: "string", description: "For mark: paid, open, accepted, declined or void." },
+          which: { type: "string", description: "For list: open, paid, overdue or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_ledger",
+      description:
+        "The user's own income and expenses. action add enters one (kind income or expense, an amount, a description, optional category, "
+        + "client and date YYYY-MM-DD, default today); list shows them; report totals income, expenses and net for a period "
+        + "(period: YYYY-MM for a month, YYYY for a year, or all) with a breakdown by category. Use it when the user says they spent, "
+        + "earned or were paid something, or asks how the business did. The sums are worked out by the tool: never add them yourself. "
+        + "It keeps records; it is not tax or accounting advice.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, list or report." },
+          kind: { type: "string", description: "For add: income (money in) or expense (money out)." },
+          amount: { type: "number", description: "For add: a positive amount, e.g. 49.99." },
+          description: { type: "string", description: "For add: what it was." },
+          category: { type: "string", description: "For add: e.g. Software, Travel, Sales." },
+          client: { type: "string", description: "For add: who it was from or for." },
+          date: { type: "string", description: "For add: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For list or report: YYYY-MM, YYYY, or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "track_time",
+      description:
+        "The user's own work hours. action start begins a timer (client, description), stop ends it and logs the time, add logs hours or "
+        + "minutes worked after the fact (client, description, optional date YYYY-MM-DD), list shows what was logged, and report totals the hours "
+        + "by client for a period (period: YYYY-MM, YYYY or all) and, with rate (the price of one hour), what that is worth. Use it when the user "
+        + "wants to track, log or total their time.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "start, stop, add, list or report." },
+          client: { type: "string", description: "Who the work was for." },
+          description: { type: "string", description: "What the work was." },
+          hours: { type: "number", description: "For add: hours worked, e.g. 1.5." },
+          minutes: { type: "number", description: "For add: minutes worked, instead of hours." },
+          date: { type: "string", description: "For add: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For list or report: YYYY-MM, YYYY, or all." },
+          rate: { type: "number", description: "For report: the price of one hour, to value the time." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "remove_business_record",
+      description:
+        "Delete one record from the user's business books for good: a contact (what: contact, reference: their name), or a ledger entry or "
+        + "logged time (what: ledger or time, reference: last, or its number counting from the newest, 1 being the last one). Only when the user asks "
+        + "for it to be removed, deleted or undone. A quote or invoice is never deleted: use manage_invoices void.",
+      parameters: {
+        type: "object",
+        properties: {
+          what: { type: "string", description: "contact, ledger or time." },
+          reference: { type: "string", description: "The contact's name, or last / a number for an entry." }
+        },
+        required: ["what", "reference"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_goals",
+      description:
+        "The user's own professional-development goals, numbered G1, G2 ...: add one (title, why, category, target_on YYYY-MM-DD, "
+        + "milestones one per line), list them (which: active, done, dropped or all), show one in full, record progress "
+        + "(tick a milestone, add milestones, set a percent on a goal with no milestones, or add a note as a check-in), complete one, "
+        + "or drop one. Use it when the user wants to set, track, check on or finish a goal. A goal with milestones shows the share ticked. "
+        + "It keeps the record; it does not make the plan for them unless they ask - then suggest milestones and add the ones they accept.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, list, show, progress, complete or drop." },
+          title: { type: "string", description: "For add: the goal in words." },
+          goal: { type: "string", description: "For show, progress, complete, drop: the goal's number (G1) or its words." },
+          why: { type: "string", description: "For add: why it matters to them." },
+          category: { type: "string", description: "For add: e.g. Career, Skills, Health." },
+          target_on: { type: "string", description: "For add: the date to reach it, YYYY-MM-DD." },
+          milestones: { type: "string", description: "For add: the steps, one per line." },
+          milestone: { type: "string", description: "For progress: the milestone to tick, by its number or words." },
+          add_milestones: { type: "string", description: "For progress: more steps, one per line." },
+          percent: { type: "number", description: "For progress on a goal with no milestones: how far along, 0 to 100." },
+          note: { type: "string", description: "For progress, complete or drop: a note for the check-in." },
+          which: { type: "string", description: "For list: active (default), done, dropped or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "study_cards",
+      description:
+        "The user's own flashcards, shown on a spaced-repetition schedule so what they miss comes back soon and what they know comes back later. "
+        + "add puts cards in a deck (deck, cards one per line written question | answer); decks lists the decks and what is due; "
+        + "review gives the cards due today (their questions only); grade records how the user did on one (card id like C4; grade again, hard, good or easy) "
+        + "and shows the answer. To quiz the user: call review, ask one question, wait for their answer, then call grade and tell them the answer. "
+        + "Use it when the user wants to make flashcards, be quizzed or study something they have kept.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, decks, review or grade." },
+          deck: { type: "string", description: "For add or review: the deck's name, e.g. Spanish." },
+          cards: { type: "string", description: "For add: one card per line, written question | answer." },
+          count: { type: "number", description: "For review: how many cards to give (default 5, at most 20)." },
+          card: { type: "string", description: "For grade: the card's id, like C4." },
+          grade: { type: "string", description: "For grade: again (missed it), hard, good or easy." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "career_log",
+      description:
+        "The user's own career record: achievements (what they did, its impact, a skill it shows, the date) and skills (level 1 learning to 5 expert). "
+        + "action achievement logs one (text, impact, skill, date YYYY-MM-DD); skill sets a skill and level (skill, level, notes); achievements lists them "
+        + "(period: YYYY-MM, YYYY or all); skills lists the skills; profile gathers both with the goals in progress as the material for a resume, a "
+        + "performance review or an interview. Use it when the user wants to note a win, update a skill, or prepare for a review or an application. "
+        + "When writing from the profile, use only what is logged: never invent employers, titles or numbers.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "achievement, skill, achievements, skills or profile." },
+          text: { type: "string", description: "For achievement: what they achieved." },
+          impact: { type: "string", description: "For achievement: the result, with a number if there is one." },
+          skill: { type: "string", description: "For skill: the skill's name. For achievement: the skill it shows." },
+          level: { type: "number", description: "For skill: 1 (learning) to 5 (expert)." },
+          notes: { type: "string", description: "For skill: a note, e.g. years of experience." },
+          date: { type: "string", description: "For achievement: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For achievements or profile: YYYY-MM, YYYY or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "remove_growth_record",
+      description:
+        "Delete one record from the user's professional-development records for good: a goal (what: goal, reference: G2 or its words), a card "
+        + "(what: card, reference: C4), a whole deck (what: deck, reference: its name), an achievement (what: achievement, reference: last, or its "
+        + "number from the newest) or a skill (what: skill, reference: its name). Only when the user asks for it to be removed or deleted; "
+        + "finishing or giving up a goal is manage_goals complete or drop, which keep it.",
+      parameters: {
+        type: "object",
+        properties: {
+          what: { type: "string", description: "goal, card, deck, achievement or skill." },
+          reference: { type: "string", description: "Which one: a goal's number or words, a card id, a deck's name, last, or a skill's name." }
+        },
+        required: ["what", "reference"]
       }
     }
   },
@@ -1768,7 +2034,7 @@ const scaffoldingTools = new Set(["build_app", "plan_app"]);
  * the port" is an ordinary thing to ask.
  */
 const machineChangingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app", "change_database"
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app", "change_database"
 ]);
 
 /**
@@ -1828,9 +2094,9 @@ const dateTools = new Set(["days_between", "shift_date"]);
  * A question does not write files, documents or apps, though.
  */
 const writingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
+  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", "git_commit", "git_branch", "git_init", "change_database"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -1861,6 +2127,12 @@ const scheduleTools = new Set(["add_schedule", "change_schedule"]);
 const taskTools = new Set(["list_tasks", "add_task", "complete_task", "remove_task"]);
 /** Offered when the request is about the calendar; see wantsCalendar. */
 const calendarTools = new Set(["list_events", "add_event", "remove_event"]);
+/** Offered when the request is about the person's own business records - quotes, invoices, income and expenses, hours, customers; see wantsBusiness. */
+const businessTools = new Set<string>(businessToolNames);
+/** Offered when the request is about the person's own goals, flashcards, skills or achievements; see wantsGrowth. */
+const growthTools = new Set<string>(growthToolNames);
+/** Offered only when the request asks to resize, cut, turn, recolour or convert a picture the user already has; see wantsImageEdited. */
+const imageEditTools = new Set(["edit_image"]);
 /** Offered only when the request is about a video; see mentionsVideo. */
 const videoTools = new Set(["make_video"]);
 /** Offered only when the request is about a music video; see mentionsMusicVideo. Then make_video is withheld: it makes narrated slides, not a video of a song. */
@@ -1938,7 +2210,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -1959,6 +2231,9 @@ export function availableTools(
   const allowAudit = options.audit ?? true;
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
+  const allowBusiness = options.business ?? true;
+  const allowGrowth = options.growth ?? true;
+  const allowImageEdits = options.pictureEdits ?? true;
   const allowVideo = options.video ?? true;
   const allowMusicVideo = options.musicVideo ?? true;
   const allowDocumentWrites = options.documents ?? true;
@@ -1998,6 +2273,12 @@ export function availableTools(
     // The to-do list only when the request is about it; see wantsTodo.
     if (!allowTasks && taskTools.has(name)) return false;
     if (!allowCalendar && calendarTools.has(name)) return false;
+    // The small-business books only when the request is about them; see wantsBusiness.
+    if (!allowBusiness && businessTools.has(name)) return false;
+    // Goals, flashcards and the career log only when the request is about them; see wantsGrowth.
+    if (!allowGrowth && growthTools.has(name)) return false;
+    // Only when the request asks to edit a picture file; see wantsImageEdited.
+    if (!allowImageEdits && imageEditTools.has(name)) return false;
     if (!allowVideo && videoTools.has(name)) return false;
     if (!allowMusicVideo && musicVideoTools.has(name)) return false;
     // Asked for a music video, the narrated-slides tool is not the one wanted.
@@ -4350,6 +4631,74 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return { ok: true, content: describeMadeMedia(made, shownPath), path: shownPath(made.file.path) };
     }
 
+    case "edit_image": {
+      const source = requireString(call.arguments.source);
+      if (!source) return { ok: false, content: "edit_image needs the path of the picture to edit, in source. Nothing was made." };
+      const format = parseImageFormat(call.arguments.format ?? call.arguments.to);
+      if (!format.ok) return { ok: false, content: `${format.reason} Nothing was made.` };
+      const shape = parseShape(call.arguments.crop_to ?? call.arguments.crop);
+      if (!shape.ok) return { ok: false, content: `${shape.reason} Nothing was made.` };
+      const turn = parseTurn(call.arguments.rotate, call.arguments.flip);
+      if (!turn.ok) return { ok: false, content: `${turn.reason} Nothing was made.` };
+      const width = readPixels(call.arguments.width);
+      const height = readPixels(call.arguments.height);
+      if (width === "bad" || height === "bad") return { ok: false, content: "width and height are a number of pixels, like 800. Nothing was made." };
+      const percentGiven = call.arguments.percent;
+      const percent = percentGiven === undefined || percentGiven === null || percentGiven === "" ? undefined : Number(String(percentGiven).replace(/\s*%$/, ""));
+      if (percent !== undefined && !Number.isFinite(percent)) return { ok: false, content: "percent is how big to make it, like 50 for half the size. Nothing was made." };
+      const edit: ImageEdit = {
+        ...(width !== undefined ? { width } : {}),
+        ...(height !== undefined ? { height } : {}),
+        ...(percent !== undefined ? { percent } : {}),
+        ...(shape.shape ? { cropTo: shape.shape } : {}),
+        turn: turn.turn,
+        grayscale: call.arguments.grayscale === true || call.arguments.grayscale === "true" || /^(?:black\s*(?:and|&)\s*white|grey|gray)/i.test(String(call.arguments.color ?? "")),
+        ...(format.format ? { format: format.format } : {}),
+        quality: parseImageQuality(call.arguments.quality)
+      };
+
+      // Found and placed the way convert_media does it: in the workspace, or anywhere once machine access is on; an unattended
+      // run stays in the workspace. The path as given comes first, then a name for one of this PC's own folders.
+      const readAccess = (candidate: string) => resolveForAccess(candidate, {
+        granted: commandsArmed() && !context.unattended,
+        intent: "read",
+        insideWorkspace: resolveInWorkspace
+      });
+      let readable = readAccess(source);
+      if (!(readable.ok && existsSync(readable.path))) {
+        const inAKnownFolder = expandKnownFolder(source);
+        if (inAKnownFolder) readable = readAccess(inAKnownFolder);
+      }
+      if (!readable.ok) return { ok: false, content: `${readable.reason} Nothing was made.` };
+
+      let directory: string;
+      let title: string | null = null;
+      if (requireString(call.arguments.folder)) {
+        const target = madeFileTarget(call.arguments, context, imageFormatList.join("|"));
+        if (!target.ok) return { ok: false, content: `${target.reason} Nothing was made.` };
+        directory = target.directory;
+        title = target.title;
+      } else {
+        const beside = resolveForAccess(path.dirname(readable.path), {
+          granted: commandsArmed() && !context.unattended,
+          intent: "write",
+          insideWorkspace: resolveInWorkspace
+        });
+        if (beside.ok) {
+          directory = beside.path;
+        } else {
+          const fallback = madeFileTarget({}, context, imageFormatList.join("|"));
+          if (!fallback.ok) return { ok: false, content: `${fallback.reason} Nothing was made.` };
+          directory = fallback.directory;
+        }
+      }
+
+      const made = await editImage({ source: readable.path, edit, title: requireString(call.arguments.title) ?? title ?? undefined }, directory);
+      if (!made.ok) return { ok: false, content: describeMadeImage(made) };
+      noteMadeFiles(context.sessionId, [shownPath(made.file.path)].filter((shown) => !path.isAbsolute(shown)));
+      return { ok: true, content: describeMadeImage(made, shownPath), path: shownPath(made.file.path) };
+    }
+
     case "transcribe_file": {
       const source = requireString(call.arguments.source);
       if (!source) return { ok: false, content: "transcribe_file needs the path of the recording to write out, in source. Nothing was made." };
@@ -4718,6 +5067,21 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return context.calendar.remove(found.event.id)
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
+    }
+    case "manage_goals":
+    case "study_cards":
+    case "career_log":
+    case "remove_growth_record": {
+      if (!context.growth) return { ok: false, content: "There are no professional-development records here, so nothing was read or changed." };
+      return runGrowthTool(call.name as GrowthToolName, call.arguments, context.growth, (context.now ?? (() => new Date()))());
+    }
+    case "manage_contacts":
+    case "manage_invoices":
+    case "manage_ledger":
+    case "track_time":
+    case "remove_business_record": {
+      if (!context.business) return { ok: false, content: "There are no business books here, so nothing was read or changed." };
+      return runBusinessTool(call.name as BusinessToolName, call.arguments, context.business, (context.now ?? (() => new Date()))());
     }
     case "add_schedule": {
       const name = requireString(call.arguments.name);

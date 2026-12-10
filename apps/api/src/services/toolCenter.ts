@@ -28,7 +28,7 @@ import { whisperStatus } from "./whisperTranscribe.js";
 // them, rather than repeated on every tool.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Business" | "Growth" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolReadiness = {
   state: "ready" | "off" | "needs-setup";
@@ -68,6 +68,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   make_document: { area: "Documents", title: "Make a Word or PDF file", summary: "Makes a Word document, PDF, web page, Markdown or text file from what you ask for, and saves it where you can open, print or send it." },
   make_spreadsheet: { area: "Documents", title: "Make an Excel file", summary: "Makes an Excel workbook or a CSV file from your data, with working formulas for the totals, and saves it where you can open it in Excel." },
   make_presentation: { area: "Documents", title: "Make a PowerPoint file", summary: "Makes a presentation from an outline - a PowerPoint file, a PDF of its slides, or both - with speaker notes if you ask for them, and saves it where you can open it in PowerPoint." },
+  edit_image: { area: "Media", title: "Edit a picture", summary: "Resizes, crops to a shape, turns, flips, makes black and white, compresses or re-saves a picture you already have, as a new file; the original is never touched." },
   convert_media: { area: "Files", title: "Convert audio and video", summary: "Changes a song, a recording or a video into another format (MP3, WAV, M4A, FLAC, Ogg, Opus, MP4), pulls the sound out of a video, or cuts it down to a part. Saves a new file and leaves the original alone." },
   transcribe_file: { area: "Files", title: "Write out a recording", summary: "Turns the speech in an audio or video file into a text transcript or subtitles (TXT, SRT or VTT), on this PC, and saves it beside the recording." },
   make_picture: { area: "Files", title: "Make a picture", summary: "Makes a new picture from a description - a photo, a painting, an illustration, a wallpaper - on this PC's graphics card, and saves it as a PNG." },
@@ -108,6 +109,15 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   add_event: { area: "Tasks", title: "Add to the calendar", summary: "Puts an appointment, a meeting or a birthday on your calendar, on a day and at a time or all day." },
   remove_event: { area: "Tasks", title: "Remove from the calendar", summary: "Takes an event off your calendar for good. Asks first." },
   remove_task: { area: "Tasks", title: "Remove a task", summary: "Takes a task off the list for good. Asks first." },
+  manage_contacts: { area: "Business", title: "Customers and contacts", summary: "Keeps your customer list: adds a person or company with their email and phone, finds them, updates them." },
+  manage_invoices: { area: "Business", title: "Quotes and invoices", summary: "Makes numbered quotes and invoices added up to the cent, shows what is unpaid or overdue, marks them paid, turns a quote into an invoice." },
+  manage_ledger: { area: "Business", title: "Income and expenses", summary: "Enters money in and out, and reports income, expenses and net by month or year, with a breakdown by category." },
+  track_time: { area: "Business", title: "Track hours", summary: "Starts and stops a timer or logs hours after the fact, and totals the time by client, with what it is worth at your rate." },
+  manage_goals: { area: "Growth", title: "Goals", summary: "Keeps your goals with their milestones and check-ins, and shows how far along each one is." },
+  study_cards: { area: "Growth", title: "Flashcards", summary: "Makes flashcards and quizzes you on a spaced-repetition schedule, so what you miss comes back soon and what you know comes back later." },
+  career_log: { area: "Growth", title: "Career log", summary: "Keeps your achievements and skill levels, and gathers them as the material for a resume, a review or an interview." },
+  remove_growth_record: { area: "Growth", title: "Remove a goal, card or record", summary: "Deletes one goal, flashcard, deck, achievement or skill for good. Asks first." },
+  remove_business_record: { area: "Business", title: "Remove a business record", summary: "Deletes one contact, income or expense, or logged time for good. Asks first. Quotes and invoices are voided, never deleted." },
   calculate: { area: "Time and maths", title: "Calculate", summary: "Works out arithmetic exactly, rather than guessing." },
   current_datetime: { area: "Time and maths", title: "Date and time", summary: "Reads today's date and the time on this PC." },
   days_between: { area: "Time and maths", title: "Days between", summary: "Counts the days between two dates." },
@@ -195,6 +205,11 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
     return ready(probe.ffmpeg
       ? "Spoken with a Piper voice on this PC, with no account, as MP3, WAV, M4A, FLAC, Ogg or Opus."
       : "Spoken with a Piper voice on this PC, with no account. WAV works as it is; the other formats need ffmpeg.");
+  }
+  if (name === "edit_image") {
+    return probe.ffmpeg
+      ? ready("Edited with ffmpeg on this PC, with no account. Reads what it made back and checks its size; the original is never touched.")
+      : { state: "needs-setup", note: "Needs ffmpeg installed - it is what edits a picture." };
   }
   if (name === "convert_media") {
     return probe.ffmpeg

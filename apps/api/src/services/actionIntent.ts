@@ -568,6 +568,25 @@ export function wantsMediaConverted(message: string): boolean {
   return conversionVerbs.test(text) && mediaFileNamed.test(text);
 }
 
+const imageFileNamed = /[\w\-. ()]+\.(?:png|jpe?g|webp|bmp|gif|tiff?)\b/i;
+const editingAPicture = /\b(?:resize|re-?size|shrink|downsize|enlarge|upscale|scale\s+(?:down|up)|crop|rotate|flip|mirror|compress|optimi[sz]e|gr[ae]yscale|desaturate|(?:half|double|twice|a\s+third|a\s+quarter)\s+(?:of\s+)?(?:the|its)\s+size|\d{2,5}\s*(?:px|pixels?)\s+(?:wide|high|tall)|to\s+\d{1,4}\s*(?:%|percent)|(?:black\s*(?:and|&)\s*white)|make\s+(?:[\w.()\-]+\s+){0,3}?(?:smaller|bigger|larger|square|lighter|black\s*(?:and|&)\s*white|gr[ae]y)|turn\s+(?:[\w.()\-]+\s+){0,3}?(?:around|sideways|upright|upside\s+down|90|180|270)|save\s+(?:[\w.()\-]+\s+){0,3}?as\s+(?:an?\s+)?\.?(?:png|jpe?g|webp)|convert\s+(?:[\w.()\-]+\s+){0,3}?(?:to|into)\s+(?:an?\s+)?\.?(?:png|jpe?g|webp))\b/i;
+const aPictureOfTheirs = /\b(?:my|this|that|the|these|those|attached|saved|downloaded)\s+(?:\w+\s+){0,2}?(?:photos?|pictures?|images?|screenshots?|logos?|pics?|selfies?|headshots?|jpe?gs?|pngs?)\b/i;
+const notPictureEditing = /\b(?:css|html|react|component|canvas|svg|div|function|javascript|typescript|website|web\s*page|app|cartoon|anime|painting|style|stable\s+diffusion|prompt)\b/i;
+
+/**
+ * Whether a request asks to edit a picture the person already has - resize it, cut it to a shape,
+ * turn it, make it black and white, compress it, save it as another kind - so edit_image is worth
+ * offering. A picture named by its file, or called "my photo" / "this screenshot", with a verb that
+ * changes one. Not a new picture made from words (make_picture), not code that resizes images, and
+ * not a question about how it is done.
+ */
+export function wantsImageEdited(message: string): boolean {
+  const text = message ?? "";
+  if (asksWhatItIs.test(text) || notPictureEditing.test(text)) return false;
+  if (!editingAPicture.test(text)) return false;
+  return imageFileNamed.test(text) || aPictureOfTheirs.test(text);
+}
+
 const speechFileFormat = "(?:mp3|wav|m4a|flac|ogg|opus)";
 const makingWord = /\b(?:make|create|generate|produce|record|need|want|save|export|get|give|do)\b/i;
 const sayingVerbs = /\b(?:read|say|speak|narrate|voice|record|dictate)\b/i;
@@ -1250,6 +1269,41 @@ export function wantsCalendar(message: string): boolean {
   if (notMyCalendar.test(text) || asksWhatItIs.test(text)) return false;
   if (calendarNamed.test(text) && calendarVerbs.test(text)) return true;
   return whensMyNext.test(text) || haveIGotAnything.test(text) || whatHaveIGotOn.test(text) || bookingAnAppointment.test(text);
+}
+
+const notMyBooks = /\b(?:invoices?|expenses?|ledger|crm|bookkeeping|timesheets?|time\s+tracker|accounting)\s+(?:app|apps|application|software|system|template|schema|table|database|api|module|website|site|page|dashboard|tool)\b|\b(?:famous|inspirational|motivational|movie|book|daily)\s+quotes?\b|\bquote\s+of\s+the\b|\bin\s+quotes\b|\bquote\s+(?:this|that|the\s+(?:text|line|passage|following))\b/i;
+const invoicing = /\b(?:(?:make|create|draft|write|raise|generate|send|prepare|issue|start)\s+(?:\w+\s+){0,3}?(?:invoice|quote|quotation)s?|(?:invoice|quote|quotation)s?\s+(?:for|to)\s+[A-Za-z]|(?:unpaid|overdue|outstanding|open)\s+invoices?|invoices?\s+(?:is|are|was|were)?\s*(?:paid|unpaid|overdue|outstanding)|mark\s+(?:\w+\s+){0,3}?(?:paid|void)|(?:void|cancel)\s+(?:\w+\s+){0,2}?invoice|(?:convert|turn)\s+(?:\w+\s+){0,3}?quote\b|who\s+owes\s+me)\b/i;
+const bookkeeping = /\b(?:(?:log|record|add|enter|track|book)\s+(?:\w+\s+){0,3}?(?:expenses?|income|revenue|sales|receipts?)\b|(?:expenses?|income|revenue|profit|sales|spending)\s+(?:for|in|this|last|so\s+far)\s+\w+|(?:profit|loss|net)\s+(?:and|&)\s+(?:loss|profit)|how\s+much\s+(?:did\s+i|have\s+i|money\s+did\s+i)\s+(?:make|earn|spend|spent|earned|bring\s+in)|\bi\s+(?:spent|paid)\s+\$?\d[\d,.]*\s+(?:on|for)\b|\b(?:client|customer)\s+paid\s+me\b|\bi\s+(?:got\s+paid|earned|made)\s+\$?\d[\d,.]*\b|\bmonthly\s+(?:report|books|expenses|income)\b|\bbookkeeping\b)/i;
+const hoursTracking = /\b(?:(?:log|track|record|add)\s+(?:\w+\s+){0,2}?(?:hours?|time)\b|(?:start|stop|end|pause)\s+(?:the\s+|my\s+|a\s+)?(?:work\s+)?timer\b|how\s+many\s+hours\s+(?:did|have)\s+i\b|hours\s+(?:this|last)\s+(?:week|month)\b|timesheet\b|time\s+(?:spent|worked)\s+(?:on|for)\b)/i;
+const customerList = /\b(?:(?:add|save|put)\s+(?:\w+\s+){0,4}?(?:to|in|into)\s+(?:my\s+)?(?:contacts|customers|clients|crm)\b|new\s+(?:client|customer|contact)\b|(?:my|the)\s+(?:customer|client|contact)s?\s+list\b|(?:find|look\s+up|pull\s+up|what(?:'s|\s+is))\s+(?:\w+\s+){0,2}?(?:customer|client|contact)\b)/i;
+
+/**
+ * Whether a request is about the person's own small-business records - a quote or invoice for a
+ * client, what came in or went out, the hours they worked, the people they deal with - so the
+ * business tools are worth offering. Not an app to build, a question about what an invoice is, a
+ * quotation of some words, or a template (those are answered or written in the reply).
+ */
+export function wantsBusiness(message: string): boolean {
+  const text = message ?? "";
+  if (notMyBooks.test(text) || asksWhatItIs.test(text) || wantsSomethingBuilt(text)) return false;
+  return invoicing.test(text) || bookkeeping.test(text) || hoursTracking.test(text) || customerList.test(text);
+}
+
+const notMyGrowth = /\b(?:what\s+should\s+(?:\w+\s+){0,3}?(?:goals?|skills?)|(?:ideas|examples|suggestions)\s+(?:for|of)\s+(?:\w+\s+){0,2}?(?:goals?|skills?)|(?:suggest|recommend)\s+(?:\w+\s+){0,3}?goals?|goal\s*(?:keeper|kick|line|post|difference|scorer)|goalie|(?:flash\s*cards?|flashcard)\s+(?:app|apps|component|software|website|template)|(?:goal|goals)\s+(?:app|tracker\s+app|component|template)|(?:soccer|football|hockey|basketball|world\s+cup|match|league)\b[^.?!\n]{0,30}\bgoals?)\b/i;
+const aGoalOfTheirs = /\b(?:(?:set|add|create|make|track|update|mark|complete|finish|drop|abandon|check\s+in\s+on|log\s+progress\s+on|show|list|review)\s+(?:\w+\s+){0,6}?(?:goals?|milestones?)|(?:my|our)\s+(?:\w+\s+){0,2}?goals?\b|(?:goal|milestone)\s+(?:to|of)\s+\w+|how\s+am\s+i\s+doing\s+(?:on|with)\s+(?:\w+\s+){0,3}?goals?)\b/i;
+const studyCards = /\b(?:flash\s*cards?|spaced\s+repetition|quiz\s+me\b|test\s+me\s+on\b|study\s+cards?|review\s+(?:my\s+)?(?:cards|flash)|(?:make|create|add|build)\s+(?:me\s+)?(?:some\s+|a\s+few\s+|\d+\s+)?(?:study\s+)?cards?\s+(?:for|about|on)\b|what(?:'s|\s+is)\s+due\s+(?:to\s+)?(?:study|review))\b/i;
+const careerLog = /\b(?:brag\s+(?:doc|document|sheet|file)|(?:log|record|add|save|note)\s+(?:\w+\s+){0,4}?(?:achievement|accomplishment|win)s?\b|(?:my|our)\s+(?:achievements|accomplishments|skills|career\s+profile)\b|(?:add|log|update|set)\s+(?:\w+\s+){0,2}?skill\b|skill\s+level|career\s+profile|prep(?:are)?\s+(?:for\s+)?(?:my\s+)?performance\s+review)\b/i;
+
+/**
+ * Whether a request is about the person's own professional development - goals and their milestones, flashcards to
+ * study, the achievements and skills they keep for a review or a resume - so the growth tools are worth offering.
+ * Not a goal scored in a match, an app to build, a question about what a goal is, or the words of a resume (written
+ * from what is logged, in the reply or with make_document).
+ */
+export function wantsGrowth(message: string): boolean {
+  const text = message ?? "";
+  if (notMyGrowth.test(text) || asksWhatItIs.test(text) || wantsSomethingBuilt(text)) return false;
+  return aGoalOfTheirs.test(text) || studyCards.test(text) || careerLog.test(text);
 }
 /**
  * When a reminder is for, said as a time: a clock time ("at 3 pm", "at 15:30", "at noon", "at three o'clock") or a
