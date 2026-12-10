@@ -81,6 +81,20 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.17",
+    date: "2026-12-10",
+    title: "Security fixes, a packages check, and plans that check their work",
+    required: true,
+    notes: [
+      "Security updates. A check of the app's own packages found 25 known vulnerabilities, two of them critical (a remote-code flaw in the Next.js web server and a command-injection flaw on Windows). Next.js, Electron and 36 other packages are updated; 12 remain, none critical, all inside the tool that builds the installer, which is not part of what you run.",
+      "Ask whether a project's packages are safe (\"any vulnerabilities in shop-app?\", \"npm audit my app\") and AETHQORIN runs npm's own check in that project and lists the worst problems, how serious each is and whether npm audit fix mends it. It changes nothing. Only the package names and versions go to the npm registry.",
+      "Ask what it remembers about one of your categories (\"what do you remember about Free City RP?\") and it reads exactly what the Memory screen shows under that category, including notes that never say its name.",
+      "A request done in steps (\"add buy milk to my tasks, then...\") now checks that each task, calendar event or schedule a step says it added is really in your list before it counts the step as done. One that is missing stops the plan and says which.",
+      "Owner and administrator keys can now come from a second signing key, so they can be issued from more than one PC. A key signed by it is accepted from this version on; older copies refuse it and need this update first.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.16",
     date: "2026-12-09",
     title: "It remembers your projects, and updates arrive sooner",
