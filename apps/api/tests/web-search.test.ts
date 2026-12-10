@@ -258,6 +258,8 @@ test("the live scene is told what a search found and which page is being read, a
 
   clearActivity(sessionId);
   assert.deepEqual(getFound(sessionId), { sources: [], reading: null }, "ending the turn clears it");
+});
+
 test("wantsWebSearch fires on live facts asked for by name, with no 'search' in the sentence", () => {
   for (const message of [
     "what's the weather in Providence today",
