@@ -94,6 +94,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app AETHQORIN built." },
   run_app: { area: "Apps", title: "Run an app", summary: "Starts an app AETHQORIN built and gives you its address." },
   run_tests: { area: "Apps", title: "Run a project's tests", summary: "Runs a project's own tests (npm test, node --test or pytest) after you approve the command, and says how many passed and which failed." },
+  audit_dependencies: { area: "Apps", title: "Check a project's packages", summary: "Checks a project's npm packages for known security problems (npm audit), says how serious each is and whether it can be fixed, and changes nothing." },
   stop_app: { area: "Apps", title: "Stop an app", summary: "Stops an app that is running." },
   web_search: { area: "Web", title: "Search the web", summary: "Searches the web and brings back real result pages." },
   fetch_url: { area: "Web", title: "Read a web page", summary: "Reads the text of a web page." },
@@ -157,6 +158,9 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
     return ready(probe.machineAccess.armed
       ? "Machine access is on, which is the permission: a project's tests run without asking while it lasts."
       : "Asks first, showing the folder and the exact command. Projects in the workspace only.");
+  }
+  if (name === "audit_dependencies") {
+    return ready("Sends the project's package names and versions to the npm registry to ask about them; projects in the workspace only.");
   }
   if (fileTools.has(name)) {
     return ready(probe.machineAccess.armed
