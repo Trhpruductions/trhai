@@ -254,10 +254,28 @@ export type SynthesisOptions = {
  * number reaches the command line as something this module produced, never as
  * caller text.
  */
-export function lengthScaleFor(rate: number | undefined): string {
+export function lengthScaleFor(rate: number | undefined, trainedPace = 1): string {
   const safe = typeof rate === "number" && Number.isFinite(rate) ? rate : 1;
   const clamped = Math.min(2, Math.max(0.5, safe));
-  return (1 / clamped).toFixed(3);
+  return (trainedPace / clamped).toFixed(3);
+}
+
+/**
+ * The pace a voice was made to speak at, from its own config file (`inference.length_scale`).
+ *
+ * "1 being the voice's own pace" is what the speed setting promises, but every voice was spoken at a
+ * length scale of 1 whatever its makers set: the Jarvis voice is trained at 1.15, a deliberate, unhurried
+ * delivery that is much of why it sounds like the character, and it was being played about 13 percent
+ * faster than that. Anything missing or out of range counts as 1.
+ */
+export function trainedPace(modelPath: string): number {
+  try {
+    const config = JSON.parse(readFileSync(`${modelPath}.json`, "utf8")) as { inference?: { length_scale?: unknown } };
+    const scale = config.inference?.length_scale;
+    return typeof scale === "number" && Number.isFinite(scale) && scale >= 0.5 && scale <= 2 ? scale : 1;
+  } catch {
+    return 1;
+  }
 }
 
 /**
@@ -357,7 +375,7 @@ export async function synthesize(
         [
           "--model", voice.modelPath,
           "--output_file", outputPath,
-          "--length_scale", lengthScaleFor(options.rate),
+          "--length_scale", lengthScaleFor(options.rate, trainedPace(voice.modelPath)),
           // Variation in the audio and in how long each sound is held. Without
           // these a multi-sentence reply comes out flat and evenly clipped,
           // which is most of what "sounds robotic" actually means.
