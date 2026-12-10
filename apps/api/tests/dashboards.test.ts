@@ -17,7 +17,7 @@ process.env.ASCEND_PREFERENCES_FILE = path.join(dataDir, "preferences.json");
 
 const { createApp } = await import("../src/server.js");
 const { businessDashboard, growthDashboard, lastMonths } = await import("../src/services/dashboards.js");
-const { runBusinessTool, businessAccessFor, memoryBusinessAccess, dayOf } = await import("../src/services/businessTools.js");
+const { runBusinessTool, businessAccessFor, memoryBusinessAccess } = await import("../src/services/businessTools.js");
 const { runGrowthTool, growthAccessFor, memoryGrowthAccess } = await import("../src/services/growthTools.js");
 
 test.after(() => rmSync(dataDir, { recursive: true, force: true }));
