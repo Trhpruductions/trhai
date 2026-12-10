@@ -7,6 +7,7 @@ import {
 } from "../../hooks/useAssistant";
 import { useMicrophone } from "../../hooks/useMicrophone";
 import { useSpeech } from "../../hooks/useSpeech";
+import { finished, spokenStart, withTool, type StepLine } from "../../lib/stepWords";
 import { useCues } from "../../hooks/useCues";
 import { useReminders } from "../../hooks/useReminders";
 import { useExecutionEvents, type ExecutionEvent } from "../../hooks/useExecutionEvents";
@@ -47,6 +48,8 @@ export type ActivityEntry = {
 type AssistantApi = {
   messages: ChatMessage[];
   status: AssistantStatus;
+  /** What AETHQORIN is doing this turn, one line per tool as it really started. */
+  steps: StepLine[];
   restored: boolean;
   busy: boolean;
   /** The core's state and its words, from real state alone - see corePresence. */
@@ -327,6 +330,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   // ---------------------------------------------------------------- voice
   const [handsFree, setHandsFree] = useState(false);
+  // The turn's steps for the Voice screen, and whether this turn was spoken (so one short line is said when work starts).
+  const [steps, setSteps] = useState<StepLine[]>([]);
+  const stepCounter = useRef(0);
+  const spokenTurn = useRef(false);
+  const turnCounter = useRef(0);
   const vad = useRef<VoiceActivityState>(initialVoiceActivity(0));
 
   // Read through refs: the microphone's state object changes every frame
@@ -361,6 +369,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       setDraft((existing) => (existing.trim() ? `${existing.trim()} ${said}` : said));
       return;
     }
+    spokenTurn.current = true;
     live.current.ask(said);
   }, [notify]);
 
@@ -377,7 +386,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
     if (event.type === "ended") {
       void mic.takeUtterance().then((said) => {
-        if (said) askRef.current(said);
+        if (said) {
+          spokenTurn.current = true;
+          askRef.current(said);
+        }
       });
     }
   }, [handsFree, mic, speech.speaking, busy]);
@@ -428,7 +440,26 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     // The status arrives from useAssistant's own polling of the API; logging
     // each change as it lands is copying that stream into the activity log.
     if (status.state === "thinking" && was.state !== "executing") record("AI CORE", "Processing request", "accent");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
+    // A new turn starts from nothing; each tool that really starts adds a line, and the end finishes them all.
+    if (status.state === "thinking" && was.state !== "executing" && was.state !== "thinking") setSteps([]);
+    if (status.state === "executing") {
+      const tool = status.tool;
+      stepCounter.current += 1;
+      const id = stepCounter.current;
+      setSteps((existing) => withTool(existing, tool, id));
+      // One short spoken line, only for a spoken request, only once, never for a tool that is over in a moment.
+      const { speech: voiceOut } = live.current;
+      if (spokenTurn.current) {
+        spokenTurn.current = false;
+        turnCounter.current += 1;
+        const line = spokenStart(tool, turnCounter.current);
+        if (line && voiceOut.enabled) voiceOut.speak(line);
+      }
+    }
+    if (status.state === "success" || status.state === "error" || status.state === "idle") {
+      spokenTurn.current = false;
+      setSteps((existing) => finished(existing));
+    }
     if (status.state === "executing") record("TOOL EXECUTOR", `Running ${status.tool.replace(/_/g, " ")}`, "accent");
     if (status.state === "success") {
       cues.play("done");
@@ -493,11 +524,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       : status.state === "executing" ? 1 : status.state === "thinking" ? 0.6 : 0;
 
   const assistant = useMemo<AssistantApi>(() => ({
-    messages, status, restored, busy, core, label, send, stop, clear, regenerate,
+    messages, status, steps, restored, busy, core, label, send, stop, clear, regenerate,
     draft, setDraft, attachments, attachNote, sharing, screenShareable, ask, addImages, addFiles, attachScreen,
     removeAttachment, openImagePicker, attentive, setAttentive, lastAsked, lastReply, replyFromThisRun,
     dismissedReplyId, dismissReply: setDismissedReplyId, agent, setAgent, executionEvents
-  }), [messages, status, restored, busy, core, label, send, stop, clear, regenerate, draft, attachments, attachNote, sharing,
+  }), [messages, status, steps, restored, busy, core, label, send, stop, clear, regenerate, draft, attachments, attachNote, sharing,
     screenShareable, ask, addImages, addFiles, attachScreen, removeAttachment, openImagePicker, attentive, lastAsked, lastReply,
     replyFromThisRun, dismissedReplyId, agent, executionEvents]);
 
