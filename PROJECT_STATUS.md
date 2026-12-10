@@ -9,11 +9,13 @@ shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read t
 through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
 installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
 AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
-engine, 68 tools, free for everyone. **Released: 0.1.16 (2026-12-09, required).** Four required releases
-shipped in two days: 0.1.13 (2026-12-08: task-to-model routing, steps, the rename, picture making, git and
+engine, 68 tools, free for everyone. **Released: 0.1.17 (2026-12-10, required).** Five required releases
+shipped in three days: 0.1.13 (2026-12-08: task-to-model routing, steps, the rename, picture making, git and
 tests from chat, the light theme, invitations), 0.1.14 (2026-12-08: writing as long as asked, nothing
-forgotten), 0.1.15 (2026-12-09: database tools) and 0.1.16 (2026-12-09: project recall, updates found
-within 15 minutes and after waking, and copies built during the rename taking required updates). CHANGELOG.md
+forgotten), 0.1.15 (2026-12-09: database tools), 0.1.16 (2026-12-09: project recall, updates found
+within 15 minutes and after waking, and copies built during the rename taking required updates) and 0.1.17 (2026-12-10: security updates, a
+package-audit tool, memory by category, plan steps checked against their lists, and a second license signing
+key). CHANGELOG.md
 has each by version. Development stage: phases 1, 2, 4, 5, 6 and 7 of the 2026-11-27 directive are done
 except the rows TASKS.md still lists (routing proven on the card with several models, the real-stack smoke,
 the owner's decisions). The repository has over 400 commits since 2026-08-02. Copies on 0.1.10 or 0.1.11
@@ -23,15 +25,16 @@ takes each required release by itself, and from 0.1.16 so does a copy built from
 
 ## Latest verified results
 
-| Check | Result (2026-12-09, the v0.1.16 release commit, tree 5599852) |
+| Check | Result (2026-12-10, the v0.1.17 release commit, tree 8ad9a98) |
 |---|---|
-| `npm test` api | 3,072 pass, 0 fail, 2 skipped |
+| `npm test` api | 3,091 pass, 2 skipped; 1 intermittent ECONNRESET in privacy.test.ts (passed 3 of 3 re-runs, KNOWN_ISSUES #45) |
 | `npm test` trhai-web | 405 pass |
 | `npm test` desktop | 75 pass |
 | `npm test` shared | 328 pass |
 | `npm run lint`, `npm run typecheck` (all) | 0 errors |
 | `npm run build` | passes |
 | CI on the last merge | green |
+| The v0.1.17 Release run (2026-12-10) | every gate passed; published 02:08 UTC with Setup, Portable, SHA256SUMS, latest.yml and the blockmap; the page carries both required lines |
 | The packaged app, built and started on GitHub (2026-12-06) | starts its own API and web server, opens its window, reaches the API from the window, stops its services when closed: 9 of 9 checks |
 | The Setup file on GitHub (2026-12-06) | the published 0.1.12 installs, the new Setup installs over it, the installed program is the built one and passes the same 9 checks (so far 0.1.12 over 0.1.12) |
 | Installed 0.1.12 on the owner's PC | window reaches the API; zero refusals logged; model answers |
@@ -108,12 +111,12 @@ takes each required release by itself, and from 0.1.16 so does a copy built from
 
 ## Broken
 
-- Nothing known broken on 0.1.16. Copies still on 0.1.10/0.1.11 are stuck until reinstalled (S1 in
+- Nothing known broken on 0.1.17. Copies still on 0.1.10/0.1.11 are stuck until reinstalled (S1 in
   KNOWN_ISSUES.md).
 
 ## Unfinished and not started
 
-- GitHub (pull requests, issues, pushing), deployment, project-management, dependency-audit and
+- GitHub (pull requests, issues, pushing), deployment, project-management and
   code-quality tools do not exist as tools (the database tools came in 0.1.15) (`run_command` can run the commands when machine access is on).
 - One real copy taking the real published release is still checked by hand after a release.
 - Several models on one task.

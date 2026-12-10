@@ -89,6 +89,8 @@ Severity: **S1** people lose the product or data; **S2** a feature does not do w
 |---|---|---|---|
 | 42 | FIXED 2026-12-09 (0.1.16) | A copy built from master on 2026-12-02 (the owner's own install among them, versioned 0.1.12) made its required-update line from the product's name, so it looked for "Required update: AETHQORIN downloads..." where every published page said "TRH AI". It offered 0.1.13, 0.1.14 and 0.1.15 and took none by itself. A required page now carries both wordings (`renameEraRequiredLine`); neither wording may ever change. Such a copy still checks only every six hours, so it can take up to that long to see 0.1.16. | #239 |
 | 43 | FIXED 2026-12-09 (0.1.16) | A running copy looked for a release only every six hours, and not after the PC woke; a required release found sooner than the API's six-hour reading was offered, not taken. Now every 15 minutes, 15 s after waking, and the API's reading is refreshed when it is of another version. | #238 |
+| 44 | OPEN (accepted) | 12 known vulnerabilities remain in the app's packages (none critical): one high (`tar` <=8.0.1) and eleven moderates, all inside `electron-builder`, the installer-building tool, which is not shipped. `npm audit` offers only `electron-builder` 24, a major downgrade. Revisit when `electron-builder` moves to `tar` 8. Found by `audit_dependencies` on 2026-12-10. | #245 |
+| 45 | OPEN | `privacy.test.ts` ("erasing the account...") failed once with `ECONNRESET` (fetch failed) on the 0.1.17 release run and passed 3 of 3 re-runs on the same commit: the intermittent network reset this suite has shown before, in a local test server. | |
 
 ## Not issues (checked)
 
