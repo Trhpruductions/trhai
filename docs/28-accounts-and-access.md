@@ -228,3 +228,9 @@ license, tampering, role changes and revoked privileges), `audit.test.ts`,
 `owner-setup.test.ts` and `license-batch.test.ts`, with the screens' own tests in
 `apps/trhai-web/tests/access.test.ts`. Every rule was also changed on purpose, one at a
 time, to confirm a test fails when it breaks.
+
+## Giving people new versions first
+
+`node scripts/licensing/issue.mjs --email tester@example.com --early` makes a key that lets that
+copy see release candidates (pre-releases) before everyone. Owner and administrator keys have this
+without it. How it works and what is not built yet: `24-paywall-and-updates.md`, "Early versions".

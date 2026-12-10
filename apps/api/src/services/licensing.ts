@@ -55,6 +55,12 @@ export type LicensePayload = {
    * existed have none and are ordinary licenses.
    */
   role?: KeyRole;
+  /**
+   * "early": this copy is offered new versions before everyone else, as pre-releases (release
+   * candidates). Signed with the rest of the key, so it cannot be added by hand. Owner and
+   * administrator keys have it without saying so (wantsEarlyVersions).
+   */
+  channel?: "early";
   /** ISO date; absent or null means it does not expire. */
   expiresAt?: string | null;
   /** How many PCs it is meant for. Informational: enforcement would need a server, which this app does not have. */
@@ -186,6 +192,7 @@ function isPayload(value: unknown): value is LicensePayload {
     // Owners and administrators are exempt for good: an expiry on their key
     // would be a way to take the exemption away that the policy forbids.
     && (p.role === undefined || !p.expiresAt)
+    && (p.channel === undefined || p.channel === "early")
     && (p.expiresAt === undefined || p.expiresAt === null || typeof p.expiresAt === "string")
     && (p.seats === undefined || (typeof p.seats === "number" && p.seats > 0));
 }
@@ -360,6 +367,19 @@ export function licenseStatus(when?: Date): LicenseStatus {
 export type ActivateResult = { ok: true; status: LicenseStatus } | { ok: false; error: string };
 
 /** Puts a key to use on this PC. An expired key is refused up front rather than activated and then locked. */
+/**
+ * Whether this copy is offered pre-releases (release candidates) as well as full releases: its
+ * license key carries the early-versions claim, or is an owner's or an administrator's, and has
+ * not run out. Nobody else is: GitHub never marks a pre-release as the latest release, so a copy
+ * without such a key sees full releases only.
+ */
+export function wantsEarlyVersions(when?: Date): boolean {
+  const status = licenseStatus(when);
+  const held = status.license;
+  if (!held || status.state === "license_expired") return false;
+  return held.channel === "early" || held.role === "owner" || held.role === "admin";
+}
+
 export function activateLicense(raw: unknown, at: Date = now()): ActivateResult {
   const parsed = parseLicenseKey(raw);
   if (!parsed.ok) return parsed;

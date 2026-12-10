@@ -282,3 +282,28 @@ What it cannot do: **force a copy whose own version does not know the line.** A
 sending); from 0.1.8 on, the next release can be forced. The portable build, a
 browser and a copy run from source have nothing to install over, so for them a
 required release is the ordinary card, without *Later*.
+
+### Early versions: who is offered a release first (stage 1, 2026-12-10)
+
+The owner wants to give a new version to named people before everyone. There is no server to
+choose per person, and the app promises there is none (docs/29), so this uses what exists:
+**GitHub pre-releases**. A tag like `v0.1.18-rc.1` is published as a pre-release by the Release
+workflow, and GitHub never makes a pre-release the "latest" release, so an ordinary copy never
+sees it. The final tag, `v0.1.18`, is for everyone.
+
+Who sees pre-releases is decided by the **signed key** on the copy, which cannot be written in by
+hand: a key issued with `node scripts/licensing/issue.mjs --email tester@example.com --early`
+(`channel: "early"` in the payload), or any **owner or administrator key**. `wantsEarlyVersions`
+in `licensing.ts` says so, and only while the key has not run out. Taking the key off puts the copy
+back on full releases.
+
+What is built (stage 1): the API's update check (`updates.ts`) reads GitHub's release list instead
+of the latest release for such a copy, takes the highest version in it, and marks it
+`prerelease: true`; a release candidate is offered, never forced (its page has no required line).
+`compareVersions` now sorts `0.1.18-rc.1` below `0.1.18`, as semantic versions do (before, it
+sorted above it).
+
+What is **not** built yet (stage 2): the desktop shell's own updater (`updater.ts`, electron-updater)
+still reads full releases only, so such a copy is told a candidate exists and can download it from
+its page but does not install it by itself. Making it do so (`allowPrerelease` and the channel file the
+candidate's build writes) can only be proven on a real candidate release, so it comes with the first one.

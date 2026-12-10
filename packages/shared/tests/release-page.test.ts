@@ -124,3 +124,15 @@ test("every version's page reads as plain text and fits what the app shows", () 
     assert.doesNotMatch(text, /\*\*|`|#\d|https?:\/\//, entry.version);
   }
 });
+
+test("a release candidate sorts below its own final release, and above the release before it", () => {
+  assert.ok(compareVersions("0.1.18-rc.1", "0.1.18") < 0, "an rc is earlier than its final");
+  assert.ok(compareVersions("0.1.18", "0.1.18-rc.1") > 0);
+  assert.ok(compareVersions("0.1.18-rc.1", "0.1.17") > 0, "an rc is later than the previous release");
+  assert.ok(compareVersions("v0.1.18-rc.2", "0.1.18-rc.1") > 0, "rc.2 after rc.1");
+  assert.ok(compareVersions("0.1.18-rc.10", "0.1.18-rc.9") > 0, "numbers, not text");
+  assert.ok(compareVersions("0.1.18-rc.1", "0.1.18-beta.5") > 0, "words compare as words");
+  assert.ok(compareVersions("0.1.18-rc", "0.1.18-rc.1") < 0, "fewer parts is earlier");
+  assert.equal(compareVersions("0.1.18-rc.1", "v0.1.18-rc.1"), 0);
+  assert.equal(compareVersions("1.0", "1.0.0"), 0, "plain versions compare as before");
+});

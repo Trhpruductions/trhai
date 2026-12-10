@@ -18,7 +18,7 @@ process.env.TRHAI_PAYWALL = "on";
 
 const {
   activateLicense, formatLicenseKey, licenseStatus, newLicenseId, parseLicenseKey, removeLicense,
-  resetLicensingForTests, trialDays
+  resetLicensingForTests, trialDays, wantsEarlyVersions
 } = await import("../src/services/licensing.js");
 const { writeProtectedJsonFile } = await import("../src/services/protectedJson.js");
 type LicensePayload = import("../src/services/licensing.js").LicensePayload;
@@ -266,5 +266,84 @@ test("a second signing key is accepted next to the first, and an override stands
   for (const base64 of carried) {
     assert.equal(signedByAny(message, sign(null, message, generateKeyPairSync("ed25519").privateKey), [base64]), false);
     assert.doesNotThrow(() => signedByAny(message, by(first), [base64]));
+  }
+});
+
+
+test("a copy is offered early versions only by a key that asks for them, or an owner's or an administrator's, and not past its end", () => {
+  removeLicense();
+  assert.equal(wantsEarlyVersions(), false, "no key");
+  assert.equal(activateLicense(issue()).ok, true);
+  assert.equal(wantsEarlyVersions(), false, "an ordinary key");
+  assert.equal(activateLicense(issue({ channel: "early" })).ok, true);
+  assert.equal(wantsEarlyVersions(), true, "a key with the early claim");
+  assert.equal(activateLicense(issue({ role: "admin" })).ok, true);
+  assert.equal(wantsEarlyVersions(), true, "an administrator's key");
+  assert.equal(activateLicense(issue({ role: "owner" })).ok, true);
+  assert.equal(wantsEarlyVersions(), true, "an owner's key");
+  const soon = new Date(Date.now() + 2 * day).toISOString();
+  assert.equal(activateLicense(issue({ channel: "early", expiresAt: soon })).ok, true);
+  assert.equal(wantsEarlyVersions(), true, "before the key ends");
+  assert.equal(wantsEarlyVersions(new Date(Date.now() + 3 * day)), false, "after the key ends");
+  removeLicense();
+});
+
+test("the early claim is in the signed text: any other channel is refused, and adding it by hand breaks the signature", () => {
+  const odd = parseLicenseKey(issue({ channel: "everyone" as unknown as "early" }));
+  assert.equal(odd.ok, false);
+  const plain = issue();
+  const [head, signature] = plain.slice("TRHAI-".length).split(".");
+  const payload = JSON.parse(Buffer.from(head, "base64url").toString("utf8"));
+  const forged = `TRHAI-${Buffer.from(JSON.stringify({ ...payload, channel: "early" }), "utf8").toString("base64url")}.${signature}`;
+  const parsed = parseLicenseKey(forged);
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as { error: string }).error, /signature/);
+});
+
+test("an ordinary copy asks for the latest release; one with an early key asks for the list and takes the newest, a release candidate included", async () => {
+  const { checkForUpdates, resetUpdatesForTests } = await import("../src/services/updates.js");
+  const release = (version: string, extra: Record<string, unknown> = {}) => ({
+    tag_name: `v${version}`, html_url: `https://github.com/Trhpruductions/trhai/releases/tag/v${version}`, published_at: "2026-12-10T12:00:00Z",
+    body: "Notes.", assets: [{ name: `TRH-AI-Setup-${version}.exe`, browser_download_url: `https://github.com/x/TRH-AI-Setup-${version}.exe` }], ...extra
+  });
+  const asked: string[] = [];
+  const feed = (): typeof fetch => (async (url: string) => {
+    asked.push(String(url));
+    // GitHub's list is newest first; "latest" is one release and never a pre-release.
+    const body = String(url).endsWith("/latest")
+      ? release("0.1.17")
+      : [release("0.1.18-rc.1", { prerelease: true }), release("0.1.17"), release("0.1.16")];
+    return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as unknown as typeof fetch;
+  const savedFeed = process.env.TRHAI_UPDATE_FEED_URL;
+  const savedVersion = process.env.TRHAI_VERSION;
+  delete process.env.TRHAI_UPDATE_FEED_URL;
+  process.env.TRHAI_VERSION = "0.1.17";
+  try {
+    removeLicense();
+    resetUpdatesForTests();
+    const ordinary = await checkForUpdates({ fetcher: feed(), refresh: true });
+    assert.match(asked.at(-1) ?? "", /\/releases\/latest$/);
+    assert.equal(ordinary.latest?.version, "0.1.17");
+    assert.equal(ordinary.updateAvailable, false);
+
+    assert.equal(activateLicense(issue({ channel: "early" })).ok, true);
+    // No refresh asked: the answer read as an ordinary copy is not reused for one with an early key.
+    const early = await checkForUpdates({ fetcher: feed() });
+    assert.match(asked.at(-1) ?? "", /\/releases\?per_page=10$/);
+    assert.equal(early.latest?.version, "0.1.18-rc.1");
+    assert.equal(early.latest?.prerelease, true);
+    assert.equal(early.updateAvailable, true);
+    assert.equal(early.latest?.required, false, "a release candidate is offered, never forced");
+
+    removeLicense();
+    const back = await checkForUpdates({ fetcher: feed() });
+    assert.match(asked.at(-1) ?? "", /\/releases\/latest$/, "taking the key off puts the copy back on full releases");
+    assert.equal(back.latest?.version, "0.1.17");
+  } finally {
+    if (savedFeed === undefined) delete process.env.TRHAI_UPDATE_FEED_URL; else process.env.TRHAI_UPDATE_FEED_URL = savedFeed;
+    if (savedVersion === undefined) delete process.env.TRHAI_VERSION; else process.env.TRHAI_VERSION = savedVersion;
+    removeLicense();
+    resetUpdatesForTests();
   }
 });
