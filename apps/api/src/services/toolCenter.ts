@@ -28,7 +28,7 @@ import { whisperStatus } from "./whisperTranscribe.js";
 // them, rather than repeated on every tool.
 
 export type ToolArea =
-  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Business" | "Time and maths" | "Media" | "Messages" | "This PC";
+  | "Memory" | "Documents" | "Files" | "Git" | "Databases" | "Apps" | "Web" | "Schedules" | "Tasks" | "Business" | "Growth" | "Time and maths" | "Media" | "Messages" | "This PC";
 
 export type ToolReadiness = {
   state: "ready" | "off" | "needs-setup";
@@ -113,6 +113,10 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   manage_invoices: { area: "Business", title: "Quotes and invoices", summary: "Makes numbered quotes and invoices added up to the cent, shows what is unpaid or overdue, marks them paid, turns a quote into an invoice." },
   manage_ledger: { area: "Business", title: "Income and expenses", summary: "Enters money in and out, and reports income, expenses and net by month or year, with a breakdown by category." },
   track_time: { area: "Business", title: "Track hours", summary: "Starts and stops a timer or logs hours after the fact, and totals the time by client, with what it is worth at your rate." },
+  manage_goals: { area: "Growth", title: "Goals", summary: "Keeps your goals with their milestones and check-ins, and shows how far along each one is." },
+  study_cards: { area: "Growth", title: "Flashcards", summary: "Makes flashcards and quizzes you on a spaced-repetition schedule, so what you miss comes back soon and what you know comes back later." },
+  career_log: { area: "Growth", title: "Career log", summary: "Keeps your achievements and skill levels, and gathers them as the material for a resume, a review or an interview." },
+  remove_growth_record: { area: "Growth", title: "Remove a goal, card or record", summary: "Deletes one goal, flashcard, deck, achievement or skill for good. Asks first." },
   remove_business_record: { area: "Business", title: "Remove a business record", summary: "Deletes one contact, income or expense, or logged time for good. Asks first. Quotes and invoices are voided, never deleted." },
   calculate: { area: "Time and maths", title: "Calculate", summary: "Works out arithmetic exactly, rather than guessing." },
   current_datetime: { area: "Time and maths", title: "Date and time", summary: "Reads today's date and the time on this PC." },

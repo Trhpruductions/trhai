@@ -1,6 +1,6 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
-  mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsCalendar, wantsMediaConverted, wantsImageEdited,
+  mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsGrowth, wantsCalendar, wantsMediaConverted, wantsImageEdited,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
@@ -54,6 +54,7 @@ export function actionAskedFor(question: string): ActionFamily | null {
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };
+  if (wantsGrowth(text)) return { tools: ["manage_goals", "study_cards", "career_log"], lookups: moment };
   if (wantsBusiness(text)) return { tools: ["manage_contacts", "manage_invoices", "manage_ledger", "track_time"], lookups: moment };
   if (wantsTodo(text)) return { tools: ["list_tasks", "add_task", "complete_task", "remove_task"], lookups: [] };
   if (wantsTranscript(text)) return { tools: ["transcribe_file"], lookups: [] };

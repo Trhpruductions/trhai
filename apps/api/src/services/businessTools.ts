@@ -203,16 +203,16 @@ function runContacts(book: BusinessBook, args: Record<string, unknown>, today: s
     return { ok: true, content: [`${plural(book.contacts.length, "contact")}:`, ...book.contacts.map((c, i) => `${i + 1}. ${describeContact(c)}`)].join("\n") };
   }
   if (action === "find") {
-    const query = readText(args.name ?? args.query);
-    if (!query) return { ok: false, content: "manage_contacts find needs who to look for, as name." };
+    const query = readText(args.person ?? args.name ?? args.query);
+    if (!query) return { ok: false, content: "manage_contacts find needs who to look for, as person." };
     const found = findContact(book, query);
     if (found.kind === "none") return { ok: true, content: `No contact matches "${query}".` };
     const list = found.kind === "one" ? [found.contact] : found.matches;
     return { ok: true, content: list.map(describeContact).join("\n") };
   }
   if (action === "add") {
-    const name = readText(args.name);
-    if (!name) return { ok: false, content: "manage_contacts add needs the person's name. Nothing was added." };
+    const name = readText(args.person ?? args.name);
+    if (!name) return { ok: false, content: "manage_contacts add needs the person's name, as person. Nothing was added." };
     const existing = book.contacts.find((c) => flatten(c.name) === flatten(name));
     if (existing) return { ok: true, content: `Already in your contacts: ${describeContact(existing)}` };
     const contact: Contact = {
@@ -229,8 +229,8 @@ function runContacts(book: BusinessBook, args: Record<string, unknown>, today: s
     return { ok: true, content: `Added to your contacts: ${describeContact(contact)}` };
   }
   if (action === "update") {
-    const reference = readText(args.name ?? args.contact);
-    if (!reference) return { ok: false, content: "manage_contacts update needs which contact, as name." };
+    const reference = readText(args.person ?? args.name ?? args.contact);
+    if (!reference) return { ok: false, content: "manage_contacts update needs which contact, as person." };
     const found = findContact(book, reference);
     if (found.kind === "none") return { ok: false, content: `No contact matches "${reference}". Nothing was changed.` };
     if (found.kind === "several") return { ok: false, content: `"${reference}" could mean any of these - ask which:\n${found.matches.map((c, i) => `${i + 1}. ${describeContact(c)}`).join("\n")}` };

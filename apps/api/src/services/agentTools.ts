@@ -69,6 +69,7 @@ import { parseOnceTime } from "./onceTime.js";
 import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
 import { describeMadeImage, editImage, imageFormatList, parseImageFormat, parseImageQuality, parseShape, parseTurn, readPixels, type ImageEdit } from "./imageEditor.js";
+import { growthToolNames, runGrowthTool, type GrowthAccess, type GrowthToolName } from "./growthTools.js";
 import { businessToolNames, runBusinessTool, type BusinessAccess, type BusinessToolName } from "./businessTools.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
@@ -211,6 +212,8 @@ export type ToolContext = {
   calendar?: CalendarAccess;
   /** The caller's small-business books (contacts, quotes and invoices, ledger, hours); absent where there is no session to keep them for. */
   business?: BusinessAccess;
+  /** The caller's professional-development records (goals, flashcards, career log); absent where there is no session to keep them for. */
+  growth?: GrowthAccess;
   /**
    * Earlier turns of this conversation, oldest first.
    *
@@ -1480,7 +1483,7 @@ export const toolDefinitions: ToolDefinition[] = [
         type: "object",
         properties: {
           action: { type: "string", description: "add, find, list or update." },
-          name: { type: "string", description: "The person's name (for find or update, part of it is enough)." },
+          person: { type: "string", description: "The person's name (for find or update, part of it is enough)." },
           company: { type: "string", description: "Their company." },
           email: { type: "string", description: "Their email address." },
           phone: { type: "string", description: "Their phone number." },
@@ -1586,6 +1589,105 @@ export const toolDefinitions: ToolDefinition[] = [
         properties: {
           what: { type: "string", description: "contact, ledger or time." },
           reference: { type: "string", description: "The contact's name, or last / a number for an entry." }
+        },
+        required: ["what", "reference"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_goals",
+      description:
+        "The user's own professional-development goals, numbered G1, G2 ...: add one (title, why, category, target_on YYYY-MM-DD, "
+        + "milestones one per line), list them (which: active, done, dropped or all), show one in full, record progress "
+        + "(tick a milestone, add milestones, set a percent on a goal with no milestones, or add a note as a check-in), complete one, "
+        + "or drop one. Use it when the user wants to set, track, check on or finish a goal. A goal with milestones shows the share ticked. "
+        + "It keeps the record; it does not make the plan for them unless they ask - then suggest milestones and add the ones they accept.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, list, show, progress, complete or drop." },
+          title: { type: "string", description: "For add: the goal in words." },
+          goal: { type: "string", description: "For show, progress, complete, drop: the goal's number (G1) or its words." },
+          why: { type: "string", description: "For add: why it matters to them." },
+          category: { type: "string", description: "For add: e.g. Career, Skills, Health." },
+          target_on: { type: "string", description: "For add: the date to reach it, YYYY-MM-DD." },
+          milestones: { type: "string", description: "For add: the steps, one per line." },
+          milestone: { type: "string", description: "For progress: the milestone to tick, by its number or words." },
+          add_milestones: { type: "string", description: "For progress: more steps, one per line." },
+          percent: { type: "number", description: "For progress on a goal with no milestones: how far along, 0 to 100." },
+          note: { type: "string", description: "For progress, complete or drop: a note for the check-in." },
+          which: { type: "string", description: "For list: active (default), done, dropped or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "study_cards",
+      description:
+        "The user's own flashcards, shown on a spaced-repetition schedule so what they miss comes back soon and what they know comes back later. "
+        + "add puts cards in a deck (deck, cards one per line written question | answer); decks lists the decks and what is due; "
+        + "review gives the cards due today (their questions only); grade records how the user did on one (card id like C4; grade again, hard, good or easy) "
+        + "and shows the answer. To quiz the user: call review, ask one question, wait for their answer, then call grade and tell them the answer. "
+        + "Use it when the user wants to make flashcards, be quizzed or study something they have kept.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "add, decks, review or grade." },
+          deck: { type: "string", description: "For add or review: the deck's name, e.g. Spanish." },
+          cards: { type: "string", description: "For add: one card per line, written question | answer." },
+          count: { type: "number", description: "For review: how many cards to give (default 5, at most 20)." },
+          card: { type: "string", description: "For grade: the card's id, like C4." },
+          grade: { type: "string", description: "For grade: again (missed it), hard, good or easy." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "career_log",
+      description:
+        "The user's own career record: achievements (what they did, its impact, a skill it shows, the date) and skills (level 1 learning to 5 expert). "
+        + "action achievement logs one (text, impact, skill, date YYYY-MM-DD); skill sets a skill and level (skill, level, notes); achievements lists them "
+        + "(period: YYYY-MM, YYYY or all); skills lists the skills; profile gathers both with the goals in progress as the material for a resume, a "
+        + "performance review or an interview. Use it when the user wants to note a win, update a skill, or prepare for a review or an application. "
+        + "When writing from the profile, use only what is logged: never invent employers, titles or numbers.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "achievement, skill, achievements, skills or profile." },
+          text: { type: "string", description: "For achievement: what they achieved." },
+          impact: { type: "string", description: "For achievement: the result, with a number if there is one." },
+          skill: { type: "string", description: "For skill: the skill's name. For achievement: the skill it shows." },
+          level: { type: "number", description: "For skill: 1 (learning) to 5 (expert)." },
+          notes: { type: "string", description: "For skill: a note, e.g. years of experience." },
+          date: { type: "string", description: "For achievement: YYYY-MM-DD (default today)." },
+          period: { type: "string", description: "For achievements or profile: YYYY-MM, YYYY or all." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "remove_growth_record",
+      description:
+        "Delete one record from the user's professional-development records for good: a goal (what: goal, reference: G2 or its words), a card "
+        + "(what: card, reference: C4), a whole deck (what: deck, reference: its name), an achievement (what: achievement, reference: last, or its "
+        + "number from the newest) or a skill (what: skill, reference: its name). Only when the user asks for it to be removed or deleted; "
+        + "finishing or giving up a goal is manage_goals complete or drop, which keep it.",
+      parameters: {
+        type: "object",
+        properties: {
+          what: { type: "string", description: "goal, card, deck, achievement or skill." },
+          reference: { type: "string", description: "Which one: a goal's number or words, a card id, a deck's name, last, or a skill's name." }
         },
         required: ["what", "reference"]
       }
@@ -1994,7 +2096,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, "git_commit", "git_branch", "git_init", "change_database"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -2027,6 +2129,8 @@ const taskTools = new Set(["list_tasks", "add_task", "complete_task", "remove_ta
 const calendarTools = new Set(["list_events", "add_event", "remove_event"]);
 /** Offered when the request is about the person's own business records - quotes, invoices, income and expenses, hours, customers; see wantsBusiness. */
 const businessTools = new Set<string>(businessToolNames);
+/** Offered when the request is about the person's own goals, flashcards, skills or achievements; see wantsGrowth. */
+const growthTools = new Set<string>(growthToolNames);
 /** Offered only when the request asks to resize, cut, turn, recolour or convert a picture the user already has; see wantsImageEdited. */
 const imageEditTools = new Set(["edit_image"]);
 /** Offered only when the request is about a video; see mentionsVideo. */
@@ -2106,7 +2210,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2128,6 +2232,7 @@ export function availableTools(
   const allowTasks = options.tasks ?? true;
   const allowCalendar = options.calendar ?? true;
   const allowBusiness = options.business ?? true;
+  const allowGrowth = options.growth ?? true;
   const allowImageEdits = options.pictureEdits ?? true;
   const allowVideo = options.video ?? true;
   const allowMusicVideo = options.musicVideo ?? true;
@@ -2170,6 +2275,8 @@ export function availableTools(
     if (!allowCalendar && calendarTools.has(name)) return false;
     // The small-business books only when the request is about them; see wantsBusiness.
     if (!allowBusiness && businessTools.has(name)) return false;
+    // Goals, flashcards and the career log only when the request is about them; see wantsGrowth.
+    if (!allowGrowth && growthTools.has(name)) return false;
     // Only when the request asks to edit a picture file; see wantsImageEdited.
     if (!allowImageEdits && imageEditTools.has(name)) return false;
     if (!allowVideo && videoTools.has(name)) return false;
@@ -4965,6 +5072,13 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     case "manage_invoices":
     case "manage_ledger":
     case "track_time":
+    case "manage_goals":
+    case "study_cards":
+    case "career_log":
+    case "remove_growth_record": {
+      if (!context.growth) return { ok: false, content: "There are no professional-development records here, so nothing was read or changed." };
+      return runGrowthTool(call.name as GrowthToolName, call.arguments, context.growth, (context.now ?? (() => new Date()))());
+    }
     case "remove_business_record": {
       if (!context.business) return { ok: false, content: "There are no business books here, so nothing was read or changed." };
       return runBusinessTool(call.name as BusinessToolName, call.arguments, context.business, (context.now ?? (() => new Date()))());

@@ -60,6 +60,8 @@ export type HeldCounts = {
   calendarEvents: number;
   /** Contacts, quotes, invoices, income, expenses and logged hours together. Absent from an older service. */
   businessRecords?: number;
+  /** Goals, flashcards, achievements and skills together. Absent from an older service. */
+  growthRecords?: number;
   finishedWork: number;
   /** Entries in the record of what AETHQORIN did (Settings > Activity). Absent from an older service. */
   activity?: number;
@@ -149,6 +151,7 @@ export function describeErasure(held: HeldCounts | null, scope: EraseScope): str
       ? `${plural(held.conversations, "conversation", "conversations")}, ${plural(held.memories, "memory", "memories")}, ${plural(held.documents, "document", "documents")}, ${plural(held.todos, "to-do", "to-dos")}, ${plural(held.calendarEvents, "calendar event", "calendar events")} and ${plural(held.finishedWork, "finished task", "finished tasks")} kept for you`
       : "the conversations, memories, documents, to-dos, calendar events and finished tasks kept for you");
     if (held?.businessRecords) lines.push(`your business books: ${plural(held.businessRecords, "record", "records")} (contacts, quotes and invoices, income and expenses, hours)`);
+    if (held?.growthRecords) lines.push(`your goals, flashcards, achievements and skills: ${plural(held.growthRecords, "record", "records")}`);
     if (!held) lines.push("the record of what AETHQORIN did for you");
     else if (held.activity) lines.push(`the record of what AETHQORIN did for you: ${plural(held.activity, "entry", "entries")}`);
   }

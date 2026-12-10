@@ -132,6 +132,11 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   manage_ledger: 2,
   track_time: 2,
   remove_business_record: 3,
+  // The growth records: the same ladder - these also write, so level 2; deleting is its own tool.
+  manage_goals: 2,
+  study_cards: 2,
+  career_log: 2,
+  remove_growth_record: 3,
   transcribe_file: 2,
   write_file: 2,
   // A commit or a branch is ordinary development and undoable with git itself; nothing here pushes,

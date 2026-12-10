@@ -12,6 +12,7 @@ import path from "node:path";
 const dir = mkdtempSync(path.join(tmpdir(), "trhai-business-"));
 process.env.ASCEND_WORKSPACE = dir;
 process.env.ASSIST_BUSINESS_FILE = path.join(dir, "business.json");
+process.env.ASSIST_GROWTH_FILE = path.join(dir, "growth.json");
 process.env.ASSIST_ACCOUNTS_FILE = path.join(dir, "accounts.json");
 process.env.ASSIST_PRIVACY_REQUESTS_FILE = path.join(dir, "privacy-requests.json");
 process.env.ASSIST_AUDIT_FILE = path.join(dir, "audit.json");
@@ -22,6 +23,8 @@ delete process.env.TRHAI_AUTHORITY;
 const { createApp } = await import("../src/server.js");
 const { businessAccessFor, runBusinessTool } = await import("../src/services/businessTools.js");
 const { readBook, reloadBusinessForTests } = await import("../src/services/businessStore.js");
+const { growthAccessFor, runGrowthTool } = await import("../src/services/growthTools.js");
+const { readGrowth } = await import("../src/services/growthStore.js");
 
 const server = createApp().listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -70,4 +73,30 @@ test("the books are still there after a restart: they are read back from the fil
   assert.equal(book.invoices.length, 1);
   assert.equal(book.invoices[0].number, "INV-0001");
   assert.equal(book.nextInvoice, 2, "the numbering carries on rather than starting again");
+});
+
+test("the goals, cards and career log are counted, copied and erased too, and only the caller's", async () => {
+  const mine = "privacy-growth";
+  const theirs = "someone-else-growth";
+  const now = new Date(2026, 11, 10, 12, 0);
+  runGrowthTool("manage_goals", { action: "add", title: "Get certified as a nurse practitioner" }, growthAccessFor(mine), now);
+  runGrowthTool("study_cards", { action: "add", deck: "Pharmacology", cards: "beta blocker | lowers heart rate" }, growthAccessFor(mine), now);
+  runGrowthTool("career_log", { action: "achievement", text: "Led the night-shift training" }, growthAccessFor(mine), now);
+  runGrowthTool("manage_goals", { action: "add", title: "Someone else's private goal" }, growthAccessFor(theirs), now);
+
+  const summary = await call("GET", `/v1/privacy/summary?sessionId=${mine}`);
+  assert.equal(summary.status, 200, JSON.stringify(summary.data).slice(0, 200));
+  assert.equal(summary.data.held.growthRecords, 3);
+
+  const copy = await call("GET", `/v1/privacy/export?sessionId=${mine}`);
+  assert.equal(copy.status, 200, JSON.stringify(copy.data).slice(0, 200));
+  assert.match(JSON.stringify(copy.data), /nurse practitioner/);
+  assert.match(JSON.stringify(copy.data), /night-shift training/);
+  assert.doesNotMatch(JSON.stringify(copy.data), /Someone else's private goal/);
+
+  const erased = await call("POST", "/v1/privacy/erase", { sessionId: mine, confirm: "ERASE", scope: { ownData: true } });
+  assert.equal(erased.status, 200);
+  assert.equal(erased.data.removed.growthRecords, 3);
+  assert.equal(readGrowth(mine).goals.length, 0);
+  assert.equal(readGrowth(theirs).goals.length, 1, "and nobody else's");
 });

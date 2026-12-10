@@ -193,6 +193,9 @@ test("the business tools are offered for business requests and kept out of every
     "what's on my calendar tomorrow",
     "tell me a joke",
     "my client is angry about the delay, how should I reply",
-    "add a task to review the budget"
+    "add a task to review the budget",
+    "look up the latest news on the Rhode Island housing bill and give me sources",
+    "pay the electric bill tomorrow",
+    "who is Bill Gates"
   ]) assert.equal(wantsBusiness(no), false, no);
 });
