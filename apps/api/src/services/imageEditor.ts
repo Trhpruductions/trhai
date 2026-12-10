@@ -221,9 +221,6 @@ export function describeEdit(edit: ImageEdit, source: Shape, size: Shape): strin
 /** Edit one picture into `directory`, as a new file, and say what was made. */
 export async function editImage(request: ImageRequest, directory: string, options: EditOptions = {}): Promise<EditResult> {
   const run = options.run ?? runFfmpeg;
-  if (!(options.ffmpegIsHere ?? (() => ffmpegAvailable()))()) {
-    return { ok: false, reason: "ffmpeg is not installed, and it is what edits a picture here. Settings, Engine and models installs it." };
-  }
   const sourceName = path.basename(request.source);
   let sourceBytes: number;
   try {
@@ -237,6 +234,10 @@ export async function editImage(request: ImageRequest, directory: string, option
   const ending = path.extname(sourceName).toLowerCase();
   if (!(imageSourceEndings as readonly string[]).includes(ending)) {
     return { ok: false, reason: `${sourceName} is not a picture this can edit. It reads ${imageSourceEndings.join(", ")}.` };
+  }
+  // The file checks above need no ffmpeg, so they are said first and the same on every PC.
+  if (!(options.ffmpegIsHere ?? (() => ffmpegAvailable()))()) {
+    return { ok: false, reason: "ffmpeg is not installed, and it is what edits a picture here. Settings, Engine and models installs it." };
   }
   const look = await inspectImage(request.source, run);
   if (!look.ok) return { ok: false, reason: `ffmpeg could not read ${sourceName} (${look.reason.replace(/\.$/, "")}).` };
