@@ -7,7 +7,8 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   padding: var(--os-3) var(--os-5) var(--os-3);
-  background: radial-gradient(ellipse at 50% 38%, rgba(8, 18, 34, 0.9), rgba(3, 6, 12, 0.97) 70%);
+  /* Translucent, so the room behind - which is lit by what the core is doing - shows through. */
+  background: radial-gradient(ellipse at 50% 38%, rgba(6, 14, 28, 0.42), rgba(3, 6, 12, 0.78) 75%);
   animation: os-scene-in var(--os-slow) var(--os-ease) both;
 }
 @keyframes os-scene-in { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
