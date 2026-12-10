@@ -116,7 +116,6 @@ async function server() {
 test("the routes show this session's records only, and grading goes through the tool's own code", async () => {
   const mine = "dash-mine";
   const theirs = "dash-theirs";
-  const today = dayOf(new Date());
   runGrowthTool("study_cards", { action: "add", deck: "Spanish", cards: "hola | hello" }, growthAccessFor(mine), new Date());
   runGrowthTool("manage_goals", { action: "add", title: "Learn Spanish", milestones: "Unit 1\nUnit 2" }, growthAccessFor(mine), new Date());
   runGrowthTool("manage_goals", { action: "add", title: "Someone else's goal" }, growthAccessFor(theirs), new Date());
