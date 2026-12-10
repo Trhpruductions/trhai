@@ -8,7 +8,11 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.17)
 
-Nothing yet.
+- **Early versions, stage 1**: a license key can carry an `early` claim (`issue.mjs --early`; owner and
+  administrator keys have it already). A copy holding one is offered release candidates (GitHub
+  pre-releases) before everyone, in the API's update check; ordinary copies see full releases only.
+  `compareVersions` now sorts `0.1.18-rc.1` below `0.1.18` (it sorted above). The desktop shell's own
+  updater does not yet install a candidate by itself (docs/24, "Early versions").
 
 ## v0.1.17 - 2026-12-10 (required)
 

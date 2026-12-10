@@ -274,15 +274,46 @@ export const releaseNotes: ReleaseNote[] = [
   }
 ];
 
-/** Compare two dotted versions numerically: negative when a < b, 0 when equal, positive when a > b. */
+/**
+ * Compare two dotted versions: negative when a < b, 0 when equal, positive when a > b.
+ *
+ * A pre-release part after a hyphen ("0.1.18-rc.1") sorts BELOW the same version without one, as
+ * in semantic versioning, so a release candidate never outranks its own final release. Among
+ * pre-releases, numbers compare as numbers and words as words ("rc.2" is above "rc.1", "rc" above "beta").
+ */
 export function compareVersions(a: string, b: string): number {
-  const parse = (value: string) => value.trim().replace(/^v/i, "").split(/[.-]/).map((part) => Number.parseInt(part, 10)).map((n) => (Number.isFinite(n) ? n : 0));
-  const left = parse(a);
-  const right = parse(b);
-  const length = Math.max(left.length, right.length);
+  const split = (value: string) => {
+    const text = value.trim().replace(/^v/i, "");
+    const dash = text.indexOf("-");
+    const core = (dash < 0 ? text : text.slice(0, dash)).split(".").map((part) => Number.parseInt(part, 10)).map((n) => (Number.isFinite(n) ? n : 0));
+    const pre = dash < 0 ? [] : text.slice(dash + 1).split(".").filter((part) => part !== "");
+    return { core, pre };
+  };
+  const left = split(a);
+  const right = split(b);
+  const length = Math.max(left.core.length, right.core.length);
   for (let index = 0; index < length; index += 1) {
-    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    const difference = (left.core[index] ?? 0) - (right.core[index] ?? 0);
     if (difference !== 0) return difference;
+  }
+  // Same numbers: the one with no pre-release part is the later.
+  if (left.pre.length === 0 || right.pre.length === 0) return right.pre.length - left.pre.length;
+  const count = Math.max(left.pre.length, right.pre.length);
+  for (let index = 0; index < count; index += 1) {
+    const x = left.pre[index];
+    const y = right.pre[index];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    const xn = /^\d+$/.test(x);
+    const yn = /^\d+$/.test(y);
+    if (xn && yn) {
+      const difference = Number(x) - Number(y);
+      if (difference !== 0) return difference;
+    } else if (xn !== yn) {
+      return xn ? -1 : 1;
+    } else if (x !== y) {
+      return x < y ? -1 : 1;
+    }
   }
   return 0;
 }
