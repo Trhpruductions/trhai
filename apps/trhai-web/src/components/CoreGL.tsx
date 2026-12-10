@@ -448,6 +448,35 @@ void main() {
   col += uColor * hairline(r, 0.488, 0.0016) * brackets * 1.6;
   col += uColor * hairline(r, 0.488, 0.010) * smoothstep(0.985, 1.0, abs(sin(bracketAngle * 3.0))) * 1.8;
 
+  /* ---- lighting ------------------------------------------------------------
+     What makes it read as a lit glass sphere rather than a drawing of one: a key
+     light from the upper left that catches the rim and leaves one bright glint,
+     the accent colour bounced back on the shadow side, a haze that glows from
+     within and is deepest at the heart (quieter behind the mark), a broad bloom
+     round the edge, and a few soft rays that lengthen with the work. Every
+     strength is the same energy and level the rest of the core already follows,
+     so with no work and no voice it is a calm, lit glass ball and nothing more. */
+  vec2 keyDir = normalize(vec2(-0.55, 0.83));
+  float facing = dot(uv / max(r, 0.0001), keyDir);
+  float fresnel = pow(1.0 - z, 2.4) * inDisc;
+  col += mix(uColor, vec3(0.85, 0.97, 1.0), 0.6) * fresnel * smoothstep(-0.35, 0.9, facing) * (0.9 + 0.8 * energy + 1.0 * amp);
+  col += uAccent * fresnel * smoothstep(0.2, -0.9, facing) * 0.5;
+
+  float depth = 1.0 - clamp(r / R, 0.0, 1.0);
+  float haze = mix(0.55, 1.0, smoothstep(0.08, 0.45, length(onDisc)));
+  col += mix(uColor, uAccent, 0.35) * pow(depth, 1.6) * (0.16 + 0.22 * energy + 0.45 * amp) * haze * inDisc;
+
+  vec2 glintAt = keyDir * R * 0.62;
+  vec2 toGlint = uv - glintAt;
+  col += vec3(1.0) * exp(-dot(toGlint, toGlint) / 0.0016) * (0.5 + 0.12 * sin(t * 0.8)) * inDisc;
+
+  /* Faded out well before the canvas edge, or the bloom would end in a visible square. */
+  float edgeFade = 1.0 - smoothstep(0.36, 0.49, r);
+  col += uColor * exp(-max(r - R, 0.0) * 7.5) * (1.0 - inDisc) * (0.10 + 0.16 * energy + 0.40 * amp) * edgeFade;
+
+  float rays = pow(abs(sin(angle * 7.0 + spin * 0.3)), 14.0);
+  col += mix(uColor, uAccent, 0.5) * rays * smoothstep(R, R * 1.12, r) * exp(-max(r - R, 0.0) * 5.5) * (0.04 + 0.14 * energy + 0.2 * amp) * edgeFade;
+
   /* Colour drains when the machine cannot be reached. */
   col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, uAlive);
 

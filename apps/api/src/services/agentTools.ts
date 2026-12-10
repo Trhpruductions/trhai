@@ -50,6 +50,7 @@ import { readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { describeTelemetry, readFreeSpace, readGpuHeadroom, readTelemetry, readTopMemoryPrograms } from "./systemTelemetry.js";
 import { fetchWebPage } from "./webFetch.js";
 import { webSearch } from "./webSearch.js";
+import { noteReading, noteSources } from "./agentActivity.js";
 import { renderMockupPrompt, extractRendering, findRenderFault, saveRendering, inferKind, type RenderKind } from "./renderMockup.js";
 import { commandsArmed, describeRun, runCommand } from "./commandRunner.js";
 import { resolveForAccess } from "./machinePaths.js";
@@ -4952,6 +4953,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       }
 
       const fetchPage = context.fetchPage ?? fetchWebPage;
+      noteReading(context.sessionId, url);
       const result = await fetchPage(url);
       if (!result.ok) return { ok: false, content: result.reason };
 
@@ -4966,6 +4968,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const search = context.searchWeb ?? webSearch;
       const outcome = await search(query);
       if (!outcome.ok) return { ok: false, content: `The web search found nothing — ${outcome.reason}.` };
+      noteSources(context.sessionId, outcome.results);
 
       const lines = outcome.results.map((entry, index) => {
         const snippet = entry.snippet ? `\n   ${entry.snippet}` : "";

@@ -51,6 +51,22 @@ export type ChatMessage = {
   streaming?: boolean;
 };
 
+export type FoundSource = { title: string; url: string; host: string };
+export type FoundSources = { sources: FoundSource[]; reading: string | null };
+export const noFound: FoundSources = { sources: [], reading: null };
+
+/** The scene's sources from an activity answer; anything not shaped like a source is left out. */
+export function readFound(data: unknown): FoundSources {
+  const record = (data ?? {}) as { sources?: unknown; reading?: unknown };
+  const sources = Array.isArray(record.sources)
+    ? record.sources.filter((entry): entry is FoundSource => {
+        const item = entry as Partial<FoundSource> | null;
+        return !!item && typeof item.title === "string" && typeof item.url === "string" && typeof item.host === "string";
+      }).slice(0, 8)
+    : [];
+  return { sources, reading: typeof record.reading === "string" ? record.reading : null };
+}
+
 export type AssistantStatus =
   | { state: "idle" }
   | { state: "thinking"; stage?: string }
@@ -154,6 +170,8 @@ const successHoldMs = 1200;
 export function useAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<AssistantStatus>({ state: "idle" });
+  // What a web search found this turn and the page being read, from the same poll as the status.
+  const [found, setFound] = useState<FoundSources>(noFound);
   const [restored, setRestored] = useState(false);
   const session = useRef(resolveSessionId());
   /**
@@ -301,6 +319,7 @@ export function useAssistant() {
       setMessages((prior) => [...prior, userTurn]);
     }
     setStatus({ state: "thinking" });
+    setFound(noFound);
 
     const earlier = regenerating ? before.slice(0, -1) : messages;
     const history = earlier.slice(-historyTurns).map((entry) => ({ role: entry.role, content: entry.text }));
@@ -320,6 +339,9 @@ export function useAssistant() {
           const stage = typeof payload?.data?.stageLabel === "string"
             ? payload.data.stageLabel
             : undefined;
+          // The server forgets what it found when the turn ends; the scene keeps showing it until the next request.
+          const latest = readFound(payload?.data);
+          if (latest.sources.length > 0) setFound(latest);
           setStatus((existing) => {
             // Only ever steers a turn already in progress — a poll response
             // that lands after the request itself resolved must not drag a
@@ -639,7 +661,7 @@ export function useAssistant() {
   }, [deleteConversation]);
 
   return {
-    messages, status, restored, sessionId: session.current, send, stop, clear, regenerate,
+    messages, status, found, restored, sessionId: session.current, send, stop, clear, regenerate,
     conversationId, conversations, loadConversations, newConversation, openConversation,
     renameConversation, pinConversation, archiveConversation, deleteConversation,
     conversationModel, chooseModel

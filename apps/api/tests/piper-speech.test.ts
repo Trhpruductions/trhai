@@ -14,6 +14,7 @@ const {
   maxSynthesisCharacters,
   piperRoot,
   piperStatus,
+  trainedPace,
   synthesize
 } = await import("../src/services/piperSpeech.js");
 
@@ -420,4 +421,29 @@ test("cadence actually changes the audio", async (t) => {
     deliberate.audio.length > playful.audio.length,
     `deliberate ${deliberate.audio.length} should exceed playful ${playful.audio.length}`
   );
+});
+
+test("a voice speaks at the pace it was trained at, and the speed setting is relative to that", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pace-"));
+  const model = path.join(dir, "en_GB-jarvis-high.onnx");
+  writeFileSync(`${model}.json`, JSON.stringify({ inference: { noise_scale: 0.667, length_scale: 1.15, noise_w: 0.8 } }));
+  assert.equal(trainedPace(model), 1.15, "Jarvis is trained slower than the others");
+  assert.equal(lengthScaleFor(1, trainedPace(model)), "1.150", "at normal speed it is exactly as its makers made it");
+  assert.equal(lengthScaleFor(0.97, trainedPace(model)), "1.186", "the default speed setting slows it a little from there");
+  assert.equal(lengthScaleFor(2, trainedPace(model)), "0.575", "faster is still faster");
+});
+
+test("a voice with no readable pace, or a silly one, is spoken at 1", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pace-"));
+  const plain = path.join(dir, "plain.onnx");
+  const silly = path.join(dir, "silly.onnx");
+  const noInference = path.join(dir, "bare.onnx");
+  writeFileSync(`${plain}.json`, JSON.stringify({ inference: { length_scale: 1 } }));
+  writeFileSync(`${silly}.json`, JSON.stringify({ inference: { length_scale: 40 } }));
+  writeFileSync(`${noInference}.json`, JSON.stringify({ audio: { sample_rate: 22050 } }));
+  assert.equal(trainedPace(plain), 1);
+  assert.equal(trainedPace(silly), 1, "out of range is ignored");
+  assert.equal(trainedPace(noInference), 1);
+  assert.equal(trainedPace(path.join(dir, "missing.onnx")), 1, "no config file");
+  assert.equal(lengthScaleFor(1), "1.000", "the old call with no trained pace is unchanged");
 });

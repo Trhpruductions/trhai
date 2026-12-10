@@ -48,7 +48,7 @@ function InputMeter() {
 
 export function VoiceView() {
   const { mic, speech, toggleMic, handsFree, setHandsFree } = useVoice();
-  const { draft, lastAsked, lastReply, busy, status } = useAssistantState();
+  const { draft, lastAsked, lastReply, busy, status, steps } = useAssistantState();
   const { stt } = useSystem();
 
   const state = mic.transcribing ? "Processing" : mic.listening ? "Listening" : speech.speaking ? "Speaking" : busy ? "Thinking" : "Mic ready";
@@ -116,6 +116,20 @@ export function VoiceView() {
             <header className="os-panel-head"><h3 className="os-panel-title">Current command</h3></header>
             <div className="os-panel-body os-voice-turn">
               <p className={draft || lastAsked ? "" : "os-faint"}>{draft || lastAsked?.text || "Nothing said yet."}</p>
+              {steps.length > 0 ? (
+                <>
+                  <span className="os-label">What I&apos;m doing</span>
+                  <ol className="os-voice-steps" aria-live="polite" aria-label="What AETHQORIN is doing">
+                    {steps.map((step) => (
+                      <li key={step.id} className={step.state}>
+                        <span className={`os-dot ${step.state === "running" ? "accent live" : "ok"}`} aria-hidden="true" />
+                        <span>{step.label}{step.state === "running" ? "…" : ""}</span>
+                        <span className="os-faint os-small">{step.state === "running" ? "now" : "done"}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : null}
               <span className="os-label">AI response</span>
               <p className="os-dim">
                 {busy ? (status.state === "executing" ? `Running ${status.tool.replace(/_/g, " ")}…` : "Thinking…")

@@ -110,6 +110,9 @@ export function Backdrop({ anchor, home }: { anchor: HTMLElement | null; home: b
     const sprite = glowSprite();
     const stars = makeStars(150);
     const motes: Mote[] = [];
+    // A wave across the room each time the core changes what it is doing, in the colour it is changing to.
+    const waves: Array<{ born: number; tint: number[] }> = [];
+    let lastCore: CoreState | null = null;
     const started = performance.now();
 
     // Only shown once the image is in and the first placement is known, so it
@@ -261,7 +264,7 @@ export function Backdrop({ anchor, home }: { anchor: HTMLElement | null; home: b
       // Stars, fixed to the window rather than the art, so the sky fills it.
       for (const star of stars) {
         const twinkle = 0.5 + 0.5 * Math.sin(time * star.speed + star.phase);
-        const alpha = star.base * (0.3 + 0.7 * twinkle * twinkle * twinkle) * dim;
+        const alpha = star.base * (0.3 + 0.7 * twinkle * twinkle * twinkle) * dim * (0.75 + 0.9 * energy);
         const radius = star.size * 2.6;
         context.globalAlpha = alpha;
         context.drawImage(sprite, star.x * width - radius, star.y * height - radius, radius * 2, radius * 2);
@@ -275,6 +278,34 @@ export function Backdrop({ anchor, home }: { anchor: HTMLElement | null; home: b
       const placed: Placement = { x: shown.x, y: shown.y - lift, scale };
       const pedestal = onScreen(placed, keyArt.globeX, keyArt.pedestalY);
       const globe = onScreen(placed, keyArt.globeX, keyArt.globeY);
+
+      // The room takes the core's colour: a wide soft bloom round the globe that swells with the work
+      // and the voice, so the whole scene is lit by what the core is doing.
+      const wash = (0.05 + 0.17 * energy + 0.5 * level) * (0.3 + 0.7 * presence) * (visual.alive ? 1 : 0.3);
+      const washRadius = (520 + 520 * energy + 260 * level) * scale;
+      const bloom = context.createRadialGradient(globe.x, globe.y, 0, globe.x, globe.y, washRadius);
+      bloom.addColorStop(0, rgb(color, wash));
+      bloom.addColorStop(0.45, rgb(color, wash * 0.35));
+      bloom.addColorStop(1, rgb(color, 0));
+      context.fillStyle = bloom;
+      context.fillRect(0, 0, width, height);
+
+      // A change of state sends one wave out across the room.
+      if (core !== lastCore) {
+        if (lastCore !== null && presence > 0.2 && visual.alive) waves.push({ born: now, tint: [...color] });
+        lastCore = core;
+      }
+      for (let i = waves.length - 1; i >= 0; i -= 1) {
+        const age = (now - waves[i].born) / 1600;
+        if (age >= 1) { waves.splice(i, 1); continue; }
+        const eased = 1 - Math.pow(1 - age, 3);
+        const fade = (1 - age) * (1 - age);
+        context.lineWidth = 0.6 + 2.6 * (1 - age);
+        context.strokeStyle = rgb(waves[i].tint, 0.5 * fade * (0.4 + 0.6 * presence) * calm);
+        context.beginPath();
+        context.arc(globe.x, globe.y, (keyArt.globeR * 0.9 + 900 * eased) * scale, 0, Math.PI * 2);
+        context.stroke();
+      }
 
       // The pedestal, lit from above by the core: a little at rest, more with
       // the work, and most of all with a voice.

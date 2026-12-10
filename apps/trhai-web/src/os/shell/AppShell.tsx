@@ -7,6 +7,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { CommandBar } from "./CommandBar";
 import { CommandPalette } from "./CommandPalette";
+import { Scene } from "./Scene";
 import { NotificationCenter, Toasts } from "./Notifications";
 import { ViewBoundary } from "../ui/SystemAlert";
 import { PaywallScreen } from "../../components/PaywallScreen";
@@ -148,6 +149,7 @@ export function AppShell() {
           >
             {content}
           </main>
+          <Scene />
           {chrome.commandbar}
         </div>
         {chrome.notices}

@@ -1,0 +1,53 @@
+/* The core's scene (Scene.tsx): over the workspace row, with the top bar and the message box left alone. */
+.os-main > .os-workspace, .os-main > .os-scene { grid-row: 3; grid-column: 1; }
+.os-main > .os-scene { z-index: 6; }
+/* What Home draws behind it is not shown through it. */
+.os-main:has(> .os-scene) > .os-workspace { visibility: hidden; }
+.os-scene {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: var(--os-3) var(--os-5) var(--os-3);
+  /* Solid in the middle, thinning toward the sides, where the room - lit by what the core is doing - shows through. */
+  background: radial-gradient(ellipse at 50% 40%, rgba(5, 10, 20, 0.92) 0, rgba(3, 6, 12, 0.84) 45%, rgba(3, 6, 12, 0.4) 100%);
+  animation: os-scene-in var(--os-slow) var(--os-ease) both;
+}
+@keyframes os-scene-in { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+.os-scene-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--os-3); padding-bottom: var(--os-2); }
+.os-scene-actions { display: flex; gap: var(--os-2); align-items: center; }
+.os-scene-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr) minmax(180px, 1fr);
+  gap: var(--os-5);
+  min-height: 0;
+  align-items: start;
+}
+.os-scene-center { display: grid; justify-items: center; gap: var(--os-2); text-align: center; min-width: 0; }
+.os-scene-core { width: min(100%, 340px); aspect-ratio: 1; }
+.os-scene-side { display: grid; gap: var(--os-2); align-content: start; min-width: 0; padding-top: var(--os-4); }
+.os-scene-side h2 { margin: 0; }
+.os-scene-steps, .os-scene-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--os-1); }
+.os-scene-steps li {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--os-2); align-items: center;
+  padding: var(--os-2) 0; border-bottom: 1px solid var(--os-line); font-size: var(--os-fs-sm);
+}
+.os-scene-steps li.done { color: var(--os-text-2); }
+.os-scene-sources li {
+  display: grid; gap: 2px; padding: var(--os-2) var(--os-3); border: 1px solid var(--os-line-2); border-radius: var(--os-r-md);
+  font-size: var(--os-fs-sm); overflow-wrap: anywhere;
+}
+.os-scene-sources li.reading { border-color: var(--os-accent-line); background: var(--os-accent-soft); }
+.os-scene-reply {
+  display: grid; gap: var(--os-1); padding: var(--os-3) var(--os-4); border: 1px solid var(--os-line-2); border-radius: var(--os-r-md);
+  background: var(--os-surface); font-size: var(--os-fs-md); max-height: 28vh; overflow: auto;
+}
+.os-scene-reply p { margin: 0; }
+.os-scene-asked { display: flex; gap: var(--os-2); color: var(--os-text-2); }
+@media (max-width: 900px) {
+  .os-scene-grid { grid-template-columns: minmax(0, 1fr); }
+  .os-scene-side { padding-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-scene { animation: none; }
+}
