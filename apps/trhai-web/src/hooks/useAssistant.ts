@@ -339,7 +339,9 @@ export function useAssistant() {
           const stage = typeof payload?.data?.stageLabel === "string"
             ? payload.data.stageLabel
             : undefined;
-          setFound(readFound(payload?.data));
+          // The server forgets what it found when the turn ends; the scene keeps showing it until the next request.
+          const latest = readFound(payload?.data);
+          if (latest.sources.length > 0) setFound(latest);
           setStatus((existing) => {
             // Only ever steers a turn already in progress — a poll response
             // that lands after the request itself resolved must not drag a
