@@ -1,14 +1,16 @@
 /* The core's scene (Scene.tsx): over the workspace row, with the top bar and the message box left alone. */
 .os-main > .os-workspace, .os-main > .os-scene { grid-row: 3; grid-column: 1; }
 .os-main > .os-scene { z-index: 6; }
+/* What Home draws behind it is not shown through it. */
+.os-main:has(> .os-scene) > .os-workspace { visibility: hidden; }
 .os-scene {
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   padding: var(--os-3) var(--os-5) var(--os-3);
-  /* Translucent, so the room behind - which is lit by what the core is doing - shows through. */
-  background: radial-gradient(ellipse at 50% 38%, rgba(6, 14, 28, 0.42), rgba(3, 6, 12, 0.78) 75%);
+  /* Solid in the middle, thinning toward the sides, where the room - lit by what the core is doing - shows through. */
+  background: radial-gradient(ellipse at 50% 40%, rgba(5, 10, 20, 0.92) 0, rgba(3, 6, 12, 0.84) 45%, rgba(3, 6, 12, 0.4) 100%);
   animation: os-scene-in var(--os-slow) var(--os-ease) both;
 }
 @keyframes os-scene-in { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
