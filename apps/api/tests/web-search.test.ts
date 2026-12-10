@@ -218,3 +218,41 @@ test("web_search needs a query", async () => {
   assert.equal(result.ok, false);
   assert.match(result.content, /something to search for/i);
 });
+
+test("wantsWebSearch fires on live facts asked for by name, with no 'search' in the sentence", () => {
+  for (const message of [
+    "what's the weather in Providence today",
+    "will it rain tomorrow",
+    "what's the forecast for the weekend",
+    "what's the price of bitcoin",
+    "bitcoin price right now",
+    "ethereum price",
+    "what's the exchange rate for euros",
+    "who won the Celtics game last night",
+    "what was the final score",
+    "coffee shops near me",
+    "is the pharmacy open now",
+    "who is the current governor of Rhode Island",
+    "find me a recipe for chili online",
+    "compare laptops online"
+  ]) {
+    assert.equal(wantsWebSearch(message), true, message);
+  }
+});
+
+test("the wider rule still stays out of builds, local searches and plain questions", () => {
+  for (const message of [
+    "build me a weather app",
+    "write a script that checks the price of bitcoin",
+    "create a website about gold coins",
+    "make a game where you rain fire",
+    "search my notes for the weather report I saved",
+    "how does a stock option work",
+    "explain how rain forms",
+    "what is the capital of France",
+    "who won the war of 1812 in my history notes",
+    "add milk to my tasks"
+  ]) {
+    assert.equal(wantsWebSearch(message), false, message);
+  }
+});
