@@ -374,6 +374,19 @@ export function wantsWebSearch(message: string): boolean {
   if (/\b(?:latest|current|recent|newest|up[-\s]?to[-\s]?date|today'?s|this\s+week'?s)\b[\s\S]*\b(?:news|price|prices|stock|score|scores|results?|release|releases?|version|weather|forecast|events?|headlines?|standings?)\b/.test(text)) return true;
   if (/\b(?:news|headlines)\b/.test(text)) return true;
 
+  // Live facts people ask for by name, with no "search" in the sentence: the weather, a price, a
+  // score, a shop that is open. Found 2026-12-10: "what's the weather in Providence today" and
+  // "what's the price of bitcoin" got no web tool at all, so the model answered from training.
+  // Not when the request is to build something that merely mentions one ("build me a weather app").
+  const buildingSomething = /\b(?:build|make|create|write|code|develop|design|generate|program)\b[^.!?]{0,40}\b(?:app|apps|site|website|page|program|script|bot|game|tool|widget|dashboard|function|component)\b/.test(text);
+  if (!localScope && !buildingSomething) {
+    if (/\b(?:weather|forecast|temperature\s+(?:in|at|outside)|rain(?:ing)?\s+(?:today|tonight|tomorrow))\b/.test(text)) return true;
+    if (/\b(?:bitcoin|btc|ethereum|crypto|gold|silver|oil|gas)\s+price|\bprices?\s+of\s+(?:bitcoin|btc|ethereum|eth|gold|silver|oil|gas)\b|\bstock\s+price\b|\bexchange\s+rate\b/.test(text)) return true;
+    if (/\bwho\s+won\b|\bfinal\s+score\b|\bscore\s+of\s+(?:the\s+)?(?:game|match)\b|\bstandings\b/.test(text)) return true;
+    if (/\bnear\s+me\b|\bopen\s+(?:now|today|tonight)\b|\bwho\s+is\s+the\s+(?:current|new|latest)\b/.test(text)) return true;
+    if (/\b(?:find|get|show|buy|order|compare)\b[^.!?]{0,60}\bonline\b/.test(text)) return true;
+  }
+
   return false;
 }
 
