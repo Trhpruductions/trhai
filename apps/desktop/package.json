@@ -1,7 +1,7 @@
 {
   "name": "@ascend/desktop",
   "productName": "TRH AI",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "AETHQORIN Artificial Intelligence Platform desktop shell",
   "author": "TRH",
   "private": true,
