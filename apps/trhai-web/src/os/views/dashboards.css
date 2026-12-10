@@ -25,6 +25,8 @@
 .os-dash-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--os-2); }
 .os-dash-ask .os-label { margin-right: var(--os-1); }
 .os-dash-empty { padding: var(--os-6) var(--os-3); }
+/* A header whose controls may not fit beside its title on a phone wraps under it. */
+.os-dash-wrap { flex-wrap: wrap; row-gap: var(--os-2); }
 
 /* Goals */
 .os-dash-goals { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-3); }

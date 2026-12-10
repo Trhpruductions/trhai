@@ -11,6 +11,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
 import { AskChips, EmptyNote, Tile } from "./dashboardParts";
+import "./views.css";
 import "./dashboards.css";
 
 // Goals, flashcards and the career log, drawn from the same records the assistant keeps for the person. A card can

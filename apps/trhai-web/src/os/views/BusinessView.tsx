@@ -11,6 +11,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
 import { AskChips, EmptyNote, Tile } from "./dashboardParts";
+import "./views.css";
 import "./dashboards.css";
 
 // The small business's books, drawn from what AETHQORIN keeps for the person: the month so far, what is owed, the
@@ -165,7 +166,7 @@ export function BusinessView() {
           </div>
 
           <section className="os-panel">
-            <div className="os-panel-head">
+            <div className="os-panel-head os-dash-wrap">
               <h2 className="os-panel-title"><Icon name="copy" size={14} />Invoices and quotes</h2>
               <div className="os-mv-seg" role="group" aria-label="Show">
                 {filters.map((entry) => (
