@@ -27,6 +27,7 @@ takes each required release by itself, and from 0.1.16 so does a copy built from
 
 | Check | Result (2026-12-10, the v0.1.17 release commit, tree 8ad9a98) |
 |---|---|
+| Master after #252 (2026-12-10, commit ac68f0a) | `npm test` on the tested tree 8b34a11: api 3,151 pass, web 423, desktop 75, shared 329, no failures; lint, typecheck, build, bundle and page 0 errors. CI on the merged head 12596ad: verify and packaged green (one verify re-run for the known privacy.test.ts ECONNRESET, KNOWN_ISSUES #45) |
 | `npm test` api | 3,091 pass, 2 skipped; 1 intermittent ECONNRESET in privacy.test.ts (passed 3 of 3 re-runs, KNOWN_ISSUES #45) |
 | `npm test` trhai-web | 405 pass |
 | `npm test` desktop | 75 pass |

@@ -8,6 +8,18 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.17)
 
+- **Business, picture-editing and growth tools, and two screens** (#252, tools 68 to 78): `manage_contacts`,
+  `manage_invoices` (quotes too), `manage_ledger`, `track_time` and `remove_business_record`; `edit_image`
+  (resize, cut to a shape, turn, black and white, another format or smaller, always to a new file, read back and
+  checked); `manage_goals`, `study_cards` (a Leitner schedule), `career_log` and `remove_growth_record`. Each family
+  is offered only when the request is about it; the deletes ask first. Money is whole cents. The privacy screen
+  counts, exports and erases both record sets. The **Business** and **Growth** screens (Work group, after Music
+  video) draw the same records: month income, expenses and profit, what is owed and overdue, hours and a running
+  timer, a six-month chart, invoices, contacts; goals with tickable milestones, a flip-card study mode, decks,
+  skills and the career log. Writes from the screens go through the tools' own code. `edit_image` says what is
+  wrong with the file (none, a folder, empty, not a picture) before it asks for ffmpeg.
+- **Jarvis scene, voices at their trained pace, lit-glass core and a room that answers it** (#251).
+- **The web tools are offered for live facts asked by name**: weather, prices, scores, near me (#250).
 - **Early versions, stage 1**: a license key can carry an `early` claim (`issue.mjs --early`; owner and
   administrator keys have it already). A copy holding one is offered release candidates (GitHub
   pre-releases) before everyone, in the API's update check; ordinary copies see full releases only.
