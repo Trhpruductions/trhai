@@ -470,10 +470,12 @@ void main() {
   vec2 toGlint = uv - glintAt;
   col += vec3(1.0) * exp(-dot(toGlint, toGlint) / 0.0016) * (0.5 + 0.12 * sin(t * 0.8)) * inDisc;
 
-  col += uColor * exp(-max(r - R, 0.0) * 7.5) * (1.0 - inDisc) * (0.10 + 0.16 * energy + 0.40 * amp);
+  /* Faded out well before the canvas edge, or the bloom would end in a visible square. */
+  float edgeFade = 1.0 - smoothstep(0.36, 0.49, r);
+  col += uColor * exp(-max(r - R, 0.0) * 7.5) * (1.0 - inDisc) * (0.10 + 0.16 * energy + 0.40 * amp) * edgeFade;
 
   float rays = pow(abs(sin(angle * 7.0 + spin * 0.3)), 14.0);
-  col += mix(uColor, uAccent, 0.5) * rays * smoothstep(R, R * 1.12, r) * exp(-max(r - R, 0.0) * 5.5) * (0.04 + 0.14 * energy + 0.2 * amp);
+  col += mix(uColor, uAccent, 0.5) * rays * smoothstep(R, R * 1.12, r) * exp(-max(r - R, 0.0) * 5.5) * (0.04 + 0.14 * energy + 0.2 * amp) * edgeFade;
 
   /* Colour drains when the machine cannot be reached. */
   col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, uAlive);
