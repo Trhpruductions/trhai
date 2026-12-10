@@ -98,8 +98,11 @@ import { getSystemCapabilities, toolsByLevel } from "./services/systemCapabiliti
 import { describeTools, probeTools } from "./services/toolCenter.js";
 import { addTask, listTasks, removeTask, setTaskDone } from "./services/taskListStore.js";
 import { todoAccessFor } from "./services/todoTools.js";
-import { businessAccessFor } from "./services/businessTools.js";
-import { growthAccessFor } from "./services/growthTools.js";
+import { businessAccessFor, dayOf } from "./services/businessTools.js";
+import { growthAccessFor, runGrowthTool } from "./services/growthTools.js";
+import { readBook as readBusinessBook } from "./services/businessStore.js";
+import { readGrowth as readGrowthBook } from "./services/growthStore.js";
+import { businessDashboard, growthDashboard } from "./services/dashboards.js";
 import { calendarAccessFor, maxEventNotesLength, maxEventTitleLength, readEventMoment } from "./services/calendarTools.js";
 import { addCalendarEvent, listEvents as listCalendarEvents, removeCalendarEvent } from "./services/calendarStore.js";
 import {
@@ -2605,6 +2608,64 @@ export function createApp(options: AppOptions = {}) {
     }
 
     res.status(204).end();
+  });
+
+  // The Business and Growth screens: the same records the assistant's tools keep, worked out for drawing. Read-only
+  // for the business books (the assistant makes the changes, in chat); the flashcards and milestones can be answered
+  // on the screen itself, through the same tool code, so a tick on the screen and one in chat do exactly the same.
+  app.get("/v1/business", (req, res) => {
+    const sessionId = requireSessionId(req.query?.sessionId, res, req);
+    if (!sessionId) return;
+    res.json({ data: { dashboard: businessDashboard(readBusinessBook(sessionId), dayOf(new Date())) }, traceId: "trace-local" });
+  });
+
+  app.get("/v1/growth", (req, res) => {
+    const sessionId = requireSessionId(req.query?.sessionId, res, req);
+    if (!sessionId) return;
+    res.json({ data: { dashboard: growthDashboard(readGrowthBook(sessionId), dayOf(new Date())) }, traceId: "trace-local" });
+  });
+
+  // The cards due today. The person is the learner here, on their own screen, so each carries its answer for the flip;
+  // it is only in chat that an answer is held back until the person has tried (study_cards review).
+  app.get("/v1/growth/cards/due", (req, res) => {
+    const sessionId = requireSessionId(req.query?.sessionId, res, req);
+    if (!sessionId) return;
+    const today = dayOf(new Date());
+    const deck = typeof req.query?.deck === "string" && req.query.deck ? req.query.deck : undefined;
+    const due = readGrowthBook(sessionId).cards
+      .filter((card) => card.dueOn <= today && (!deck || card.deck === deck))
+      .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.box - b.box || a.id.localeCompare(b.id, undefined, { numeric: true }))
+      .slice(0, 50)
+      .map((card) => ({ id: card.id, deck: card.deck, front: card.front, back: card.back, box: card.box }));
+    res.json({ data: { cards: due }, traceId: "trace-local" });
+  });
+
+  app.post("/v1/growth/cards/:cardId/grade", (req, res) => {
+    const sessionId = requireSessionId(req.body?.sessionId, res, req);
+    if (!sessionId) return;
+    const result = runGrowthTool("study_cards", { action: "grade", card: req.params.cardId, grade: req.body?.grade }, growthAccessFor(sessionId), new Date());
+    if (!result.ok) {
+      res.status(400).json({ code: "INVALID_REQUEST", message: result.content, traceId: "trace-local" });
+      return;
+    }
+    const card = readGrowthBook(sessionId).cards.find((c) => c.id === req.params.cardId);
+    res.json({ data: { message: result.content, ...(card ? { card: { id: card.id, front: card.front, back: card.back, box: card.box, dueOn: card.dueOn } } : {}) }, traceId: "trace-local" });
+  });
+
+  app.post("/v1/growth/goals/:goalId/milestone", (req, res) => {
+    const sessionId = requireSessionId(req.body?.sessionId, res, req);
+    if (!sessionId) return;
+    const index = Number(req.body?.index);
+    if (!Number.isInteger(index) || index < 1 || typeof req.body?.done !== "boolean") {
+      res.status(400).json({ code: "INVALID_REQUEST", message: "A milestone needs its number (from 1) and done: true or false.", traceId: "trace-local" });
+      return;
+    }
+    const result = runGrowthTool("manage_goals", { action: "progress", goal: req.params.goalId, milestone: String(index), done: req.body.done }, growthAccessFor(sessionId), new Date());
+    if (!result.ok) {
+      res.status(400).json({ code: "INVALID_REQUEST", message: result.content, traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { dashboard: growthDashboard(readGrowthBook(sessionId), dayOf(new Date())) }, traceId: "trace-local" });
   });
 
   app.get("/v1/tasks", (req, res) => {

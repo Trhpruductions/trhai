@@ -5068,10 +5068,6 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
     }
-    case "manage_contacts":
-    case "manage_invoices":
-    case "manage_ledger":
-    case "track_time":
     case "manage_goals":
     case "study_cards":
     case "career_log":
@@ -5079,6 +5075,10 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       if (!context.growth) return { ok: false, content: "There are no professional-development records here, so nothing was read or changed." };
       return runGrowthTool(call.name as GrowthToolName, call.arguments, context.growth, (context.now ?? (() => new Date()))());
     }
+    case "manage_contacts":
+    case "manage_invoices":
+    case "manage_ledger":
+    case "track_time":
     case "remove_business_record": {
       if (!context.business) return { ok: false, content: "There are no business books here, so nothing was read or changed." };
       return runBusinessTool(call.name as BusinessToolName, call.arguments, context.business, (context.now ?? (() => new Date()))());

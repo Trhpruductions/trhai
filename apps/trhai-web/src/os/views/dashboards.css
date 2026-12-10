@@ -1,0 +1,129 @@
+/* The Business and Growth screens. Everything here reads the same --os-* tokens as the other workspaces, so a
+   theme change (dark, light, forced colours) carries through; nothing is a fixed colour except the two chart
+   series, which also differ in shape and in the table beneath the chart. */
+
+.os-dash-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--os-3); }
+.os-dash-tile {
+  position: relative; display: grid; align-content: start; gap: 4px; min-width: 0;
+  padding: var(--os-3) var(--os-4); border-radius: var(--os-r-lg);
+  border: 1px solid var(--os-line); background: var(--os-surface);
+  box-shadow: var(--os-inner), var(--os-shadow-2);
+  overflow: hidden;
+}
+.os-dash-tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--os-line-3); }
+.os-dash-tile.ok::before { background: var(--os-ok); }
+.os-dash-tile.warn::before { background: var(--os-warn); }
+.os-dash-tile.danger::before { background: var(--os-danger); }
+.os-dash-tile.accent::before { background: var(--os-accent); }
+.os-dash-figure { font-size: var(--os-fs-2xl, 1.7rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.os-dash-tile.ok .os-dash-figure { color: var(--os-ok); }
+.os-dash-tile.danger .os-dash-figure { color: var(--os-danger); }
+.os-dash-sub { font-size: var(--os-fs-xs); line-height: 1.4; }
+.os-dash-live { justify-self: start; margin-top: 2px; }
+
+.os-dash-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--os-4); align-items: start; }
+.os-dash-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--os-2); }
+.os-dash-ask .os-label { margin-right: var(--os-1); }
+.os-dash-empty { padding: var(--os-6) var(--os-3); }
+
+/* Goals */
+.os-dash-goals { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-3); }
+.os-dash-goal {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--os-3); align-items: start;
+  padding: var(--os-3); border-radius: var(--os-r-md); border: 1px solid var(--os-line); background: rgba(8, 13, 25, 0.45);
+}
+.os-dash-goal.closed { opacity: 0.7; }
+.os-dash-goal-main { display: grid; gap: 6px; min-width: 0; }
+.os-dash-goal-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--os-2); }
+.os-dash-goal-head strong { font-size: var(--os-fs-md); font-weight: 600; overflow-wrap: anywhere; }
+.os-dash-why, .os-dash-checkin { margin: 0; overflow-wrap: anywhere; }
+.os-dash-ring { width: 64px; height: 64px; }
+.os-dash-ring-track { fill: none; stroke: var(--os-line-2); stroke-width: 6; }
+.os-dash-ring-fill { fill: none; stroke: var(--os-accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray var(--os-slow) var(--os-ease); filter: drop-shadow(0 0 4px var(--os-accent-line)); }
+.os-dash-ring-text { fill: var(--os-text); font: 600 14px var(--os-font-mono); }
+.os-dash-miles { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.os-dash-miles label { display: flex; align-items: flex-start; gap: var(--os-2); padding: 3px 0; font-size: var(--os-fs-sm); line-height: 1.4; cursor: pointer; }
+.os-dash-miles label.done span { color: var(--os-text-3); text-decoration: line-through; text-decoration-color: var(--os-line-3); }
+.os-dash-miles input { margin-top: 3px; accent-color: var(--os-accent); }
+.os-dash-closed { margin-top: var(--os-3); }
+.os-dash-closed summary { cursor: pointer; color: var(--os-text-2); font-size: var(--os-fs-sm); padding: var(--os-1) 0; }
+.os-dash-closed .os-dash-goals { margin-top: var(--os-2); }
+
+/* Flashcards */
+.os-dash-study-body { display: grid; gap: var(--os-3); outline: none; }
+.os-dash-study-start { display: grid; gap: var(--os-3); justify-items: start; }
+.os-dash-study-start p { margin: 0; line-height: 1.5; }
+.os-dash-card-wrap { display: grid; gap: var(--os-3); }
+.os-dash-card-meta { display: flex; justify-content: space-between; gap: var(--os-2); }
+.os-dash-flash {
+  display: grid; align-content: center; gap: var(--os-3); min-height: 170px; padding: var(--os-5) var(--os-4); text-align: center;
+  border-radius: var(--os-r-lg); border: 1px solid var(--os-accent-line);
+  background: radial-gradient(120% 140% at 50% 0%, var(--os-accent-soft), rgba(8, 13, 25, 0.55));
+  box-shadow: 0 0 28px rgba(77, 232, 255, 0.07), var(--os-inner);
+}
+.os-dash-flash-q { margin: 0; font-size: var(--os-fs-xl, 1.25rem); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.os-dash-flash-a { margin: 0; padding-top: var(--os-3); border-top: 1px dashed var(--os-line-3); font-size: var(--os-fs-lg, 1.05rem); color: var(--os-accent-hi); line-height: 1.45; overflow-wrap: anywhere; animation: os-dash-reveal 220ms var(--os-ease) both; }
+@keyframes os-dash-reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.os-dash-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--os-2); }
+.os-dash-grade { display: grid; gap: 2px; justify-items: center; align-content: center; min-height: 52px; padding: var(--os-2); text-align: center; }
+.os-dash-grade.again { border-color: rgba(255, 95, 115, 0.45); }
+.os-dash-grade.hard { border-color: rgba(255, 182, 72, 0.45); }
+.os-dash-grade.good { border-color: rgba(61, 220, 151, 0.45); }
+.os-dash-grade.easy { border-color: var(--os-accent-line); }
+@media (max-width: 520px) { .os-dash-grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.os-dash-decks { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
+.os-dash-decks li { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(40px, 0.8fr) auto auto; align-items: center; gap: var(--os-2); padding: var(--os-2) 0; border-top: 1px solid var(--os-line); }
+.os-dash-deck-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-dash-deck-bar, .os-dash-client-bar { display: block; height: 6px; border-radius: var(--os-r-pill); background: rgba(128, 168, 255, 0.1); overflow: hidden; }
+.os-dash-deck-bar span, .os-dash-client-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--os-ok), var(--os-accent-hi)); }
+@media (max-width: 560px) { .os-dash-decks li { grid-template-columns: minmax(0, 1fr) auto; } .os-dash-deck-bar { display: none; } }
+
+/* Skills and the career log */
+.os-dash-skills { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
+.os-dash-skills li { display: grid; grid-template-columns: minmax(80px, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: var(--os-3); }
+.os-dash-skill-name { font-weight: 600; overflow-wrap: anywhere; }
+.os-dash-pips { display: inline-flex; gap: 4px; }
+.os-dash-pips span { width: 18px; height: 8px; border-radius: 3px; background: rgba(128, 168, 255, 0.14); }
+.os-dash-pips span.on { background: linear-gradient(90deg, var(--os-accent), var(--os-accent-hi)); box-shadow: 0 0 6px var(--os-accent-line); }
+.os-dash-activity { display: flex; align-items: flex-end; gap: 4px; height: 56px; padding-bottom: var(--os-2); margin-bottom: var(--os-3); border-bottom: 1px solid var(--os-line); }
+.os-dash-activity span { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; background: rgba(128, 168, 255, 0.14); }
+.os-dash-activity span.on { background: linear-gradient(0deg, var(--os-accent), var(--os-accent-hi)); }
+.os-dash-wins { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
+.os-dash-wins li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--os-3); align-items: baseline; font-size: var(--os-fs-sm); line-height: 1.45; }
+.os-dash-win-tag { margin-left: var(--os-2); }
+
+/* Business */
+.os-dash-chart { margin: 0; display: grid; gap: var(--os-2); }
+.os-dash-chart-svg { display: block; width: 100%; border-bottom: 1px solid var(--os-line-2); overflow: visible; }
+.os-dash-grid { stroke: var(--os-line); stroke-width: 1; stroke-dasharray: 2 3; }
+.os-dash-bar.income { fill: var(--os-ok); }
+.os-dash-bar.expense { fill: var(--os-warn); }
+.os-dash-chart-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: center; font: 500 var(--os-fs-2xs) var(--os-font-mono); color: var(--os-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.os-dash-legend { display: flex; flex-wrap: wrap; gap: var(--os-4); align-items: center; font-size: var(--os-fs-xs); color: var(--os-text-2); }
+.os-dash-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.os-dash-legend i.income { background: var(--os-ok); }
+.os-dash-legend i.expense { background: var(--os-warn); }
+.os-dash-clients { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-3); }
+.os-dash-clients li { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(60px, 1.4fr) auto; align-items: center; gap: var(--os-3); }
+.os-dash-client-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-dash-table-wrap { overflow-x: auto; }
+.os-dash-table { width: 100%; border-collapse: collapse; font-size: var(--os-fs-sm); }
+.os-dash-table th { text-align: left; padding: var(--os-2) var(--os-3); font: 500 var(--os-fs-2xs) var(--os-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--os-text-3); border-bottom: 1px solid var(--os-line-2); white-space: nowrap; }
+.os-dash-table td { padding: var(--os-2) var(--os-3); border-bottom: 1px solid var(--os-line); vertical-align: middle; }
+.os-dash-table tr:last-child td { border-bottom: 0; }
+.os-dash-table tbody tr:hover { background: var(--os-surface-hover); }
+.os-dash-table .num { text-align: right; white-space: nowrap; }
+.os-dash-table td.late { color: var(--os-danger); font-weight: 600; }
+.os-dash-table tr.void td { opacity: 0.5; text-decoration: line-through; }
+.os-dash-contacts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--os-3); }
+.os-dash-contacts li { display: grid; gap: 2px; padding: var(--os-3); border-radius: var(--os-r-md); border: 1px solid var(--os-line); background: rgba(8, 13, 25, 0.45); min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .os-dash-flash-a { animation: none; }
+  .os-dash-ring-fill { transition: none; }
+}
+@media (forced-colors: active) {
+  .os-dash-ring-fill, .os-dash-pips span.on, .os-dash-activity span.on { stroke: Highlight; background: Highlight; }
+  .os-dash-bar.income { fill: Highlight; }
+  .os-dash-bar.expense { fill: GrayText; }
+}

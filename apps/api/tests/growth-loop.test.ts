@@ -100,3 +100,15 @@ test("with no records to reach, the tool says so rather than pretend", async () 
   assert.equal(result.ok, false);
   assert.match(result.content, /no professional-development records/i);
 });
+
+test("the business tools and the growth tools each reach only their own records", async () => {
+  // A stacked list of cases once sent the business tools to the growth handler. Each family is run with only its own access.
+  const growthOnly = await runTool({ name: "manage_invoices", arguments: { action: "list" } }, { memories: [], knowledge: [], growth: memoryGrowthAccess() } as never);
+  assert.match(growthOnly.content, /no business books/i);
+  const { memoryBusinessAccess } = await import("../src/services/businessTools.js");
+  const businessOnly = await runTool({ name: "manage_goals", arguments: { action: "list" } }, { memories: [], knowledge: [], business: memoryBusinessAccess() } as never);
+  assert.match(businessOnly.content, /no professional-development records/i);
+  const both = { memories: [], knowledge: [], business: memoryBusinessAccess(), growth: memoryGrowthAccess() } as never;
+  assert.match((await runTool({ name: "manage_invoices", arguments: { action: "list" } }, both)).content, /invoice/i);
+  assert.match((await runTool({ name: "manage_goals", arguments: { action: "list" } }, both)).content, /goals/i);
+});

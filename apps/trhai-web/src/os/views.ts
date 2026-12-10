@@ -8,7 +8,7 @@
 export type ViewId =
   | "home" | "chat" | "voice"
   | "memory" | "files" | "browser"
-  | "code" | "tasks" | "automation" | "tools" | "music"
+  | "code" | "tasks" | "automation" | "tools" | "music" | "business" | "growth"
   | "system" | "network" | "settings";
 
 export type ViewGroup = "Command" | "Knowledge" | "Work" | "System";
@@ -70,6 +70,14 @@ export const views: ViewDef[] = [
   {
     id: "music", label: "Music video", group: "Work", blurb: "Turn a song into a finished music video - the beat, the lyrics, the title - made on this PC.",
     icon: "M9 17V6l10-2v11M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", keywords: "mp3 song audio music video lyrics karaoke visualizer spectrum clip album cover"
+  },
+  {
+    id: "business", label: "Business", group: "Work", blurb: "Your books - what came in, what is owed, every invoice and quote, your clients and your hours.",
+    icon: "M4 19h16M6 16V10M11 16V6M16 16V12M21 16V8", keywords: "invoice quote income expense ledger bookkeeping clients customers hours time tracking money profit books accounting"
+  },
+  {
+    id: "growth", label: "Growth", group: "Work", blurb: "Goals with milestones, flashcards on a schedule, and your career log for reviews and resumes.",
+    icon: "M12 20V9M12 9c0-3 2-5 5-5 0 3-2 5-5 5ZM12 13c0-2.5-1.7-4-4.5-4 0 2.5 1.7 4 4.5 4Z", keywords: "goals milestones flashcards study cards learn skills career achievements resume review professional development habits"
   },
   {
     id: "system", label: "System", group: "System", blurb: "This machine, measured live. Anything that cannot be read says so.",
