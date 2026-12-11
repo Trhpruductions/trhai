@@ -1604,7 +1604,7 @@ export const toolDefinitions: ToolDefinition[] = [
       name: "project_notes",
       description:
         "A project's own record, kept in the project's folder (aethqorin-project.json): what it is (purpose), what it is made with (stack), what is still to do, "
-        + "what is known to be wrong, what is done, and what was decided. Actions: show, set (purpose, stack, name), add (list: open, issue or done; text), "
+        + "what is known to be wrong, what is done, and what was decided. Actions: show, set (purpose, stack, title), add (list: open, issue or done; text), "
         + "finish (a to-do line done or an issue fixed, by number or words: it moves to done, with an optional note), drop (take a line off for good because the person decided against it), "
         + "decide (record a decision). Use it when the user asks where a project stands, what is left, what is broken, or tells you what they decided about it. "
         + "Keep it true: add a line when the user says there is something to do or a problem, finish one only when it is really done, and do not invent lines. "
@@ -1614,7 +1614,7 @@ export const toolDefinitions: ToolDefinition[] = [
         properties: {
           action: { type: "string", description: "show, set, add, finish, drop or decide." },
           project: { type: "string", description: "The project's folder in the workspace, like shop-app. Left out: the project the conversation is working in, or the only one with a record." },
-          name: { type: "string", description: "For set: the project's name as it is shown." },
+          title: { type: "string", description: "For set: the project's name as it is shown." },
           purpose: { type: "string", description: "For set: what the project is, in a sentence." },
           stack: { type: "string", description: "For set: what it is made with, like Node, Express and SQLite." },
           list: { type: "string", description: "For add: open (still to do, the default), issue (known issue) or done. For finish and drop: which list the item is on, if it matters." },
@@ -1633,7 +1633,7 @@ export const toolDefinitions: ToolDefinition[] = [
       name: "game_project",
       description:
         "Makes a game with the user, one small checked step at a time. The plan lives in the game's own folder (games/<name>/aethqorin-game.json). "
-        + "Actions: start (name, engine godot/unity/unreal/other, folder), show (where it is: phase, progress, the next step with why it matters and how to test it), "
+        + "Actions: start (game, engine godot/unity/unreal/other, folder), show (where it is: phase, progress, the next step with why it matters and how to test it), "
         + "set (fill in the design: pitch, genre, audience, platform, core_loop, controls, art, audio, progression, scope, engine; pillars, mechanics, risks are lists, one per line, added to what is there), "
         + "design (write GAME_DESIGN.md from the record; it lists what is still undecided and never overwrites a document the user wrote), "
         + "scaffold (a first Godot 4 project: a square that moves with the arrow keys; it checks what it wrote and never replaces a file), "
@@ -1645,7 +1645,7 @@ export const toolDefinitions: ToolDefinition[] = [
         type: "object",
         properties: {
           action: { type: "string", description: "start, show, set, design, scaffold, step, decide or advance." },
-          name: { type: "string", description: "For start: the game's name." },
+          game: { type: "string", description: "For start: the game's name." },
           folder: { type: "string", description: "The game's folder in the workspace, like games/space-miner. Left out: the only game there is (start makes games/<name>)." },
           engine: { type: "string", description: "godot, unity, unreal or other." },
           pitch: { type: "string", description: "The game in one sentence." },

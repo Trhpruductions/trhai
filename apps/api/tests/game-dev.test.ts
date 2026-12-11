@@ -322,3 +322,9 @@ test("only a plain ask for the game's files forces the tool", () => {
   assert.deepEqual(actionAskedFor("write me a game design document")?.tools, ["game_project"]);
   assert.equal(actionAskedFor("I want to make a game"), null);
 });
+
+test("the schema's own parameter names do not take add_schedule's distinguishing key, so a schedule written as bare arguments is still read", async () => {
+  const { availableTools } = await import("../src/services/agentTools.js");
+  const owners = availableTools(true).filter((definition) => Object.keys((definition.function.parameters as { properties?: Record<string, unknown> }).properties ?? {}).includes("name")).map((definition) => definition.function.name);
+  assert.deepEqual(owners, ["add_schedule"]);
+});

@@ -70,7 +70,7 @@ export function runProjectTool(name: ProjectToolName, args: Record<string, unkno
   const loaded = readProjectRecord(where.root);
   if (!loaded.ok && !loaded.missing) return { ok: false, content: loaded.reason };
   const existed = loaded.ok;
-  const record: ProjectRecord = loaded.ok ? loaded.record : emptyProject(text(args.name) || path.basename(where.root), stamp);
+  const record: ProjectRecord = loaded.ok ? loaded.record : emptyProject(text(args.title ?? args.name) || path.basename(where.root), stamp);
   const save = () => { record.updated = stamp; writeProjectRecord(where.root, record); };
   const file = path.posix.join(where.shown.replace(/\\/g, "/"), projectRecordFile);
 
@@ -83,11 +83,11 @@ export function runProjectTool(name: ProjectToolName, args: Record<string, unkno
     const changed: string[] = [];
     const purpose = text(args.purpose);
     const stack = text(args.stack);
-    const given = text(args.name);
+    const given = text(args.title ?? args.name);
     if (purpose && purpose !== record.purpose) { record.purpose = purpose.slice(0, 400); changed.push("purpose"); }
     if (stack && stack !== record.stack) { record.stack = stack.slice(0, 200); changed.push("stack"); }
     if (given && given !== record.name) { record.name = given.slice(0, 80); changed.push("name"); }
-    if (changed.length === 0) return { ok: false, content: "Nothing to change: give a purpose, a stack or a name. Nothing was changed." };
+    if (changed.length === 0) return { ok: false, content: "Nothing to change: give a purpose, a stack or a title. Nothing was changed." };
     save();
     return { ok: true, content: `${existed ? "Updated" : "Started the record with"} ${changed.join(", ")} in ${file}.` };
   }

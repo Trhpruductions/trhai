@@ -84,8 +84,8 @@ export function runGameTool(name: GameToolName, args: Record<string, unknown>, f
 
   // ---- start -----------------------------------------------------------------------------------
   if (action === "start" || action === "new" || action === "create") {
-    const game = text(args.name ?? args.game ?? args.title);
-    if (!game) return { ok: false, content: "start needs the game's name, in name. Nothing was made." };
+    const game = text(args.game ?? args.name ?? args.title);
+    if (!game) return { ok: false, content: "start needs the game's name, in game. Nothing was made." };
     const engineGiven = text(args.engine).toLowerCase();
     if (engineGiven && !(gameEngines as readonly string[]).includes(engineGiven)) {
       return { ok: false, content: `The engine is one of ${gameEngines.join(", ")}; "${engineGiven}" is not. Nothing was made.` };

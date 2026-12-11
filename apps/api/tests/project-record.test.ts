@@ -39,7 +39,7 @@ const tool = (args: Record<string, unknown>, current: string | null = null) => r
 test("a record is started by the first thing written, in the project's own folder", () => {
   const folder = project("shop-app");
   assert.match(tool({ action: "show", project: "shop-app" }).content, /no record yet/);
-  const set = tool({ action: "set", project: "shop-app", purpose: "A small online shop for plants.", stack: "Node, Express, SQLite", name: "Plant Shop" });
+  const set = tool({ action: "set", project: "shop-app", purpose: "A small online shop for plants.", stack: "Node, Express, SQLite", title: "Plant Shop" });
   assert.equal(set.ok, true);
   assert.match(set.content, /Started the record/);
   assert.ok(existsSync(path.join(folder, projectRecordFile)));
@@ -152,7 +152,7 @@ test("a request about a project in hand, or naming one, brings its record; other
 
 test("a game in progress is recalled for a request about making a game", async () => {
   const { runGameTool } = await import("../src/services/gameDevTools.js");
-  const game = runGameTool("game_project", { action: "start", name: "Moon Miner", engine: "godot" }, {
+  const game = runGameTool("game_project", { action: "start", game: "Moon Miner", engine: "godot" }, {
     resolve: (f: string) => ({ ok: true as const, path: path.join(workspace, f) }), existing: () => []
   }, day);
   assert.equal(game.ok, true);

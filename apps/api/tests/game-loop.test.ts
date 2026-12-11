@@ -41,7 +41,7 @@ test("offered for a request to make a game, withheld from everything else", asyn
 
 test("a game started and its design written are really on disk, and the answer carries the tool's lines", async () => {
   const { result } = await run("help me make a game called Moon Miner in Godot", [
-    { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", name: "Moon Miner", engine: "godot", pitch: "Mine the moon and outrun the tax collector." } } }] } },
+    { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", game: "Moon Miner", engine: "godot", pitch: "Mine the moon and outrun the tax collector." } } }] } },
     { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "scaffold" } } }] } },
     { message: { content: "All set up!" } }
   ]);
@@ -73,7 +73,7 @@ test("without machine access a folder outside the workspace is refused, and noth
   disarmCommands();
   try {
     const { result } = await run("help me make a game", [
-      { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", name: "Escape", folder: "../game-escape-check" } } }] } },
+      { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", game: "Escape", folder: "../game-escape-check" } } }] } },
       { message: { content: "Done." } }
     ]);
     assert.equal(result.ok, true);
@@ -90,7 +90,7 @@ test("without machine access a folder outside the workspace is refused, and noth
 test("a design document the person wrote survives a request to write one", async () => {
   const folder = path.join(workspace, "games", "own-doc");
   const { result } = await run("start a game project called Own Doc", [
-    { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", name: "Own Doc" } } }] } },
+    { message: { content: "", tool_calls: [{ function: { name: "game_project", arguments: { action: "start", game: "Own Doc" } } }] } },
     { message: { content: "Started." } }
   ]);
   assert.equal(result.ok, true);
