@@ -48,7 +48,10 @@ type NeuralStatus =
   | { available: true; voice: string }
   | { available: false; reason: string };
 
-export function useSpeech() {
+/** `speakerId` is the output the person chose, or empty for the system default (only the neural voice can be moved). */
+export function useSpeech(speakerId: string = "") {
+  const speaker = useRef(speakerId);
+  useEffect(() => { speaker.current = speakerId; }, [speakerId]);
   const synth = typeof window === "undefined" ? undefined : window.speechSynthesis;
 
   // Speaking is on unless it was switched off.
@@ -328,6 +331,10 @@ export function useSpeech() {
           const url = URL.createObjectURL(blob);
           audioUrl.current = url;
           const element = new Audio(url);
+          // Played through the chosen speaker when the browser lets a page choose; a device that has gone just plays on
+          // the default.
+          const sink = element as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+          if (speaker.current && typeof sink.setSinkId === "function") void sink.setSinkId(speaker.current).catch(() => { /* default */ });
           audio.current = element;
 
           element.onplaying = () => { setSpeaking(true); startMeter(element); };

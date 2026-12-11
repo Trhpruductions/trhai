@@ -14,11 +14,11 @@ microphone or card.
 | Voice view with live state | Built | VoiceView: orb, listening and speaking states, mic level |
 | Hands-free loop, voice activity detection | Built, **never tested on a real microphone** | useMicrophone.ts, voiceActivity.ts (157 lines, unit-tested) |
 | Mute voice from any screen | Built | |
-| Interrupt the AI while it speaks (barge-in) | **Not confirmed** | no barge-in found in the voice code; needs a test |
-| Push-to-talk mode | **Not built** (tap to start and stop exists) | |
-| Pause and resume a conversation | **Not confirmed** | |
-| Microphone and speaker device selection | **Not built** | no device list in useMicrophone |
-| Voice transcripts and live transcription on screen | **Not confirmed** | conversations are stored; the voice screen's live text needs checking |
+| Interrupt the AI while it speaks (barge-in) | Built 2026-12-10, **never tried on a real microphone** | `voiceControl.stepBargeIn` (loud and held, tested); off until the person turns on "Let me interrupt"; Escape, the Stop talking button and saying "stop" always work |
+| Push-to-talk mode | Built 2026-12-10, never tried on a real microphone | hold Alt+M or the Voice button; a tap under 350 ms sends nothing |
+| Pause and resume a conversation | Built 2026-12-10 | Pause button, or say "pause" / "resume"; paused it ignores all but resume and does not read replies aloud |
+| Microphone and speaker device selection | Built 2026-12-10 | `audioDevices.ts`, `useAudioDevices`; a missing microphone falls back to the system's and says so; the speaker can be moved for the neural voice where the browser has setSinkId |
+| Voice transcripts and live transcription on screen | Built 2026-12-10 | a Conversation panel (the last eight turns, the reply as it is written) and a "just heard" line; whisper returns whole sentences, so there is no word-by-word text while speaking |
 | Voice settings (voice, speed) | Partly | five voices for audio files; check what the voice screen exposes |
 | Project awareness | Partly | 0.1.16 recalls memories for the project in hand; no project workspace record (name, stack, tasks done, tasks open, decisions) |
 | File read, create, edit | Built | tools, with a 30-day copy before a file outside the workspace changes |

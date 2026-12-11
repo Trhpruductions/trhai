@@ -63,7 +63,7 @@ const loaders: Record<ViewId, ReturnType<typeof dynamic>> = {
 export function AppShell() {
   const { view, go, slim, setSlim, paletteOpen, setPaletteOpen, noticesOpen, setNoticesOpen } = useNav();
   const { core, attentive, addFiles, busy, stop } = useAssistantState();
-  const { toggleMic } = useVoice();
+  const { micDown, micUp, speech } = useVoice();
   const workspace = useRef<HTMLElement>(null);
   // Home's core, once it is on screen: the backdrop puts the art's globe under it.
   const [coreAnchor, setCoreAnchor] = useState<HTMLElement | null>(null);
@@ -76,7 +76,9 @@ export function AppShell() {
       const key = event.key.toLowerCase();
       if (mod && key === "k") { event.preventDefault(); setPaletteOpen(!paletteOpen); return; }
       if (mod && key === "b") { event.preventDefault(); setSlim(!slim); return; }
-      if (event.altKey && !mod && key === "m") { event.preventDefault(); void toggleMic(); return; }
+      // Pressed once toggles the microphone; with "hold to talk" on, it is open while the keys are held (a held key
+      // repeats, and only the first press counts).
+      if (event.altKey && !mod && key === "m") { event.preventDefault(); if (!event.repeat) void micDown(); return; }
       if (event.altKey && !mod && /^[0-9]$/.test(event.key)) {
         const index = event.key === "0" ? 9 : Number(event.key) - 1;
         const target = views[index];
@@ -86,12 +88,27 @@ export function AppShell() {
       if (event.key === "Escape") {
         if (paletteOpen) { setPaletteOpen(false); return; }
         if (noticesOpen) { setNoticesOpen(false); return; }
-        if (busy && !(event.target instanceof HTMLTextAreaElement)) stop();
+        const typing = event.target instanceof HTMLTextAreaElement;
+        // Escape also quiets a reply being read aloud.
+        if ((speech.speaking || speech.preparing) && !typing) speech.stop();
+        if (busy && !typing) stop();
       }
     };
+    // Letting go of the keys ends a held microphone (a no-op unless "hold to talk" is on and the key was held). Losing
+    // the window while holding counts as letting go: the key-up would never arrive.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "m" || event.key === "Alt") void micUp();
+    };
+    const onBlur = () => void micUp();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpen, setPaletteOpen, slim, setSlim, toggleMic, go, noticesOpen, setNoticesOpen, busy, stop]);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [paletteOpen, setPaletteOpen, slim, setSlim, micDown, micUp, speech, go, noticesOpen, setNoticesOpen, busy, stop]);
 
   // A new workspace starts at its top.
   useEffect(() => {

@@ -41,7 +41,9 @@ export const optionalStorageKeys = [
   "trhai.marketplace.v1",
   "trhai.voice.v1",
   "trhai.speech.enabled.v1",
-  "trhai.cues.enabled.v1"
+  "trhai.cues.enabled.v1",
+  "trhai.scene.v1",
+  "trhai.voice.setup.v1"
 ] as const;
 
 export type StorageDecision = "all" | "essential";

@@ -16,6 +16,9 @@ import { useExecutionEvents, type ExecutionEvent } from "../../hooks/useExecutio
 import { presence } from "../../components/corePresence";
 import type { CoreState } from "../../components/Core";
 import { initialVoiceActivity, stepVoiceActivity, type VoiceActivityState } from "../../lib/voiceActivity";
+import { defaultBargeIn, holdOutcome, initialBargeIn, stepBargeIn, voiceCommand } from "../../lib/voiceControl";
+import { defaultVoiceSetup, readVoiceSetup, voiceSetupKey, writeVoiceSetup, type VoiceSetup } from "../../lib/voiceSetup";
+import { useAudioDevices, type AudioDevices } from "../../hooks/useAudioDevices";
 import {
   acceptedImageTypes, defaultImageQuestion, maxAttachments, prepareImage, refuseImage, type Attachment
 } from "../../lib/imageAttach";
@@ -110,6 +113,18 @@ type VoiceApi = {
   toggleMic: () => Promise<void>;
   handsFree: boolean;
   setHandsFree: (on: boolean) => void;
+  /** The remembered way of talking: which microphone and speaker, push to talk, letting it be interrupted. */
+  setup: VoiceSetup;
+  setSetup: (patch: Partial<VoiceSetup>) => void;
+  devices: AudioDevices;
+  /** Paused: AETHQORIN is quiet and ignores everything but "resume" (or a press of the microphone). */
+  paused: boolean;
+  setPaused: (on: boolean) => void;
+  /** The last thing heard, and what was done about it when it was a command rather than a request. */
+  heard: { text: string; note: string | null } | null;
+  /** The key or button the person holds to talk (push to talk), or the one that toggles (otherwise). */
+  micDown: () => Promise<void>;
+  micUp: () => Promise<void>;
 };
 
 type Levels = {
@@ -150,8 +165,20 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     conversationId, conversations, loadConversations, newConversation, openConversation,
     renameConversation, pinConversation, archiveConversation, deleteConversation, conversationModel, chooseModel
   } = useAssistant();
-  const mic = useMicrophone();
-  const speech = useSpeech();
+  // How the person likes to talk: remembered only where choices may be kept (see storageConsent).
+  const [setup, setSetupState] = useState<VoiceSetup>(defaultVoiceSetup);
+  const setupRef = useRef<VoiceSetup>(defaultVoiceSetup);
+  useEffect(() => {
+    try {
+      const saved = readVoiceSetup(optionalStorage().getItem(voiceSetupKey));
+      setupRef.current = saved;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice, read after mount
+      setSetupState(saved);
+    } catch { /* not stored: the plain default */ }
+  }, []);
+  const mic = useMicrophone(setup.micId);
+  const speech = useSpeech(setup.speakerId);
+  const devices = useAudioDevices();
   const cues = useCues();
   const { notify } = useNotify();
   const { view, go } = useNav();
@@ -336,6 +363,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   // ---------------------------------------------------------------- voice
   const [handsFree, setHandsFree] = useState(false);
+  const handsFreeRef = useRef(false);
+  useEffect(() => { handsFreeRef.current = handsFree; }, [handsFree]);
   // The turn's steps for the Voice screen, and whether this turn was spoken (so one short line is said when work starts).
   const [steps, setSteps] = useState<StepLine[]>([]);
   const stepCounter = useRef(0);
@@ -364,29 +393,61 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   // Read through refs: the microphone's state object changes every frame
   // while it is open, and a toggle rebuilt that often would change the voice
   // context - and re-render everything reading it - sixty times a second.
-  const live = useRef({ mic, speech, cues, busy, ask });
-  useEffect(() => { live.current = { mic, speech, cues, busy, ask }; });
+  const live = useRef({ mic, speech, cues, busy, ask, stop });
+  useEffect(() => { live.current = { mic, speech, cues, busy, ask, stop }; });
   const askRef = useRef(ask);
   useEffect(() => { askRef.current = ask; }, [ask]);
 
-  const toggleMic = useCallback(async () => {
-    const current = live.current;
-    if (!current.mic.listening) {
-      // Said where the button was pressed: the microphone's own message shows
-      // only on the Voice screen, and nothing else would answer the press.
-      const refused = whyNotListen({ available: current.mic.transcriptionAvailable, reason: current.mic.transcriptionReason });
-      if (refused) {
-        notify({ level: "warning", title: "AETHQORIN cannot hear you yet", body: refused, source: "VOICE" });
-        return;
+  // Paused, and the last thing heard. Paused is read inside callbacks and effects that must not be rebuilt each time it
+  // changes, so it lives in a ref as well.
+  const [paused, setPausedState] = useState(false);
+  const pausedRef = useRef(false);
+  const setPaused = useCallback((on: boolean) => {
+    pausedRef.current = on;
+    setPausedState(on);
+    if (on) live.current.speech.stop();
+  }, []);
+  const [heard, setHeard] = useState<{ text: string; note: string | null } | null>(null);
+
+  /**
+   * What was said, as far as the voice itself is concerned. "Stop", "pause" and "I'm back" are for the voice, never
+   * sent to the model as requests; a request that merely begins with such a word is not mistaken for one (see
+   * voiceControl.voiceCommand). Returns whether the words were used up here or are a request for the assistant.
+   */
+  const handleSaid = useCallback((said: string): "sent" | "consumed" => {
+    const command = voiceCommand(said);
+    if (pausedRef.current) {
+      if (command === "resume") {
+        setPaused(false);
+        live.current.cues.play("listen");
+        setHeard({ text: said, note: "Listening again." });
+      } else {
+        setHeard({ text: said, note: "Paused. Say resume, or press the microphone." });
       }
-      // Stop any reply being read, or the microphone transcribes AETHQORIN's own voice.
-      current.speech.stop();
-      current.cues.play("listen");
-      await current.mic.start();
-      return;
+      return "consumed";
     }
-    const said = await current.mic.stop();
-    if (!said) return;
+    if (command === "stop") {
+      live.current.speech.stop();
+      if (live.current.busy) live.current.stop();
+      setHeard({ text: said, note: "Stopped." });
+      return "consumed";
+    }
+    if (command === "pause") {
+      setPaused(true);
+      setHeard({ text: said, note: "Paused. Say resume, or press the microphone." });
+      return "consumed";
+    }
+    if (command === "resume") {
+      setHeard({ text: said, note: "Already listening." });
+      return "consumed";
+    }
+    setHeard({ text: said, note: null });
+    return "sent";
+  }, [setPaused]);
+
+  /** Words from the microphone become a request: run straight through, or wait in the box during a long answer. */
+  const deliver = useCallback((said: string) => {
+    if (handleSaid(said) === "consumed") return;
     // Spoken requests run straight through; during a long answer the words
     // wait in the box rather than being dropped.
     if (live.current.busy) {
@@ -395,28 +456,104 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
     spokenTurn.current = true;
     live.current.ask(said);
-  }, [notify]);
+  }, [handleSaid]);
+
+  /** Opens the microphone, or says why it cannot be. Returns whether it was opened. */
+  const openMicrophone = useCallback(async (): Promise<boolean> => {
+    const current = live.current;
+    // Said where the button was pressed: the microphone's own message shows
+    // only on the Voice screen, and nothing else would answer the press.
+    const refused = whyNotListen({ available: current.mic.transcriptionAvailable, reason: current.mic.transcriptionReason });
+    if (refused) {
+      notify({ level: "warning", title: "AETHQORIN cannot hear you yet", body: refused, source: "VOICE" });
+      return false;
+    }
+    // Pressing the microphone is asking to be heard, so it also ends a pause.
+    setPaused(false);
+    // Stop any reply being read, or the microphone transcribes AETHQORIN's own voice.
+    current.speech.stop();
+    current.cues.play("listen");
+    await current.mic.start();
+    return true;
+  }, [notify, setPaused]);
+
+  const toggleMic = useCallback(async () => {
+    if (!live.current.mic.listening) {
+      await openMicrophone();
+      return;
+    }
+    // Hands-free holds only the last moments between sentences, so there is nothing to "stop and send": the press
+    // turns hands-free off.
+    if (handsFreeRef.current) {
+      setHandsFree(false);
+      return;
+    }
+    const said = await live.current.mic.stop();
+    if (said) deliver(said);
+  }, [openMicrophone, deliver]);
+
+  // Push to talk: the microphone is open exactly while the key or button is held. Let go quickly and it was a tap, not
+  // speech, and nothing is sent. Without push to talk the same key and button simply toggle.
+  const pttHeld = useRef(false);
+  const pttSince = useRef(0);
+  const micDown = useCallback(async () => {
+    if (!setupRef.current.pushToTalk) {
+      await toggleMic();
+      return;
+    }
+    if (pttHeld.current) return;
+    pttHeld.current = true;
+    pttSince.current = performance.now();
+    const opened = await openMicrophone();
+    if (!opened) {
+      pttHeld.current = false;
+      return;
+    }
+    // Let go before the microphone had finished opening (the first time, the browser asks permission first).
+    if (!pttHeld.current) void live.current.mic.stop();
+  }, [toggleMic, openMicrophone]);
+  const micUp = useCallback(async () => {
+    if (!setupRef.current.pushToTalk || !pttHeld.current) return;
+    pttHeld.current = false;
+    const outcome = holdOutcome(performance.now() - pttSince.current);
+    if (!live.current.mic.listening) return;
+    const said = await live.current.mic.stop();
+    if (outcome === "send" && said) deliver(said);
+  }, [deliver]);
 
   // The hands-free loop: decides where each utterance ends from the
-  // microphone's own level, and never listens while AETHQORIN talks or works.
+  // microphone's own level, and never listens while AETHQORIN talks or works - unless the person has said it may be
+  // interrupted, in which case it listens for them talking over the reply, and only then.
+  const barge = useRef(initialBargeIn);
   useEffect(() => {
     if (!handsFree || !mic.listening) return;
+    if (speech.speaking && setup.interrupt && !paused) {
+      const step = stepBargeIn(barge.current, mic.amplitude, true, performance.now());
+      barge.current = step.state;
+      if (step.interrupt) {
+        // They are already part way into the sentence: carry on from there, from slightly before it was noticed.
+        live.current.speech.stop();
+        const now = performance.now();
+        vad.current = { ...initialVoiceActivity(now), speaking: true, utteranceStartedAt: now - defaultBargeIn.holdMs };
+        mic.markUtteranceStart(defaultBargeIn.holdMs + 250);
+      }
+      return;
+    }
+    barge.current = initialBargeIn;
     if (speech.speaking || busy || mic.transcribing) return;
     const { state, event } = stepVoiceActivity(vad.current, mic.amplitude, performance.now());
     vad.current = state;
     if (event.type === "started") {
-      mic.markUtteranceStart();
+      // The detector is sure a moment after speech began; the sentence started a little before that.
+      mic.markUtteranceStart(250);
       return;
     }
     if (event.type === "ended") {
       void mic.takeUtterance().then((said) => {
-        if (said) {
-          spokenTurn.current = true;
-          askRef.current(said);
-        }
+        if (said) deliver(said);
       });
     }
-  }, [handsFree, mic, speech.speaking, busy]);
+  }, [handsFree, mic, speech.speaking, busy, setup.interrupt, paused, deliver]);
 
   // Turning hands-free on opens the microphone; off closes it.
   useEffect(() => {
@@ -424,12 +561,35 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       speech.stop();
       cues.play("listen");
       vad.current = initialVoiceActivity(performance.now());
+      // Hands-free listens for as long as it is on: only the last moments are kept until a sentence starts.
+      mic.setContinuous(true);
       void mic.start();
     }
-    if (!handsFree && mic.listening) void mic.stop();
+    if (!handsFree) {
+      mic.setContinuous(false);
+      if (mic.listening) void mic.stop();
+    }
     // Only on the toggle itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [handsFree]);
+
+  // Names appear in the device lists only once the browser has let the page use a microphone.
+  useEffect(() => {
+    if (mic.listening) devices.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is stable; the listening edge is the trigger
+  }, [mic.listening]);
+
+  // Choosing another microphone while hands-free is on reopens it on that one.
+  const setSetup = useCallback((patch: Partial<VoiceSetup>) => {
+    const next = { ...setupRef.current, ...patch };
+    setupRef.current = next;
+    setSetupState(next);
+    try { optionalStorage().setItem(voiceSetupKey, writeVoiceSetup(next)); } catch { /* not worth failing over */ }
+    if (patch.micId !== undefined && handsFreeRef.current) {
+      setHandsFree(false);
+      window.setTimeout(() => setHandsFree(true), 450);
+    }
+  }, []);
 
   // ---------------------------------------------------------------- replies
   // A reply restored from disk is history, not news: useAssistant gives every
@@ -450,6 +610,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     if (lastSpokenId.current === newest.id) return;
     lastSpokenId.current = newest.id;
     if (mic.listening && !handsFree) return;
+    if (pausedRef.current) return; // paused: written, not read aloud
     speech.speak(speakableText(newest.text));
   }, [messages, speech, mic.listening, handsFree]);
 
@@ -579,8 +740,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     },
     toggleMic,
     handsFree,
-    setHandsFree
-  }), [mic.supported, mic.listening, mic.transcribing, mic.error, mic.transcriptionAvailable, mic.transcriptionReason,
+    setHandsFree,
+    setup, setSetup, devices, paused, setPaused, heard, micDown, micUp
+  }), [setup, setSetup, devices, paused, setPaused, heard, micDown, micUp, mic.supported, mic.listening, mic.transcribing, mic.error, mic.transcriptionAvailable, mic.transcriptionReason,
     speech.enabled, speech.setEnabled, speech.engine, speech.neural, speech.speaking, speech.preparing, speech.error,
     speech.speak, speech.stop, speech.voice, speech.setVoice, speech.installedVoices, toggleMic, handsFree]);
 
