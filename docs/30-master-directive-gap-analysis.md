@@ -20,13 +20,13 @@ microphone or card.
 | Microphone and speaker device selection | Built 2026-12-10 | `audioDevices.ts`, `useAudioDevices`; a missing microphone falls back to the system's and says so; the speaker can be moved for the neural voice where the browser has setSinkId |
 | Voice transcripts and live transcription on screen | Built 2026-12-10 | a Conversation panel (the last eight turns, the reply as it is written) and a "just heard" line; whisper returns whole sentences, so there is no word-by-word text while speaking |
 | Voice settings (voice, speed) | Partly | five voices for audio files; check what the voice screen exposes |
-| Project awareness | Partly | 0.1.16 recalls memories for the project in hand; no project workspace record (name, stack, tasks done, tasks open, decisions) |
+| Project awareness | Built 2026-12-10 (`project_notes`), no model has driven it yet | 0.1.16 recalls memories for the project in hand; the record (what it is, stack, to do, known issues, done, decisions) lives in the project's own folder, comes back with a request about that project, and is shown on the Projects screen |
 | File read, create, edit | Built | tools, with a 30-day copy before a file outside the workspace changes |
 | Commands, tests, git (status, log, diff, commit, branch; never push) | Built | run_command needs machine access (on by default); run_tests; audit_dependencies (0.1.17) |
 | Permission levels, confirmations, activity log | Built | four levels; Settings, Activity |
 | GitHub, deployment, project-management tools | **Not built** | listed in PROJECT_STATUS as not started |
 | Build an app from a description | Built, for zero-dependency Node apps | appAuthor.ts |
-| **Guided game development (concept, GDD, engine setup, system by system, testing, release)** | **Not built** | the largest gap. No GDD tool, no engine project scaffolding (Godot, Unity, Unreal), no phase tracker |
+| **Guided game development (concept, GDD, engine setup, system by system, testing, release)** | First slice built 2026-12-10 (`game_project`), **no model has driven it yet** | a record in the game's folder (`aethqorin-game.json`), 7 phases and 21 steps each with why and how to test, a design document written from the record (`GAME_DESIGN.md`, never over one the person wrote), a Godot 4 project that is checked against itself (never opened in real Godot: none is installed here), steps done only when their file or written answer is there, the person's own steps (run it, playtest) done only on what they saw. Not built: Unity and Unreal projects, a screen for it, recall without being asked |
 | Explain, step, check, next (teaching loop) | Partly | multi-step work exists (workPlan); no teaching mode that pauses for the user |
 | Everyday assistant (writing, research, plans, maths) | Built | tools, documents, spreadsheets, presentations, memory, web search |
 | Local-first, no API keys, no cloud | Built | |
@@ -47,6 +47,9 @@ microphone or card.
    - a Godot project scaffold first (free, text-based scenes and scripts, so the app can read and edit them and
      run its own checks); Unity and Unreal afterwards, which need their own heavy installs;
    - the teaching loop: explain, build, say how to test, check, wait for the user.
+   - **Status 2026-12-10:** the record, the design-document tool, the Godot scaffold and the step loop are built and tested
+     with real files (`apps/api/src/services/gameDev.ts`, `gameDevTools.ts`; `tests/game-dev.test.ts`, `game-loop.test.ts`).
+     Not yet shown to a real model, and the Godot project has not been opened in Godot.
 3. **Project workspace record (Milestone 3).** Name, stack, folder, done, open, known issues, decisions, shown on
    a screen and recalled automatically.
 4. **GitHub, deploy and project-management tools (Milestone 4 remainder).**

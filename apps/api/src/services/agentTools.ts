@@ -70,6 +70,10 @@ import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand }
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
 import { describeMadeImage, editImage, imageFormatList, parseImageFormat, parseImageQuality, parseShape, parseTurn, readPixels, type ImageEdit } from "./imageEditor.js";
 import { growthToolNames, runGrowthTool, type GrowthAccess, type GrowthToolName } from "./growthTools.js";
+import { gameToolNames, runGameTool, type GameFolders } from "./gameDevTools.js";
+import { projectToolNames, runProjectTool, type ProjectFolders } from "./projectRecordTools.js";
+import { projectsWithRecords } from "./projectRecordRecall.js";
+import { recordFileName as gameRecordFile } from "./gameDev.js";
 import { businessToolNames, runBusinessTool, type BusinessAccess, type BusinessToolName } from "./businessTools.js";
 import {
   describeEvents, eventWhen, findEvent, maxEventNotesLength, maxEventTitleLength, readEventMoment, type CalendarAccess, type EventScope
@@ -1597,6 +1601,78 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "project_notes",
+      description:
+        "A project's own record, kept in the project's folder (aethqorin-project.json): what it is (purpose), what it is made with (stack), what is still to do, "
+        + "what is known to be wrong, what is done, and what was decided. Actions: show, set (purpose, stack, title), add (list: open, issue or done; text), "
+        + "finish (a to-do line done or an issue fixed, by number or words: it moves to done, with an optional note), drop (take a line off for good because the person decided against it), "
+        + "decide (record a decision). Use it when the user asks where a project stands, what is left, what is broken, or tells you what they decided about it. "
+        + "Keep it true: add a line when the user says there is something to do or a problem, finish one only when it is really done, and do not invent lines. "
+        + "It is not the user's own to-do list (add_task) and not their memory (remember).",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "show, set, add, finish, drop or decide." },
+          project: { type: "string", description: "The project's folder in the workspace, like shop-app. Left out: the project the conversation is working in, or the only one with a record." },
+          title: { type: "string", description: "For set: the project's name as it is shown." },
+          purpose: { type: "string", description: "For set: what the project is, in a sentence." },
+          stack: { type: "string", description: "For set: what it is made with, like Node, Express and SQLite." },
+          list: { type: "string", description: "For add: open (still to do, the default), issue (known issue) or done. For finish and drop: which list the item is on, if it matters." },
+          text: { type: "string", description: "For add: the line. For finish and drop: the item, by its number or words." },
+          item: { type: "string", description: "For finish and drop: the item, by its number or words." },
+          note: { type: "string", description: "For finish: a short note on how it was done or fixed." },
+          decision: { type: "string", description: "For decide: the decision, and why, in a sentence." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "game_project",
+      description:
+        "Makes a game with the user, one small checked step at a time. The plan lives in the game's own folder (games/<name>/aethqorin-game.json). "
+        + "Actions: start (game, engine godot/unity/unreal/other, folder), show (where it is: phase, progress, the next step with why it matters and how to test it), "
+        + "set (fill in the design: pitch, genre, audience, platform, core_loop, controls, art, audio, progression, scope, engine; pillars, mechanics, risks are lists, one per line, added to what is there), "
+        + "design (write GAME_DESIGN.md from the record; it lists what is still undecided and never overwrites a document the user wrote), "
+        + "scaffold (a first Godot 4 project: a square that moves with the arrow keys; it checks what it wrote and never replaces a file), "
+        + "step (mark a step done: a step that needs a file or a written answer is done only when that is there; a step for the person to do, like running the game, needs note with what they saw), "
+        + "decide (record a decision), advance (the next phase, once every step of this one is done). "
+        + "Teach as you go: say the next step, why it matters and how to test it, then wait for the person; do not run ahead or mark their steps done for them. "
+        + "It cannot run the engine: say so, and ask what happened when they do.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", description: "start, show, set, design, scaffold, step, decide or advance." },
+          game: { type: "string", description: "For start: the game's name." },
+          folder: { type: "string", description: "The game's folder in the workspace, like games/space-miner. Left out: the only game there is (start makes games/<name>)." },
+          engine: { type: "string", description: "godot, unity, unreal or other." },
+          pitch: { type: "string", description: "The game in one sentence." },
+          genre: { type: "string", description: "What kind of game it is." },
+          audience: { type: "string", description: "Who it is for." },
+          platform: { type: "string", description: "Where it runs: PC, phone, console, web." },
+          core_loop: { type: "string", description: "What the player does over and over, and what they get for it." },
+          controls: { type: "string", description: "How the player controls it." },
+          art: { type: "string", description: "What it looks like." },
+          audio: { type: "string", description: "What it sounds like." },
+          progression: { type: "string", description: "How the player gets further or stronger." },
+          scope: { type: "string", description: "What is in the first version and what is not." },
+          pillars: { type: "string", description: "The two or three feelings the game must give, one per line." },
+          mechanics: { type: "string", description: "What the player can do, one verb per line." },
+          risks: { type: "string", description: "What could stop it being finished, one per line." },
+          replace: { type: "boolean", description: "For set: replace the lists given instead of adding to them." },
+          step: { type: "string", description: "For step: the step's id (pitch, pillars, audience, loop, mechanics, design, project, run, greybox ...) or its words." },
+          note: { type: "string", description: "For step: what the person saw or did. Needed for the steps that are theirs." },
+          decision: { type: "string", description: "For decide: the decision, in words." }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "manage_goals",
       description:
         "The user's own professional-development goals, numbered G1, G2 ...: add one (title, why, category, target_on YYYY-MM-DD, "
@@ -2096,7 +2172,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, "git_commit", "git_branch", "git_init", "change_database"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, ...gameToolNames, ...projectToolNames, "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -2131,6 +2207,10 @@ const calendarTools = new Set(["list_events", "add_event", "remove_event"]);
 const businessTools = new Set<string>(businessToolNames);
 /** Offered when the request is about the person's own goals, flashcards, skills or achievements; see wantsGrowth. */
 const growthTools = new Set<string>(growthToolNames);
+/** Offered when the request is about making a game with the person; see wantsGameDev. */
+const gameDevTools = new Set<string>(gameToolNames);
+/** Offered when the request is about the state of a project - what is left, what is broken, what was decided; see wantsProjectNotes. */
+const projectNotesTools = new Set<string>(projectToolNames);
 /** Offered only when the request asks to resize, cut, turn, recolour or convert a picture the user already has; see wantsImageEdited. */
 const imageEditTools = new Set(["edit_image"]);
 /** Offered only when the request is about a video; see mentionsVideo. */
@@ -2210,7 +2290,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; projectNotes?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2233,6 +2313,8 @@ export function availableTools(
   const allowCalendar = options.calendar ?? true;
   const allowBusiness = options.business ?? true;
   const allowGrowth = options.growth ?? true;
+  const allowGameDev = options.gameDev ?? true;
+  const allowProjectNotes = options.projectNotes ?? true;
   const allowImageEdits = options.pictureEdits ?? true;
   const allowVideo = options.video ?? true;
   const allowMusicVideo = options.musicVideo ?? true;
@@ -2277,6 +2359,10 @@ export function availableTools(
     if (!allowBusiness && businessTools.has(name)) return false;
     // Goals, flashcards and the career log only when the request is about them; see wantsGrowth.
     if (!allowGrowth && growthTools.has(name)) return false;
+    // The game project only when the request is about making a game with the person; see wantsGameDev.
+    if (!allowGameDev && gameDevTools.has(name)) return false;
+    // The project record only when the request is about where a project stands; see wantsProjectNotes.
+    if (!allowProjectNotes && projectNotesTools.has(name)) return false;
     // Only when the request asks to edit a picture file; see wantsImageEdited.
     if (!allowImageEdits && imageEditTools.has(name)) return false;
     if (!allowVideo && videoTools.has(name)) return false;
@@ -5067,6 +5153,38 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return context.calendar.remove(found.event.id)
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
+    }
+    case "project_notes": {
+      const granted = commandsArmed() && !context.unattended;
+      const folders: ProjectFolders = {
+        resolve: (project) => {
+          const verdict = resolveForAccess(project, { granted, intent: "write", insideWorkspace: resolveInWorkspace });
+          return verdict.ok ? { ok: true, path: verdict.path } : { ok: false, reason: verdict.reason };
+        },
+        current: () => activeProject(context.sessionId),
+        withRecords: () => projectsWithRecords()
+      };
+      const made = runProjectTool("project_notes", call.arguments, folders, (context.now ?? (() => new Date()))());
+      return { ok: made.ok, content: made.content };
+    }
+    case "game_project": {
+      // Placed the way write_file places a file: in the workspace, or anywhere once machine access is on; an unattended run stays in the workspace.
+      const granted = commandsArmed() && !context.unattended;
+      const folders: GameFolders = {
+        resolve: (folder) => {
+          const verdict = resolveForAccess(folder, { granted, intent: "write", insideWorkspace: resolveInWorkspace });
+          return verdict.ok ? { ok: true, path: verdict.path } : { ok: false, reason: verdict.reason };
+        },
+        existing: () => {
+          const games = resolveInWorkspace("games");
+          if (!games || !existsSync(games)) return [];
+          try {
+            return readdirSync(games).filter((name) => existsSync(path.join(games, name, gameRecordFile))).map((name) => `games/${name}`);
+          } catch { return []; }
+        }
+      };
+      const made = runGameTool("game_project", call.arguments, folders, (context.now ?? (() => new Date()))());
+      return { ok: made.ok, content: made.content };
     }
     case "manage_goals":
     case "study_cards":

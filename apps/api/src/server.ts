@@ -103,6 +103,7 @@ import { growthAccessFor, runGrowthTool } from "./services/growthTools.js";
 import { readBook as readBusinessBook } from "./services/businessStore.js";
 import { readGrowth as readGrowthBook } from "./services/growthStore.js";
 import { businessDashboard, growthDashboard } from "./services/dashboards.js";
+import { projectsOverview } from "./services/projectRecordRecall.js";
 import { calendarAccessFor, maxEventNotesLength, maxEventTitleLength, readEventMoment } from "./services/calendarTools.js";
 import { addCalendarEvent, listEvents as listCalendarEvents, removeCalendarEvent } from "./services/calendarStore.js";
 import {
@@ -2617,6 +2618,14 @@ export function createApp(options: AppOptions = {}) {
     const sessionId = requireSessionId(req.query?.sessionId, res, req);
     if (!sessionId) return;
     res.json({ data: { dashboard: businessDashboard(readBusinessBook(sessionId), dayOf(new Date())) }, traceId: "trace-local" });
+  });
+
+  // The Projects screen: the record kept in each project's folder, and the games in progress. Read-only; the assistant
+  // keeps them in chat (project_notes, game_project), so the screen and the files can never disagree.
+  app.get("/v1/projects", (req, res) => {
+    const sessionId = requireSessionId(req.query?.sessionId, res, req);
+    if (!sessionId) return;
+    res.json({ data: projectsOverview(), traceId: "trace-local" });
   });
 
   app.get("/v1/growth", (req, res) => {

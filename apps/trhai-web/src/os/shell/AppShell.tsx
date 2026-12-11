@@ -55,6 +55,7 @@ const loaders: Record<ViewId, ReturnType<typeof dynamic>> = {
   music: dynamic(() => import("../views/MusicVideoView").then((module) => module.MusicVideoView), { loading: ViewLoading }),
   business: dynamic(() => import("../views/BusinessView").then((module) => module.BusinessView), { loading: ViewLoading }),
   growth: dynamic(() => import("../views/GrowthView").then((module) => module.GrowthView), { loading: ViewLoading }),
+  projects: dynamic(() => import("../views/ProjectsView").then((module) => module.ProjectsView), { loading: ViewLoading }),
   system: dynamic(() => import("../views/SystemView").then((module) => module.SystemView), { loading: ViewLoading }),
   network: dynamic(() => import("../views/NetworkView").then((module) => module.NetworkView), { loading: ViewLoading }),
   settings: dynamic(() => import("../views/SettingsView").then((module) => module.SettingsView), { loading: ViewLoading })

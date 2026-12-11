@@ -14,9 +14,9 @@ test("the tab is named after the workspace, and after the product alone on Home"
   for (const view of views) assert.ok(viewTitle(view.id).endsWith(name), view.id);
 });
 
-test("Business and Growth are workspaces of their own, and the first ten keep their Alt+number places", () => {
+test("Business, Growth and Projects are workspaces of their own, and the first ten keep their Alt+number places", () => {
   assert.deepEqual(views.slice(0, 10).map((view) => view.id), ["home", "chat", "voice", "memory", "files", "browser", "code", "tasks", "automation", "tools"]);
-  for (const id of ["business", "growth"] as const) {
+  for (const id of ["business", "growth", "projects"] as const) {
     const view = views.find((entry) => entry.id === id);
     assert.ok(view, id);
     assert.equal(view.group, "Work");

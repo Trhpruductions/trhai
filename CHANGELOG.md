@@ -8,6 +8,19 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.18)
 
+- **Guided game development and project notes** (docs/30): two tools, the 79th and 80th, and a Projects screen.
+  `game_project`: say "help me make a game in Godot" and it starts a record in `games/<name>/aethqorin-game.json`,
+  takes the game through seven phases (concept, design, prototype, systems, content, testing, release) in 21 small
+  steps, each with why it matters and how to test it, writes `GAME_DESIGN.md` from the answers (listing what is still
+  undecided, and never over a document you wrote: it writes `GAME_DESIGN.generated.md` beside it), and makes a first
+  Godot 4 project (a square that moves with the arrow keys) and checks what it wrote. A step that needs a file or a
+  written answer is done only when that is there; running the game and playtesting are yours, and are done only on
+  what you say you saw. `project_notes`: a record in any project's folder (`aethqorin-project.json`) of what it is,
+  what it is made with, what is still to do, what is known to be wrong, what is done and what was decided; a line
+  taken off is not marked done. The record, and a game in progress, come back with a request about that project, so
+  it is not explained twice. The **Projects** screen shows both, read-only. Not yet driven by a real model, and the
+  Godot project has not been opened in Godot (none is installed here).
+
 - **Voice: interrupt, hold to talk, pause, device pickers, a live conversation** (docs/30): the words *stop*, *pause*
   and *resume* / *I'm back*, said alone, are for the voice and never sent as requests (a request that merely begins
   with one, such as "stop the timer", still goes through); "Let me interrupt" (off until chosen) stops a reply when

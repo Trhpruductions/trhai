@@ -1305,6 +1305,41 @@ export function wantsGrowth(message: string): boolean {
   if (notMyGrowth.test(text) || asksWhatItIs.test(text) || wantsSomethingBuilt(text)) return false;
   return aGoalOfTheirs.test(text) || studyCards.test(text) || careerLog.test(text);
 }
+
+const notAGameProject = /\b(?:(?:browser|web|html|javascript|canvas|phaser)\s+games?|games?\s+(?:in|for|on)\s+(?:the\s+)?(?:browser|web)|(?:video\s+)?game\s+(?:night|stream|console|review|release\s+date|price)|play\s+(?:a\s+)?game)\b/i;
+const guidedGame = /\b(?:(?:help|teach|guide|walk)\s+me\s+(?:\w+\s+){0,4}?(?:make|making|create|creating|design|designing|plan|planning|develop|developing|build|building)\s+(?:\w+\s+){0,4}?games?\b|learn\s+(?:to\s+|how\s+to\s+)?(?:make|create|develop|design)\s+(?:\w+\s+){0,3}?games?\b|i\s+(?:want|wanna|would\s+like|need)\s+to\s+(?:make|create|design|develop)\s+(?:\w+\s+){0,4}?games?\b|(?:start|begin|set\s+up|create|make)\s+(?:\w+\s+){0,3}?game\s+(?:project|design)|game\s+design\s+doc(?:ument)?|\bgdd\b|game\s+project\b|\bgodot\b|(?:unity|unreal)\s+(?:game|project)|(?:next\s+step|where\s+(?:am|are)\s+(?:i|we))\s+(?:\w+\s+){0,3}?(?:in|on|with)\s+(?:my|our|the)\s+game\b|(?:my|our)\s+game(?:'s)?\s+(?:design|pitch|core\s+loop|mechanics|progress|phase|next\s+step))/i;
+const gameFilesAsked = /\b(?:game\s+design\s+doc(?:ument)?|\bgdd\b|(?:start|set\s+up|create|scaffold|make)\s+(?:\w+\s+){0,3}?(?:game|godot)\s+project\b)/i;
+
+/**
+ * Whether a request is about making a game with the person - a game design document, a Godot project, where they are
+ * in their game, or help learning to make one - so the game project tool is worth offering. Not a game to play in the
+ * browser (that is an app to build), not a question about what something is.
+ */
+export function wantsGameDev(message: string): boolean {
+  const text = message ?? "";
+  if (notAGameProject.test(text) || asksWhatItIs.test(text)) return false;
+  return guidedGame.test(text);
+}
+
+const notAProjectRecord = /\b(?:grocer(?:y|ies)|shopping|errands?|chores?|homework|bucket\s+list|to-?do\s+list\s+(?:app|template))\b/i;
+const aboutProjectRecord = /\b(?:project\s+(?:notes?|record|status|log|summary)|known\s+issues?|open\s+issues?|(?:bug|issue)\s+list|what(?:'s|\s+is)\s+(?:left|done|still\s+to\s+do|next)\s+(?:on|in|for|with)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|where\s+(?:are|am)\s+(?:we|i)\s+(?:on|with|in)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|(?:we|i)\s+(?:decided|chose|agreed)\s+(?:to|on|that)\b[^.?!\n]{0,80}\b(?:project|app|site|website|bot|game|server|mod|database|framework|library|api|backend|frontend|blog|shop|store|page|repo|code)\b|(?:log|record|note|write\s+down)\s+(?:a|the|this|that)\s+(?:\w+\s+){0,2}?decision|decision\s+log|(?:add|put)\s+[^.?!\n]{0,60}\s+to\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project(?:'s)?|app(?:'s)?)\s+(?:to-?do|todo|list|issues?|notes?))/i;
+
+/**
+ * Whether a request is about the state of a project - what is left to do, what is known to be wrong, what was decided -
+ * so the project record tool is worth offering. Not the person's own to-do list (that is wantsTodo), not a question about
+ * what something is.
+ */
+export function wantsProjectNotes(message: string): boolean {
+  const text = message ?? "";
+  if (notAProjectRecord.test(text) || asksWhatItIs.test(text)) return false;
+  return aboutProjectRecord.test(text);
+}
+
+/** A request that plainly asks for the game's files - the design document or a project - so a reply alone is not enough. */
+export function asksForGameFiles(message: string): boolean {
+  const text = message ?? "";
+  return !notAGameProject.test(text) && !asksWhatItIs.test(text) && gameFilesAsked.test(text);
+}
 /**
  * When a reminder is for, said as a time: a clock time ("at 3 pm", "at 15:30", "at noon", "at three o'clock") or a
  * stretch from now ("in twenty minutes", "in an hour"). Only where it is said as the time - "about the 3pm appointment"
