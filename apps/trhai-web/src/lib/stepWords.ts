@@ -33,6 +33,7 @@ const sentences: Record<string, string> = {
   study_cards: "Working on your flashcards",
   career_log: "Updating your career log",
   remove_growth_record: "Removing a record",
+  game_project: "Working on your game project",
   speak_to_file: "Turning text into audio",
   transcribe_file: "Transcribing the recording",
   plan_app: "Planning the app",
