@@ -142,6 +142,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   game_project: 2,
   // The project record: a small JSON file in the project's own folder; a line taken off a list is the person's decision.
   project_notes: 2,
+  // Packaging reads a project and writes one new zip into the workspace's exports folder, never over a file: level 2.
+  package_project: 2,
   transcribe_file: 2,
   write_file: 2,
   // A commit or a branch is ordinary development and undoable with git itself; nothing here pushes,

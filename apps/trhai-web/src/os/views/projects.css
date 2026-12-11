@@ -6,16 +6,16 @@
 .os-pj-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline; line-height: 1.4; overflow-wrap: anywhere; }
 .os-pj-list li > span:first-child { min-width: 2.2ch; text-align: right; }
 .os-pj-more { margin-top: 14px; }
-.os-pj-more summary { cursor: pointer; color: var(--os-dim, inherit); padding: 4px 0; }
+.os-pj-more summary { cursor: pointer; color: var(--os-text-2); padding: 4px 0; }
 .os-pj-more[open] .os-pj-list { margin-top: 10px; }
 .os-pj-folder { margin: 14px 0 0; overflow-wrap: anywhere; }
-.os-pj-meter { height: 8px; border-radius: 999px; background: rgb(255 255 255 / 0.08); overflow: hidden; margin: 4px 0 12px; }
-.os-pj-meter > span { display: block; height: 100%; background: var(--os-accent, #3bd4ff); border-radius: inherit; }
+.os-pj-meter { height: 8px; border-radius: var(--os-r-pill); background: rgba(128, 168, 255, 0.14); box-shadow: inset 0 0 0 1px var(--os-line); overflow: hidden; margin: 4px 0 12px; }
+.os-pj-meter > span { display: block; height: 100%; background: linear-gradient(90deg, var(--os-ok), var(--os-accent)); border-radius: inherit; }
 .os-pj-phases { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-.os-pj-phases li { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.1); font-size: 0.85em; text-transform: capitalize; }
-.os-pj-phases li.now { border-color: var(--os-accent, #3bd4ff); box-shadow: inset 0 0 0 1px var(--os-accent, #3bd4ff); }
+.os-pj-phases li { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: var(--os-r-md); border: 1px solid var(--os-line-2); font-size: var(--os-fs-sm); text-transform: capitalize; }
+.os-pj-phases li.now { border-color: var(--os-accent); box-shadow: inset 0 0 0 1px var(--os-accent); }
 .os-pj-phases li.done { opacity: 0.7; }
-.os-pj-next { display: grid; gap: 6px; padding: 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / 0.1); background: rgb(255 255 255 / 0.03); }
+.os-pj-next { display: grid; gap: 6px; padding: var(--os-3) var(--os-4); border-radius: var(--os-r-md); border: 1px solid var(--os-line-2); background: var(--os-surface); }
 .os-pj-next p { margin: 0; line-height: 1.45; }
 .os-pj-next .os-btn { justify-self: start; margin-top: 4px; }
 @media (max-width: 720px) { .os-pj-cols { grid-template-columns: minmax(0, 1fr); } }
