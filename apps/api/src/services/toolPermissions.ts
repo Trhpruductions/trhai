@@ -149,6 +149,9 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   git_commit: 2,
   git_branch: 2,
   git_init: 2,
+  // The one git tool that leaves the PC: held for a yes that names the remote and the branch. Never forces,
+  // never deletes a remote branch, never runs a program the repository names, never handles a password (gitPush.ts).
+  git_push: 4,
   // Targeted rather than wholesale, so if anything it is the safer of the two:
   // it changes the text it was given and cannot silently drop the rest of a file.
   edit_file: 2,

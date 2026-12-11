@@ -50,6 +50,7 @@ const sentences: Record<string, string> = {
   git_log: "Reading the git history",
   git_diff: "Reading the changes",
   git_commit: "Committing the changes",
+  git_push: "Pushing your commits",
   git_branch: "Working with branches",
   git_init: "Starting a git repository",
   list_databases: "Listing the databases",
