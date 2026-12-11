@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiBaseUrl, apiFetch, requestHeaders } from "../lib/api";
-import { concatSamples, encodeWav, resampleMono } from "../lib/wav";
+import { encodeWav, resampleMono } from "../lib/wav";
+import { CaptureBuffer } from "../lib/captureBuffer";
 import { whyNotListen } from "../lib/speechInput";
+import { audioConstraint, systemDefault } from "../lib/audioDevices";
 
 // The microphone, read and transcribed locally and nowhere else.
 //
@@ -40,8 +42,16 @@ export type MicrophoneState = {
   start: () => Promise<void>;
   /** Stops the microphone and resolves with what was said, or null. */
   stop: () => Promise<string | null>;
-  /** Hands-free: mark where the current utterance began. */
-  markUtteranceStart: () => void;
+  /**
+   * Hands-free: mark where the current utterance began. `rewindMs` puts the mark that far back, because the detector
+   * is only sure it was speech a moment after it began.
+   */
+  markUtteranceStart: (rewindMs?: number) => void;
+  /**
+   * Hands-free: keep listening for as long as it takes, holding only the last moments until a sentence starts. Set it
+   * before start(); without it everything is kept, up to a minute, for tap to start and tap to stop.
+   */
+  setContinuous: (on: boolean) => void;
   /** Hands-free: transcribe since the mark, leaving the microphone open. */
   takeUtterance: () => Promise<string | null>;
 };
@@ -52,8 +62,14 @@ const release = 0.12;
 
 /** Long enough for a spoken command, short enough that nothing runs away. */
 const maxCaptureSeconds = 60;
+/** Hands-free keeps this much of what came before a sentence was recognised, so its first syllable is not lost. */
+const preRollSeconds = 1.5;
 
-export function useMicrophone(): MicrophoneState {
+/**
+ * `deviceId` is the microphone the person chose, or empty for the system default. A chosen one that has been
+ * unplugged falls back to the default, and says so.
+ */
+export function useMicrophone(deviceId: string = systemDefault): MicrophoneState {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [amplitude, setAmplitude] = useState(0);
@@ -67,9 +83,9 @@ export function useMicrophone(): MicrophoneState {
   const processor = useRef<ScriptProcessorNode | null>(null);
   const frame = useRef<number | null>(null);
   const smoothed = useRef(0);
-  const captured = useRef<Float32Array[]>([]);
+  const captured = useRef<CaptureBuffer | null>(null);
   const capturedRate = useRef(0);
-  const capturedLength = useRef(0);
+  const continuous = useRef(false);
   /**
    * Where the current hands-free utterance began, as a sample offset.
    *
@@ -127,10 +143,10 @@ export function useMicrophone(): MicrophoneState {
     void context.current?.close().catch(() => { /* already closed */ });
     context.current = null;
 
-    const samples = concatSamples(captured.current);
+    const samples = captured.current?.all() ?? new Float32Array(0);
     const rate = capturedRate.current;
-    captured.current = [];
-    capturedLength.current = 0;
+    captured.current = null;
+    utteranceStart.current = null;
     smoothed.current = 0;
     setAmplitude(0);
     setListening(false);
@@ -188,10 +204,14 @@ export function useMicrophone(): MicrophoneState {
     }
   }, [listening, teardown, transcriptionAvailable, transcriptionReason]);
 
-  /** Mark the start of an utterance at the current position in the capture. */
-  const markUtteranceStart = useCallback(() => {
-    utteranceStart.current = capturedLength.current;
+  /** Mark the start of an utterance at the current position in the capture, a little earlier if asked. */
+  const markUtteranceStart = useCallback((rewindMs = 0) => {
+    const buffer = captured.current;
+    if (!buffer) return;
+    utteranceStart.current = Math.max(0, buffer.end - Math.round((capturedRate.current * rewindMs) / 1000));
   }, []);
+
+  const setContinuous = useCallback((on: boolean) => { continuous.current = on; }, []);
 
   /**
    * Transcribe everything captured since the mark, leaving the mic open.
@@ -207,16 +227,15 @@ export function useMicrophone(): MicrophoneState {
     if (from === null || transcriptionAvailable !== true) return null;
 
     const rate = capturedRate.current;
-    if (!rate) return null;
+    const buffer = captured.current;
+    if (!rate || !buffer) return null;
 
-    const all = concatSamples(captured.current);
-    const slice = all.subarray(Math.min(from, all.length));
+    const slice = buffer.from(from);
     if (slice.length === 0) return null;
 
-    // The buffer is trimmed to what has not been transcribed yet, so a long
-    // conversation does not grow one array until the cap silently truncates it.
-    captured.current = [all.subarray(all.length)];
-    capturedLength.current = 0;
+    // What has been taken is let go, so a long conversation does not keep growing one buffer. Audio that arrives
+    // while this is being transcribed is kept for the next sentence.
+    buffer.dropBefore(buffer.end);
 
     setTranscribing(true);
     try {
@@ -255,7 +274,17 @@ export function useMicrophone(): MicrophoneState {
     }
 
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let media: MediaStream;
+      try {
+        media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint(deviceId) });
+      } catch (caught) {
+        // The microphone that was chosen is not there any more (unplugged, or another program holds it): use the
+        // system's own rather than leaving the person with nothing, and say so.
+        const missing = caught instanceof DOMException && (caught.name === "OverconstrainedError" || caught.name === "NotFoundError");
+        if (deviceId === systemDefault || !missing) throw caught;
+        media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint(systemDefault) });
+        setError("The microphone you chose was not found, so the system's own is being used.");
+      }
       stream.current = media;
 
       const audio = new AudioContext();
@@ -273,21 +302,19 @@ export function useMicrophone(): MicrophoneState {
       // would have to be taught to emit, for a node that only copies floats
       // into an array. Every current browser still supports this, and the
       // deprecation has no removal date.
-      captured.current = [];
-      capturedLength.current = 0;
+      const buffer = new CaptureBuffer(audio.sampleRate * maxCaptureSeconds, Math.round(audio.sampleRate * preRollSeconds));
+      captured.current = buffer;
+      utteranceStart.current = null;
       capturedRate.current = audio.sampleRate;
       const capture = audio.createScriptProcessor(4096, 1, 1);
       processor.current = capture;
 
-      const maxSamples = audio.sampleRate * maxCaptureSeconds;
       capture.onaudioprocess = (event) => {
-        if (capturedLength.current >= maxSamples) return;
         // Copied, not referenced: the event's buffer is reused by the audio
         // thread on the next callback, so keeping it would give a recording
         // of the same fraction of a second repeated end to end.
         const chunk = new Float32Array(event.inputBuffer.getChannelData(0));
-        captured.current.push(chunk);
-        capturedLength.current += chunk.length;
+        buffer.push(chunk, continuous.current, utteranceStart.current);
       };
 
       source.connect(capture);
@@ -338,7 +365,7 @@ export function useMicrophone(): MicrophoneState {
       );
       teardown();
     }
-  }, [listening, teardown, transcriptionAvailable, transcriptionReason]);
+  }, [listening, teardown, transcriptionAvailable, transcriptionReason, deviceId]);
 
   // Closing the tab or navigating away must release the device. Tears the
   // graph down directly rather than going through stop(), which would try to
@@ -347,6 +374,7 @@ export function useMicrophone(): MicrophoneState {
 
   return {
     markUtteranceStart,
+    setContinuous,
     takeUtterance,
     supported,
     listening,

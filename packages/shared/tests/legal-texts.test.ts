@@ -23,7 +23,7 @@ const fingerprints: Record<string, string> = {
   "privacy@2026-11-29": "f889594495d05f79",
   "terms@2026-11-29": "e7bbe75403806851",
   "refunds@2026-11-29": "9dc6656ecf53d07f",
-  "storage@2026-11-29": "bc31b8ad090e361c",
+  "storage@2026-12-10": "510a56a9dd9573c1",
   "ai@2026-11-29": "22584669611c4cc1"
 };
 

@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Version 2026-11-29. In effect from 2026-11-05.*
+*Version 2026-12-10. In effect from 2026-11-05.*
 
 AETHQORIN sets no cookies. This lists the small settings it keeps in its window, why, and how to change them.
 
@@ -45,6 +45,8 @@ These are kept only if you allow it. If you do not, the app works the same, and 
 | `trhai.os.slim.v1`, `trhai.home.layout.v1` | Whether the sidebar is narrow, and how the Home screen is arranged. | Local storage. | You change them, or change this choice. |
 | `trhai.personality.v1`, `trhai.marketplace.v1` | The assistant personality and the agent you chose. | Local storage. | You change them, or change this choice. |
 | `trhai.voice.v1`, `trhai.speech.enabled.v1`, `trhai.cues.enabled.v1` | The voice you picked, and whether replies are spoken and sounds are played. | Local storage. | You change them, or change this choice. |
+| `trhai.voice.setup.v1` | How you talk to AETHQORIN: the microphone and speaker you chose (their device ids, not any sound), and whether hold to talk and interrupting are on. | Local storage. | You change them, or change this choice. |
+| `trhai.scene.v1` | Whether the lit scene behind the assistant is shown while it works. | Local storage. | You change it, or change this choice. |
 
 ## 5. Changing your choice
 

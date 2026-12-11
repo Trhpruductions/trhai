@@ -71,7 +71,9 @@ export function storageDocument(facts: LegalFacts): LegalDocument {
               ["`trhai.accent.v1`, `trhai.backdrop.v1`", "Your accent colour and background.", "Local storage.", "You change them, or change this choice."],
               ["`trhai.os.slim.v1`, `trhai.home.layout.v1`", "Whether the sidebar is narrow, and how the Home screen is arranged.", "Local storage.", "You change them, or change this choice."],
               ["`trhai.personality.v1`, `trhai.marketplace.v1`", "The assistant personality and the agent you chose.", "Local storage.", "You change them, or change this choice."],
-              ["`trhai.voice.v1`, `trhai.speech.enabled.v1`, `trhai.cues.enabled.v1`", "The voice you picked, and whether replies are spoken and sounds are played.", "Local storage.", "You change them, or change this choice."]
+              ["`trhai.voice.v1`, `trhai.speech.enabled.v1`, `trhai.cues.enabled.v1`", "The voice you picked, and whether replies are spoken and sounds are played.", "Local storage.", "You change them, or change this choice."],
+              ["`trhai.voice.setup.v1`", "How you talk to AETHQORIN: the microphone and speaker you chose (their device ids, not any sound), and whether hold to talk and interrupting are on.", "Local storage.", "You change them, or change this choice."],
+              ["`trhai.scene.v1`", "Whether the lit scene behind the assistant is shown while it works.", "Local storage.", "You change it, or change this choice."]
             ]
           }
         ]
