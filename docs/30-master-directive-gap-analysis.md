@@ -20,7 +20,7 @@ microphone or card.
 | Microphone and speaker device selection | Built 2026-12-10 | `audioDevices.ts`, `useAudioDevices`; a missing microphone falls back to the system's and says so; the speaker can be moved for the neural voice where the browser has setSinkId |
 | Voice transcripts and live transcription on screen | Built 2026-12-10 | a Conversation panel (the last eight turns, the reply as it is written) and a "just heard" line; whisper returns whole sentences, so there is no word-by-word text while speaking |
 | Voice settings (voice, speed) | Partly | five voices for audio files; check what the voice screen exposes |
-| Project awareness | Partly | 0.1.16 recalls memories for the project in hand; no project workspace record (name, stack, tasks done, tasks open, decisions) |
+| Project awareness | Built 2026-12-10 (`project_notes`), no model has driven it yet | 0.1.16 recalls memories for the project in hand; the record (what it is, stack, to do, known issues, done, decisions) lives in the project's own folder, comes back with a request about that project, and is shown on the Projects screen |
 | File read, create, edit | Built | tools, with a 30-day copy before a file outside the workspace changes |
 | Commands, tests, git (status, log, diff, commit, branch; never push) | Built | run_command needs machine access (on by default); run_tests; audit_dependencies (0.1.17) |
 | Permission levels, confirmations, activity log | Built | four levels; Settings, Activity |
