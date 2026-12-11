@@ -26,7 +26,7 @@ export const legalVersions = {
   terms: "2026-11-29",
   privacy: "2026-11-29",
   refunds: "2026-11-29",
-  storage: "2026-11-29",
+  storage: "2026-12-10",
   ai: "2026-11-29"
 } as const;
 

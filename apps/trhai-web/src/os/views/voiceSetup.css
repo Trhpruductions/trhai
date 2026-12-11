@@ -1,0 +1,16 @@
+/* How you talk, and the conversation, on the Voice screen. */
+
+.os-vs { display: grid; gap: var(--os-3); }
+.os-vs-row { display: flex; align-items: center; justify-content: space-between; gap: var(--os-3); }
+.os-vs-text { display: grid; gap: 2px; min-width: 0; }
+.os-vs-text .os-small { overflow-wrap: anywhere; }
+.os-vs-label { font-weight: 600; }
+.os-vs-note { margin: 0; overflow-wrap: anywhere; }
+.os-vs select.os-input { width: 100%; min-width: 0; }
+
+.os-vt { display: grid; gap: var(--os-3); }
+.os-vt-heard { display: grid; gap: 2px; margin: 0; padding: var(--os-2) var(--os-3); border-radius: var(--os-r-md); border: 1px solid var(--os-accent-line); background: var(--os-accent-soft); overflow-wrap: anywhere; }
+.os-vt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--os-2); max-height: 320px; overflow-y: auto; }
+.os-vt-list li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.os-vt-list li.you { padding-left: var(--os-3); border-left: 2px solid var(--os-accent-line); }
+.os-vt-list li.ai { padding-left: var(--os-3); border-left: 2px solid var(--os-line-3); color: var(--os-text-2); }

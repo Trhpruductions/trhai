@@ -5,6 +5,7 @@ import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
 import { useAssistantState, useLevels, useVoice } from "../state/assistant";
 import { useSystem } from "../state/system";
+import { VoiceSetupPanel, VoiceTranscript } from "./VoiceSetupPanel";
 import "./views.css";
 
 // Talking to AETHQORIN. Everything here is the real voice pipeline: the
@@ -47,11 +48,12 @@ function InputMeter() {
 }
 
 export function VoiceView() {
-  const { mic, speech, toggleMic, handsFree, setHandsFree } = useVoice();
+  const { mic, speech, toggleMic, handsFree, setHandsFree, setup, paused, setPaused, micDown, micUp } = useVoice();
   const { draft, lastAsked, lastReply, busy, status, steps } = useAssistantState();
   const { stt } = useSystem();
 
-  const state = mic.transcribing ? "Processing" : mic.listening ? "Listening" : speech.speaking ? "Speaking" : busy ? "Thinking" : "Mic ready";
+  const state = paused ? "Paused" : mic.transcribing ? "Processing" : mic.listening ? "Listening" : speech.speaking ? "Speaking" : busy ? "Thinking" : "Mic ready";
+  const talking = speech.speaking || speech.preparing;
   const recognitionReady = mic.supported && mic.transcriptionAvailable !== false;
 
   return (
@@ -61,6 +63,14 @@ export function VoiceView() {
         <>
           <button type="button" className={`os-btn${handsFree ? " on" : ""}`} disabled={!recognitionReady} onClick={() => setHandsFree(!handsFree)} aria-pressed={handsFree}>
             <Icon name="wave" size={16} />Hands-free {handsFree ? "on" : "off"}
+          </button>
+          {talking ? (
+            <button type="button" className="os-btn" onClick={() => speech.stop()}>
+              <Icon name="stop" size={16} />Stop talking
+            </button>
+          ) : null}
+          <button type="button" className={`os-btn${paused ? " on" : ""}`} onClick={() => setPaused(!paused)} aria-pressed={paused}>
+            <Icon name={paused ? "mic" : "stop"} size={16} />{paused ? "Resume" : "Pause"}
           </button>
           <button type="button" className={`os-btn${speech.enabled ? " on" : ""}`} disabled={speech.engine === "none"} onClick={() => speech.setEnabled(!speech.enabled)} aria-pressed={speech.enabled}>
             <Icon name={speech.enabled ? "speaker" : "speakerOff"} size={16} />Read replies aloud
@@ -77,22 +87,38 @@ export function VoiceView() {
             <p className="os-dim">
               {!mic.supported ? "This browser exposes no microphone."
                 : mic.error ? mic.error
-                  : handsFree ? "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and never listens while it speaks."
-                    : mic.listening ? "Speak, then press the button again - or pause - to send."
-                      : "Press the button and speak. Your voice is transcribed on this PC and never uploaded."}
+                  : paused ? "Paused. Say resume, or press the microphone, to carry on."
+                    : handsFree ? (setup.interrupt
+                      ? "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and stops talking if you talk over it."
+                      : "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and never listens while it speaks.")
+                      : setup.pushToTalk ? (mic.listening ? "Listening while you hold. Let go to send." : "Hold the button, or Alt+M, while you speak. Let go to send.")
+                        : mic.listening ? "Speak, then press the button again - or pause - to send."
+                          : "Press the button and speak. Your voice is transcribed on this PC and never uploaded."}
             </p>
           </div>
           <button
             type="button"
             className={`os-voice-button${mic.listening ? " live" : ""}`}
             disabled={!mic.supported || mic.transcribing}
-            onClick={() => void toggleMic()}
+            // Hold to talk: the microphone is open while the button is held. Otherwise a press toggles, as before.
+            {...(setup.pushToTalk && !handsFree
+              ? {
+                onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => { event.currentTarget.setPointerCapture?.(event.pointerId); void micDown(); },
+                onPointerUp: () => void micUp(),
+                onPointerCancel: () => void micUp(),
+                onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); void micDown(); } },
+                onKeyUp: (event: React.KeyboardEvent<HTMLButtonElement>) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); void micUp(); } }
+              }
+              : { onClick: () => void toggleMic() })}
             aria-pressed={mic.listening}
           >
             <Icon name={mic.listening ? "stop" : "mic"} size={26} />
-            <span>{mic.transcribing ? "Transcribing…" : mic.listening ? "Stop and send" : "Start speaking"}</span>
+            <span>{mic.transcribing ? "Transcribing…"
+              : handsFree && mic.listening ? "Turn hands-free off"
+                : setup.pushToTalk ? (mic.listening ? "Release to send" : "Hold to talk")
+                  : mic.listening ? "Stop and send" : "Start speaking"}</span>
           </button>
-          <span className="os-faint os-small">Shortcut: <kbd className="os-kbd">Alt</kbd>+<kbd className="os-kbd">M</kbd></span>
+          <span className="os-faint os-small">Shortcut: <kbd className="os-kbd">Alt</kbd>+<kbd className="os-kbd">M</kbd>{setup.pushToTalk ? " (hold)" : ""}</span>
         </section>
 
         <div className="os-voice-side">
@@ -138,6 +164,10 @@ export function VoiceView() {
               </p>
             </div>
           </section>
+
+          <VoiceTranscript />
+
+          <VoiceSetupPanel />
 
           <VoicePicker
             choice={speech.voice}

@@ -6,7 +6,21 @@ copy installs by itself) - that file is the source for the released sections bel
 "What's new" reads it too. Unreleased work is listed here first, by pull request, newest at the top.
 Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
-## Unreleased (on master, after v0.1.17)
+## Unreleased (on master, after v0.1.18)
+
+- **Voice: interrupt, hold to talk, pause, device pickers, a live conversation** (docs/30): the words *stop*, *pause*
+  and *resume* / *I'm back*, said alone, are for the voice and never sent as requests (a request that merely begins
+  with one, such as "stop the timer", still goes through); "Let me interrupt" (off until chosen) stops a reply when
+  the person talks over it, loud and held so a cough does not; hold Alt+M or the Voice button to talk, and a tap
+  under 350 ms sends nothing; Pause and Resume; Escape also quiets a reply being read; microphone and speaker
+  pickers (a missing microphone falls back to the system's and says so); a Conversation panel and a "just heard"
+  line. **Fixed:** hands-free kept every sample until a sentence was sent and stopped capturing at 60 seconds, so a
+  minute of quiet, or one long spoken reply, left the microphone open but deaf; it now keeps a rolling pre-roll
+  (`CaptureBuffer`) and cuts each sentence from slightly before it was noticed. The scene switch (`trhai.scene.v1`)
+  had been missing from the optional-storage list and the storage text; both now name it and the new voice setup
+  (`trhai.voice.setup.v1`), and the storage text is version 2026-12-10. Not tried on a real microphone.
+
+## v0.1.18 - 2026-12-10 (required)
 
 - **Business, picture-editing and growth tools, and two screens** (#252, tools 68 to 78): `manage_contacts`,
   `manage_invoices` (quotes too), `manage_ledger`, `track_time` and `remove_business_record`; `edit_image`
