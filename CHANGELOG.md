@@ -8,6 +8,16 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
 
 ## Unreleased (on master, after v0.1.18)
 
+- **Push to a git remote** (docs/30, the 82nd tool, an external action): "push my changes to GitHub" holds the push for a
+  yes to a question that names the remote, its address (any login stripped), the branch and how many commits would go,
+  read from the repository without touching the network. It never forces, never deletes a remote branch, sends only
+  commits, and refuses a repository whose own settings name a credential helper, an ssh command, an askpass program or
+  a proxy (or a remote that is a program, `ext::`). It never asks for, reads or stores a password or token: git is told
+  never to ask, so with no saved sign-in it fails plainly and you sign in with your own git tool. Afterwards it asks the
+  remote what it holds, so "pushed" means the remote has the commit. A scheduled run never pushes. **The privacy text
+  (section 4) and the AI text (what can leave your PC) now name it; both are version 2026-12-11, so accounts are asked
+  to read them again.** Tried against a bare repository on disk, not a real GitHub account.
+
 - **Guided game development and project notes** (docs/30): two tools, the 79th and 80th, and a Projects screen.
   `game_project`: say "help me make a game in Godot" and it starts a record in `games/<name>/aethqorin-game.json`,
   takes the game through seven phases (concept, design, prototype, systems, content, testing, release) in 21 small

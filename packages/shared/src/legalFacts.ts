@@ -24,10 +24,10 @@ export type Fact<T> = T | null;
  */
 export const legalVersions = {
   terms: "2026-11-29",
-  privacy: "2026-11-29",
+  privacy: "2026-12-11",
   refunds: "2026-11-29",
   storage: "2026-12-10",
-  ai: "2026-11-29"
+  ai: "2026-12-11"
 } as const;
 
 export type LegalVersionKey = keyof typeof legalVersions;

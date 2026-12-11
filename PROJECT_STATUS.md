@@ -9,7 +9,7 @@ shared truth for everyone working on AETHQORIN (people, Claude, VS Code): read t
 through the app, the prompts, the legal texts, the release notes and these documents (P8-5, done); the
 installed program's identity (installer, folder, appId) still reads TRH AI until P8-6 tests an update.
 AETHQORIN is a local-first Windows assistant: Electron shell, Express API, Next web app, its own llama.cpp
-engine, 81 tools, free for everyone. **Released: 0.1.17 (2026-12-10, required).** Five required releases
+engine, 82 tools, free for everyone. **Released: 0.1.17 (2026-12-10, required).** Five required releases
 shipped in three days: 0.1.13 (2026-12-08: task-to-model routing, steps, the rename, picture making, git and
 tests from chat, the light theme, invitations), 0.1.14 (2026-12-08: writing as long as asked, nothing
 forgotten), 0.1.15 (2026-12-09: database tools), 0.1.16 (2026-12-09: project recall, updates found
@@ -60,7 +60,7 @@ takes each required release by itself, and from 0.1.16 so does a copy built from
   that could not be done shown as Failed with the reason; a schedule changed or paused from chat.
 - App building: a described app becomes a running zero-dependency Node app, verified by its own smoke
   tests before it is called built; run and stop.
-- Development work from chat: git status, log, diff, commit, branch and init (never a push); a project's
+- Development work from chat: git status, log, diff, commit, branch and init, and a push held for a yes (`git_push`, never forced); a project's
   own tests run and reported as passed and failed; a copy kept for 30 days before a file outside the
   workspace is changed.
 - Media: motion-graphics videos, music videos from an mp3, media conversion, text to audio in five voices,

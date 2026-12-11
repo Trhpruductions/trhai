@@ -170,7 +170,7 @@ test("a server that cannot be reached, or that has no sign-in, fails plainly and
 });
 
 test("a scheduled run with nobody watching never pushes", async () => {
-  const { dir } = pair("unattended");
+  pair("unattended");
   const result = await runTool({ name: "git_push", arguments: { repository: "unattended" } }, ctx({ unattended: true, confirmedActions: new Set(["git_push"]) }));
   assert.equal(result.ok, false);
   assert.match(result.content, /nobody watching/);

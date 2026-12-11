@@ -20,11 +20,11 @@ import {
  * A fact the owner supplies changes the words too, and so is the same kind of change.
  */
 const fingerprints: Record<string, string> = {
-  "privacy@2026-11-29": "f889594495d05f79",
+  "privacy@2026-12-11": "ad2d9776aeecacb6",
   "terms@2026-11-29": "e7bbe75403806851",
   "refunds@2026-11-29": "9dc6656ecf53d07f",
   "storage@2026-12-10": "510a56a9dd9573c1",
-  "ai@2026-11-29": "22584669611c4cc1"
+  "ai@2026-12-11": "0126272d08cf1860"
 };
 
 const fingerprint = (id: LegalDocId) => createHash("sha256").update(canonicalTextOf(legalDocument(id))).digest("hex").slice(0, 16);
