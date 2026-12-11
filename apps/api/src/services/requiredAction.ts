@@ -1,6 +1,6 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
-  asksForGameFiles, wantsProjectNotes, mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsGrowth, wantsCalendar, wantsMediaConverted, wantsImageEdited,
+  asksForGameFiles, wantsProjectNotes, wantsProjectPackaged, mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsGrowth, wantsCalendar, wantsMediaConverted, wantsImageEdited,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
@@ -58,6 +58,8 @@ export function actionAskedFor(question: string): ActionFamily | null {
   // "write me a game design document" answered in the reply leaves no file, and no record to carry on from.
   if (asksForGameFiles(text)) return { tools: ["game_project"], lookups: ["list_files"] };
   if (wantsBusiness(text)) return { tools: ["manage_contacts", "manage_invoices", "manage_ledger", "track_time"], lookups: moment };
+  // "zip my app so I can upload it" answered in words leaves no zip, and a made-up path to one.
+  if (wantsProjectPackaged(text)) return { tools: ["package_project"], lookups: ["list_files"] };
   // "what's left on the shop app" and "we decided to use SQLite for the bot" are about the project's record, not the person's own list.
   if (wantsProjectNotes(text)) return { tools: ["project_notes"], lookups: [] };
   if (wantsTodo(text)) return { tools: ["list_tasks", "add_task", "complete_task", "remove_task"], lookups: [] };

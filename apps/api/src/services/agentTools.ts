@@ -73,6 +73,7 @@ import { growthToolNames, runGrowthTool, type GrowthAccess, type GrowthToolName 
 import { gameToolNames, runGameTool, type GameFolders } from "./gameDevTools.js";
 import { projectToolNames, runProjectTool, type ProjectFolders } from "./projectRecordTools.js";
 import { projectsWithRecords } from "./projectRecordRecall.js";
+import { packageProject } from "./packageProject.js";
 import { recordFileName as gameRecordFile } from "./gameDev.js";
 import { businessToolNames, runBusinessTool, type BusinessAccess, type BusinessToolName } from "./businessTools.js";
 import {
@@ -1601,6 +1602,24 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "package_project",
+      description:
+        "Puts a project folder into one zip file, ready to upload to a host or send to someone. The zip goes in the workspace's exports folder, never over an earlier one, "
+        + "with the project's files at the top of the zip (what a static host expects). It opens the zip again and reads every file back to check it, and leaves out dependencies "
+        + "(node_modules), caches, .git and anything that looks like a secret (.env files, private keys, .npmrc): it says what it left out. "
+        + "It does not upload anything or deploy: say so, and say the zip is what to upload.",
+      parameters: {
+        type: "object",
+        properties: {
+          project: { type: "string", description: "The project's folder, like shop-app or games/moon-miner. Left out: the project the conversation is working in." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "project_notes",
       description:
         "A project's own record, kept in the project's folder (aethqorin-project.json): what it is (purpose), what it is made with (stack), what is still to do, "
@@ -2172,7 +2191,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
 const writingTools = new Set([
   "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
-  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, ...gameToolNames, ...projectToolNames, "git_commit", "git_branch", "git_init", "change_database"
+  "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, ...gameToolNames, ...projectToolNames, "package_project", "git_commit", "git_branch", "git_init", "change_database"
 ]);
 
 /**
@@ -2209,6 +2228,8 @@ const businessTools = new Set<string>(businessToolNames);
 const growthTools = new Set<string>(growthToolNames);
 /** Offered when the request is about making a game with the person; see wantsGameDev. */
 const gameDevTools = new Set<string>(gameToolNames);
+/** Offered when the request is to put a project into one zip to upload or send; see wantsProjectPackaged. */
+const packagingTools = new Set<string>(["package_project"]);
 /** Offered when the request is about the state of a project - what is left, what is broken, what was decided; see wantsProjectNotes. */
 const projectNotesTools = new Set<string>(projectToolNames);
 /** Offered only when the request asks to resize, cut, turn, recolour or convert a picture the user already has; see wantsImageEdited. */
@@ -2290,7 +2311,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; projectNotes?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2315,6 +2336,7 @@ export function availableTools(
   const allowGrowth = options.growth ?? true;
   const allowGameDev = options.gameDev ?? true;
   const allowProjectNotes = options.projectNotes ?? true;
+  const allowPackaging = options.packaging ?? true;
   const allowImageEdits = options.pictureEdits ?? true;
   const allowVideo = options.video ?? true;
   const allowMusicVideo = options.musicVideo ?? true;
@@ -2363,6 +2385,8 @@ export function availableTools(
     if (!allowGameDev && gameDevTools.has(name)) return false;
     // The project record only when the request is about where a project stands; see wantsProjectNotes.
     if (!allowProjectNotes && projectNotesTools.has(name)) return false;
+    // Packaging only when the request is to put a project into one file; see wantsProjectPackaged.
+    if (!allowPackaging && packagingTools.has(name)) return false;
     // Only when the request asks to edit a picture file; see wantsImageEdited.
     if (!allowImageEdits && imageEditTools.has(name)) return false;
     if (!allowVideo && videoTools.has(name)) return false;
@@ -5153,6 +5177,21 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return context.calendar.remove(found.event.id)
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
+    }
+    case "package_project": {
+      const granted = commandsArmed() && !context.unattended;
+      const given = requireString(call.arguments.project ?? call.arguments.folder) ?? activeProject(context.sessionId) ?? "";
+      if (!given) return { ok: false, content: "package_project needs the project's folder, in project. Nothing was packaged." };
+      const source = resolveForAccess(given, { granted, intent: "read", insideWorkspace: resolveInWorkspace });
+      if (!source.ok) return { ok: false, content: `${source.reason} Nothing was packaged.` };
+      const workspace = resolveInWorkspace(".");
+      if (workspace && path.resolve(source.path) === path.resolve(workspace)) {
+        return { ok: false, content: "That is the whole workspace, not a project. Name the project's folder. Nothing was packaged." };
+      }
+      const exportsDir = resolveInWorkspace("exports");
+      if (!exportsDir) return { ok: false, content: "The exports folder could not be placed in the workspace. Nothing was packaged." };
+      const made = packageProject({ source: source.path, label: given, outDir: exportsDir, shownOutDir: "exports", now: (context.now ?? (() => new Date()))() });
+      return { ok: made.ok, content: made.content, ...(made.file ? { path: made.file } : {}) };
     }
     case "project_notes": {
       const granted = commandsArmed() && !context.unattended;
