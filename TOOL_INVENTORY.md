@@ -2,16 +2,16 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **79 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **80 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
 video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
 tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`), and
 `audit_dependencies` of 2026-12-09, and the five business tools of 2026-12-10 (`manage_contacts`,
 `manage_invoices`, `manage_ledger`, `track_time`, `remove_business_record`) `edit_image`, and the four growth tools (`manage_goals`, `study_cards`, `career_log`,
-`remove_growth_record`) of the same day, and `game_project` (guided game development) after 0.1.18.
+`remove_growth_record`) of the same day, and `game_project` (guided game development) and `project_notes` (a project's record) after 0.1.18.
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (32) read and report; **2 development** (36) create and change in the workspace;
+Permission levels: **1 safe** (32) read and report; **2 development** (37) create and change in the workspace;
 **3 destructive** (9) ask the person first; **4 external** (2) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
@@ -102,6 +102,7 @@ when a request plainly asks for it.
 | 63 | career_log | 2 | no | growth, writes | growthTools.ts | yes | 1 | no |
 | 64 | remove_growth_record | 3 | **yes** | growth, writes | growthTools.ts | yes | 2 | no |
 | 65 | game_project | 2 | no | gameDev, writes (`wantsGameDev`; a plain ask for the design document or a project forces it, `asksForGameFiles`) | gameDevTools.ts, gameDev.ts | yes (real files in a temp folder: the record, the design document never over the person's own, a Godot project that is checked, steps done only when their file is there) | 1 | no |
+| 66 | project_notes | 2 | no | projectNotes, writes (`wantsProjectNotes`; forces the tool ahead of the to-do family) | projectRecordTools.ts, projectRecord.ts | yes (real files in a temp workspace: lines numbered across the record, never repeated, finish moves to done, an unclear word asks, a bad folder makes nothing, recalled with the request) | 1 | no |
 
 "Tests mentioning it" counts files under `apps/api/tests` that name the tool; it says the tool is exercised, not
 that every branch is. Three tools reach the internet by design (`fetch_url`, `web_search`, the two senders through

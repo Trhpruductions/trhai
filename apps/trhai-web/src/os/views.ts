@@ -8,7 +8,7 @@
 export type ViewId =
   | "home" | "chat" | "voice"
   | "memory" | "files" | "browser"
-  | "code" | "tasks" | "automation" | "tools" | "music" | "business" | "growth"
+  | "code" | "tasks" | "automation" | "tools" | "music" | "business" | "growth" | "projects"
   | "system" | "network" | "settings";
 
 export type ViewGroup = "Command" | "Knowledge" | "Work" | "System";
@@ -78,6 +78,11 @@ export const views: ViewDef[] = [
   {
     id: "growth", label: "Growth", group: "Work", blurb: "Goals with milestones, flashcards on a schedule, and your career log for reviews and resumes.",
     icon: "M12 20V9M12 9c0-3 2-5 5-5 0 3-2 5-5 5ZM12 13c0-2.5-1.7-4-4.5-4 0 2.5 1.7 4 4.5 4Z", keywords: "goals milestones flashcards study cards learn skills career achievements resume review professional development habits"
+  },
+  {
+    id: "projects", label: "Projects", group: "Work", blurb: "What each project is, what is left, what is broken and what was decided - and the games you are making.",
+    icon: "M3.5 7.5h6l1.8 2H20.5v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11ZM8 14.5h8",
+    keywords: "project record notes status todo left issues bugs decisions game godot design document gdd phase steps stack"
   },
   {
     id: "system", label: "System", group: "System", blurb: "This machine, measured live. Anything that cannot be read says so.",

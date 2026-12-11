@@ -14,6 +14,7 @@ import { recordModelCall, recordModelToolCall, type ModelCallOutcome } from "./m
 import { engineError, readCompletion, toWireMessages } from "./engineChat.js";
 import { recordContextUse } from "./contextUse.js";
 import { noteRecall, recallNote } from "./projectRecall.js";
+import { projectRecordNote } from "./projectRecordRecall.js";
 import { estimateTokens, fitPromptToWindow, fitToolResult, promptBudgetTokens, requestTokens } from "./contextBudget.js";
 import { sendingTools } from "./messaging.js";
 import {
@@ -29,7 +30,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -580,7 +581,7 @@ const mutatingTools = new Set([
   // "Done!" said nothing of which card or goal; the tool's own line is what the user checks.
   "manage_goals", "study_cards", "career_log", "remove_growth_record",
   // "Design written!" said nothing of which sections were still open; the tool's own line names them.
-  "game_project",
+  "game_project", "project_notes",
   "remember", "forget", "write_document", "update_document", "delete_document",
   "pin_memory", "write_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file",
   // "I added the schedule for you." said nothing about when. The tool's
@@ -1547,6 +1548,8 @@ export async function runAgent(
   // own words to be written, not a project to be worked on.
   const recall = context.writingOnly ? null : context.recallProject?.(question, activeProject(context.sessionId)) ?? null;
   if (recall && context.sessionId) noteRecall(context.sessionId, recall);
+  // The record kept in the project's own folder (and a game in progress), given with the request the same way.
+  const recordNote = context.writingOnly ? null : projectRecordNote(question, activeProject(context.sessionId), wantsGameDev(question));
 
   // The request as the model reads it.
   const asked = place ? `${question}\n\n${place.note}` : question;
@@ -1569,6 +1572,7 @@ export async function runAgent(
         // on every question, would give the engine a different prompt each time.
         + (mentionsTime(question) ? `\n\n(The time on this machine now is ${clockNow}.)` : "")
         + (recall ? `\n\n${recallNote(recall)}` : "")
+        + (recordNote ? `\n\n${recordNote}` : "")
     }
   ];
   // The rules and the question: the two messages that are never shortened to
@@ -1889,7 +1893,7 @@ export async function runAgent(
         // But "extract the audio from clip.mp4 as an mp3" has no verb the classifier knows and is taken for a statement,
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
-        writes: !onlyAsks || wantsMediaConverted(question) || wantsImageEdited(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsBusiness(question) || wantsGrowth(question) || wantsGameDev(question) || wantsAPictureMade(question)
+        writes: !onlyAsks || wantsMediaConverted(question) || wantsImageEdited(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsBusiness(question) || wantsGrowth(question) || wantsGameDev(question) || wantsProjectNotes(question) || wantsAPictureMade(question)
           || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question)
           || asksToChangeADatabase(question),
         memory: asksToRemember(question),
@@ -1960,6 +1964,8 @@ export async function runAgent(
         growth: wantsGrowth(question),
         // A game made with the person - the design document, a first project, the next step - when the request is about it; see wantsGameDev.
         gameDev: wantsGameDev(question),
+        // A project's record - what is left, what is broken, what was decided - when the request is about it; see wantsProjectNotes.
+        projectNotes: wantsProjectNotes(question),
         // The knowledge base is written only when keeping something is asked
         // for - "save", "note", "document" - or a saved document is named.
         // "Write a two-sentence product description for a water bottle" asks

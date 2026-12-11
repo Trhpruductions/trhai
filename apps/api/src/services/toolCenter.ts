@@ -117,6 +117,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   study_cards: { area: "Growth", title: "Flashcards", summary: "Makes flashcards and quizzes you on a spaced-repetition schedule, so what you miss comes back soon and what you know comes back later." },
   career_log: { area: "Growth", title: "Career log", summary: "Keeps your achievements and skill levels, and gathers them as the material for a resume, a review or an interview." },
   remove_growth_record: { area: "Growth", title: "Remove a goal, card or record", summary: "Deletes one goal, flashcard, deck, achievement or skill for good. Asks first." },
+  project_notes: { area: "Apps", title: "Project notes", summary: "Keeps a project's record in its own folder: what it is, what it is made with, what is still to do, what is known to be wrong, what is done and what was decided. It is given back to the assistant whenever you work on that project." },
   game_project: { area: "Apps", title: "Make a game, step by step", summary: "Keeps a game project's plan in its own folder, writes the game design document, makes a first Godot project and checks it, and takes you through each step: why it matters and how to test it." },
   remove_business_record: { area: "Business", title: "Remove a business record", summary: "Deletes one contact, income or expense, or logged time for good. Asks first. Quotes and invoices are voided, never deleted." },
   calculate: { area: "Time and maths", title: "Calculate", summary: "Works out arithmetic exactly, rather than guessing." },

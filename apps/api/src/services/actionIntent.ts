@@ -1321,6 +1321,20 @@ export function wantsGameDev(message: string): boolean {
   return guidedGame.test(text);
 }
 
+const notAProjectRecord = /\b(?:grocer(?:y|ies)|shopping|errands?|chores?|homework|bucket\s+list|to-?do\s+list\s+(?:app|template))\b/i;
+const aboutProjectRecord = /\b(?:project\s+(?:notes?|record|status|log|summary)|known\s+issues?|open\s+issues?|(?:bug|issue)\s+list|what(?:'s|\s+is)\s+(?:left|done|still\s+to\s+do|next)\s+(?:on|in|for|with)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|where\s+(?:are|am)\s+(?:we|i)\s+(?:on|with|in)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|(?:we|i)\s+(?:decided|chose|agreed)\s+(?:to|on|that)\b[^.?!\n]{0,80}\b(?:project|app|site|website|bot|game|server|mod|database|framework|library|api|backend|frontend|blog|shop|store|page|repo|code)\b|(?:log|record|note|write\s+down)\s+(?:a|the|this|that)\s+(?:\w+\s+){0,2}?decision|decision\s+log|(?:add|put)\s+[^.?!\n]{0,60}\s+to\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project(?:'s)?|app(?:'s)?)\s+(?:to-?do|todo|list|issues?|notes?))/i;
+
+/**
+ * Whether a request is about the state of a project - what is left to do, what is known to be wrong, what was decided -
+ * so the project record tool is worth offering. Not the person's own to-do list (that is wantsTodo), not a question about
+ * what something is.
+ */
+export function wantsProjectNotes(message: string): boolean {
+  const text = message ?? "";
+  if (notAProjectRecord.test(text) || asksWhatItIs.test(text)) return false;
+  return aboutProjectRecord.test(text);
+}
+
 /** A request that plainly asks for the game's files - the design document or a project - so a reply alone is not enough. */
 export function asksForGameFiles(message: string): boolean {
   const text = message ?? "";
