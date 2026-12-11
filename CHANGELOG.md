@@ -21,6 +21,14 @@ Repository: 370 commits, 2026-08-02 to 2026-11-23, on `master`.
   it is not explained twice. The **Projects** screen shows both, read-only. Not yet driven by a real model, and the
   Godot project has not been opened in Godot (none is installed here).
 
+- **Package a project** (docs/30, the 81st tool): "zip up my shop app so I can upload it" writes `exports/<name>-<date>.zip`
+  (never over an earlier one, files at the top of the zip as a static host expects), opens it again and reads every
+  file back with its size and checksum, and says what it left out: `node_modules`, `.git`, caches, and anything that
+  looks like a secret (`.env` files, private keys, `.npmrc`, credentials files). Links are not followed, and a folder
+  of more than 5,000 files or 200 MB is refused before anything is written. It uploads nothing and deploys nothing
+  (that needs an account), and says so. **Fixed:** the Projects screen's meter, phase chips and next-step panel were
+  drawn in fixed white and vanished in the light theme; they use the theme's variables now.
+
 - **Voice: interrupt, hold to talk, pause, device pickers, a live conversation** (docs/30): the words *stop*, *pause*
   and *resume* / *I'm back*, said alone, are for the voice and never sent as requests (a request that merely begins
   with one, such as "stop the timer", still goes through); "Let me interrupt" (off until chosen) stops a reply when

@@ -1335,6 +1335,19 @@ export function wantsProjectNotes(message: string): boolean {
   return aboutProjectRecord.test(text);
 }
 
+const packagingAsked = /\b(?:(?:zip(?:ped)?|package|bundle|archive|pack)\s+(?:up\s+)?(?:my|the|our|this|that)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|folder|code)\b|(?:zip|package|bundle|archive)\s+(?:up\s+)?[\w./-]+\s+(?:folder|project|app|site)\b|(?:make|get|prepare)\s+(?:my|the|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game)\s+ready\s+(?:to|for)\s+(?:deploy|upload|ship|publish|hosting|release)\b|\bready\s+to\s+(?:deploy|upload)\b|(?:zip|package|bundle)\s+(?:it|this|that)\s+(?:up\s+)?(?:for|to)\b)/i;
+const notPackaging = /\b(?:unzip|un-zip|extract|open\s+(?:a|the)\s+zip|zip\s+code|zipcode|postal)\b/i;
+
+/**
+ * Whether a request is to put a project into one file to upload or send - zip it, package it, get it ready to deploy -
+ * so the packaging tool is worth offering. Not unzipping, not a zip code, not a question about what a zip is.
+ */
+export function wantsProjectPackaged(message: string): boolean {
+  const text = message ?? "";
+  if (notPackaging.test(text) || asksWhatItIs.test(text)) return false;
+  return packagingAsked.test(text);
+}
+
 /** A request that plainly asks for the game's files - the design document or a project - so a reply alone is not enough. */
 export function asksForGameFiles(message: string): boolean {
   const text = message ?? "";
