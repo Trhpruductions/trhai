@@ -2,16 +2,16 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-2 of 63 tasks completed. Backlog: 41 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 10 · Completed: 2. Updated 2026-12-28.
+3 of 64 tasks completed. Backlog: 39 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 12 · Completed: 3. Updated 2026-12-28.
 
-Estimated working time left: about 29 h 56 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 27 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Foundation | 2 of 7 | 0 | 2 | 0 |
+| Foundation | 3 of 8 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
 | Command center | 0 of 9 | 5 | 4 | 0 |
-| Global application UI | 0 of 17 | 1 | 0 | 0 |
+| Global application UI | 0 of 17 | 3 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
 | Verification | 0 of 14 | 0 | 0 | 1 |
@@ -100,6 +100,16 @@ A stopwatch on the task being worked on, an estimate and countdown for each, the
 - Tested by: Start and stop on a copy of the board; a look at the live page.
 - Verification: Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.
 - Time: estimated 20 m, 6 m counted.
+
+#### 64. Work Board: show your Claude plan limits for the week and month (Completed)
+
+Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.
+
+- Priority: High. Category: Work Board. Depends on: 63.
+- Accepted when: Shows what the app reports, with when it was read; nothing about the account is committed.
+- Tested by: A look at the live page; a check of what git would commit.
+- Verification: Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.
+- Time: estimated 10 m, under a minute counted.
 
 ### Phase 2: Startup experience
 
@@ -271,26 +281,26 @@ Collapsible, expandable groups, badges, tooltips, keyboard.
 - Time: estimated 6 m, 3 m counted.
 - Notes: Has groups, collapse (Ctrl+B), badges and tooltips.
 
-#### 22. Upgrade the header (Backlog)
+#### 22. Upgrade the header (Testing)
 
 Identity, page, search, status, model, voice, notices, time, account.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 15 m.
+- Verification: Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.
+- Time: estimated 7 m, 4 m counted.
 - Notes: Has all but the identity mark and fuller voice controls.
 
-#### 23. Improve the command palette (Backlog)
+#### 23. Improve the command palette (Testing)
 
 Find pages, projects, files, tasks, tools, settings, commands.
 
 - Priority: High. Category: Interface. Depends on: 3.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.
+- Time: estimated 5 m, 2 m counted.
 - Notes: CommandPalette.tsx exists.
 
 #### 24. Upgrade AI Chat (Backlog)

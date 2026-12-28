@@ -38,7 +38,7 @@ type Item = {
 };
 
 const groupOrder: Item["group"][] = [
-  "Actions", "Go to", "Conversations", "Conversation", "Memory", "Documents", "Files", "Apps", "Projects", "Tasks", "Schedules", "Finished work", "Tools", "Settings",
+  "Actions", "Go to", "Conversations", "Conversation", "Memory", "Projects", "Documents", "Files", "Apps", "Tasks", "Schedules", "Finished work", "Tools", "Settings",
   // Last, so Enter takes the best real match - and asks only when nothing matches.
   "Ask"
 ];

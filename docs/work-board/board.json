@@ -386,10 +386,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Has all but the identity mark and fuller voice controls.",
-   "verification": "",
-   "estimate": 15
+   "verification": "Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.",
+   "estimate": 7,
+   "spent": 256
   },
   {
    "id": 23,
@@ -403,10 +404,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "CommandPalette.tsx exists.",
-   "verification": "",
-   "estimate": 20
+   "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
+   "estimate": 5,
+   "spent": 112
   },
   {
    "id": 24,
@@ -1064,6 +1066,24 @@
    "verification": "Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.",
    "estimate": 20,
    "spent": 335
+  },
+  {
+   "id": 64,
+   "phase": 1,
+   "title": "Work Board: show your Claude plan limits for the week and month",
+   "description": "Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.",
+   "priority": "High",
+   "category": "Work Board",
+   "depends": [
+    63
+   ],
+   "acceptance": "Shows what the app reports, with when it was read; nothing about the account is committed",
+   "testing": "A look at the live page; a check of what git would commit",
+   "status": "Completed",
+   "notes": "",
+   "verification": "Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.",
+   "estimate": 10,
+   "spent": 13
   }
  ],
  "knownIssues": [
