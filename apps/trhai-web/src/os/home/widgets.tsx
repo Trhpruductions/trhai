@@ -143,7 +143,9 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
   // Running is what the API measures. A task left "executing" by a restart
   // stopped long ago, and counting it here showed work that was not happening.
   const running = agentTasks?.filter((task) => task.running).length ?? 0;
-  const failed = agentTasks?.filter((task) => task.status === "failed" || task.status === "blocked").length ?? 0;
+  const failed = agentTasks?.filter((task) => task.status === "failed").length ?? 0;
+  // Never ran or was stopped, which is not the same as failing; one still being worked on is neither.
+  const blocked = agentTasks?.filter((task) => task.status === "blocked" && !task.running).length ?? 0;
   const succeeded = agentTasks?.filter((task) => task.status === "succeeded").length ?? 0;
   return (
     <div className="os-tasks-widget">
@@ -152,6 +154,7 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
         <div><strong className="os-mono">{running}</strong><span>Running</span></div>
         <div><strong className="os-mono">{done + succeeded}</strong><span>Done</span></div>
         <div className={failed ? "warn" : ""}><strong className="os-mono">{failed}</strong><span>Failed</span></div>
+        <div className={blocked ? "warn" : ""}><strong className="os-mono">{blocked}</strong><span>Blocked</span></div>
       </div>
       {open.length > 0 ? (
         <ul className="os-todo-peek">

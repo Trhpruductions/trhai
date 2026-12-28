@@ -52,7 +52,7 @@ export function Stage() {
   const stageNow = activeStage(core, messages.length > 0);
   const detail = online === false
     ? "The local API is not answering. Everything resumes when it is back."
-    : core === "speaking" && !speech.speaking ? "Writing the reply"
+    : core === "speaking" ? (speech.speaking ? "Speaking the reply" : "Writing the reply")
     : status.state === "interrupted" ? "You stopped it. What had arrived is kept in the chat."
     : status.state === "executing" ? `Running ${status.tool.replace(/_/g, " ")}${status.stage ? ` · ${status.stage}` : ""}`
       : status.state === "thinking" ? (status.stage ?? "Working out the answer")

@@ -242,10 +242,10 @@
 .os-activity-text { grid-area: text; font-size: var(--os-fs-sm); color: var(--os-text); overflow-wrap: anywhere; }
 
 .os-tasks-widget { display: grid; gap: var(--os-3); justify-items: start; }
-.os-counts { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--os-2); }
-.os-counts div { display: grid; gap: 2px; padding: var(--os-2); border-radius: var(--os-r-md); background: rgba(128, 168, 255, 0.05); text-align: center; }
+.os-counts { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--os-1); }
+.os-counts div { display: grid; gap: 2px; padding: var(--os-2); border-radius: var(--os-r-md); background: rgba(128, 168, 255, 0.05); text-align: center; min-width: 0; }
 .os-counts strong { font-size: var(--os-fs-xl); font-weight: 600; }
-.os-counts span { font: 500 var(--os-fs-2xs)/1.2 var(--os-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--os-text-3); }
+.os-counts span { font: 500 var(--os-fs-2xs)/1.2 var(--os-font-mono); letter-spacing: 0; text-transform: uppercase; color: var(--os-text-3); }
 .os-counts .warn strong { color: var(--os-warn); }
 .os-todo-peek { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; width: 100%; }
 .os-todo-peek li { display: flex; gap: var(--os-2); align-items: center; font-size: var(--os-fs-sm); overflow-wrap: anywhere; }
