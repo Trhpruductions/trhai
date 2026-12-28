@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreGL } from "./CoreGL";
+import { CoreHalo } from "../os/home/CoreHalo";
 import { ParticleField } from "./ParticleField";
 import type { CoreState } from "./Core";
 import { useElementWidth } from "../hooks/useElementWidth";
 import { apiBaseUrl } from "../lib/api";
 import { browserStores, readStoredAuth, type SignedInAccount } from "../lib/auth";
-import { bootProgress, checkService, checkTheRest, failedSteps, initialSteps, mergeFindings, type BootFindings, type BootState, type BootStep, type BootStepId } from "../lib/boot";
+import { checkService, checkTheRest, failedSteps, initialSteps, mergeFindings, type BootFindings, type BootState, type BootStep, type BootStepId } from "../lib/boot";
 import { PUBLIC_BRAND } from "@ascend/shared";
 
 // The first thing the app shows: the core, coming up, and what it is checking.
@@ -131,7 +132,6 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
     return () => { cancelled = true; alive.current = false; };
   }, [leave, update]);
 
-  const progress = bootProgress(steps, serviceUp);
   const answered = steps.filter((step) => step.state === "ok" || step.state === "warn" || step.state === "fail").length;
   const done = answered === steps.length;
   const failed = failedSteps(steps).length;
@@ -145,6 +145,8 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
           so the start-up screen shows one globe rather than two. */}
       <div className="gate-core" ref={coreBox}>
         <CoreGL state={core} size={coreWidth ?? 420} />
+        {/* The core's own state in colour: amber while the service is late, red on a failed check, green when all answer. */}
+        <CoreHalo tone={core === "error" ? "danger" : core === "offline" ? "warn" : core === "success" ? "ok" : "think"} />
         <div className="gate-core-mark" aria-hidden="true">
           <span>{PUBLIC_BRAND.name.slice(0, 4)}</span>
           <em>{PUBLIC_BRAND.name.slice(4)}</em>
@@ -159,11 +161,13 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
             className="gate-progress-track"
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress * 100)}
+            aria-valuemax={steps.length}
+            aria-valuenow={answered}
+            aria-valuetext={`${answered} of ${steps.length} checked`}
             aria-label="Start-up checks"
           >
-            <div className="gate-progress-fill" style={{ width: `${Math.max(4, progress * 100)}%` }} />
+            {/* One segment for each check, lit in the colour of what it found. */}
+            {steps.map((step) => <span key={step.id} className={`gate-seg ${step.state}`} />)}
           </div>
           <div className="gate-progress-meta">
             <span>{done ? (failed > 0 ? "NEEDS ATTENTION" : "READY") : current ? `CHECKING ${current.label.toUpperCase()}` : "STARTING"}</span>
@@ -188,7 +192,7 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
           </div>
         ) : null}
 
-        <ul className="gate-steps">
+        <ul className={`gate-steps${held ? " held" : ""}`}>
           {steps.map((step) => (
             <li key={step.id} className={`gate-step ${step.state}`}>
               <StepIcon state={step.state} />

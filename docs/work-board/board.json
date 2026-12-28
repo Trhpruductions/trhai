@@ -123,9 +123,9 @@
    ],
    "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "In Progress",
-   "notes": "Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
+   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed."
   },
   {
    "id": 8,
@@ -284,9 +284,9 @@
    ],
    "acceptance": "Only events from the existing feed",
    "testing": "Run a tool and see it",
-   "status": "Ready",
-   "notes": "",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Home lists what ran before this launch under \"Earlier\", from the service record. A finished tool is no longer shown as still running while the reply is written.",
+   "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written."
   },
   {
    "id": 18,
@@ -989,7 +989,8 @@
   "The three reference screenshots were not in the message.",
   "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
   "No CPU temperature or disk activity reading yet.",
-  "Unreal inspection and the Unreal plugin have never run in an editor."
+  "Unreal inspection and the Unreal plugin have never run in an editor.",
+  "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
  ],
  "earlier": [
   {

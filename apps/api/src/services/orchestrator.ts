@@ -22,7 +22,7 @@ import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
 import { answerClockQuestion } from "./clockQuestion.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
-import { setActivity } from "./agentActivity.js";
+import { clearRunningTool, setActivity } from "./agentActivity.js";
 import { gitReplyForChat, parseGitLookup } from "./gitTools.js";
 import { parseDatabaseLookup } from "./sqliteDatabases.js";
 import { readConnection } from "./databaseConnections.js";
@@ -2596,6 +2596,7 @@ async function answerWithLocalModel(
 
   const { sessionId } = input;
   const onToolStart = sessionId ? (tool: string) => setActivity(sessionId, tool) : undefined;
+  const onToolsDone = sessionId ? () => clearRunningTool(sessionId) : undefined;
 
   // The agent loop rather than a single completion.
   //
@@ -2751,7 +2752,7 @@ async function answerWithLocalModel(
     request: input.userMessage,
     ...(writingOnly ? { writingOnly: true } : {}),
     ...(routing.kind === "creative" && !input.partOfPlan ? { writeInParts: true } : {})
-  }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel);
+  }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel, onToolsDone);
 
     // Declined rather than done: asked once more, told to do it in full - by the next model for this
     // kind of task when there is one, which may not share this one's reasons, else by the same one.

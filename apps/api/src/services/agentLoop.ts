@@ -1556,7 +1556,9 @@ export async function runAgent(
    * still be open when the timer fires.
    */
   unattended?: boolean,
-  cancel?: AbortSignal
+  cancel?: AbortSignal,
+  /** Fired when the model is asked again after one or more tools ran: none of them is running any more. */
+  onToolsDone?: () => void
 ): Promise<AgentResult> {
   // The model is loaded before anything is measured against its window. The
   // engine fits the window to the graphics card as it loads the model, so
@@ -1920,6 +1922,9 @@ export async function runAgent(
     if (process.env.ASSIST_DEBUG) console.log(`[agent]   correction ${correctionRounds} spent`);
   };
 
+  // Whether a tool has run since the model was last asked, so the screen can be told it has finished.
+  let toolRan = false;
+
   for (let round = 0; round <= maxToolRounds + correctionRounds + partRounds; round += 1) {
     // On the last round, or the round after fetch_url failed, tools are
     // withheld, which forces an answer rather than another attempt at
@@ -2166,6 +2171,7 @@ export async function runAgent(
       firstWordAt ??= Date.now();
       if (stallTimer) clearTimeout(stallTimer);
     };
+    if (toolRan) { onToolsDone?.(); toolRan = false; }
     try {
       const raw = await fetchImpl(`${config.baseUrl}/v1/chat/completions`, {
         method: "POST",
@@ -3105,6 +3111,7 @@ export async function runAgent(
 
       if (process.env.ASSIST_DEBUG) console.log(`[agent]   dispatch ${call.name}`);
       onToolStart?.(call.name);
+      toolRan = true;
       // The stage follows the work: a search moves it to gathering, a build to
       // building. Set here, as the call begins, rather than predicted from the
       // request — which is what keeps a stalled turn showing the stage it

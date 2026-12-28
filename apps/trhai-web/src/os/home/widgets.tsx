@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
 import { Trend } from "../ui/Trend";
 import { useSystem, formatRate, formatUptime, percent } from "../state/system";
@@ -8,6 +8,8 @@ import { useActivity, useLevels, useVoice } from "../state/assistant";
 import { useHealth } from "../state/health";
 import { useNav } from "../state/nav";
 import { normalisedToPeak } from "../../lib/telemetryHistory";
+import { earlierRows, type ActivityEntry as RecordedEntry } from "../../lib/activity";
+import { apiGet, sessionId } from "../../lib/api";
 import { levelWord, loadLevel, temperatureLevel, type VitalLevel } from "../../lib/vitals";
 import type { WidgetId } from "./layout";
 
@@ -130,9 +132,31 @@ export function ModulesWidget({ expanded }: { expanded: boolean }) {
   );
 }
 
+/** When this window opened: the record from before it is "Earlier", and what came after is in the live list. */
+const openedAt = Date.now();
+
+/** The service's record of tools run and actions held, read once: it never holds a tool's arguments or results. */
+function useRecord() {
+  const [record, setRecord] = useState<{ entries: RecordedEntry[]; titles: Record<string, string> }>({ entries: [], titles: {} });
+  useEffect(() => {
+    let gone = false;
+    void Promise.all([
+      apiGet<{ entries: RecordedEntry[] }>(`/v1/activity?sessionId=${encodeURIComponent(sessionId())}&limit=40`),
+      apiGet<{ tools: Array<{ name: string; title: string }> }>("/v1/tools")
+    ]).then(([log, tools]) => {
+      if (gone || !log.ok) return;
+      setRecord({ entries: log.data.entries, titles: tools.ok ? Object.fromEntries(tools.data.tools.map((tool) => [tool.name, tool.title])) : {} });
+    });
+    return () => { gone = true; };
+  }, []);
+  return record;
+}
+
 export function ActivityWidget({ expanded }: { expanded: boolean }) {
   const activity = useActivity();
-  if (activity.length === 0) {
+  const record = useRecord();
+  const earlier = earlierRows(record.entries, record.titles, openedAt, expanded ? 16 : Math.max(0, 6 - activity.length));
+  if (activity.length === 0 && earlier.length === 0) {
     return (
       <div className="os-empty">
         <strong>Quiet so far</strong>
@@ -141,6 +165,7 @@ export function ActivityWidget({ expanded }: { expanded: boolean }) {
     );
   }
   return (
+    <>
     <ol className="os-activity">
       {activity.slice(0, expanded ? 16 : 6).map((entry) => (
         <li key={entry.id} className={entry.tone}>
@@ -150,6 +175,21 @@ export function ActivityWidget({ expanded }: { expanded: boolean }) {
         </li>
       ))}
     </ol>
+    {earlier.length > 0 ? (
+      <>
+        <p className="os-label os-activity-earlier">Earlier</p>
+        <ol className="os-activity">
+          {earlier.map((row) => (
+            <li key={row.key} className={row.tone}>
+              <span className="os-activity-time os-mono">{row.when}</span>
+              <span className="os-activity-source">{row.outcome}</span>
+              <span className="os-activity-text">{row.text}</span>
+            </li>
+          ))}
+        </ol>
+      </>
+    ) : null}
+    </>
   );
 }
 

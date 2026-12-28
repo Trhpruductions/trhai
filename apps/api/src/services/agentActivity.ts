@@ -12,6 +12,11 @@ export function setActivity(sessionId: string, tool: string): void {
   activeTool.set(sessionId, { tool, startedAt: Date.now() });
 }
 
+/** The tool returned and the model has the floor again. What a search found stays on screen until the turn ends. */
+export function clearRunningTool(sessionId: string): void {
+  activeTool.delete(sessionId);
+}
+
 export function clearActivity(sessionId: string): void {
   activeTool.delete(sessionId);
   found.delete(sessionId);

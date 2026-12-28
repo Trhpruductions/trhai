@@ -109,3 +109,27 @@ export function activitySummary(entries: ActivityEntry[]): string {
   if (!runs && !held) return `${entries.length} answer${entries.length === 1 ? "" : "s"} to held actions.`;
   return `${[runs, held].filter(Boolean).join(", ")}.`.replace(/^./, (first) => first.toUpperCase());
 }
+
+/**
+ * What Home lists under "Earlier": the record from before this window opened, so nothing already in the live list is
+ * shown twice. The date is added for anything that did not happen today.
+ */
+export function earlierRows(
+  entries: ActivityEntry[], titles: Record<string, string>, openedAt: number, limit: number, now: Date = new Date()
+): Array<{ key: string; when: string; outcome: string; tone: string; text: string }> {
+  return entries
+    .filter((entry) => Date.parse(entry.at) < openedAt)
+    .slice(0, limit)
+    .map((entry, index) => {
+      const at = new Date(entry.at);
+      const time = at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      const chip = outcomeChip(entry);
+      return {
+        key: `${entry.at}-${entry.tool}-${index}`,
+        when: dayKey(at) === dayKey(now) ? time : `${at.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${time}`,
+        outcome: chip.words.toUpperCase(),
+        tone: chip.tone || "info",
+        text: entryTitle(entry, titles)
+      };
+    });
+}

@@ -268,29 +268,5 @@
 .os-vitals-line .high { color: var(--os-warn); }
 .os-vitals-line .critical { color: var(--os-danger); }
 
-/* The halo (CoreHalo): colour follows the stage's tone, speed follows how busy it is. */
-.os-halo { position: absolute; inset: -3%; pointer-events: none; color: var(--os-accent); --halo-turn: 90s; }
-.os-stage.listen .os-halo, .os-stage.speak .os-halo { color: var(--os-accent-hi); --halo-turn: 45s; }
-.os-stage.think .os-halo, .os-stage.work .os-halo { color: var(--os-violet); --halo-turn: 24s; }
-.os-stage.ok .os-halo { color: var(--os-ok); }
-.os-stage.warn .os-halo { color: var(--os-warn); --halo-turn: 160s; }
-.os-stage.danger .os-halo { color: var(--os-danger); --halo-turn: 160s; }
-.os-stage.off .os-halo { color: var(--os-text-3); opacity: 0.4; }
-.os-halo-ring, .os-halo-orbit, .os-halo-spin { position: absolute; inset: 0; width: 100%; height: 100%; }
-.os-halo circle { fill: none; stroke: currentColor; }
-.os-halo-ring.ticks circle { stroke-width: 2.4; opacity: 0.34; }
-.os-halo-ring.arcs circle { stroke-width: 0.7; opacity: 0.6; }
-.os-halo-ring.ticks { animation: os-halo-turn calc(var(--halo-turn) * 2) linear infinite; animation-play-state: var(--ambient-motion, running); }
-.os-halo-ring.arcs { animation: os-halo-turn var(--halo-turn) linear infinite reverse; animation-play-state: var(--ambient-motion, running); }
-/* Tilted out of the flat so the two orbits cross in front of and behind the globe. */
-.os-halo-orbit.one { transform: rotate(-18deg) scaleY(0.34); }
-.os-halo-orbit.two { transform: rotate(26deg) scaleY(0.26); }
-.os-halo-orbit circle { stroke-width: 0.55; opacity: 0.45; }
-.os-halo-orbit circle.bead { fill: currentColor; stroke: none; opacity: 0.95; }
-.os-halo-spin { animation: os-halo-turn calc(var(--halo-turn) / 3) linear infinite; animation-play-state: var(--ambient-motion, running); }
-.os-halo-orbit.two .os-halo-spin { animation-duration: calc(var(--halo-turn) / 2); animation-direction: reverse; }
-.os-stage.off .os-halo * { animation-play-state: paused; }
-@keyframes os-halo-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .os-halo { --halo-turn: 240s; } .os-stage .os-halo { --halo-turn: 240s; } }
-
 .os-health-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--os-2); font-size: var(--os-fs-2xs); color: var(--os-text-3); }
+.os-activity-earlier { margin: var(--os-2) 0 var(--os-1); }
