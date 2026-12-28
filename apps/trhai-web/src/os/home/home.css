@@ -259,3 +259,11 @@
 .os-voice-widget { display: grid; gap: var(--os-3); }
 .os-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 34px; }
 .os-wave span { width: 3px; border-radius: 2px; background: linear-gradient(180deg, var(--os-accent-hi), var(--os-accent)); opacity: 0.85; transition: height 90ms linear; }
+
+/* A high reading is said in words and coloured; a normal one is left alone. */
+.os-reading.high .os-reading-value { color: var(--os-warn); }
+.os-reading.critical .os-reading-value { color: var(--os-danger); }
+.os-reading-value em { font-style: normal; font-size: var(--os-fs-2xs); text-transform: uppercase; margin-right: var(--os-2); }
+.os-vitals-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--os-1) var(--os-2); font-size: var(--os-fs-2xs); color: var(--os-text-3); }
+.os-vitals-line .high { color: var(--os-warn); }
+.os-vitals-line .critical { color: var(--os-danger); }
