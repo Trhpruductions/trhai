@@ -90,6 +90,8 @@ test("asking first is the deletes, the sends and the push; machine access is run
   const asking = describeTools(probe()).filter((entry) => entry.asksFirst).map((entry) => entry.name).sort();
   assert.deepEqual(asking, ["change_database", "delete_document", "forget", "git_push", "remove_business_record", "remove_event", "remove_growth_record", "remove_task", "run_tests", "send_email", "send_text"]);
   assert.equal(tool("run_command").asksFirst, false);
+  // A push reaches another machine, so its card says it needs the internet (it used to say only "works in the workspace").
+  assert.match(tool("git_push").readiness.note ?? "", /Needs the internet/);
   // A project's tests ask unless machine access is on, which authorises them as it does commands.
   const armed = describeTools({ ...probe(), machineAccess: { armed: true, until: null } }).find((entry) => entry.name === "run_tests");
   assert.equal(armed?.asksFirst, false);

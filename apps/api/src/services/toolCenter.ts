@@ -168,6 +168,7 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
       ? ready("Machine access is on, which is the permission: commands run without asking while it lasts.")
       : { state: "off", note: "Machine access is off. Switch it on below to let AETHQORIN run commands." };
   }
+  if (name === "git_push") return ready("Needs the internet and a remote you set up in the project. Uses the sign-in your own git already has; it never asks for a password.");
   if (name === "run_tests") {
     return ready(probe.machineAccess.armed
       ? "Machine access is on, which is the permission: a project's tests run without asking while it lasts."
