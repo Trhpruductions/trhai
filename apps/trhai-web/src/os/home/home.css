@@ -269,3 +269,4 @@
 .os-vitals-line .critical { color: var(--os-danger); }
 
 .os-health-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--os-2); font-size: var(--os-fs-2xs); color: var(--os-text-3); }
+.os-activity-earlier { margin: var(--os-2) 0 var(--os-1); }

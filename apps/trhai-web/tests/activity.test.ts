@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  activitySummary, durationWords, entryDetail, entryTitle, filterActivity, groupByDay, outcomeChip, plainToolName, type ActivityEntry
+  activitySummary, durationWords, earlierRows, entryDetail, entryTitle, filterActivity, groupByDay, outcomeChip, plainToolName, type ActivityEntry
 } from "../src/lib/activity.js";
 import { filterSections } from "../src/lib/settings.js";
 
@@ -69,4 +69,22 @@ test("Settings finds the record by what people call it", () => {
   assert.ok(filterSections("activity").some((section) => section.id === "activity"));
   assert.ok(filterSections("history").some((section) => section.id === "activity"));
   assert.ok(filterSections("declined").some((section) => section.id === "activity"));
+});
+
+test("Home lists only what happened before this window opened, and dates anything not from today", () => {
+  const now = new Date(2026, 11, 28, 15, 0, 0);
+  const openedAt = new Date(2026, 11, 28, 14, 0, 0).getTime();
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 5, 0).toISOString();
+  const entries = [
+    { at: at(28, 14), tool: "read_file", outcome: "ran" as const },
+    { at: at(28, 9), tool: "read_file", outcome: "held" as const, action: "Delete this file" },
+    { at: at(27, 22), tool: "list_files", outcome: "declined" as const }
+  ];
+  const rows = earlierRows(entries, { read_file: "Read a file" }, openedAt, 6, now);
+  assert.deepEqual(rows.map((row) => [row.outcome, row.tone, row.text]), [
+    ["ASKED YOU FIRST", "warn", "Delete this file"],
+    ["YOU SAID NO", "info", "List files"]
+  ]);
+  assert.ok(!rows[0].when.includes("27") && rows[1].when.includes("27"), `dated wrongly: ${rows.map((row) => row.when)}`);
+  assert.equal(earlierRows(entries, {}, openedAt, 1, now).length, 1);
 });
