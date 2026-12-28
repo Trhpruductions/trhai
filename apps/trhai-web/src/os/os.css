@@ -208,6 +208,25 @@
   align-content: start;
   animation: os-enter var(--os-slow) var(--os-ease) both;
 }
+/* Controls that came from before the shell (account, assistant, voice, machine access) take the shell's
+   shape. Inside .os only: the sign-in and setup screens keep their own. */
+.os .account-button,
+.os .persona-select,
+.os .voicepick-select,
+.os .voicepick-preview,
+.os .cmd-toggle { min-height: 36px; border-radius: var(--os-r-md); font-size: var(--os-fs-sm); }
+.os .persona-select,
+.os .voicepick-select { border-color: var(--os-line-field); }
+/* Said on every page while the service is away. */
+.os-offline-note {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--os-line-3);
+  border-left: 3px solid var(--os-danger);
+  border-radius: 8px;
+  color: var(--os-text);
+  font-size: var(--os-fs-sm);
+}
 .os-view-head {
   display: flex;
   align-items: flex-end;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  defaultLayout, inZone, moveWithinZone, normalizeLayout, placeWidget, toggleExpanded, toggleHidden, togglePinned, widgetIds,
+  defaultLayout, inZone, moveWithinZone, normalizeLayout, placeWidget, toggleExpanded, toggleHidden, togglePinned, setPanelWidth, widgetIds,
   type HomeLayout
 } from "../src/os/home/layout.js";
 
@@ -82,4 +82,11 @@ test("placing a hidden widget shows it, and nonsense placements change nothing",
   const layout = defaultLayout();
   assert.deepEqual(placeWidget(layout, "voice", "left", "voice"), layout);
   assert.deepEqual(placeWidget(layout, "nope" as never, "left", null), layout);
+});
+
+test("a chosen panel width is kept, and anything else is the usual width", () => {
+  const wide = setPanelWidth(defaultLayout(), "wide");
+  assert.equal(normalizeLayout(JSON.parse(JSON.stringify(wide))).panels, "wide");
+  assert.deepEqual(setPanelWidth(wide, null), defaultLayout());
+  assert.equal(normalizeLayout({ ...defaultLayout(), panels: "huge" }).panels, undefined);
 });

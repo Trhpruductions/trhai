@@ -5,7 +5,9 @@
 export type WidgetId = "vitals" | "health" | "modules" | "activity" | "tasks" | "upcoming" | "voice";
 export type Zone = "left" | "right";
 export type WidgetPlacement = { id: WidgetId; zone: Zone; hidden: boolean; pinned: boolean; expanded: boolean };
-export type HomeLayout = { version: 1; widgets: WidgetPlacement[] };
+/** How wide the side columns are; absent is the usual width. */
+export type PanelWidth = "narrow" | "wide";
+export type HomeLayout = { version: 1; widgets: WidgetPlacement[]; panels?: PanelWidth };
 
 export const widgetIds: WidgetId[] = ["vitals", "health", "modules", "activity", "tasks", "upcoming", "voice"];
 
@@ -23,7 +25,7 @@ export function defaultLayout(): HomeLayout {
 /** A stored layout, repaired: unknown widgets dropped, missing ones added back where they belong by default. */
 export function normalizeLayout(value: unknown): HomeLayout {
   const fallback = defaultLayout();
-  const stored = value as { version?: unknown; widgets?: unknown } | null;
+  const stored = value as { version?: unknown; widgets?: unknown; panels?: unknown } | null;
   if (!stored || stored.version !== 1 || !Array.isArray(stored.widgets)) return fallback;
   const seen = new Set<WidgetId>();
   const widgets: WidgetPlacement[] = [];
@@ -39,7 +41,12 @@ export function normalizeLayout(value: unknown): HomeLayout {
     });
   }
   for (const missing of fallback.widgets.filter((widget) => !seen.has(widget.id))) widgets.push(missing);
-  return { version: 1, widgets };
+  return { version: 1, widgets, ...(stored.panels === "narrow" || stored.panels === "wide" ? { panels: stored.panels } : {}) };
+}
+
+export function setPanelWidth(layout: HomeLayout, panels: PanelWidth | null): HomeLayout {
+  const { panels: _before, ...rest } = layout;
+  return panels ? { ...rest, panels } : rest;
 }
 
 /** The visible widgets of one side, pinned ones first, otherwise in their saved order. */

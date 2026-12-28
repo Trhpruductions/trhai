@@ -5,11 +5,11 @@ import { Icon } from "../ui/Icon";
 import { Stage } from "./Stage";
 import { widgetBody, widgetTitles } from "./widgets";
 import {
-  defaultLayout, inZone, moveWithinZone, normalizeLayout, placeWidget, toggleExpanded, toggleHidden, togglePinned,
+  defaultLayout, inZone, moveWithinZone, normalizeLayout, placeWidget, toggleExpanded, toggleHidden, togglePinned, setPanelWidth,
   type HomeLayout, type WidgetId, type WidgetPlacement, type Zone
 } from "./layout";
 import "./home.css";
-import { optionalStorage } from "../../lib/storageConsent";
+import { optionalStorage, optionalStorageAllowed } from "../../lib/storageConsent";
 
 // Home: the command center. The core in the middle; widgets either side that
 // you can rearrange, pin, expand or hide (Customize), remembered on this PC.
@@ -114,13 +114,22 @@ export function HomeView() {
   } : {};
 
   const hidden = layout.widgets.filter((widget) => widget.hidden);
+  // Read while editing, so an answer given meanwhile is the one said.
+  const kept = editing && optionalStorageAllowed(window.localStorage);
 
   return (
-    <div className={`os-view os-home${editing ? " editing" : ""}`}>
+    <div className={`os-view os-home${editing ? " editing" : ""}${layout.panels ? ` panels-${layout.panels}` : ""}`}>
       <div className="os-home-tools">
         {editing ? (
           <>
-            <span className="os-faint os-small">Drag widgets between sides, or use their buttons. Changes are saved on this PC.</span>
+            <span className="os-faint os-small">Drag widgets between sides, or use their buttons. {kept ? "Changes are saved on this PC." : "Changes last until AETHQORIN closes: remembering is off in Settings, Data and privacy."}</span>
+            <div className="os-panel-width" role="group" aria-label="Width of the side panels">
+              <span className="os-faint os-small">Panel width</span>
+              {([["Narrow", "narrow"], ["Normal", null], ["Wide", "wide"]] as const).map(([label, width]) => (
+                <button key={label} type="button" className={`os-btn os-btn-sm os-btn-ghost${(layout.panels ?? null) === width ? " on" : ""}`} aria-pressed={(layout.panels ?? null) === width}
+                  onClick={() => changeLayout((prior) => setPanelWidth(prior, width))}>{label}</button>
+              ))}
+            </div>
             <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => changeLayout(() => defaultLayout())}>Reset</button>
             <button type="button" className="os-btn os-btn-sm os-btn-primary" onClick={() => setEditing(false)}><Icon name="check" size={14} />Done</button>
           </>

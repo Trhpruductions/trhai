@@ -46,7 +46,7 @@ export function LiveOperations({ events, now }: { events: ExecutionEvent[]; now:
   const shown = visibleSteps(events, tailLength + 1);
 
   return (
-    <section className="liveops" aria-live="polite" aria-label="What TRHAI is doing">
+    <section className="liveops" aria-live="polite" aria-label="What AETHQORIN is doing">
       <header className="liveops-head">
         <span className="liveops-title">OPERATIONS</span>
         <span className="liveops-rule" aria-hidden="true" />

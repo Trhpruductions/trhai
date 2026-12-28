@@ -32,7 +32,7 @@ export function PersonalityPicker({ active, onChange, accent, onAccentChange }: 
       <select
         className="persona-select"
         value={current.id}
-        aria-label="How TRHAI answers"
+        aria-label="How AETHQORIN answers"
         onChange={(event) => onChange(event.target.value as PersonalityId)}
       >
         {personalities.map((entry) => (

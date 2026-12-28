@@ -9,6 +9,7 @@ import {
   activityFilters, activitySummary, entryDetail, entryTitle, filterActivity, groupByDay, outcomeChip,
   type ActivityEntry, type ActivityFilter
 } from "../lib/activity";
+import { Waiting } from "../os/ui/Waiting";
 
 // Settings > Activity: what AETHQORIN did for you, and when (TASKS P6-3).
 //
@@ -120,7 +121,7 @@ export function ActivityPanel() {
               </button>
             ) : null}
           </>
-        ) : !problem ? <p className="os-faint">Reading…</p> : null}
+        ) : !problem ? <Waiting>Reading…</Waiting> : null}
         <p className="os-faint os-small">Erasing your data under Privacy and consent removes this record too.</p>
       </div>
     </section>

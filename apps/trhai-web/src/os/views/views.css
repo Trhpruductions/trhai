@@ -95,6 +95,8 @@
 .os-settings-app { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--os-4); align-items: start; }
 @media (max-width: 1100px) { .os-settings-app { grid-template-columns: minmax(0, 1fr); } }
 .os-settings-nav { position: sticky; top: var(--os-4); display: grid; gap: var(--os-2); padding: var(--os-3); }
+/* Beside its page the list is longer than a small window: it stays put and scrolls by itself. */
+@media (min-width: 1101px) { .os-settings-nav { align-content: start; max-height: calc(100vh - 210px); overflow-y: auto; } }
 @media (max-width: 1100px) { .os-settings-nav { position: static; } }
 .os-settings-nav ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .os-settings-nav li button { display: grid; gap: 2px; width: 100%; padding: var(--os-2) var(--os-3); border: 1px solid transparent; border-radius: var(--os-r-md); background: transparent; color: var(--os-text); font: inherit; text-align: left; cursor: pointer; }
@@ -798,7 +800,8 @@ select.os-input { color-scheme: dark; }
 
 .os-voice-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: var(--os-4); align-items: start; }
 @media (max-width: 1100px) { .os-voice-layout { grid-template-columns: minmax(0, 1fr); } }
-.os-voice-side { display: grid; gap: var(--os-4); }
+.os-voice-main,
+.os-voice-side { display: grid; gap: var(--os-4); align-content: start; min-width: 0; }
 .os-voice-console { display: grid; justify-items: center; gap: var(--os-4); padding: var(--os-8) var(--os-5); text-align: center; }
 
 .os-voice-orb { position: relative; width: 300px; height: 300px; max-width: 100%; display: grid; place-items: center; }

@@ -10,6 +10,8 @@ import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import "./views.css";
+import { Waiting } from "../ui/Waiting";
+import { useSystem } from "../state/system";
 
 // The apps AETHQORIN has built and the commands it has run. Each app with what
 // it was asked to be and the changes since; start it, see it running right
@@ -144,6 +146,7 @@ function CommandItem({ run, now }: { run: CommandRun; now: Date }) {
 }
 
 export function CodeView() {
+  const { online } = useSystem();
   const [apps, setApps] = useState<BuiltApp[] | null>(null);
   const [commands, setCommands] = useState<Commands | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
@@ -189,7 +192,7 @@ export function CodeView() {
       id="code"
       actions={(
         <>
-          <span className="os-chip accent">{apps === null ? "Loading…" : `${apps.length} app${apps.length === 1 ? "" : "s"}`}</span>
+          <span className="os-chip accent">{apps === null ? (online === false ? "Not read" : "Loading…") : `${apps.length} app${apps.length === 1 ? "" : "s"}`}</span>
           {running.length ? <span className="os-chip ok"><span className="os-dot ok live" aria-hidden="true" />{running.length} running</span> : null}
         </>
       )}
@@ -235,7 +238,7 @@ export function CodeView() {
               </div>
             </header>
             <div className="os-panel-body">
-              {apps === null ? <p className="os-faint">Reading the workspace…</p>
+              {apps === null ? <Waiting>Reading the workspace…</Waiting>
                 : listed.length === 0 ? (
                   <div className="os-empty">
                     <strong>{apps.length === 0 ? "Nothing built yet" : "No app matches"}</strong>
@@ -260,7 +263,7 @@ export function CodeView() {
               {commands ? <span className={`os-chip ${commands.armed ? "warn" : ""}`}>{commands.armed ? "Machine access on" : "Machine access off"}</span> : null}
             </header>
             <div className="os-panel-body os-stack">
-              {commands === null ? <p className="os-faint">Reading…</p>
+              {commands === null ? <Waiting>Reading…</Waiting>
                 : commands.history.length === 0 ? (
                   <p className="os-faint os-small">
                     {commands.armed

@@ -40,6 +40,7 @@ import { useSystem } from "../state/system";
 import { detailFromHash } from "../views";
 import "./views.css";
 import { optionalStorage } from "../../lib/storageConsent";
+import { Waiting } from "../ui/Waiting";
 
 // Settings as an app: the sections down the side, one open beside them, its
 // place in the address (#settings/voice) so a link or the command palette can
@@ -205,7 +206,7 @@ function DataPanel() {
                 </div>
               ))}
             </dl>
-          ) : !problem ? <p className="os-faint">Reading…</p> : null}
+          ) : !problem ? <Waiting>Reading…</Waiting> : null}
         </div>
       </section>
       <section className="os-panel">
@@ -258,7 +259,7 @@ function AboutPanel() {
     <section className="os-panel">
       <header className="os-panel-head"><h3 className="os-panel-title">About AETHQORIN</h3></header>
       <div className="os-panel-body">
-        {!build || !version ? <p className="os-faint">Reading…</p> : (
+        {!build || !version ? <Waiting>Reading…</Waiting> : (
           <dl className="os-kv">
             <div><dt>Version</dt><dd className="os-mono">{version.version}</dd></div>
             {version.parts ? <div><dt>Parts that differ</dt><dd className="os-mono">{version.parts} (running from source)</dd></div> : null}

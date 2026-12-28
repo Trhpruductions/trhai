@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Markdown } from "../../components/Markdown";
 import { apiBaseUrl, apiGet, apiPost } from "../../lib/api";
 import { whenUsed } from "../../lib/conversationGroups";
@@ -18,6 +18,7 @@ import { withMediaPass } from "../../lib/mediaPass";
 import { useNotify } from "../state/notify";
 import { detailFromHash } from "../views";
 import "./views.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // AETHQORIN's workspace on this PC, one folder at a time: browse it, search it by
 // name and by what is inside, and preview anything in it - code with line
@@ -189,7 +190,7 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
             : kind === "audio" ? <audio className="os-file-audio" src={rawUrl(entry.path, pass)} controls preload="metadata" />
               : kind === "document" && readable ? (
                 wordsFailed ? <p className="os-task-alert"><Icon name="alert" size={14} />{wordsFailed}</p>
-                  : !words ? <p className="os-faint">Reading…</p>
+                  : !words ? <Waiting>Reading…</Waiting>
                     : (
                       <>
                         <p className="os-faint os-small">
@@ -207,7 +208,7 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
                   <p>AETHQORIN reads PDF, Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) files. Open this one in the program it belongs to.</p>
                 </div>
               ) : failed ? <p className="os-task-alert"><Icon name="alert" size={14} />{failed}</p>
-                : !opened ? <p className="os-faint">Reading…</p>
+                : !opened ? <Waiting>Reading…</Waiting>
                   : opened.binary ? (
                     <div className="os-empty"><strong>Not a text file</strong><p>Binary data - there is nothing here to read.</p></div>
                   ) : (
@@ -240,6 +241,8 @@ export function FilesView() {
   const [unavailableUndoId, setUnavailableUndoId] = useState<string | null>(null);
   const [undoBusy, setUndoBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const readAgain = useCallback(() => setRefreshKey((current) => current + 1), []);
+  useWhenBack(readAgain);
 
   // The folder is whatever the address says, kept in step as it changes.
   useEffect(() => {
@@ -433,7 +436,7 @@ export function FilesView() {
           ) : problem ? (
             <div className="os-empty"><strong>Could not open this folder</strong><p>{problem}</p>
               <button type="button" className="os-btn os-btn-sm" onClick={() => open(".")}>Back to the workspace</button></div>
-          ) : !listing ? <p className="os-faint os-file-pad">Reading the folder…</p>
+          ) : !listing ? <Waiting className="os-file-pad">Reading the folder…</Waiting>
             : (
               <ul className="os-file-list">
                 {path !== "." ? (
@@ -469,7 +472,7 @@ export function FilesView() {
               <section className="os-panel" aria-label="Recently changed">
                 <header className="os-panel-head"><h3 className="os-panel-title">Recently changed</h3></header>
                 <div className="os-panel-body">
-                  {recent === null ? <p className="os-faint">Reading…</p>
+                  {recent === null ? <Waiting>Reading…</Waiting>
                     : recent.length === 0 ? <p className="os-faint os-small">Nothing in the workspace yet. Ask AETHQORIN to build something, or to write a file.</p>
                       : (
                         <ul className="os-file-list">

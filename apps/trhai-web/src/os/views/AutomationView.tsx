@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   appendNode, describeFlow, executeFlow, moveNode, nodeCapability, nodeLabels, parseFlow, removeNode, updateNodeConfig, validateFlow,
   type Flow, type NodeType, type RunResult
@@ -13,6 +13,7 @@ import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import { useSystem } from "../state/system";
 import "./views.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // The saved automation flow, edited as a readable outline: steps in order,
 // IF blocks indented, each step with what it does and whether it can really
@@ -47,17 +48,21 @@ export function AutomationView() {
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
+  const readFlow = useCallback(() => {
     void apiGet<{ flow: unknown }>("/v1/flow").then((result) => {
       if (!result.ok) {
         setProblem(result.reason);
         return;
       }
+      setProblem(null);
       const stored = result.data.flow ? parseFlow(result.data.flow) : null;
       setSaved(stored);
-      setDraft(stored ?? newFlow(makeId()));
+      // A flow already on screen may hold unsaved steps: it is left alone.
+      setDraft((current) => current ?? stored ?? newFlow(makeId()));
     });
   }, []);
+  useEffect(() => { readFlow(); }, [readFlow]);
+  useWhenBack(readFlow);
 
   // The desktop app's check runner, when this page is inside it.
   useEffect(() => {
@@ -143,7 +148,7 @@ export function AutomationView() {
       )}
     >
       {problem ? <p className="os-task-alert" role="alert"><Icon name="alert" size={14} />Could not read the saved flow: {problem}</p> : null}
-      {!draft ? <div className="os-panel"><p className="os-faint os-browser-pad">Reading the saved flow…</p></div> : (
+      {!draft ? <div className="os-panel"><Waiting className="os-browser-pad">Reading the saved flow…</Waiting></div> : (
         <div className="os-tasks-layout">
           <div className="os-tasks-main">
             <section className="os-panel" aria-label="The flow">

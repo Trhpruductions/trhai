@@ -13,6 +13,7 @@ import { useNav } from "../state/nav";
 import { AskChips, EmptyNote, Tile } from "./dashboardParts";
 import "./views.css";
 import "./dashboards.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // Goals, flashcards and the career log, drawn from the same records the assistant keeps for the person. A card can
 // be studied and a milestone ticked right here (the same code the assistant's tools run); everything else is said
@@ -212,6 +213,7 @@ export function GrowthView() {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);
+  useWhenBack(load);
 
   const tick = useCallback(async (goal: Goal, index: number, done: boolean) => {
     setTicking(true);
@@ -236,7 +238,7 @@ export function GrowthView() {
         { label: "Review prep", text: "Prepare me for my performance review from my career log." }
       ]} />
       {problem ? <p className="os-mv-problem" role="alert">{problem}</p> : null}
-      {!dashboard ? <p className="os-faint os-small">Reading your goals and cards…</p> : (
+      {!dashboard ? <Waiting className="os-small">Reading your goals and cards…</Waiting> : (
         <>
           <div className="os-dash-tiles">
             <Tile label="Goals in progress" value={dashboard.activeGoals} sub={dashboard.activeGoals ? `${dashboard.averageProgress}% on average` : "None yet"} tone="accent" />

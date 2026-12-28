@@ -134,11 +134,11 @@ export function Sidebar() {
         </div>
 
         <div className="os-sidebar-foot">
-          <div className="os-core-chip" {...(slim ? { "data-tip": `${state.word} · ${modelName ?? "no model"}` } : {})}>
+          <div className="os-core-chip" {...(slim ? { "data-tip": `${state.word} · ${modelName ?? (online === false ? "not answering" : "no model")}` } : {})}>
             <span className={`os-core-orb ${state.tone}`} aria-hidden="true" />
             <span className="os-core-chip-text">
               <span className="os-core-chip-state">{state.word}</span>
-              <span className="os-core-chip-model">{modelName ?? "No local model"} · v{buildVersion}</span>
+              <span className="os-core-chip-model">{modelName ?? (online === false ? "Not answering" : "No local model")} · v{buildVersion}</span>
             </span>
           </div>
           <button

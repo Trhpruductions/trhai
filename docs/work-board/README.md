@@ -2,26 +2,26 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-3 of 64 tasks completed. Backlog: 38 · Ready: 2 · In Progress: 8 · Blocked: 0 · Testing: 13 · Completed: 3. Updated 2026-12-28.
+4 of 64 tasks completed. Backlog: 31 · Ready: 2 · In Progress: 6 · Blocked: 0 · Testing: 21 · Completed: 4. Updated 2026-12-28.
 
-Estimated working time left: about 33 h 17 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 31 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 3 of 8 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
 | Command center | 0 of 9 | 5 | 4 | 0 |
-| Global application UI | 0 of 17 | 4 | 0 | 0 |
-| Design system | 0 of 6 | 0 | 0 | 0 |
-| Performance | 0 of 5 | 0 | 1 | 0 |
-| Verification | 0 of 14 | 0 | 1 | 0 |
+| Global application UI | 0 of 17 | 5 | 0 | 0 |
+| Design system | 0 of 6 | 6 | 0 | 0 |
+| Performance | 0 of 5 | 1 | 0 | 0 |
+| Verification | 1 of 14 | 0 | 0 | 0 |
 
 ### Known issues
 
 - The three reference screenshots were not in the message.
 - D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
-- Unreal inspection and the Unreal plugin have never run in an editor.
+- A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 
 ### Phase 1: Foundation
@@ -178,7 +178,7 @@ Layout, panels and atmosphere of Home.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
-- Time: estimated 25 m.
+- Time: estimated 25 m, 5 m counted.
 - Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
 #### 13. Upgrade the holographic centerpiece (Testing)
@@ -211,7 +211,7 @@ CPU, RAM, GPU, disk, network and uptime with history and warnings.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
 - Verification: Seen live on this PC; 455 web tests passed.
-- Time: estimated 15 m.
+- Time: estimated 15 m, under a minute counted.
 - Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
 #### 16. Upgrade Health monitoring (In Progress)
@@ -314,15 +314,15 @@ Layout, code, tool steps, streaming, attachments, stop, regenerate.
 - Time: estimated 4 m, 5 m counted.
 - Notes: Show understood, tool, permission, result, verification.
 
-#### 25. Upgrade Voice (Backlog)
+#### 25. Upgrade Voice (Testing)
 
 Microphone, recognition, speech, devices, audio activity.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.
+- Time: estimated 30 m, 1 m counted.
 - Notes: Input and output stay separate states.
 
 #### 26. Upgrade Memory (Backlog)
@@ -451,67 +451,67 @@ Machine access, levels and pending approvals made plain.
 
 ### Phase 5: Design system
 
-#### 38. Unified component styling (Backlog)
+#### 38. Unified component styling (Testing)
 
 One style for panels, buttons, inputs, status, dialogs.
 
 - Priority: High. Category: Design. Depends on: 5.
 - Accepted when: No page restyles a shared part.
 - Tested by: Screens of every page.
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.
+- Time: estimated 30 m, 2 m counted.
 
-#### 39. Responsive layouts (Backlog)
+#### 39. Responsive layouts (Testing)
 
 Full HD, 1440p, 4K, small windows.
 
 - Priority: High. Category: Design. Depends on: 12.
 - Accepted when: No overlap, clipping or sideways scroll.
 - Tested by: Each size checked.
-- Verification: not yet
-- Time: estimated 35 m.
+- Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
+- Time: estimated 35 m, 4 m counted.
 
-#### 40. Dashboard customization (Backlog)
+#### 40. Dashboard customization (Testing)
 
 Move, hide, restore, resize, remembered.
 
 - Priority: Medium. Category: Design. Depends on: 12.
 - Accepted when: Preferences survive a restart.
 - Tested by: home-layout tests.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).
+- Time: estimated 20 m, 2 m counted.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
-#### 41. Accessibility (Backlog)
+#### 41. Accessibility (Testing)
 
 Keyboard, contrast, labels, reduced motion.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No regression against what exists.
 - Tested by: contrast, focus and dialog tests.
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).
+- Time: estimated 30 m, under a minute counted.
 - Notes: An accessibility pass was merged earlier (PR #147).
 
-#### 42. Interaction feedback (Backlog)
+#### 42. Interaction feedback (Testing)
 
 Every action shows that it happened.
 
 - Priority: Medium. Category: Design. Depends on: 31.
 - Accepted when: No silent buttons.
 - Tested by: Manual pass.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.
+- Time: estimated 20 m, under a minute counted.
 
-#### 43. Loading and error states (Backlog)
+#### 43. Loading and error states (Testing)
 
 Consistent on every page.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No blank or stuck page.
 - Tested by: Tests with the API down.
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.
+- Time: estimated 30 m, 6 m counted.
 
 ### Phase 6: Performance
 
@@ -555,15 +555,15 @@ No growth over a long session.
 - Verification: not yet
 - Time: estimated 20 m.
 
-#### 48. Performance under AI load (In Progress)
+#### 48. Performance under AI load (Testing)
 
 The screen stays usable while a model works.
 
 - Priority: High. Category: Performance. Depends on: 44.
 - Accepted when: Responsive during generation.
 - Tested by: Real model run.
-- Verification: not yet
-- Time: estimated 20 m, under a minute counted.
+- Verification: 2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.
+- Time: estimated 20 m, 56 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
 
 ### Phase 7: Verification
@@ -659,14 +659,14 @@ Permission controls verified on the finished overhaul.
 - Verification: not yet
 - Time: estimated 15 m.
 
-#### 58. Verify: Unreal integration (In Progress)
+#### 58. Verify: Unreal integration (Completed)
 
 Unreal integration verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Inspection answers from a real editor.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: end to end on a throwaway project (real editor, real model, real plugin). Level actors answered. Selection, large levels and your own project were not tried.
 - Time: estimated 40 m, 5 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
 
@@ -726,18 +726,18 @@ Record verified results verified on the finished overhaul.
 - (Completed) Full local check passed on the final commit; branch pushed; pull request #258 opened — build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed
 - (Completed) #258 (git push tool) merged after verify and packaged passed — merge commit 6d29826
 - (Completed) Release 0.1.19: version, release note, release PR, tag, publish — Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file.
-- (In Progress) Real-model test of the new tools (needs your OK again right before; OBS must be closed)
+- (Completed) Real-model test: a request for every module and model kind — 2026-12-28: 21 requests, 17 passed first time. Fixed and passed on retest: project note went to general memory; "turn this into an audio file: ..." never offered the voice tool; writing out a recording failed when the model added a save folder nobody asked for. The fourth was my own check being too strict (list files answered correctly). Also found and fixed a 37 s freeze of the whole service.
 - (Completed) Engine: stays the app's own, not Ollama — You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys.
 - (Completed) Audit D:\trhai-integration against master — found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes
-- (In Progress) 1. Tool calling end to end: prove each of the 12 steps with a real model — extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card
+- (Testing) 1. Tool calling end to end: prove each of the 12 steps with a real model — 2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.
 - (Completed) 2. Tool registry audit: every tool has handler, schema, permission, tests, log — 83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Completed) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed: a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
 - (Completed) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed.
-- (Testing) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.
-- (In Progress) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
+- (Completed) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.
+- (Completed) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — 2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.
 - (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
 - (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.
-- (In Progress) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.
+- (In Progress) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.
 - (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
 - (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Voice has never been tried on a real microphone (needs your OK).

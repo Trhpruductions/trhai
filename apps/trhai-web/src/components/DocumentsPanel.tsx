@@ -6,6 +6,7 @@ import {
   acceptedDocumentTypes, describeImport, describeLength, refuseBeforeSending, type ImportResult, type StoredDocument
 } from "../lib/documents";
 import "./personality.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // The knowledge base's documents, in the Memory view: what is there, adding a
 // file (a button or a drop), and removing one. A file goes to the local API
@@ -116,7 +117,7 @@ export function DocumentsPanel({ onChange }: { onChange?: () => void }) {
       ))}
 
       {documents === null ? (
-        <p className="messaging-fine">Loading…</p>
+        <Waiting className="messaging-fine">Loading…</Waiting>
       ) : documents.length === 0 ? (
         <p className="messaging-fine">No documents yet.</p>
       ) : (

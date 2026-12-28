@@ -13,6 +13,7 @@ import { formatUptime, percent, useSystem, type Reading } from "../state/system"
 import { pollDue, windowInFront } from "../../lib/frameRate";
 import "../home/home.css";
 import "./views.css";
+import { Waiting } from "../ui/Waiting";
 
 // This machine, measured live, and the parts of AETHQORIN that run on it: every
 // reading is taken when it is shown, and one that cannot be taken says why
@@ -145,7 +146,7 @@ export function SystemView() {
               ) : null}
             </header>
             <div className="os-panel-body">
-              {operations === null ? <p className="os-faint">Checking every part…</p> : (
+              {operations === null ? <Waiting>Checking every part…</Waiting> : (
                 <ul className="os-ops">
                   {operations.rows.map((row) => (
                     <li key={row.id} className={row.status}>
@@ -172,7 +173,7 @@ export function SystemView() {
               ) : null}
             </header>
             <div className="os-panel-body os-stack">
-              {runtime === null ? <p className="os-faint">Asking the model engine…</p>
+              {runtime === null ? <Waiting>Asking the model engine…</Waiting>
                 : !runtime.engine.reachable ? <p className="os-faint os-small">{runtime.engine.reason ?? `Nothing answered at ${runtime.engine.baseUrl}. Start AETHQORIN again, and it can think again.`}</p>
                   : runtime.engine.loaded.length === 0 ? <p className="os-faint os-small">None. A model loads when AETHQORIN next needs one, and is {idleWords(runtime.engine.idleUnloadSeconds)}.</p>
                     : (
@@ -209,7 +210,7 @@ export function SystemView() {
               {records?.length ? <span className="os-chip">{records.length} {records.length === 1 ? "model" : "models"}</span> : null}
             </header>
             <div className="os-panel-body os-stack">
-              {records === null ? <p className="os-faint">Reading…</p>
+              {records === null ? <Waiting>Reading…</Waiting>
                 : records.length === 0 ? <p className="os-faint os-small">Nothing yet. Each model&rsquo;s record starts the first time it answers here.</p>
                   : (
                     <ul className="os-models">
@@ -234,7 +235,7 @@ export function SystemView() {
           <section className="os-panel" aria-label="AETHQORIN's service">
             <header className="os-panel-head"><h3 className="os-panel-title">AETHQORIN&rsquo;s service</h3></header>
             <div className="os-panel-body os-stack">
-              {runtime === null ? <p className="os-faint">Reading…</p> : (
+              {runtime === null ? <Waiting>Reading…</Waiting> : (
                 <>
                   <dl className="os-kv">
                     <div><dt>Running for</dt><dd className="os-mono">{formatUptime(runtime.service.uptimeSeconds)}</dd></div>

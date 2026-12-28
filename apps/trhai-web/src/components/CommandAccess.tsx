@@ -52,6 +52,7 @@ function outcomeOf(run: CommandRun): { word: string; tone: string } {
 export function CommandAccess({ active = true, onChange }: { active?: boolean; onChange?: () => void }) {
   const [state, setState] = useState<CommandState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Ticks so the countdown is live rather than frozen at whatever the last
   // poll happened to catch.
@@ -77,7 +78,9 @@ export function CommandAccess({ active = true, onChange }: { active?: boolean; o
     if (busy || !state) return;
     setBusy(true);
     try {
-      await apiPost(state.armed ? "/v1/commands/disarm" : "/v1/commands/arm", {});
+      const result = await apiPost(state.armed ? "/v1/commands/disarm" : "/v1/commands/arm", {});
+      // Said aloud: someone who pressed "switch off" must not be left believing it went off.
+      setRefused(result.ok ? null : `${state.armed ? "Machine access was not switched off" : "Machine access was not switched on"}: ${result.reason}`);
       await read();
       // What depends on the switch - the Tool center's run_command - reads again now.
       onChange?.();
@@ -99,8 +102,8 @@ export function CommandAccess({ active = true, onChange }: { active?: boolean; o
 
       <p className="faint cmd-what">
         {armed
-          ? "On. TRHAI can run commands and reach files anywhere on this machine. It stays on until you switch it off."
-          : "Off. TRHAI can read and write in its workspace, but cannot run anything or reach files elsewhere."}
+          ? "On. AETHQORIN can run commands and reach files anywhere on this machine. It stays on until you switch it off."
+          : "Off. AETHQORIN can read and write in its workspace, but cannot run anything or reach files elsewhere."}
       </p>
 
       <button
@@ -110,8 +113,9 @@ export function CommandAccess({ active = true, onChange }: { active?: boolean; o
         aria-pressed={armed}
         onClick={() => void toggle()}
       >
-        {busy ? "…" : armed ? "Switch off machine access" : "Let TRHAI use this machine"}
+        {busy ? "…" : armed ? "Switch off machine access" : "Let AETHQORIN use this machine"}
       </button>
+      {refused ? <p className="os-small os-warn-text" role="alert">{refused}</p> : null}
 
       {state && state.history.length > 0 ? (
         <div className="cmd-log">

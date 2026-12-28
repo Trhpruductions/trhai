@@ -6,6 +6,7 @@ import {
   chatName, describeServer, emptyServerForm, formFor, serverBody, serverName, type DatabaseServerForm, type DatabaseServerView
 } from "../lib/databases";
 import "./personality.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // Database servers, in settings: the MySQL and MariaDB servers the assistant may look at and, after
 // a yes to the exact SQL, change. SQLite files need nothing here - the assistant finds them.
@@ -76,7 +77,7 @@ export function DatabasesPanel() {
       {unreachable ? (
         <p className="persona-summary">The local service did not answer, so this could not be checked.</p>
       ) : !servers ? (
-        <p className="persona-summary">Checking…</p>
+        <Waiting className="persona-summary">Checking…</Waiting>
       ) : (
         <>
           <p className="persona-summary">

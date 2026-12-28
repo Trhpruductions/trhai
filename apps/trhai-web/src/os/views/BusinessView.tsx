@@ -13,6 +13,7 @@ import { useNav } from "../state/nav";
 import { AskChips, EmptyNote, Tile } from "./dashboardParts";
 import "./views.css";
 import "./dashboards.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // The small business's books, drawn from what AETHQORIN keeps for the person: the month so far, what is owed, the
 // last six months, every invoice and quote, the best clients and the people they deal with. It reads; the changes
@@ -99,6 +100,7 @@ export function BusinessView() {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);
+  useWhenBack(load);
 
   const ask = (text: string) => { void send(text); go("chat"); };
   const shown = useMemo(() => dashboard?.invoices.filter((row) => inFilter(row, filter)) ?? [], [dashboard, filter]);
@@ -115,7 +117,7 @@ export function BusinessView() {
         { label: "Monthly report", text: "Give me my income and expenses report for this month." }
       ]} />
       {problem ? <p className="os-mv-problem" role="alert">{problem}</p> : null}
-      {!dashboard ? <p className="os-faint os-small">Reading your books…</p> : empty ? (
+      {!dashboard ? <Waiting className="os-small">Reading your books…</Waiting> : empty ? (
         <section className="os-panel"><div className="os-panel-body">
           <EmptyNote title="Your books are empty">
             Tell AETHQORIN about a customer, an invoice, a sale or an expense, or the hours you worked, and this fills in: the month so far, what you are owed, the last six months and every invoice.

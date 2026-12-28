@@ -16,6 +16,7 @@ import {
 import { useAccount } from "./AppGate";
 import { LegalLink } from "./LegalDialog";
 import "./legal.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // Settings > Privacy and consent: what you agreed to, whether the app may remember your
 // choices, a copy of everything it holds for you, and erasing it.
@@ -57,7 +58,7 @@ function ConsentsSection({ summary, signedIn, onChanged }: { summary: PrivacySum
             beyond this browser&rsquo;s own random id. The <LegalLink id="terms" /> still apply to using the software, and the{" "}
             <LegalLink id="privacy" /> says what is stored on this PC.
           </p>
-        ) : !summary ? <p className="os-faint">Reading…</p> : (
+        ) : !summary ? <Waiting>Reading…</Waiting> : (
           <>
             <ul className="privacy-lines">
               {summary.consents.map((line) => (

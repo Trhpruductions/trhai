@@ -216,7 +216,8 @@
    "status": "In Progress",
    "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
    "verification": "Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.",
-   "estimate": 25
+   "estimate": 25,
+   "spent": 281
   },
   {
    "id": 13,
@@ -268,7 +269,8 @@
    "status": "In Progress",
    "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
    "verification": "Seen live on this PC; 455 web tests passed.",
-   "estimate": 15
+   "estimate": 15,
+   "spent": 7
   },
   {
    "id": 16,
@@ -441,10 +443,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Input and output stay separate states.",
-   "verification": "",
-   "estimate": 30
+   "verification": "2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.",
+   "estimate": 30,
+   "spent": 69
   },
   {
    "id": 26,
@@ -663,10 +666,11 @@
    ],
    "acceptance": "No page restyles a shared part",
    "testing": "Screens of every page",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 30
+   "verification": "2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.",
+   "estimate": 30,
+   "spent": 97
   },
   {
    "id": 39,
@@ -680,10 +684,11 @@
    ],
    "acceptance": "No overlap, clipping or sideways scroll",
    "testing": "Each size checked",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 35
+   "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
+   "estimate": 35,
+   "spent": 235
   },
   {
    "id": 40,
@@ -697,10 +702,11 @@
    ],
    "acceptance": "Preferences survive a restart",
    "testing": "home-layout tests",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Move, pin, hide and expand exist; free resizing does not.",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).",
+   "estimate": 20,
+   "spent": 92
   },
   {
    "id": 41,
@@ -714,10 +720,11 @@
    ],
    "acceptance": "No regression against what exists",
    "testing": "contrast, focus and dialog tests",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "An accessibility pass was merged earlier (PR #147).",
-   "verification": "",
-   "estimate": 30
+   "verification": "2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).",
+   "estimate": 30,
+   "spent": 51
   },
   {
    "id": 42,
@@ -731,10 +738,11 @@
    ],
    "acceptance": "No silent buttons",
    "testing": "Manual pass",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.",
+   "estimate": 20,
+   "spent": 54
   },
   {
    "id": 43,
@@ -748,10 +756,11 @@
    ],
    "acceptance": "No blank or stuck page",
    "testing": "Tests with the API down",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 30
+   "verification": "2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.",
+   "estimate": 30,
+   "spent": 370
   },
   {
    "id": 44,
@@ -839,7 +848,7 @@
    "notes": "Started 2026-12-28: you said to start the blocked tasks.",
    "verification": "2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.",
    "estimate": 20,
-   "since": "2026-12-28T22:00:11.890Z"
+   "spent": 3330
   },
   {
    "id": 49,

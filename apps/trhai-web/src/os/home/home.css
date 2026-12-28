@@ -28,7 +28,8 @@
   display: grid;
   /* The side columns grow a little on very large screens, so the widgets keep
      their proportion to the core rather than shrinking beside it. */
-  grid-template-columns: minmax(260px, clamp(330px, 15vw, 480px)) minmax(0, 1fr) minmax(260px, clamp(330px, 15vw, 480px));
+  --os-home-side: clamp(330px, 15vw, 480px);
+  grid-template-columns: minmax(260px, var(--os-home-side)) minmax(0, 1fr) minmax(260px, var(--os-home-side));
   grid-template-areas: "left stage right";
   gap: var(--os-5);
   align-items: start;
@@ -40,7 +41,14 @@
 .os-home.editing .os-home-zone { padding: var(--os-2); border-radius: var(--os-r-lg); outline: 1px dashed var(--os-line-2); outline-offset: 4px; }
 .os-drop-hint { display: grid; place-items: center; min-height: 100px; border-radius: var(--os-r-lg); border: 1px dashed var(--os-line-3); color: var(--os-text-3); font-size: var(--os-fs-sm); }
 
+/* Chosen under Customize, where the panels stand beside the core. */
+.os-home.panels-narrow .os-home-grid { --os-home-side: clamp(280px, 12vw, 400px); }
+.os-home.panels-wide .os-home-grid { --os-home-side: clamp(400px, 22vw, 640px); }
+.os-panel-width { display: flex; align-items: center; gap: 4px; }
+
 @media (max-width: 1440px) {
+  /* Under the core the panels share the width: there is nothing to choose. */
+  .os-panel-width { display: none; }
   .os-home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "stage stage" "left right";

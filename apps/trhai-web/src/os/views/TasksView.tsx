@@ -18,6 +18,7 @@ import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import { useSystem, type ScheduleView } from "../state/system";
 import "./views.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // Every piece of work in one place: what AETHQORIN is doing right now, step by
 // step; what is waiting on you; what runs on a schedule, with every run it has
@@ -263,7 +264,7 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
       ) : null}
       {showLog ? (
         <div className="os-sched-log">
-          {runs === null ? <p className="os-faint os-small">Reading the log…</p>
+          {runs === null ? <Waiting className="os-small">Reading the log…</Waiting>
             : runs.length === 0 ? <p className="os-faint os-small">It has not run yet. Every run is listed here, newest first.</p>
               : (
                 <ol className="os-sched-runs">
@@ -462,11 +463,13 @@ function TodoPanel() {
   const toggle = async (id: string, isDone: boolean) => {
     const result = await apiPatch<{ task: TaskItem }>(`/v1/tasks/${encodeURIComponent(id)}`, { sessionId: sessionId(), done: isDone });
     if (result.ok) setTasks((prior) => prior?.map((task) => (task.id === id ? result.data.task : task)) ?? null);
+    else notify({ level: "error", title: "That to-do did not change", body: result.reason, source: "TASKS" });
   };
 
   const remove = async (id: string) => {
     const result = await apiDelete(`/v1/tasks/${encodeURIComponent(id)}?sessionId=${sid()}`);
     if (result.ok) setTasks((prior) => prior?.filter((task) => task.id !== id) ?? null);
+    else notify({ level: "error", title: "Could not delete that to-do", body: result.reason, source: "TASKS" });
   };
 
   return (
@@ -483,7 +486,7 @@ function TodoPanel() {
             <Icon name="plus" size={16} />
           </button>
         </form>
-        {tasks === null ? <p className="os-faint os-small">Reading the list…</p>
+        {tasks === null ? <Waiting className="os-small">Reading the list…</Waiting>
           : tasks.length === 0 ? <p className="os-faint os-small">Nothing on the list. Add one here, or ask AETHQORIN to add it.</p>
             : (
               <ul className="os-todo-list">
@@ -520,6 +523,7 @@ function CalendarPanel() {
     const result = await apiGet<{ events: CalendarEvent[] }>(`/v1/calendar?sessionId=${sid()}`);
     if (result.ok) setEvents(result.data.events);
   }, []);
+  useWhenBack(read);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the API after mount
@@ -549,6 +553,7 @@ function CalendarPanel() {
   const remove = async (id: string) => {
     const result = await apiDelete(`/v1/calendar/${encodeURIComponent(id)}?sessionId=${sid()}`);
     if (result.ok) setEvents((prior) => prior?.filter((entry) => entry.id !== id) ?? null);
+    else notify({ level: "error", title: "Could not remove that from the calendar", body: result.reason, source: "TASKS" });
   };
 
   return (
@@ -566,7 +571,7 @@ function CalendarPanel() {
             <Icon name="plus" size={16} />
           </button>
         </form>
-        {events === null ? <p className="os-faint os-small">Reading the calendar…</p>
+        {events === null ? <Waiting className="os-small">Reading the calendar…</Waiting>
           : upcoming.length === 0 ? <p className="os-faint os-small">Nothing coming up. Add something here, or ask AETHQORIN to put it on your calendar.</p>
             : (
               <ul className="os-todo-list">
@@ -622,6 +627,7 @@ export function TasksView() {
     setHotMore(Boolean(result.data.more));
     if (typeof result.data.limit === "number") setLimit(result.data.limit);
   }, []);
+  useWhenBack(loadHistory);
 
   // The newest page, then the older pages read so far, each task once.
   const allHistory = useMemo(() => {
@@ -793,7 +799,7 @@ export function TasksView() {
                 </div>
               </header>
               <div className="os-panel-body">
-                {history === null ? <p className="os-faint">Reading the history…</p>
+                {history === null ? <Waiting>Reading the history…</Waiting>
                   : shownHistory.length === 0 ? (
                     <div className="os-empty">
                       <strong>{history.length === 0 ? "Nothing finished yet" : filter === "failed" ? "Nothing failed" : filter === "done" ? "Nothing finished yet" : "Nothing matches"}</strong>

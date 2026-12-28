@@ -10,6 +10,7 @@ import {
 } from "../lib/access";
 import { useAccount } from "./AppGate";
 import "./access.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // People and access, in settings - shown only to the owner and the administrators.
 //
@@ -150,7 +151,7 @@ export function AdminPanel() {
     void act(() => setUserRole(user.id, making ? "admin" : "user"), making ? `${user.email} is an administrator.` : `${user.email} is no longer an administrator.`);
   };
 
-  if (!me) return <section className="os-panel"><div className="os-panel-body"><p className="os-faint">Reading...</p></div></section>;
+  if (!me) return <section className="os-panel"><div className="os-panel-body"><Waiting>Reading...</Waiting></div></section>;
 
   const myRole = me.role;
   const canMakeAdmins = myRole === "owner";

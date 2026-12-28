@@ -6,6 +6,7 @@ import { radioTabIndex } from "../lib/focus";
 import { moveRadio } from "../lib/radio";
 import { describeTexting, needsServer, phoneChoices, providerHint, type EmailAccountView, type MessagingStatus, type PhoneKind } from "../lib/messaging";
 import "./personality.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // Texts and email, in settings.
 //
@@ -119,7 +120,7 @@ export function MessagingPanel() {
       {unreachable ? (
         <p className="persona-summary">The local service did not answer, so this could not be checked.</p>
       ) : !status ? (
-        <p className="persona-summary">Checking…</p>
+        <Waiting className="persona-summary">Checking…</Waiting>
       ) : (
         <>
           <div className="messaging-row">
