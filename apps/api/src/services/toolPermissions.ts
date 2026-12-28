@@ -140,6 +140,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // The game project writes its own record, a design document and (for Godot) a small project into the game's folder,
   // never over a file that is there: level 2, like the other tools that write files.
   game_project: 2,
+  // Unreal Editor inspection is read-only: it observes the editor and never changes the project.
+  unreal_inspect: 1,
   // The project record: a small JSON file in the project's own folder; a line taken off a list is the person's decision.
   project_notes: 2,
   // Packaging reads a project and writes one new zip into the workspace's exports folder, never over a file: level 2.

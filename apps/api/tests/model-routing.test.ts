@@ -89,3 +89,10 @@ test("a model the person chose goes first, whatever the task", () => {
   assert.equal(modelOrderFor("code", everything, { hardware: bigPc, pinned })[1], "qwen2.5-coder-7b-abliterated", "the suited one is next, in case the chosen one will not load");
   assert.equal(modelOrderFor("code", everything, { hardware: bigPc, pinned: "not-installed" })[0], "qwen2.5-coder-7b-abliterated");
 });
+
+test("a read-only Unreal inspection is routed as tool work, not as a quick question", () => {
+  for (const request of ["Show Unreal editor status", "Inspect the selected Unreal actor.", "Inspect the selected actor."]) {
+    assert.equal(kind(request), "actions", request);
+  }
+  assert.equal(kind("How do I inspect an actor in Unreal?"), "quick");
+});

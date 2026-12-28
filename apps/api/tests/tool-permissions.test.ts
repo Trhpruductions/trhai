@@ -35,6 +35,10 @@ const context: ToolContext = {
   forgetMemory: () => true,
   deleteDocument: () => true,
   saveMemory: () => "saved",
+  inspectUnreal: async (request) => ({
+    ok: true,
+    text: `Mock Unreal inspection: ${request.scope}${request.query ? ` — ${request.query}` : ""}`
+  }),
   now: () => new Date("2026-08-17T12:00:00Z")
 };
 
@@ -51,7 +55,7 @@ test("every registered tool is classified, and nothing else is", () => {
 
 test("levels are assigned the way the ladder describes", () => {
   // Reading and analysing.
-  for (const safe of ["search_memory", "read_file", "list_files", "calculate", "plan_app"]) {
+  for (const safe of ["search_memory", "read_file", "list_files", "calculate", "plan_app", "unreal_inspect"]) {
     assert.equal(permissionLevelOf(safe), 1, `${safe} should be safe`);
   }
 
@@ -82,8 +86,23 @@ test("safe and development tools run without being asked", async () => {
   const write = await runTool({ name: "remember", arguments: { fact: "The API runs on port 4000." } }, context);
   assert.equal(write.ok, true);
 
+  const unreal = await runTool(
+    { name: "unreal_inspect", arguments: { scope: "selected_actor", query: "BP_Kat" } },
+    context
+  );
+  assert.equal(unreal.ok, true);
+  assert.match(unreal.content, /selected_actor.*BP_Kat/);
+
+  const invalidUnreal = await runTool(
+    { name: "unreal_inspect", arguments: { scope: "write_blueprint" } },
+    context
+  );
+  assert.equal(invalidUnreal.ok, false);
+  assert.match(invalidUnreal.content, /approved scope/);
+
   assert.equal(read.needsConfirmation, undefined);
   assert.equal(write.needsConfirmation, undefined);
+  assert.equal(unreal.needsConfirmation, undefined);
 });
 
 test("a destructive tool is refused, and nothing is deleted", async () => {
@@ -193,7 +212,8 @@ test("offers are per session and clearable", () => {
 });
 
 test("agreement is recognised the way people actually say it", () => {
-  for (const yes of ["yes", "Yes.", "yep", "yeah", "ok", "okay", "sure", "confirm", "confirmed", "go ahead", "do it", "please do", "delete it"]) {
+  for (const yes of ["yes", "Yes.", "yep", "yeah", "ok", "okay", "sure", "confirm", "confirmed", "go ahead", "do it", "please do", "delete it",
+    "yes please", "Yes, delete it.", "ok go ahead", "yeah do it, thanks", "yes, push it", "sure, send it"]) {
     assert.equal(isAffirmative(yes), true, `"${yes}" should read as agreement`);
   }
 });
@@ -206,7 +226,12 @@ test("a sentence that merely contains yes is not agreement", () => {
     "no, don't do that",
     "why would I confirm that?",
     "I'm not sure — what would it delete?",
-    "does it delete it permanently?"
+    "does it delete it permanently?",
+    "yes, change the recipient",
+    "yes but use a different email",
+    "go ahead and send it to someone else",
+    "confirm this but change the amount",
+    "yes, but delete a different file"
   ]) {
     assert.equal(isAffirmative(notYes), false, `"${notYes}" must not read as agreement`);
   }

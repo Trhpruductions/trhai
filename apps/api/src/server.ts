@@ -56,6 +56,9 @@ import {
 } from "./services/accounts.js";
 import { findInvitation, redeemInvitation, registrationPolicy } from "./services/invitations.js";
 import { recordAudit } from "./services/audit.js";
+import { addDocument, listDocuments, maxDocumentChars, removeDocument, retrieveKnowledgePassages } from "./services/knowledgeStore.js";
+import { refuseCrossSite } from "./services/requestOrigin.js";
+
 import {
   checkRateLimit,
   clearRateLimit,
@@ -66,16 +69,11 @@ import {
   recordFailure,
   recoveryEmailRule,
   recoveryIpRule,
-  registerIpRule
+  registerIpRule,
+  unrealBridgeAuthRule
 } from "./services/rateLimit.js";
-import {
-  addDocument,
-  listDocuments,
-  maxDocumentChars,
-  removeDocument,
-  retrieveKnowledgePassages
-} from "./services/knowledgeStore.js";
 import { isAllowedHost, isAllowedOrigin } from "./services/originPolicy.js";
+
 import { checkAvailability, generate, pinnedModel, readLocalModelConfig } from "./services/localModel.js";
 import { pickAuthorModel } from "./services/appAuthor.js";
 import { readPreferences, updatePreferences } from "./services/preferences.js";
@@ -183,7 +181,14 @@ import { lockedProtectedFiles } from "./services/protectedJson.js";
 import { dataInventory } from "./services/dataInventory.js";
 import { normalizeSessionId, resolveMemoryKey } from "./services/sessionKey.js";
 import { accessLogFormat, pathOnly } from "./services/accessLog.js";
-import { refuseCrossSite } from "./services/requestOrigin.js";
+import { isValidUnrealBridgeSecret } from "./services/unrealBridgeAuth.js";
+import {
+  claimNextUnrealInspection,
+  completeUnrealInspection,
+  inspectUnrealEditor,
+  type UnrealInspectionRequest
+} from "./services/unrealInspectionQueue.js";
+import { provisionUnrealBridgeCredential } from "./services/unrealBridgeCredential.js";
 import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requireSignInOnSharedCopy } from "./services/access.js";
 import { modelUsageSummaries } from "./services/modelUsage.js";
 import { errorReply } from "./services/errorReply.js";
@@ -367,6 +372,7 @@ function buildAssistInput(
     listApps: () => listBuiltApps(),
     deleteApp: (name: string) => removeBuiltApp(name),
     authorApp: authorAppWithModel,
+    inspectUnreal: (request: UnrealInspectionRequest, inspectionCancel?: AbortSignal) => inspectUnrealEditor(request, inspectionCancel, provisionUnrealBridgeCredential),
     generateText: generateWithModel,
     images: parseImages(req.body?.images),
     ...(onToken ? { onToken } : {}),
@@ -593,13 +599,145 @@ export function createApp(options: AppOptions = {}) {
   // The route and the outcome, never the query: see accessLog.ts.
   morgan.token("path", (req) => pathOnly(req));
   app.use(morgan(accessLogFormat));
+  // Authenticate the dedicated, read-only Unreal Editor bridge.
+  app.use((req, res, next) => {
+    if (req.method !== "POST" ||
+      (req.path !== "/v1/unreal/bridge/poll" &&
+        req.path !== "/v1/unreal/bridge/complete")) {
+      next();
+      return;
+    }
+
+    // The editor is on this PC. Another device is refused even with network access on and the key.
+    if (!isLoopback(req.socket.remoteAddress)) {
+      res.status(403).json({ code: "FORBIDDEN", message: "The Unreal Bridge is for this PC only.", traceId: "trace-local" });
+      return;
+    }
+
+    const key = `unreal-bridge-auth:${clientKey(req.ip)}`;
+    const limit = checkRateLimit(key, unrealBridgeAuthRule);
+
+    if (!limit.allowed) {
+      tooManyAttempts(res, limit.retryAfterSeconds);
+      return;
+    }
+
+    try {
+      const candidate = req.header("x-aethqorin-bridge-key");
+
+      if (!isValidUnrealBridgeSecret(candidate)) {
+        recordFailure(key, unrealBridgeAuthRule);
+
+        res.status(401).json({
+          code: "UNAUTHORIZED",
+          message: "Invalid Unreal Bridge credentials.",
+          traceId: "trace-local"
+        });
+        return;
+      }
+
+      clearRateLimit(key);
+      res.locals.unrealBridgeAuthenticated = true;
+      next();
+    } catch {
+      res.status(503).json({
+        code: "BRIDGE_AUTH_UNAVAILABLE",
+        message: "Unreal Bridge authentication is temporarily unavailable.",
+        traceId: "trace-local"
+      });
+    }
+  });
+
+  app.use(requireSignInOnSharedCopy());
   // On a copy other people sign in to: a sign-in for anything that is somebody's, and the
   // owner for anything that is the copy's. On a person's own PC these let everything through.
-  app.use(requireSignInOnSharedCopy());
   app.use(requireOwnerForCopyChangesOnSharedCopy());
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "ascend-api" });
+  });
+
+// Authenticated, read-only Unreal Editor bridge queue.
+  app.post("/v1/unreal/bridge/poll", (_req, res) => {
+    if (res.locals.unrealBridgeAuthenticated !== true) {
+      res.status(401).json({
+        code: "UNAUTHORIZED",
+        message: "Unreal Bridge authentication required.",
+        traceId: "trace-local"
+      });
+      return;
+    }
+
+    const claim = claimNextUnrealInspection();
+    res.json({ data: { claim }, traceId: "trace-local" });
+  });
+
+  app.post("/v1/unreal/bridge/complete", (req, res) => {
+    if (res.locals.unrealBridgeAuthenticated !== true) {
+      res.status(401).json({
+        code: "UNAUTHORIZED",
+        message: "Unreal Bridge authentication required.",
+        traceId: "trace-local"
+      });
+      return;
+    }
+
+    const body: unknown = req.body;
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      res.status(400).json({
+        code: "INVALID_REQUEST",
+        message: "Invalid Unreal inspection completion.",
+        traceId: "trace-local"
+      });
+      return;
+    }
+
+    const payload = body as Record<string, unknown>;
+    const allowedKeys = ["id", "claimToken", "text"];
+
+    if (
+      Object.keys(payload).length !== allowedKeys.length ||
+      Object.keys(payload).some((key) => !allowedKeys.includes(key)) ||
+      typeof payload.id !== "string" ||
+      payload.id.length > 64 ||
+      typeof payload.claimToken !== "string" ||
+      payload.claimToken.length > 64 ||
+      typeof payload.text !== "string" ||
+      payload.text.trim().length === 0 ||
+      payload.text.length > 48_000
+    ) {
+      res.status(400).json({
+        code: "INVALID_REQUEST",
+        message: "Invalid Unreal inspection completion.",
+        traceId: "trace-local"
+      });
+      return;
+    }
+
+    const result = completeUnrealInspection(
+      payload.id,
+      payload.claimToken,
+      payload.text
+    );
+
+    if (!result.ok) {
+      res.status(409).json({
+        code: "CLAIM_REJECTED",
+        message: result.reason,
+        traceId: "trace-local"
+      });
+      return;
+    }
+
+    res.json({
+      data: { completed: true },
+      traceId: "trace-local"
+    });
   });
 
   // Which build is actually answering. Found live: three differently-aged,
@@ -932,6 +1070,7 @@ export function createApp(options: AppOptions = {}) {
         listApps: () => listBuiltApps(),
         deleteApp: (name: string) => removeBuiltApp(name),
         authorApp: authorAppWithModel,
+        inspectUnreal: (request, inspectionCancel) => inspectUnrealEditor(request, inspectionCancel, provisionUnrealBridgeCredential),
         generateText: generateWithModel,
         images: parseImages(req.body?.images)
       }).finally(() => {
@@ -980,7 +1119,9 @@ export function createApp(options: AppOptions = {}) {
           // can show what it did rather than only what it said.
           toolsUsed: result.toolsUsed ?? [],
           // Why this model: the kind of task the request was read as (modelRouting.ts).
-          ...(result.routing ? { routing: result.routing } : {})
+          ...(result.routing ? { routing: result.routing } : {}),
+          // What the agent loop recorded about intent, tool activity and retries, as the streamed reply already carries it.
+          ...(result.actionAudit ? { actionAudit: result.actionAudit } : {})
         },
         traceId: "trace-local"
       });
@@ -1894,12 +2035,21 @@ export function createApp(options: AppOptions = {}) {
         if (!finished) stopping.abort();
       });
 
+      // What the client has been shown so far, so the end of the stream can be
+      // made to agree with the finished reply (see below).
+      let streamedText = "";
       const result = await runAssistantOrchestrator(
         buildAssistInput(req, {
           mode, message, ...turn,
-          onToken: (text) => send("token", { text }),
+          onToken: (text) => {
+            streamedText += text;
+            send("token", { text });
+          },
           // A model declined and is being asked again: what streamed is not the reply.
-          onReset: () => send("reset", {}),
+          onReset: () => {
+            streamedText = "";
+            send("reset", {});
+          },
           cancel: stopping.signal
         })
       );
@@ -1917,6 +2067,20 @@ export function createApp(options: AppOptions = {}) {
       // The whole result, so a client never has to reassemble the reply from
       // the tokens it happened to receive - which conversation it is now in,
       // and how full the model's context window was when it was asked.
+      // Tokens go out as the model writes them, but the finished reply can differ from them:
+      // prose written beside a tool call is streamed and then dropped, and a reply that
+      // misstates an Unreal inspection is replaced by the inspection's own result
+      // (unrealReplyContradicts in agentLoop.ts). The web client replaces what streamed with
+      // the done event, but until then, and for a client that shows the tokens, the earlier
+      // text stands. So when what streamed is not the finished reply, clear it the way a
+      // declined reply is cleared, and send the finished reply in its place.
+      // Only when something streamed: a turn that showed nothing (a model that ran out of time while
+      // still thinking) stays as it was, and the done event alone carries its reply.
+      if (streamedText.length > 0 && typeof result.assistantMessage === "string"
+        && streamedText.trim() !== result.assistantMessage.trim()) {
+        send("reset", {});
+        if (result.assistantMessage.length > 0) send("token", { text: result.assistantMessage });
+      }
       finished = true;
       send("done", { ...result, conversationId, context: sessionId ? takeContextUse(sessionId) : null, files: takeMadeFiles(sessionId), recalled: sessionId ? takeRecall(sessionId) : null });
     } catch (error) {

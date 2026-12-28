@@ -49,7 +49,7 @@ test(
       { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }
     );
     let childPid = 0;
-    parent.stdout.on("data", (data: Buffer) => { childPid = Number(String(data).trim()) || childPid; });
+    parent.stdout.on("data", (data: Buffer) => { const clean = String(data).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, ""); childPid = Number(clean.trim()) || childPid; });
     try {
       assert.equal(readGpuPriority(parent.pid as number), gpuPriorityClass.normal);
       const helper = politeOnCard(parent.pid, { env: {}, intervalMs: 200 });

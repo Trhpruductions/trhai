@@ -48,6 +48,7 @@ import { dayAskedFor, localDay } from "./dayWords.js";
 import { imageKind, lookAtImages, maxImageBytes, type VisionImage, type VisionResult } from "./vision.js";
 import { readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { describeTelemetry, readFreeSpace, readGpuHeadroom, readTelemetry, readTopMemoryPrograms } from "./systemTelemetry.js";
+import { unrealInspectionScopes, type UnrealInspectionRequest, type UnrealInspectionScope } from "./unrealInspectionQueue.js";
 import { fetchWebPage } from "./webFetch.js";
 import { webSearch } from "./webSearch.js";
 import { noteReading, noteSources } from "./agentActivity.js";
@@ -354,6 +355,8 @@ export type ToolContext = {
    * known readings - the real readTelemetry, the dashboard's own, otherwise.
    */
   readTelemetry?: typeof readTelemetry;
+  /** Read-only inspection of the connected Unreal Editor. */
+  inspectUnreal?: (request: UnrealInspectionRequest, cancel?: AbortSignal) => Promise<{ ok: true; text: string } | { ok: false; reason: string }>
   /**
    * Asks the local model to write an application, for requests that are not one
    * of the two shapes the templates cover.
@@ -1669,6 +1672,30 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "unreal_inspect",
+      description:
+        "Reads information from the currently connected Unreal Editor. This tool is strictly read-only: it cannot edit assets, Blueprints, actors, levels, project files, or run commands. "
+        + "Use only the approved scope: editor_status, selection, world_summary, selected_actor, selected_asset, or blueprint_summary. "
+        + "Provide a short query only when the selected scope needs clarification. Do not request arbitrary file paths or actions.",
+      parameters: {
+        type: "object",
+        properties: {
+          scope: {
+            type: "string",
+            description: "The specific read-only Unreal Editor information to inspect."
+          },
+          query: {
+            type: "string",
+            description: "Optional focused question, maximum 500 characters."
+          }
+        },
+        required: ["scope"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "game_project",
       description:
         "Makes a game with the user, one small checked step at a time. The plan lives in the game's own folder (games/<name>/aethqorin-game.json). "
@@ -2230,6 +2257,7 @@ const fileWritingTools = new Set(["write_file", "edit_file"]);
  */
 const memoryWritingTools = new Set(["remember"]);
 
+
 /** Offered only when the request names a clock time; see looksLikeClockMath. */
 const clockTools = new Set(["shift_time"]);
 /** Offered only when the request asks for tests to be run; see asksToRunTests. */
@@ -2248,6 +2276,8 @@ const businessTools = new Set<string>(businessToolNames);
 const growthTools = new Set<string>(growthToolNames);
 /** Offered when the request is about making a game with the person; see wantsGameDev. */
 const gameDevTools = new Set<string>(gameToolNames);
+/** Offered only for read-only Unreal Editor inspection requests; never enables project changes. */
+const unrealReadTools = new Set<string>(["unreal_inspect"]);
 /** Offered when the request is to put a project into one zip to upload or send; see wantsProjectPackaged. */
 const packagingTools = new Set<string>(["package_project"]);
 /** Offered when the request is about the state of a project - what is left, what is broken, what was decided; see wantsProjectNotes. */
@@ -2331,7 +2361,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; unrealRead?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2355,6 +2385,7 @@ export function availableTools(
   const allowBusiness = options.business ?? true;
   const allowGrowth = options.growth ?? true;
   const allowGameDev = options.gameDev ?? true;
+  const allowUnrealRead = options.unrealRead ?? true;
   const allowProjectNotes = options.projectNotes ?? true;
   const allowPackaging = options.packaging ?? true;
   const allowImageEdits = options.pictureEdits ?? true;
@@ -2403,6 +2434,8 @@ export function availableTools(
     if (!allowGrowth && growthTools.has(name)) return false;
     // The game project only when the request is about making a game with the person; see wantsGameDev.
     if (!allowGameDev && gameDevTools.has(name)) return false;
+    // Unreal Editor inspection is separate from game-project planning and is read-only.
+    if (!allowUnrealRead && unrealReadTools.has(name)) return false;
     // The project record only when the request is about where a project stands; see wantsProjectNotes.
     if (!allowProjectNotes && projectNotesTools.has(name)) return false;
     // Packaging only when the request is to put a project into one file; see wantsProjectPackaged.
@@ -4215,8 +4248,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         writeAppManifest(folder, { request: askedFor || description, title: spec.title, changes: [] });
       }
 
-      const built = "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
-        + written.length + " files, and verified it: " + verifiedDetail(verification.output);
+      const built = archetype === "authored"
+        ? "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
+          + written.length + " files. Startup smoke check passed: " + verifiedDetail(verification.output)
+        : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
+          + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);
       return { ok: true, content: `${built}\n\n${liveLine ?? runLine}` };
     }
@@ -5236,6 +5272,34 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       };
       const made = runProjectTool("project_notes", call.arguments, folders, (context.now ?? (() => new Date()))());
       return { ok: made.ok, content: made.content };
+    }
+    case "unreal_inspect": {
+      const scope = requireString(call.arguments.scope);
+      if (!scope || !unrealInspectionScopes.includes(scope as UnrealInspectionScope)) {
+        return { ok: false, content: "Unreal inspection needs one approved scope: editor_status, selection, world_summary, selected_actor, selected_asset, or blueprint_summary." };
+      }
+
+      const rawQuery = call.arguments.query;
+      if (rawQuery !== undefined && (
+        typeof rawQuery !== "string" ||
+        rawQuery.trim().length === 0 ||
+        rawQuery.length > 500
+      )) {
+        return { ok: false, content: "The optional Unreal inspection query must be nonempty and no longer than 500 characters." };
+      }
+
+      if (!context.inspectUnreal) {
+        return { ok: false, content: "Unreal Editor inspection is not connected in this request. No inspection was performed." };
+      }
+
+      const outcome = await context.inspectUnreal({
+        scope: scope as UnrealInspectionScope,
+        ...(typeof rawQuery === "string" ? { query: rawQuery.trim() } : {})
+      }, context.cancel);
+
+      return outcome.ok
+        ? { ok: true, content: outcome.text }
+        : { ok: false, content: `Unreal Editor inspection could not be completed: ${outcome.reason}` };
     }
     case "game_project": {
       // Placed the way write_file places a file: in the workspace, or anywhere once machine access is on; an unattended run stays in the workspace.

@@ -52,7 +52,7 @@ const noGit: GitInfo = { gitCommit: null, gitCommitShort: null, gitBranch: null,
 
 function readVersion(relativePackageJsonPath: string): string {
   try {
-    const raw = readFileSync(path.join(repoRoot, relativePackageJsonPath), "utf8");
+    const raw = readFileSync(path.join(repoRoot, relativePackageJsonPath), "utf8").replace(/^\uFEFF/, "");
     const parsed = JSON.parse(raw) as { version?: unknown };
     return typeof parsed.version === "string" ? parsed.version : fallbackVersion();
   } catch {

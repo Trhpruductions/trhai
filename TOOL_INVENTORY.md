@@ -2,16 +2,16 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **82 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **83 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
 video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
 tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`), and
 `audit_dependencies` of 2026-12-09, and the five business tools of 2026-12-10 (`manage_contacts`,
 `manage_invoices`, `manage_ledger`, `track_time`, `remove_business_record`) `edit_image`, and the four growth tools (`manage_goals`, `study_cards`, `career_log`,
-`remove_growth_record`) of the same day, and `game_project` (guided game development) and `project_notes` (a project's record) and `package_project` (a project into one checked zip) and `git_push` (the one git tool that leaves the PC, chosen by the owner on 2026-12-11) after 0.1.18.
+`remove_growth_record`) of the same day, and `game_project` (guided game development) and `project_notes` (a project's record) and `package_project` (a project into one checked zip) and `git_push` (the one git tool that leaves the PC, chosen by the owner on 2026-12-11) after 0.1.18, and `unreal_inspect` (a read-only look at an open Unreal Editor).
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (32) read and report; **2 development** (38) create and change in the workspace;
+Permission levels: **1 safe** (33) read and report; **2 development** (38) create and change in the workspace;
 **3 destructive** (9) ask the person first; **4 external** (3) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
@@ -105,6 +105,7 @@ when a request plainly asks for it.
 | 66 | project_notes | 2 | no | projectNotes, writes (`wantsProjectNotes`; forces the tool ahead of the to-do family) | projectRecordTools.ts, projectRecord.ts | yes (real files in a temp workspace: lines numbered across the record, never repeated, finish moves to done, an unclear word asks, a bad folder makes nothing, recalled with the request) | 1 | no |
 | 67 | package_project | 2 | no | packaging (`wantsProjectPackaged`; forces the tool for "zip up my app") | packageProject.ts | yes (real files in a temp workspace: the standard CRC32, secrets and rebuilt folders left out and named, never over an earlier zip, a damaged zip is refused, links not followed, too many files refused, read back by Python's zipfile and Expand-Archive once) | 1 | no |
 | 68 | git_push | 4 | yes (held for a yes that names the remote, its address with any login stripped, the branch and the commit count; never forced; never in a scheduled run) | git, `asksToPush` (forces the tool for "push my changes to GitHub") | gitPush.ts, gitTools.ts | yes (real repositories with a bare repository as the remote: held without a yes, pushed with one and the remote asked afterwards, never forced when the remote moved, no remote / detached HEAD / credential helper / ssh command / ext:: refused and nothing held, login never shown, unreachable remote and no sign-in fail plainly, scheduled run refused) | 1 | no |
+| 69 | unreal_inspect | 1 | no | unrealRead (`wantsUnrealRead`; forces the tool, and the scope the question asks for) | unrealInspectionQueue.ts, the AETHQORIN Bridge plugin in `integrations/unreal/` | yes (scope from a fixed list, query up to 500 characters) | yes (the queue, the bridge routes and their key, the connection check, the loop with a stand-in model); not yet run against an editor | no (the editor on this PC) |
 
 "Tests mentioning it" counts files under `apps/api/tests` that name the tool; it says the tool is exercised, not
 that every branch is. Four tools reach the internet by design (`fetch_url`, `web_search`, `git_push` to the remote the person set up, the two senders through

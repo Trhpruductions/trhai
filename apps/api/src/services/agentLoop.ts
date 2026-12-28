@@ -30,7 +30,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -161,6 +161,8 @@ export type AgentResult =
      * is busy with something else, and a smaller model has the better chance.
      */
     stalled?: boolean;
+    /** See ActionAudit. Present on every result, success or failure. */
+    actionAudit?: ActionAudit;
   };
 
 /**
@@ -1215,6 +1217,21 @@ export function parseTextToolCalls(text: string, known = advertisedToolNames()):
   const trimmed = text.trim();
   if (!trimmed) return [];
 
+  // A call written with one brace too many at the front. Seen live on 2026-12-24: asked to inspect the
+  // selected actor, qwen2.5-coder-7b-abliterated replied {{"name": "unreal_inspect", "arguments": {"scope":
+  // "selected_actor"}}, and wrote the same thing again when reminded, so nothing ran and the request went to
+  // the next model. The extra brace is dropped only when the reply is nothing but that call and what is left
+  // is one complete JSON object naming a known tool.
+  if (/^\{\{\s*"/.test(trimmed) && trimmed.endsWith("}")) {
+    const repaired = trimmed.slice(1);
+    try {
+      const call = toToolCall(JSON.parse(repaired), known);
+      if (call) return [call];
+    } catch {
+      // Not one complete object: read as before.
+    }
+  }
+
   const direct = parseDirectJson(trimmed, known);
   if (direct.length > 0) return direct;
 
@@ -1443,6 +1460,72 @@ export function systemMessageFor(options: { today: string; sessionId?: string; a
     + (options.agent ? `\n\n${describeAgentLens(options.agent)}` : "");
 }
 
+/**
+ * The unreal_inspect scope a request clearly asks for, or null when the model's own choice stands.
+ *
+ * Seen live on 2026-12-24: "What actors are in the Unreal level?" was inspected with selected_actor and
+ * answered "No actors are currently selected." A play-mode follow-up was retried with world_summary, which
+ * does not report the play session, and the reply then said the editor was in play mode. Only a request that
+ * is a read-only Unreal inspection (wantsUnrealRead) is steered, so explanations and advice are untouched.
+ */
+export function unrealScopeForRequest(question: string): "editor_status" | "world_summary" | null {
+  const text = question ?? "";
+  if (!wantsUnrealRead(text)) return null;
+  const aboutSelection = /\bselected\b|\bselection\b/i.test(text);
+  // Whether the editor is playing, its status, or whether it is open: only editor_status reports these.
+  if (!aboutSelection && (/\bplay\s+(?:mode|session)\b|\bplaying\b/i.test(text)
+    || /\bstatus\b/i.test(text)
+    || /^\s*is\s+(?:the\s+)?(?:unreal(?:\s+engine)?(?:\s+editor)?|ue\s*5|ue5)\s+(?:currently\s+)?(?:running|open)\b/i.test(text))) {
+    return "editor_status";
+  }
+  // The actors in the loaded level or world, how many there are, or a summary of it.
+  if (!aboutSelection && (
+    /\bactors?\b/i.test(text) && /\b(?:level|world|map|scene)\b/i.test(text)
+    || /\b(?:summari[sz]e|summary\s+of)\b[^.?!\n]{0,40}\b(?:world|level|map)\b/i.test(text))) {
+    return "world_summary";
+  }
+  return null;
+}
+
+/**
+ * Whether a reply states an Unreal inspection result differently from what the inspection returned.
+ *
+ * Seen live on 2026-12-24: world_summary reported "Actor count: 72" and "StaticMeshActor: 55", and the replies
+ * said "There are 74 actors" and "2 StaticMeshActor". Only numbers the result itself gives are checked: the
+ * actor count, each class count, and whether the play session is active.
+ */
+export function unrealReplyContradicts(reply: string, result: string): boolean {
+  const said = reply ?? "";
+  const count = /^Actor count:\s*(\d+)\s*$/m.exec(result);
+  if (count) {
+    const total = Number(count[1]);
+    for (const match of said.matchAll(/\b(\d+)\s+(?:actors\b|actor\b(?!\s+count))/gi)) {
+      if (Number(match[1]) !== total) return true;
+    }
+    for (const line of result.split(/\r?\n/)) {
+      const row = /^([A-Za-z_]\w*):\s*(\d+)\s*$/m.exec(line.trim());
+      if (!row) continue;
+      const name = row[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // Case-sensitive: class names are written as the editor gives them, and a plain "72 actors" is the
+      // total, not the count of the class named "Actor".
+      const stated = [
+        ...said.matchAll(new RegExp("\\b(\\d+)\\s+" + name + "s?\\b", "g")),
+        ...said.matchAll(new RegExp("\\b" + name + "s?:\\s*(\\d+)\\b", "g"))
+      ];
+      if (stated.some((match) => Number(match[1]) !== Number(row[2]))) return true;
+    }
+  }
+  const play = /^Play session:\s*(active|inactive)\s*$/im.exec(result);
+  if (play) {
+    const active = play[1].toLowerCase() === "active";
+    const saysNot = /\bnot\s+(?:currently\s+)?in\s+play\s+mode\b|\bplay\s+session\s*(?:is|:)?\s*inactive\b|\bisn't\s+in\s+play\s+mode\b/i.test(said);
+    const saysYes = !saysNot && /\bin\s+play\s+mode\b|\bplay\s+session\s*(?:is|:)?\s*active\b/i.test(said);
+    if (!active && saysYes) return true;
+    if (active && saysNot) return true;
+  }
+  return false;
+}
+
 export async function runAgent(
   config: LocalModelConfig,
   question: string,
@@ -1482,9 +1565,18 @@ export async function runAgent(
   // load is said to be unusable, so the caller can try the next.
   const loaded = await loadEngineModel(config.baseUrl, config.model, { fetchImpl, signal: cancel, timeoutMs: config.timeoutMs });
   if (!loaded.ok) {
+    const early = classifyIntent(question);
+    const earlyAudit: ActionAudit = {
+      kind: early.kind ?? "none",
+      actionIntent: early.action,
+      toolActivity: createToolActivity().value,
+      firstTurnToolCalls: 0,
+      forcedRetry: false,
+      outcome: "prose"
+    };
     return cancel?.aborted
-      ? { ok: false, reason: "Stopped.", toolsUsed: [], stopped: true }
-      : { ok: false, reason: loaded.reason, toolsUsed: [], modelUnusable: true };
+      ? { ok: false, reason: "Stopped.", toolsUsed: [], stopped: true, actionAudit: earlyAudit }
+      : { ok: false, reason: loaded.reason, toolsUsed: [], modelUnusable: true, actionAudit: earlyAudit };
   }
   config = { ...config, model: loaded.id, contextTokens: loaded.windowTokens };
 
@@ -1764,6 +1856,8 @@ export async function runAgent(
   // Successful results of tools that only read, for the round-limit fallback
   // at the bottom of this function.
   const readResults: string[] = [];
+  // What unreal_inspect returned this turn, so a reply that states it differently can be replaced by it.
+  const unrealReads: string[] = [];
 
   // Every change already asked for this turn, by tool and arguments. A
   // repeat with the same arguments is not run again: its result stands.
@@ -1874,12 +1968,12 @@ export async function runAgent(
       // kilometers" with calculate on offer, the model ran `bc` three times -
       // a POSIX calculator this Windows machine does not have - and answered
       // with advice to install it. An order to run something keeps the shell.
-      ? availableTools(commandsArmed() && !unattended && !(looksArithmetic(question) && !intent.action) && !readingOnly
+      ? availableTools(commandsArmed() && !unattended && !(looksArithmetic(question) && !intent.action) && (!readingOnly || wantsUnrealRead(question))
         // Not for code asked for in the reply: see asksForCodeInTheReply.
         && !asksForCodeInTheReply(question)
         // And only for a request about the machine, or an order to run
         // something: see mentionsTheMachine.
-        && (mentionsTheMachine(question) || intent.kind === "execute" || intent.kind === "check"), {
+        && (mentionsTheMachine(question) || intent.kind === "execute" || intent.kind === "check" || wantsUnrealRead(question)), {
         // A request to look does not get the tools that change things. Asked
         // to read one file, the model read it and then wrote three - see
         // machineChangingTools in agentTools. A request to STOP an app loses
@@ -1964,6 +2058,7 @@ export async function runAgent(
         growth: wantsGrowth(question),
         // A game made with the person - the design document, a first project, the next step - when the request is about it; see wantsGameDev.
         gameDev: wantsGameDev(question),
+        unrealRead: wantsUnrealRead(question),
         // A project's record - what is left, what is broken, what was decided - when the request is about it; see wantsProjectNotes.
         projectNotes: wantsProjectNotes(question),
         // One zip of a project to upload or send, when the request is for it; see wantsProjectPackaged.
@@ -2116,7 +2211,8 @@ export async function runAgent(
             : tooLong ? promptTooLong(config) : `The local model answered ${raw.status}.`,
           toolsUsed,
           modelUnusable: unusable,
-          ...(tooLong ? { tooLong: true } : {})
+          ...(tooLong ? { tooLong: true } : {}),
+          actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
         };
       }
 
@@ -2166,7 +2262,7 @@ export async function runAgent(
       // the machine for a decision the user made — so the caller's own signal
       // is checked before the timeout is assumed.
       if (cancel?.aborted) {
-        return { ok: false, reason: "Stopped.", toolsUsed, stopped: true };
+        return { ok: false, reason: "Stopped.", toolsUsed, stopped: true, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
       }
 
       // Given up on, the request is - but not the model's work on it: the engine reads on, holding
@@ -2182,7 +2278,7 @@ export async function runAgent(
       if (early) return early;
 
       if (stalled && firstWordMs !== null) {
-        return { ok: false, reason: cardTooBusy(config, firstWordMs), toolsUsed, stalled: true };
+        return { ok: false, reason: cardTooBusy(config, firstWordMs), toolsUsed, stalled: true, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
       }
 
       return {
@@ -2190,7 +2286,8 @@ export async function runAgent(
         reason: error instanceof Error && error.name === "AbortError"
           ? (stillThinking ? stillThinkingAfter(config) : begun ? unfinishedWithin(config) : noReplyWithin(config))
           : "Local model unavailable: the request failed.",
-        toolsUsed
+        toolsUsed,
+        actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
       };
     } finally {
       deadline.release();
@@ -2219,7 +2316,7 @@ export async function runAgent(
       }
       const early = reportWhatWasDone(config.model, ranPastTheLimit);
       if (early) return early;
-      return { ok: false, reason: replyTooLong(config), toolsUsed };
+      return { ok: false, reason: replyTooLong(config), toolsUsed, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
     }
 
     // Tool calls are not honoured on the final round. A model can return them
@@ -2274,7 +2371,7 @@ export async function runAgent(
           });
           continue;
         }
-        return { ok: false, reason: "The local model repeated its tool instructions instead of answering.", toolsUsed };
+        return { ok: false, reason: "The local model repeated its tool instructions instead of answering.", toolsUsed, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
       }
 
       if (!text) {
@@ -2304,7 +2401,8 @@ export async function runAgent(
             ok: true,
             text: explainGatedTool(gatedCall),
             model: typeof response.model === "string" ? response.model : config.model,
-            toolsUsed
+            toolsUsed,
+            actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
           };
         }
         // A call to a tool that does not exist is not an empty reply either.
@@ -2332,7 +2430,7 @@ export async function runAgent(
           continue;
         }
         return requested.length > 0 || written.length > 0
-          ? { ok: false, reason: "The assistant kept searching without reaching an answer.", toolsUsed }
+          ? { ok: false, reason: "The assistant kept searching without reaching an answer.", toolsUsed, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") }
           // Marked unusable so the caller moves on to the next installed
           // model. An empty reply is not a considered refusal, it is the
           // model producing nothing at all — and unlike a model that answered
@@ -2343,7 +2441,7 @@ export async function runAgent(
           // ("Clarify the end state ... Identify the highest-impact next
           // move") as though it were the answer. qwen2.5-coder, already
           // installed on the same machine, answered it correctly.
-          : { ok: false, reason: "The local model returned an empty reply.", toolsUsed, modelUnusable: true };
+          : { ok: false, reason: "The local model returned an empty reply.", toolsUsed, modelUnusable: true, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
       }
       // A call for a tool that is switched off is the model's working, not
       // its answer, and printing it verbatim tells the user nothing they can
@@ -2354,7 +2452,8 @@ export async function runAgent(
           ok: true,
           text: explainGatedTool(gated),
           model: typeof response.model === "string" ? response.model : config.model,
-          toolsUsed
+          toolsUsed,
+          actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
         };
       }
 
@@ -2628,6 +2727,7 @@ export async function runAgent(
       if (actionFamily && familyWasOffered && !actedOn(actionFamily, toolsUsed) && !awaitingConfirmation) {
         if (!correctedMutationClaim) {
           correctedMutationClaim = true;
+          forcedRetry = true;
           spendCorrection();
           messages.push({ role: "user", content: `You did not do that: you called no tool. Call ${actionFamily.tools.join(" or ")} now.` });
           continue;
@@ -2643,7 +2743,7 @@ export async function runAgent(
               text: read.content,
               model: typeof response.model === "string" ? response.model : config.model,
               toolsUsed,
-              actionAudit: auditFor("prose")
+              actionAudit: auditFor("tool-called")
             };
           }
         }
@@ -2653,7 +2753,7 @@ export async function runAgent(
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
           notDone: true,
-          actionAudit: auditFor("prose")
+          actionAudit: auditFor("no-tool-failure")
         };
       }
 
@@ -2725,7 +2825,8 @@ export async function runAgent(
           ok: false,
           reason: "The local model replied with fabricated tool output and no actual answer.",
           toolsUsed,
-          modelUnusable: true
+          modelUnusable: true,
+          actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
         };
       }
 
@@ -2741,7 +2842,12 @@ export async function runAgent(
       // A change succeeded this turn, yet the reply is only a refusal — false,
       // and the opposite of what happened. Drop it so the tool's own success
       // line (appended by withMutationResults) is what the user reads.
-      const reportedText = mutationResults.length > 0 && isBareRefusal(cleanedText) ? "" : cleanedText;
+      const modelText = mutationResults.length > 0 && isBareRefusal(cleanedText) ? "" : cleanedText;
+      // See unrealReplyContradicts: the inspection's own result is the answer when the reply misstates it.
+      const lastUnrealRead = unrealReads.length > 0 ? unrealReads[unrealReads.length - 1] : null;
+      const reportedText = lastUnrealRead !== null && unrealReplyContradicts(modelText, lastUnrealRead)
+        ? `This is what the Unreal Editor reports:\n\n${lastUnrealRead}`
+        : modelText;
 
       // A reading the machine did not give, on a question that only asked for
       // one: the readings themselves are the answer instead. See
@@ -2850,6 +2956,14 @@ export async function runAgent(
 
     for (const call of orderedCalls) {
       if (process.env.ASSIST_DEBUG) console.log(`[agent]   consider ${call.name} offered=${offeredNames.has(call.name)}`);
+      if (call.name === "unreal_inspect" && offeredNames.has(call.name)) {
+        const wantedScope = unrealScopeForRequest(question);
+        const askedScope = typeof call.arguments?.scope === "string" ? call.arguments.scope : null;
+        if (wantedScope && askedScope !== wantedScope) {
+          call.arguments = { ...(call.arguments ?? {}), scope: wantedScope };
+          if (process.env.ASSIST_DEBUG) console.log(`[agent]   unreal_inspect scope ${askedScope} -> ${wantedScope}, as the request asks`);
+        }
+      }
       if (changesSomething(call.name) && offeredNames.has(call.name)) {
         // Without "reason": `npm run test` was run three times in a row, each
         // with a differently worded reason, and each counted as new.
@@ -3205,6 +3319,7 @@ export async function runAgent(
         }
       }
       if (result.ok && !changesSomething(call.name)) readResults.push(result.content);
+      if (result.ok && call.name === "unreal_inspect") unrealReads.push(result.content);
       if (result.ok && pureTools.has(call.name)) pureResults.set(callSignature(call), result.content);
     }
   }
@@ -3230,5 +3345,5 @@ export async function runAgent(
       actionAudit: auditFor("tool-called")
     };
   }
-  return { ok: false, reason: "The assistant kept searching without reaching an answer.", toolsUsed };
+  return { ok: false, reason: "The assistant kept searching without reaching an answer.", toolsUsed, actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose") };
 }

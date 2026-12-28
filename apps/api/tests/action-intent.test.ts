@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  changesAskedFor, classifyIntent, clarificationFor, isExplanatoryQuestion, looksArithmetic, mentionsScheduling, mentionsVideo
+  changesAskedFor, classifyIntent, clarificationFor, isExplanatoryQuestion, looksArithmetic, mentionsScheduling, mentionsVideo, wantsUnrealRead
 } from "../src/services/actionIntent.js";
 
 test("a unit conversion gets the calculator", () => {
@@ -375,5 +375,91 @@ test("anything that might be more than one change is left uncounted", () => {
     ""
   ]) {
     assert.equal(changesAskedFor(request), null, JSON.stringify(request));
+  }
+});
+
+test("read-only Unreal Editor requests are recognized", () => {
+  for (const request of [
+    "check the Unreal Editor connection",
+    "show Unreal Editor status",
+    "list Unreal assets",
+    "search Unreal for BP_Kat",
+    "describe this Blueprint in Unreal Engine",
+    "inspect UE5 project assets"
+  ]) {
+    assert.equal(wantsUnrealRead(request), true, request);
+  }
+});
+
+test("Unreal modification requests are not read-only requests", () => {
+  for (const request of [
+    "create a Blueprint in Unreal",
+    "modify BP_Kat in Unreal",
+    "save the Unreal project",
+    "compile the Unreal project",
+    "fix the Unreal character"
+  ]) {
+    assert.equal(wantsUnrealRead(request), false, request);
+  }
+});
+
+test("selection requests are read-only Unreal inspections, with or without naming Unreal", () => {
+  for (const request of [
+    "Inspect the selected actor.",
+    "Show me the selected actor",
+    "Describe the selected actors",
+    "What is selected in the Unreal editor?",
+    "Which actor is selected in Unreal?"
+  ]) {
+    assert.equal(wantsUnrealRead(request), true, request);
+  }
+  assert.equal(classifyIntent("Inspect the selected actor.").expects.includes("unreal_inspect"), true);
+  for (const request of [
+    "How do I inspect the selected actor in Unreal?",
+    "Explain the selected actor",
+    "Delete the selected actor in Unreal",
+    "Move the selected actor",
+    "What is an actor in Unreal?",
+    "Inspect the selected row in the spreadsheet"
+  ]) {
+    assert.equal(wantsUnrealRead(request), false, request);
+  }
+});
+
+test("questions about the Unreal editor as it is now are read-only inspections", () => {
+  for (const request of [
+    "Which map is loaded in Unreal?",
+    "What map is open in Unreal?",
+    "Which world is loaded in the Unreal editor?",
+    "What is the current Unreal level?",
+    "Which Unreal level is loaded?",
+    "Is the Unreal editor in play mode?",
+    "Is a play session active in Unreal?",
+    "Is Unreal running?",
+    "Is the Unreal editor open?",
+    "What actors are in the Unreal level?",
+    "How many actors are in the Unreal world?",
+    "Summarize the current Unreal world",
+    "Tell me about the selected actor in Unreal",
+    "Give me a blueprint summary of the selected Unreal blueprint"
+  ]) {
+    assert.equal(wantsUnrealRead(request), true, request);
+  }
+  assert.equal(classifyIntent("Which map is loaded in Unreal?").expects.includes("unreal_inspect"), true);
+  for (const request of [
+    "What is a map in Unreal?",
+    "What is a level in Unreal Engine?",
+    "How do I see which map is loaded in Unreal?",
+    "Which map should I use for my Unreal game?",
+    "What maps come with Unreal Engine?",
+    "What is play mode in Unreal?",
+    "Explain Unreal play mode",
+    "Is Unreal Engine free?",
+    "Is Unreal good for beginners?",
+    "What is the current version of Unreal?",
+    "Load a different map in Unreal",
+    "Open the ThirdPerson map in Unreal"
+  ]) {
+    assert.equal(wantsUnrealRead(request), false, request);
   }
 });

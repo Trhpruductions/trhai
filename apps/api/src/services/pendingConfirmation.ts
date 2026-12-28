@@ -84,12 +84,15 @@ export function clearPendingConfirmation(sessionId: string): void {
 /**
  * Whether a message is the user agreeing to what was just offered.
  *
- * Anchored to the start and kept narrow. This grants permission to delete
- * something, so the cost of reading agreement into a sentence that merely
- * contains "yes" is far higher than the cost of asking again.
+ * The whole message has to be agreement. This grants permission to delete or
+ * send something exactly as it was described, so "yes, but use a different
+ * email" is not it: that asks for something else, and reading the "yes" at the
+ * front used to approve the original. Asking again costs far less.
  */
-const affirmativePattern =
-  /^(yes|yep|yeah|yup|ok|okay|sure|confirm(ed)?|go ahead|do it|please do|delete it|forget it)\b/i;
+const agreement = "yes|yep|yeah|yup|ok|okay|sure|confirm|confirmed|go ahead|do it|please do|delete it|forget it";
+/** What people add to a yes without changing what they are agreeing to. */
+const sameThing = `${agreement}|please|thanks|thank you|then|now|push it|run it|send it|remove it`;
+const affirmativePattern = new RegExp(`^(?:${agreement})(?:[\\s,.!]+(?:${sameThing}))*[\\s.!]*$`, "i");
 
 export function isAffirmative(message: unknown): boolean {
   return typeof message === "string" && affirmativePattern.test(message.trim());

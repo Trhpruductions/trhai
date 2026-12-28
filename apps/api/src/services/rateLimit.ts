@@ -105,3 +105,6 @@ export const recoveryEmailRule: RateLimitRule = { limit: 5, windowMs: 15 * 60 * 
 export function clientKey(ip: unknown): string {
   return typeof ip === "string" && ip.trim() ? ip.trim() : "unknown-client";
 }
+
+// Dedicated protection for the local Unreal Editor bridge.
+export const unrealBridgeAuthRule: RateLimitRule = { limit: 5, windowMs: 5 * 60 * 1000 };

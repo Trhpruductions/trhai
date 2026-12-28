@@ -1,3 +1,4 @@
+
 import type { NextFunction, Request, Response } from "express";
 import { accountForToken, bearerToken, findAccount, storedRoleOf, type Account } from "./accounts.js";
 import { accountIdForMediaTicket } from "./mediaTicket.js";
@@ -306,11 +307,24 @@ export function requireSignInOnSharedCopy() {
       next();
       return;
     }
+
+    // Only the dedicated bridge middleware may authorize these exact requests.
+    if (
+      req.method === "POST" &&
+      (req.path === "/v1/unreal/bridge/poll" ||
+        req.path === "/v1/unreal/bridge/complete") &&
+      res.locals.unrealBridgeAuthenticated === true
+    ) {
+      next();
+      return;
+    }
+
     // The paywall reads the PC's license to know what to say; the key itself is changed by the owner only (below).
     if (req.path === "/v1/license" && req.method === "GET") {
       next();
       return;
     }
+
     // A picture, video or sound cannot send a header; its address carries a media pass instead.
     const principal = mediaPassPrincipal(req) ?? resolvePrincipal(req);
     if (!principal.signedIn) {
@@ -332,8 +346,7 @@ export function requireSignInOnSharedCopy() {
  * loaded, the network check, the preferences everyone shares, opening a file on the
  * host PC, and the database servers it reaches (and their passwords). On a shared copy
  * those are the owner's (settings.manage); on a person's own PC they are, as ever, the
- * person's. The features themselves - the assistant, commands,
- * schedules, the flow, apps - stay what the plan and the role say (entitlements.ts), so
+ * person's. The features themselves - the assistant, commands, schedules, the flow, apps - stay what the plan and the role say (entitlements.ts), so
  * an administrator still uses everything in the product.
  */
 const managedOnSharedCopy = ["/v1/license", "/v1/messaging", "/v1/setup", "/v1/system/models", "/v1/network", "/v1/preferences", "/v1/files/open", "/v1/databases"];

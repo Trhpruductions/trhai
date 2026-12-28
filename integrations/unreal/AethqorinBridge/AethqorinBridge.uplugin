@@ -1,0 +1,19 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "AETHQORIN Bridge",
+  "Description": "Lets AETHQORIN on this PC read what the Unreal Editor has open. It reads only: it cannot change, save or run anything.",
+  "Category": "Editor",
+  "CreatedBy": "TRH Development",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "AethqorinBridge",
+      "Type": "Editor",
+      "LoadingPhase": "PostEngineInit"
+    }
+  ]
+}
