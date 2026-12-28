@@ -986,9 +986,9 @@
    "depends": [],
    "acceptance": "Inspection answers from a real editor",
    "testing": "Run it and keep the result",
-   "status": "In Progress",
+   "status": "Completed",
    "notes": "Started 2026-12-28: you said to start the blocked tasks.",
-   "verification": "",
+   "verification": "2026-12-28: end to end on a throwaway project (real editor, real model, real plugin). Level actors answered. Selection, large levels and your own project were not tried.",
    "estimate": 40,
    "spent": 307
   },
@@ -1093,7 +1093,7 @@
   "The three reference screenshots were not in the message.",
   "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
   "No CPU temperature or disk activity reading yet.",
-  "Unreal inspection has never been answered by a real editor (the plugin now compiles).",
+  "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
   "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
  ],
  "earlier": [
@@ -1207,14 +1207,14 @@
   },
   {
    "title": "6. Unreal read-only inspection bridge",
-   "status": "Testing",
-   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.",
+   "status": "Completed",
+   "notes": "Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.",
    "estimate": 20
   },
   {
    "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
-   "status": "In Progress",
-   "notes": "2026-12-28: the repository copy of the plugin compiled against UE 5.8 (BuildPlugin, BUILD SUCCESSFUL, 4 min 48 s). Your project already holds a built copy from 2026-12-23 (not changed). Still to prove: it loads in an editor and answers.",
+   "status": "Completed",
+   "notes": "2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.",
    "estimate": 20
   },
   {

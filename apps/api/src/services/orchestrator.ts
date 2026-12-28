@@ -2912,7 +2912,8 @@ async function runPlan(input: OrchestratorInput, steps: string[]): Promise<Orche
     const found = [missing.length > 0 ? missingFilesNote(missing) : "", gone.length > 0 ? goneItemsNote(gone) : ""].filter(Boolean).join(" ");
     const done = replied && !found;
     const said = found || firstLine(result.assistantMessage);
-    outcomes.push({ step, done, said });
+    const cut = !found && said.endsWith("…");
+    outcomes.push({ step, done, said, ...(cut ? { full: result.assistantMessage.trim() } : {}) });
     // The next step reads what this one said, so it is told what was found too.
     const told = found ? [result.assistantMessage, found].join("\n\n") : result.assistantMessage;
     history.push({ role: "user", content: step }, { role: "assistant", content: told });

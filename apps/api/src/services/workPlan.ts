@@ -20,6 +20,8 @@ export const maxPlanSteps = 6;
 
 const strongSeparator = /\s*(?:;|\bafter that\b|\band then\b|\bafterwards\b|\bthen finally\b|\bfinally\b|\blastly\b)\s*,?\s*/i;
 const softSeparator = /\s*(?:,\s*then\b|\.\s*then\b|\bthen\b|,\s*next\b|\bnext,\s*)\s*/i;
+/** And further in: "list the actors in it", "tell me what it is for". */
+const leansOnIt = /\b(?:in|on|of|from|inside|with|about|to|for)\s+(?:it|them)\b|\bwhat\s+(?:it|they)\s+(?:is|are|does|do|says?|means?)\b/i;
 /** A later step that leans on the one before it: "save it", "run that", "put the text in a file". */
 const refersBack = /^\S+\s+(?:it|that|this|them|those|its|the (?:text|result|results|page|file|output|answer|same))\b/i;
 const numbered = /(?:^|\s)(\d{1,2})[.)]\s+(?=\S)/g;
@@ -109,7 +111,7 @@ export function planSteps(request: string): string[] {
     // "it", "that" or "the text" - "fetch the page and save it" is one thing, which the fetch path
     // does whole, not a fetch and then a save of nothing.
     if (!pieces.slice(0, -1).every((piece) => analyzeRequest(piece).shape === "command")) return [];
-    if (pieces.slice(1).some((piece) => refersBack.test(piece))) return [];
+    if (pieces.slice(1).some((piece) => refersBack.test(piece) || leansOnIt.test(piece))) return [];
   }
   return pieces;
 }
@@ -119,7 +121,11 @@ export type StepOutcome = {
   done: boolean;
   /** The first line of what the step answered, shortened. */
   said: string;
+  /** The whole answer, when the line above had to cut it: the report gives it under the list. */
+  full?: string;
 };
+/** As much of one step's answer as the report repeats in full. */
+const longestInFull = 4000;
 
 /** Whether a step's reply means the step happened. The strategies are the orchestrator's. */
 export function stepSucceeded(result: { strategy?: string; assistantMessage: string; pendingConfirmation?: unknown }): boolean {
@@ -152,5 +158,10 @@ export function planReport(outcomes: StepOutcome[], remaining: string[], waiting
       ? `Step ${outcomes.length} is waiting for your yes; after that, say "continue" to carry on from step ${outcomes.length + 1}.`
       : `Stopped at step ${outcomes.length}. Say "continue" to carry on from step ${outcomes.length + 1}, or ask again another way.`);
   }
+  outcomes.forEach((outcome, index) => {
+    if (!outcome.full) return;
+    const whole = outcome.full.length > longestInFull ? `${outcome.full.slice(0, longestInFull)}…` : outcome.full;
+    lines.push("", `Step ${index + 1} in full:`, whole);
+  });
   return lines.join("\n");
 }

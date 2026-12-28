@@ -141,3 +141,19 @@ test("a step that answered with a file or code is reported by its words, not its
   assert.equal(firstLine("Here:\n\n````ts\nconst a = \"```\";\n````"), "Here: const a = \"```\";", "a fence inside the code is the code's");
   assert.equal(firstLine("Use `npm test` to run them."), "Use `npm test` to run them.", "inline code stays");
 });
+
+test("a later half that leans on the first, further in, is not cut off as its own step", () => {
+  for (const request of [
+    "Inspect my Unreal level and list the actors in it.",
+    "read notes.txt and tell me what it says",
+    "open the project folder and count the files inside it"
+  ]) assert.deepEqual(planSteps(request), [], request);
+});
+
+test("an answer too long for its line is given in full under the list", () => {
+  const long = `Here they are: ${"an actor, ".repeat(40)}the last one.`;
+  const report = planReport([{ step: "a", done: true, said: firstLine(long), full: long }, { step: "b", done: true, said: "short" }], [], false);
+  assert.match(report, /^Done, all 2 steps\./);
+  assert.ok(report.includes(`Step 1 in full:\n${long}`), report);
+  assert.doesNotMatch(report, /Step 2 in full/);
+});

@@ -3176,19 +3176,18 @@ function madeFileTarget(
     insideWorkspace: resolveInWorkspace
   });
   let verdict = access(asked ? (expandKnownFolder(asked) ?? asked) : documentsFolder);
-  // A model can name a folder nobody asked for: "Documents" for a recording that sits in documents/. Where that
-  // folder is out of reach and the request never named it, the usual one is used instead of refusing the job.
-  if (!verdict.ok && asked && context.request && expandKnownFolder(asked) && !/[\\/]/.test(asked) && !namesFolder(context.request, asked)) {
+  // The usual folder is called documents/, and a model can turn that into the PC's own "Documents" unasked (seen
+  // with a recording that sat in documents/). Out of reach and not named by the request, the usual one is meant.
+  // Any other place the model names is still refused.
+  if (!verdict.ok && context.request && /^documents$/i.test(asked?.trim() ?? "") && !namesDocuments(context.request)) {
     verdict = access(documentsFolder);
   }
   return verdict.ok ? { ok: true, directory: verdict.path, title, format } : { ok: false, reason: verdict.reason };
 }
 
-/** Whether the request's own words name this folder; a path written in the request does not count as naming it. */
-function namesFolder(request: string, folder: string): boolean {
-  const words = request.replace(/\S*[\\/]\S*/g, " ");
-  const stem = folder.trim().replace(/^(?:the|my|your)\s+/i, "").replace(/\s+folder$/i, "").replace(/s$/i, "");
-  return new RegExp(`\\b${stem.replace(/[^\w ]/g, "")}s?\\b`, "i").test(words);
+/** Whether the request's own words speak of Documents; a path written in the request does not count. */
+function namesDocuments(request: string): boolean {
+  return /\b(?:documents?|docs)\b/i.test(request.replace(/\S*[\\/]\S*/g, " "));
 }
 
 /** A made file named the way the user would find it: in the workspace by its short path, outside it by where it really is. */
