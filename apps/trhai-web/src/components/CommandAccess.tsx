@@ -70,7 +70,7 @@ export function CommandAccess({ active = true, onChange }: { active?: boolean; o
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the real clock and the live switch when the rail opens
     setNow(Date.now());
     void read();
-    const poller = window.setInterval(() => { setNow(Date.now()); void read(); }, 3000);
+    const poller = window.setInterval(() => { if (document.hidden) return; setNow(Date.now()); void read(); }, 3000);
     return () => window.clearInterval(poller);
   }, [read, active]);
 

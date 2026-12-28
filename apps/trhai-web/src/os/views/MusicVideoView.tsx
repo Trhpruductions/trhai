@@ -97,7 +97,7 @@ export function MusicVideoView() {
 
   // Quickly while a video is being made; slowly otherwise, to notice one started from the chat.
   useEffect(() => {
-    const timer = window.setInterval(() => { void refresh(); setNow(new Date()); }, running ? 1000 : 5000);
+    const timer = window.setInterval(() => { if (document.hidden) return; void refresh(); setNow(new Date()); }, running ? 1000 : 5000);
     return () => window.clearInterval(timer);
   }, [running, refresh]);
 

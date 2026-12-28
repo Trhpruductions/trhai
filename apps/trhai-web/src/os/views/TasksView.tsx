@@ -529,7 +529,7 @@ function CalendarPanel() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the API after mount
     void read();
-    const timer = window.setInterval(() => void read(), 30_000);
+    const timer = window.setInterval(() => { if (!document.hidden) void read(); }, 30_000);
     const onFocus = () => void read();
     window.addEventListener("focus", onFocus);
     return () => {
