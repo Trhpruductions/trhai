@@ -2,19 +2,19 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-3 of 64 tasks completed. Backlog: 39 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 12 · Completed: 3. Updated 2026-12-28.
+3 of 64 tasks completed. Backlog: 38 · Ready: 2 · In Progress: 8 · Blocked: 0 · Testing: 13 · Completed: 3. Updated 2026-12-28.
 
-Estimated working time left: about 29 h 27 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
+Estimated working time left: about 33 h 17 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 3 of 8 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
 | Command center | 0 of 9 | 5 | 4 | 0 |
-| Global application UI | 0 of 17 | 3 | 0 | 0 |
+| Global application UI | 0 of 17 | 4 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
-| Performance | 0 of 5 | 0 | 0 | 1 |
-| Verification | 0 of 14 | 0 | 0 | 1 |
+| Performance | 0 of 5 | 0 | 1 | 0 |
+| Verification | 0 of 14 | 0 | 1 | 0 |
 
 ### Known issues
 
@@ -303,15 +303,15 @@ Find pages, projects, files, tasks, tools, settings, commands.
 - Time: estimated 5 m, 2 m counted.
 - Notes: CommandPalette.tsx exists.
 
-#### 24. Upgrade AI Chat (Backlog)
+#### 24. Upgrade AI Chat (Testing)
 
 Layout, code, tool steps, streaming, attachments, stop, regenerate.
 
 - Priority: Critical. Category: Interface. Depends on: 5, 14.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 40 m.
+- Verification: Tool steps in words (seen: "Looking through your files"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.
+- Time: estimated 4 m, 5 m counted.
 - Notes: Show understood, tool, permission, result, verification.
 
 #### 25. Upgrade Voice (Backlog)
@@ -555,7 +555,7 @@ No growth over a long session.
 - Verification: not yet
 - Time: estimated 20 m.
 
-#### 48. Performance under AI load (Blocked)
+#### 48. Performance under AI load (In Progress)
 
 The screen stays usable while a model works.
 
@@ -563,8 +563,8 @@ The screen stays usable while a model works.
 - Accepted when: Responsive during generation.
 - Tested by: Real model run.
 - Verification: not yet
-- Time: estimated 20 m.
-- Notes: Blocker: needs your OK for a graphics-card run, with OBS closed.
+- Time: estimated 20 m, under a minute counted.
+- Notes: Started 2026-12-28: you said to start the blocked tasks.
 
 ### Phase 7: Verification
 
@@ -659,7 +659,7 @@ Permission controls verified on the finished overhaul.
 - Verification: not yet
 - Time: estimated 15 m.
 
-#### 58. Verify: Unreal integration (Blocked)
+#### 58. Verify: Unreal integration (In Progress)
 
 Unreal integration verified on the finished overhaul.
 
@@ -667,8 +667,8 @@ Unreal integration verified on the finished overhaul.
 - Accepted when: Inspection answers from a real editor.
 - Tested by: Run it and keep the result.
 - Verification: not yet
-- Time: estimated 40 m.
-- Notes: Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.
+- Time: estimated 40 m, 5 m counted.
+- Notes: Started 2026-12-28: you said to start the blocked tasks.
 
 #### 59. Verify: Responsive layouts (Backlog)
 
@@ -726,18 +726,18 @@ Record verified results verified on the finished overhaul.
 - (Completed) Full local check passed on the final commit; branch pushed; pull request #258 opened — build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed
 - (Completed) #258 (git push tool) merged after verify and packaged passed — merge commit 6d29826
 - (Completed) Release 0.1.19: version, release note, release PR, tag, publish — Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file.
-- (Backlog) Real-model test of the new tools (needs your OK again right before; OBS must be closed)
-- (Blocked) Decision for you: the directive names Ollama; this app runs its own engine on purpose — Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise.
+- (In Progress) Real-model test of the new tools (needs your OK again right before; OBS must be closed)
+- (Completed) Engine: stays the app's own, not Ollama — You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys.
 - (Completed) Audit D:\trhai-integration against master — found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes
-- (Backlog) 1. Tool calling end to end: prove each of the 12 steps with a real model — extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card
+- (In Progress) 1. Tool calling end to end: prove each of the 12 steps with a real model — extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card
 - (Completed) 2. Tool registry audit: every tool has handler, schema, permission, tests, log — 83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Completed) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed: a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
 - (Completed) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Testing) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.
-- (Blocked) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
+- (In Progress) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
 - (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
 - (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.
-- (Blocked) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.
+- (In Progress) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.
 - (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
 - (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Voice has never been tried on a real microphone (needs your OK).
