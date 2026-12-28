@@ -1,4 +1,4 @@
-import { isExplanatoryQuestion, mentionsAnImage, mentionsWeb, wantsAPictureMade, wantsSomethingBuilt, wantsWebSearch } from "./actionIntent.js";
+import { isExplanatoryQuestion, mentionsAnImage, mentionsWeb, wantsAPictureMade, wantsSomethingBuilt, wantsUnrealRead, wantsWebSearch } from "./actionIntent.js";
 import { isCodeWork } from "./machinePaths.js";
 import { isModelOrSize } from "./modelEngine.js";
 import { hasRoomForSevenB, readHardware, type Hardware } from "./modelSetup.js";
@@ -52,6 +52,9 @@ export function taskKindFor(request: string, context: { mode?: string; hasImage?
   if (context.hasImage || mentionsAnImage(text)) return { kind: "pictures", reason: "a picture to look at" };
   if (isCodeWork(context.mode ?? "general", text) || wantsSomethingBuilt(text) || codeWords.test(text)) return { kind: "code", reason: "code" };
   if (actionAskedFor(text)) return { kind: "actions", reason: "something to do with a tool" };
+  // A read-only Unreal inspection is done by calling unreal_inspect, so it goes to the models that call tools best,
+  // not to the fast model a short request would otherwise get.
+  if (wantsUnrealRead(text)) return { kind: "actions", reason: "an Unreal Editor inspection" };
   if (wantsWebSearch(text) || mentionsWeb(text) || researchWords.test(text)) return { kind: "research", reason: "looking things up" };
   if (creativeWords.test(text)) return { kind: "creative", reason: "writing" };
   if (reasoningWords.test(text) || text.length >= longRequest) return { kind: "reasoning", reason: text.length >= longRequest ? "a long request" : "reasoning" };

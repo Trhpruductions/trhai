@@ -5,7 +5,7 @@ import { checkAvailability, pinnedModel, readLocalModelConfig, stoppedBeforeFini
 import { withChosenModel } from "./modelCatalog.js";
 import { cardRecentlyBusy, isBigModel, knownHardware, modelOrderFor, noteBusyCard, taskKindFor, type Routing } from "./modelRouting.js";
 import { buildCapabilityReply, trailingRequest } from "./replyComposer.js";
-import { runAgent, type ToolOutcome } from "./agentLoop.js";
+import { runAgent, type ActionAudit, type ToolOutcome } from "./agentLoop.js";
 import { inOwnName } from "./requiredAction.js";
 import { appNamedIn, driveNamedIn, readingsFor, readingsOnTheirOwnLines, readMachineStatus, runTool, type AgentLens } from "./agentTools.js";
 import type { TodoAccess } from "./todoTools.js";
@@ -13,6 +13,7 @@ import type { CalendarAccess } from "./calendarTools.js";
 import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
+import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { workspaceRoot } from "./workspace.js";
 import { readdirSync } from "node:fs";
 import { asksToRunTests } from "./testRunner.js";
@@ -162,6 +163,8 @@ export type OrchestratorInput = {
   vision?: (images: VisionImage[], question: string, cancel?: AbortSignal) => Promise<VisionResult>;
   /** Reads this machine's sensors; the real ones when absent. Injected for tests. */
   readTelemetry?: typeof readTelemetry;
+  /** Read-only inspection of the connected Unreal Editor. */
+  inspectUnreal?: (request: UnrealInspectionRequest, cancel?: AbortSignal) => Promise<UnrealInspectionOutcome>;
   /** Fetches a page as it is served; the real fetch when absent. Injected for tests. See resolveSavePage. */
   fetchPageAsServed?: (url: string) => Promise<RawFetchOutcome>;
   /** Opens a web address in the person's browser; the real launcher when absent. Injected for tests. See resolveOpenSite. */
@@ -246,6 +249,8 @@ export type OrchestratorResult = {
   groundedOnHistory: number;
   /** Which kind of task this was read as, and so why the model that answered was chosen (modelRouting.ts). */
   routing?: Routing;
+  /** What the agent loop recorded about intent, tool activity and retries. */
+  actionAudit?: ActionAudit;
 };
 
 const modelRouter = new ModelRouter();
@@ -696,7 +701,9 @@ export async function runAssistantOrchestrator(
       question,
       // Authorised for this turn only, and only for the exact tool the user
       // was asked about. An approval does not become a standing permission.
-      approving ? new Set([approving.tool]) : undefined
+      approving ? new Set([approving.tool]) : undefined,
+      // And only for the call they were shown, once; see approvedCall in agentTools.ts.
+      approving ? { tool: approving.tool, arguments: approving.arguments } : undefined
     ));
     const generated = attempt.ok ? attempt : null;
 
@@ -740,7 +747,8 @@ export async function runAssistantOrchestrator(
     // below answers for a model that failed, and the composer's fallback
     // would be kept in the transcript as the reply to a turn the user ended.
     if (!attempt.ok && attempt.kind === "stopped") {
-      return deterministicResult(effectiveMessage, attempt.reason, "stopped");
+      const stopped = deterministicResult(effectiveMessage, attempt.reason, "stopped");
+      return attempt.actionAudit ? { ...stopped, actionAudit: attempt.actionAudit } : stopped;
     }
 
     // An order the model could not carry out is reported as that. The
@@ -772,6 +780,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: [],
         groundedOnHistory: 0
       };
@@ -796,6 +805,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: [],
         groundedOnHistory: 0
       };
@@ -811,6 +821,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: [],
         groundedOnHistory: 0
       };
@@ -838,6 +849,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: answered ? modelReply.groundedOn : [],
         groundedOnHistory: 0
       };
@@ -859,6 +871,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: [],
         groundedOnHistory: 0
       };
@@ -879,6 +892,7 @@ export async function runAssistantOrchestrator(
         outputTokens: estimateTokens(text),
         strategy: "failed",
         toolsUsed: [],
+        ...(!attempt.ok && attempt.actionAudit ? { actionAudit: attempt.actionAudit } : {}),
         groundedOn: [],
         groundedOnHistory: 0
       };
@@ -904,6 +918,7 @@ export async function runAssistantOrchestrator(
         strategy: "generated",
         toolsUsed: generated.toolsUsed,
         ...(generated.routing ? { routing: generated.routing } : {}),
+        ...(generated.actionAudit ? { actionAudit: generated.actionAudit } : {}),
         ...(nowPending && described
           ? { pendingConfirmation: { tool: nowPending.tool, ...described } }
           : {}),
@@ -2528,6 +2543,7 @@ type LocalModelAttempt =
     /** Why that model: the kind of task the request was read as (modelRouting.ts). */
     routing?: Routing;
     awaitingConfirmation?: { tool: string; arguments: Record<string, unknown> };
+    actionAudit?: ActionAudit;
   }
   | {
     ok: false;
@@ -2546,6 +2562,7 @@ type LocalModelAttempt =
     final?: boolean;
     /** True when the graphics card was too busy for the models tried (another program using it). */
     busyCard?: boolean;
+    actionAudit?: ActionAudit;
   };
 
 /**
@@ -2567,7 +2584,9 @@ async function answerWithLocalModel(
    */
   askAs?: string,
   /** Tool names the user authorised this turn; see the permission ladder. */
-  confirmedActions?: ReadonlySet<string>
+  confirmedActions?: ReadonlySet<string>,
+  /** The held call that was approved; its arguments are the ones that run. */
+  approvedCall?: { tool: string; arguments: Record<string, unknown> }
 ): Promise<LocalModelAttempt> {
   // The conversation's own model when it has one; the usual choice otherwise.
   const base = readLocalModelConfig();
@@ -2638,7 +2657,7 @@ async function answerWithLocalModel(
   // with the instruction to do it in full (declines.ts).
   let asked = question;
   // The first reply that only declined, kept: if asking again fails outright, it is still an answer.
-  let declined: { text: string; model: string; toolsUsed: ToolOutcome[] } | null = null;
+  let declined: { text: string; model: string; toolsUsed: ToolOutcome[]; actionAudit?: ActionAudit } | null = null;
   // A piece of writing that was declined is asked for again as a writer, with no tools and none of
   // the rules about brevity (declines.ts). Only writing: a declined question about this machine,
   // asked without its tools, would be answered from nothing.
@@ -2646,7 +2665,7 @@ async function answerWithLocalModel(
   // The first reply that said plainly the work was not done (the model was told to act, reminded,
   // and called no tool): kept while the next model is given the request, as the answer if that one
   // cannot be used.
-  let notDone: { text: string; model: string; toolsUsed: ToolOutcome[] } | null = null;
+  let notDone: { text: string; model: string; toolsUsed: ToolOutcome[]; actionAudit?: ActionAudit } | null = null;
 
   while (queue.length > 0) {
     const model = queue.shift()!;
@@ -2685,6 +2704,7 @@ async function answerWithLocalModel(
     authorApp: input.authorApp,
     generateText: input.generateText,
     confirmedActions,
+    ...(approvedCall ? { approvedCall } : {}),
     unattended: input.unattended,
     // The turn's Stop, for the tools that ask a model themselves - the loop's
     // own request takes it below.
@@ -2704,6 +2724,7 @@ async function answerWithLocalModel(
     ...(input.vision ? { vision: input.vision } : {}),
     // And the same sensors resolveMachineReading reads.
     ...(input.readTelemetry ? { readTelemetry: input.readTelemetry } : {}),
+    ...(input.inspectUnreal ? { inspectUnreal: input.inspectUnreal } : {}),
     // And the same web resolveSavePage fetches from: fetch_url reads a page's
     // text out of what that serves.
     ...(input.fetchPageAsServed ? { fetchPage: async (url: string) => readablePage(await input.fetchPageAsServed!(url)) } : {}),
@@ -2741,7 +2762,7 @@ async function answerWithLocalModel(
     if (declinedThis) recordModelDecline(model);
     if (declinedThis && !declined && !input.partOfPlan) {
       console.warn(`[assist] ${model} declined the request; asking again, told to do it in full`);
-      declined = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
+      declined = { text: result.text, model: result.model, toolsUsed: result.toolsUsed, ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
       asked = `${question}\n\n${insistOnTheTask}`;
       writingOnly = routing.kind === "creative";
       input.onReset?.();
@@ -2759,7 +2780,7 @@ async function answerWithLocalModel(
     if (result.ok && result.notDone && !notDone && queue.length > 0
       && !result.toolsUsed.some((used) => used.ok && changesSomething(used.name))) {
       console.warn(`[assist] ${model} did not act on the request; giving it to ${queue[0]}`);
-      notDone = { text: result.text, model: result.model, toolsUsed: result.toolsUsed };
+      notDone = { text: result.text, model: result.model, toolsUsed: result.toolsUsed, ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
       input.onReset?.();
       continue;
     }
@@ -2771,25 +2792,26 @@ async function answerWithLocalModel(
         model: `local/${result.model}`,
         toolsUsed: result.toolsUsed,
         routing,
-        ...(result.awaitingConfirmation ? { awaitingConfirmation: result.awaitingConfirmation } : {})
+        ...(result.awaitingConfirmation ? { awaitingConfirmation: result.awaitingConfirmation } : {}),
+        ...(result.actionAudit ? { actionAudit: result.actionAudit } : {})
       };
     }
 
     // Stopped on purpose. Nothing failed, and no other model is asked to
     // start it again.
-    if (result.stopped) return { ok: false, kind: "stopped", reason: stoppedBeforeFinishing };
+    if (result.stopped) return { ok: false, kind: "stopped", reason: stoppedBeforeFinishing, ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
 
     // Asked again after a decline, and that went wrong: the first reply is still an answer.
     if (declined) {
       console.warn(`[assist] asking ${model} again after a decline did not work (${result.reason}); keeping the first reply`);
-      return { ok: true, text: inOwnName(declined.text), model: `local/${declined.model}`, toolsUsed: declined.toolsUsed, routing };
+      return { ok: true, text: inOwnName(declined.text), model: `local/${declined.model}`, toolsUsed: declined.toolsUsed, routing, ...(declined.actionAudit ? { actionAudit: declined.actionAudit } : {}) };
     }
 
     // Given to the next model after the first did not act, and that one could not be used: the first
     // model's plain "not done" is still the true answer, rather than a failure the user did not cause.
     if (notDone) {
       console.warn(`[assist] giving the request to ${model} did not work (${result.reason}); keeping "not done"`);
-      return { ok: true, text: inOwnName(notDone.text), model: `local/${notDone.model}`, toolsUsed: notDone.toolsUsed, routing };
+      return { ok: true, text: inOwnName(notDone.text), model: `local/${notDone.model}`, toolsUsed: notDone.toolsUsed, routing, ...(notDone.actionAudit ? { actionAudit: notDone.actionAudit } : {}) };
     }
 
     // Had not written a word long after it should have: the graphics card is
@@ -2804,7 +2826,7 @@ async function answerWithLocalModel(
       const smaller = changed || isBigModel(model) === false
         ? undefined
         : queue.find((name) => !attempted.includes(name) && !isBigModel(name));
-      if (!smaller) return { ok: false, kind: "failed", reason: result.reason, busyCard: true };
+      if (!smaller) return { ok: false, kind: "failed", reason: result.reason, busyCard: true, ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
       queue.splice(0, queue.length, smaller);
       lastUnusable = result.reason;
       continue;
@@ -2822,7 +2844,7 @@ async function answerWithLocalModel(
     // anywhere said the model had been asked and had failed.
     if (!result.modelUnusable) {
       console.warn(`[assist] ${model} could not answer: ${result.reason}`);
-      return { ok: false, kind: "failed", reason: result.reason, ...(result.tooLong ? { final: true } : {}) };
+      return { ok: false, kind: "failed", reason: result.reason, ...(result.tooLong ? { final: true } : {}), ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
     }
     // Never once something has changed. The next model starts the request
     // from the beginning, so it would make the same change a second time -
@@ -2831,7 +2853,7 @@ async function answerWithLocalModel(
     // answers with what was done in this case; this holds even if it stops.
     if (result.toolsUsed.some((used) => used.ok && changesSomething(used.name))) {
       console.warn(`[assist] ${model} unusable after it changed something, so no other model is tried: ${result.reason}`);
-      return { ok: false, kind: "failed", reason: result.reason };
+      return { ok: false, kind: "failed", reason: result.reason, ...(result.actionAudit ? { actionAudit: result.actionAudit } : {}) };
     }
     console.warn(`[assist] ${model} unusable: ${result.reason}`);
     lastUnusable = result.reason;

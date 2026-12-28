@@ -16,6 +16,7 @@ import { describeWarmUp, warmUpEngine } from "./services/warmUp.js";
 import { sweepOldWork } from "./services/workFolders.js";
 import { placeNewWorkspace } from "./services/storagePlacement.js";
 import { defaultWorkspaceRoot } from "./services/workspace.js";
+import { refreshUnrealBridgeCredential } from "./services/unrealBridgeCredential.js";
 
 /**
  * Find .env by walking up from this file, not from the working directory.
@@ -86,6 +87,11 @@ if (!process.env.ASCEND_WORKSPACE?.trim()) {
     console.warn(`ascend-api left the workspace where it is: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+// Only for someone who has used the Unreal bridge before, and never holding up the start.
+void refreshUnrealBridgeCredential().catch((error) => {
+  console.warn(`ascend-api could not refresh the Unreal Bridge credential: ${error instanceof Error ? error.message : String(error)}`);
+});
 
 const port = Number(process.env.PORT ?? 4000);
 // This PC's own addresses only, unless ASCEND_NETWORK_ACCESS lets other devices

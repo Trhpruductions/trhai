@@ -1010,6 +1010,19 @@ export function classifyIntent(message: string): IntentVerdict {
     };
   }
 
+  // A read-only Unreal inspection is an action: prose alone is not the inspection.
+  // hasTarget is true because the editor is what is inspected, not a file that
+  // a clarification would ask the person to name.
+  if (wantsUnrealRead(message)) {
+    return {
+      action: true,
+      kind: "read",
+      hasTarget: true,
+      reason: "asks for a read-only Unreal inspection",
+      expects: ["unreal_inspect"]
+    };
+  }
+
   // A question stays a question even when it mentions doing something.
   if (startsWithExplanatory(text)) {
     return { action: false, hasTarget: false, reason: "asks about something", expects: [] };
@@ -1320,6 +1333,41 @@ export function wantsGameDev(message: string): boolean {
   if (notAGameProject.test(text) || asksWhatItIs.test(text)) return false;
   return guidedGame.test(text);
 }
+/** Read-only Unreal Editor inspection requests. Never route change requests here. */
+export function wantsUnrealRead(message: string): boolean {
+  const text = message ?? "";
+  // The editor's selection and its selected actor are Unreal's own words for what is selected, so
+  // "Inspect the selected actor." is an inspection even when it does not say Unreal.
+  const namesUnreal = /\b(?:unreal(?:\s+engine)?|ue\s*5|ue5)\b/i.test(text);
+  const namesSelection = /\bselected\s+actors?\b|\b(?:editor|current)\s+selection\b/i.test(text);
+  if (!namesUnreal && !namesSelection) return false;
+  // "How do I inspect..." and "explain..." ask for an explanation, not an inspection.
+  // "Describe this Blueprint" and "What assets are in Unreal?" are inspections.
+  // "How many actors are in the Unreal world?" asks for a count from the editor, not how to do something.
+  if (/^\s*(?:how(?!\s+many\b)|why|explain)\b/i.test(text) || /\bhow\s+(?:do|can|could|would|should|to)\b/i.test(text)) return false;
+  if (/\b(?:create|build|make|modify|edit|change|delete|remove|save|compile|rename|move|duplicate|implement|fix|add|set)\b/i.test(text)) return false;
+  if (/\b(?:connect|connected|connection|status|check|list|search|find|inspect|describe|show|browse|look\s+at|what\s+(?:assets?|blueprints?|objects?|levels?)\b|which\s+(?:assets?|blueprints?|objects?|levels?)\b)\b/i.test(text)) return true;
+  // "What is selected in the Unreal editor?" and "Which actor is selected in Unreal?" ask to look, not what something is.
+  if (namesUnreal && /\b(?:what|which)\b[^.?!\n]{0,40}\b(?:selected|selection)\b|\bselection\b/i.test(text)) return true;
+  // Questions about the editor as it is right now. Seen live on 2026-12-24: "Which map is loaded in Unreal?" was
+  // taken for a quick question, unreal_inspect was never offered, and the reply told the person to run stat levels
+  // instead of reading the editor ("What level is open in Unreal?" already counted, because "level" follows "what").
+  if (!namesUnreal) return false;
+  const asksWhich = /\b(?:what|which)\b/i.test(text);
+  // Which map, level or world is loaded or open, or what the current one is.
+  if (asksWhich && /\b(?:maps?|levels?|worlds?)\b/i.test(text)
+    && (/\b(?:loaded|opened)\b/i.test(text) || /\b(?:is|are)\s+(?:currently\s+)?open\b/i.test(text) || /\bcurrent(?:ly)?\b/i.test(text))
+    && !/\bshould\b/i.test(text)) return true;
+  // What is in the loaded world: its actors, or a summary of it.
+  if (/\b(?:what|which|how\s+many)\s+(?:\w+\s+){0,2}?actors\b[^.?!\n]{0,30}\b(?:in|inside)\s+(?:the\s+|this\s+|my\s+)?(?:current\s+|loaded\s+|open\s+)?(?:unreal\s+)?(?:level|world|map|scene)\b/i.test(text)) return true;
+  if (/\b(?:summari[sz]e|summary\s+of)\b[^.?!\n]{0,40}\b(?:world|level|map)\b/i.test(text)) return true;
+  // Whether the editor is playing, or open at all.
+  if (/^\s*is\b/i.test(text) && (/\bin\s+play\s+mode\b|\bplay\s+session\b|\bplaying\b/i.test(text)
+    || /^\s*is\s+(?:the\s+)?(?:unreal(?:\s+engine)?(?:\s+editor)?|ue\s*5|ue5)\s+(?:currently\s+)?(?:running|open)\b/i.test(text))) return true;
+  // "Tell me about the selected actor in Unreal" asks about what is selected now.
+  if (/\btell\s+me\s+(?:about|what)\b[^.?!\n]{0,40}\bselected\b/i.test(text)) return true;
+  return /\bblueprint\s+summary\b/i.test(text);
+}
 
 const notAProjectRecord = /\b(?:grocer(?:y|ies)|shopping|errands?|chores?|homework|bucket\s+list|to-?do\s+list\s+(?:app|template))\b/i;
 const aboutProjectRecord = /\b(?:project\s+(?:notes?|record|status|log|summary)|known\s+issues?|open\s+issues?|(?:bug|issue)\s+list|what(?:'s|\s+is)\s+(?:left|done|still\s+to\s+do|next)\s+(?:on|in|for|with)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|where\s+(?:are|am)\s+(?:we|i)\s+(?:on|with|in)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|(?:we|i)\s+(?:decided|chose|agreed)\s+(?:to|on|that)\b[^.?!\n]{0,80}\b(?:project|app|site|website|bot|game|server|mod|database|framework|library|api|backend|frontend|blog|shop|store|page|repo|code)\b|(?:log|record|note|write\s+down)\s+(?:a|the|this|that)\s+(?:\w+\s+){0,2}?decision|decision\s+log|(?:add|put)\s+[^.?!\n]{0,60}\s+to\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project(?:'s)?|app(?:'s)?)\s+(?:to-?do|todo|list|issues?|notes?))/i;
@@ -1346,6 +1394,28 @@ export function wantsProjectPackaged(message: string): boolean {
   const text = message ?? "";
   if (notPackaging.test(text) || asksWhatItIs.test(text)) return false;
   return packagingAsked.test(text);
+}
+
+const projectInspection = new RegExp([
+  // "what kind of project is shop-app", "what type of codebase is this"
+  "\\bwhat\\s+(?:kind|type|sort)\\s+of\\s+(?:project|app|application|code\\s*base|repo(?:sitory)?)\\b",
+  // "detect the project", "analyse this codebase", "scan my repo"
+  "\\b(?:detect|identify|analy[sz]e|inspect|scan|examine)\\s+(?:my|the|this|that|our)\\s+(?:[\\w-]+\\s+){0,3}?(?:project|code\\s*base|repo(?:sitory)?)\\b",
+  // "how do I build shop-app", "what's the test command for the bot"
+  "\\b(?:what(?:'s|\\s+is|\\s+are)|how\\s+(?:do|would|can)\\s+(?:i|you|we))\\b[^.?!\\n]{0,40}\\b(?:build|test|start|run)\\s+(?:command|script)s?\\b",
+  "\\bhow\\s+(?:do|would|can)\\s+(?:i|you|we)\\s+(?:build|test)\\s+(?:my|the|this|our)\\s+(?:[\\w-]+\\s+){0,3}?(?:project|app|site|bot|game|repo)\\b",
+  // "where does the shop app start", "entry points of this repo"
+  "\\bentry\\s+points?\\b[^.?!\\n]{0,40}\\b(?:project|app|repo|code)\\b",
+  // "what is the shop project built with"
+  "\\bwhat\\s+(?:is|does)\\b[^.?!\\n]{0,40}\\b(?:project|app|repo|code\\s*base)\\s+(?:built|made|written|use)\\b"
+].join("|"), "i");
+
+/**
+ * Whether the request asks what a project is: its kind, where it starts, how it is built and tested. Reading only;
+ * not what is left to do on it (wantsProjectNotes), and not an order to build or run it.
+ */
+export function wantsProjectInspected(message: string): boolean {
+  return projectInspection.test(message ?? "");
 }
 
 /** A request that plainly asks for the game's files - the design document or a project - so a reply alone is not enough. */

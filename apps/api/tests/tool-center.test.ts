@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -157,4 +158,11 @@ test("GET /v1/tools describes every tool, with the model's state and the machine
     await new Promise<void>((resolve) => app.close(() => resolve()));
     model.server.close();
   }
+});
+
+test("every tool says what it is doing in plain words while it runs", () => {
+  // The web screen keeps the words; a tool without them shows its code name, spaced out.
+  const words = readFileSync(new URL("../../trhai-web/src/lib/stepWords.ts", import.meta.url), "utf8");
+  const missing = toolDefinitions.map((tool) => tool.function.name).filter((name) => !new RegExp(`^\\s*${name}: "`, "m").test(words));
+  assert.deepEqual(missing, []);
 });

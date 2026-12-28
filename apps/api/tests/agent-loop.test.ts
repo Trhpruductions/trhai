@@ -15,7 +15,7 @@ process.env.ASCEND_WORKSPACE = testWorkspace;
 import {
   describeAgentLens, describeToolCall, echoesAReport, echoesToolTemplate, executionKindForTool, explainGatedTool,
   gatedToolCall, isBareRefusal, looksLikeBareToolCall, looksLikeRawToolCalls, parseTextToolCalls, recentTurns, runAgent,
-  systemPrompt, unwrapPseudoReply, wroteWhatWasAsked
+  systemPrompt, unrealReplyContradicts, unrealScopeForRequest, unwrapPseudoReply, wroteWhatWasAsked
 } from "../src/services/agentLoop.js";
 import { appTheUserNamed, availableTools, runTool, toolDefinitions, type ToolContext } from "../src/services/agentTools.js";
 import { mentionsDocument, namesAFilePath } from "../src/services/actionIntent.js";
@@ -3709,4 +3709,50 @@ test("a reading question does not get the shell, but a question about programs s
   } finally {
     if (!wasArmed) disarmCommands();
   }
+});
+
+test("a tool call written with an extra opening brace is still read as that call", () => {
+  assert.deepEqual(
+    parseTextToolCalls('{{"name": "unreal_inspect", "arguments": {"scope": "selected_actor"}}'),
+    [{ name: "unreal_inspect", arguments: { scope: "selected_actor" } }]
+  );
+  assert.deepEqual(
+    parseTextToolCalls('{{"name": "unreal_inspect", "arguments": {"scope": "editor_status"}}'),
+    [{ name: "unreal_inspect", arguments: { scope: "editor_status" } }]
+  );
+  // Not a known tool, or not the whole reply: not turned into a call.
+  assert.deepEqual(parseTextToolCalls('{{"name": "no_such_tool", "arguments": {}}'), []);
+  assert.deepEqual(parseTextToolCalls('{{"name": "unreal_inspect", "arguments": {"scope": "selection"}} and then some words'), []);
+});
+
+test("an Unreal inspection is steered to the scope the request asks for", () => {
+  for (const request of ["What actors are in the Unreal level?", "How many actors are in the Unreal world?", "Summarize the current Unreal world"]) {
+    assert.equal(unrealScopeForRequest(request), "world_summary", request);
+  }
+  for (const request of ["Is the Unreal editor in play mode?", "Is a play session active in Unreal?", "Show Unreal editor status", "Is Unreal running?"]) {
+    assert.equal(unrealScopeForRequest(request), "editor_status", request);
+  }
+  // Selection questions, other inspections, and questions that are not inspections keep the model's choice.
+  for (const request of [
+    "Inspect the selected actor.",
+    "Tell me about the selected actor in Unreal",
+    "Which map is loaded in Unreal?",
+    "What is play mode in Unreal?",
+    "Which map should I use for my Unreal game?",
+    "How do I see which actors are in the Unreal level?"
+  ]) {
+    assert.equal(unrealScopeForRequest(request), null, request);
+  }
+});
+
+test("a reply that misstates an Unreal inspection result is recognized", () => {
+  const world = "World: Lvl_ThirdPerson\nActor count: 72\nWorldSettings: 1\nActor: 2\nStaticMeshActor: 55\nDirectionalLight: 1";
+  assert.equal(unrealReplyContradicts("There are 74 actors in the Unreal world, including the 2 static mesh actors and 1 actor.", world), true);
+  assert.equal(unrealReplyContradicts("- 2 StaticMeshActor\n- 1 DirectionalLight", world), true);
+  assert.equal(unrealReplyContradicts("The current Unreal world contains a total of 72 actors, including 55 StaticMeshActors.", world), false);
+  assert.equal(unrealReplyContradicts("The current Unreal level is **Lvl_ThirdPerson**.", world), false);
+  const status = "Unreal Editor status\nEditor available: yes\nWorld: Lvl_ThirdPerson\nPlay session: inactive";
+  assert.equal(unrealReplyContradicts("The Unreal Editor is in play mode, and the current map loaded is **Lvl_ThirdPerson**.", status), true);
+  assert.equal(unrealReplyContradicts("The Unreal Editor is not in play mode.", status), false);
+  assert.equal(unrealReplyContradicts("The Unreal Editor is not in play mode.", status.replace("inactive", "active")), true);
 });
