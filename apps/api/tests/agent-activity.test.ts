@@ -80,6 +80,22 @@ test("onToolStart fires for each tool call, in order, before the result is known
   }
 });
 
+test("each tool is reported finished before the model is asked again, so a reply is not shown as a tool running", async () => {
+  const { server, baseUrl } = await fakeModelThatCallsTwoTools();
+  const config: LocalModelConfig = { baseUrl, model: "llama3.1:8b", modelFromEnv: true, timeoutMs: 5000 };
+  const seen: string[] = [];
+
+  try {
+    const result = await runAgent(config, "what is 2 + 2, and what is the date today?", context, fetch,
+      (tool) => seen.push(tool), undefined, undefined, undefined, () => seen.push("done"));
+
+    assert.equal(result.ok, true);
+    assert.deepEqual(seen, ["current_datetime", "done", "calculate", "done"]);
+  } finally {
+    server.close();
+  }
+});
+
 test("GET /v1/assist/activity reports the real tool, then null once cleared", async () => {
   resetAgentActivity();
   const app = createApp();
