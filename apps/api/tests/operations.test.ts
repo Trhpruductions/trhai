@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { operationsFrom, summarise, type OperationFacts } from "../src/services/operations.js";
+import { webCheckUrl, operationsFrom, summarise, type OperationFacts } from "../src/services/operations.js";
 
 const GB = 1024 ** 3;
 
@@ -157,4 +157,10 @@ test("an app data drive whose free space could not be read has no row", () => {
   unknown.workspace.path = "D:/Vexora/workspace";
   unknown.appData.freeBytes = null;
   assert.equal(operationsFrom(unknown).some((entry) => entry.id === "disk-app"), false);
+});
+
+test("the web app is looked for on the port it was moved to", () => {
+  assert.equal(webCheckUrl({}), "http://127.0.0.1:3210");
+  assert.equal(webCheckUrl({ ASCEND_WEB_PORT: " 3214 " }), "http://127.0.0.1:3214");
+  assert.equal(webCheckUrl({ ASCEND_WEB_PORT: "3214", TRHAI_WEB_URL: "http://127.0.0.1:9000" }), "http://127.0.0.1:9000");
 });

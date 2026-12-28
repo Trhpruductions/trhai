@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import { ffmpegAvailable, ffmpegSource, type FfmpegSource } from "./ffmpegPath.js";
 import { readLocalModelConfig } from "./localModel.js";
+import { webAppPort } from "./originPolicy.js";
 import { discoverModels, enginePaths, runtimeDir } from "./modelEngine.js";
 import { realLocation } from "./storagePlacement.js";
 import { persistenceFailures } from "./persistenceHealth.js";
@@ -266,7 +267,12 @@ function freeBytesAt(target: string): number | null {
   }
 }
 
-export async function gatherFacts(webUrl = process.env.TRHAI_WEB_URL ?? "http://127.0.0.1:3210"): Promise<OperationFacts> {
+/** Where the web app is expected: TRHAI_WEB_URL, or this PC on the port the web app, the desktop shell and the origin check use. */
+export function webCheckUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return env.TRHAI_WEB_URL ?? `http://127.0.0.1:${webAppPort(env)}`;
+}
+
+export async function gatherFacts(webUrl = webCheckUrl()): Promise<OperationFacts> {
   const config = readLocalModelConfig();
   const [web, engine] = await Promise.all([webReachable(webUrl), engineRuntime(config.baseUrl)]);
   const piper = piperStatus();
