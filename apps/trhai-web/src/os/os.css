@@ -249,7 +249,8 @@
    is for objects - not for every block on the screen. */
 .os-panel {
   position: relative;
-  background: var(--os-surface);
+  /* Glass: a little light falling on the top of the pane. */
+  background: linear-gradient(180deg, rgba(128, 168, 255, 0.075), rgba(128, 168, 255, 0) 46%), var(--os-surface);
   border: 1px solid var(--os-line);
   border-radius: var(--os-r-lg);
   box-shadow: var(--os-inner), var(--os-shadow-2);
@@ -257,6 +258,18 @@
   -webkit-backdrop-filter: var(--os-blur);
   min-width: 0;
 }
+/* A lit top edge, the accent running into violet. */
+.os-panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--os-accent-line), var(--os-violet), transparent);
+  pointer-events: none;
+}
+.os-panel:hover { border-color: var(--os-line-2); }
 .os-panel-head {
   display: flex;
   align-items: center;
@@ -277,6 +290,7 @@
   text-transform: uppercase;
   color: var(--os-text-2);
 }
+.os-panel-title::before { content: ""; width: 2px; height: 1.1em; border-radius: 2px; background: linear-gradient(var(--os-accent), var(--os-violet)); }
 .os-panel-body { padding: var(--os-3) var(--os-4) var(--os-4); min-width: 0; }
 
 .os-grid { display: grid; gap: var(--os-4); }

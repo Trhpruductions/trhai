@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { CoreGL } from "../../components/CoreGL";
+import { CoreHalo } from "./CoreHalo";
 import { Markdown } from "../../components/Markdown";
 import { activeStage, stages } from "../../components/corePresence";
 import { useElementWidth } from "../../hooks/useElementWidth";
@@ -78,6 +79,7 @@ export function Stage() {
       <div className="os-core-wrap" ref={coreRef}>
         {/* Drawn at the size it is shown, so its hairlines stay sharp. */}
         <CoreCanvas size={width ? Math.round(width) : 420} />
+        <CoreHalo />
         <div className="os-core-mark" aria-hidden="true"><span>AETH</span><em>QORIN</em></div>
       </div>
 

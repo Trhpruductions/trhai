@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
 import { Trend } from "../ui/Trend";
 import { useSystem, formatRate, formatUptime, percent } from "../state/system";
@@ -78,6 +78,9 @@ export function VitalsWidget({ expanded }: { expanded: boolean }) {
 
 export function HealthWidget({ expanded }: { expanded: boolean }) {
   const { rows, health } = useHealth();
+  const { checkedAt, refresh } = useSystem();
+  const [checking, setChecking] = useState(false);
+  const checkAgain = () => { setChecking(true); void refresh().finally(() => setChecking(false)); };
   const stability = health ? Math.round((health.passed / health.total) * 100) : null;
   const circumference = 2 * Math.PI * 26;
   return (
@@ -103,6 +106,10 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
           </li>
         ))}
       </ul>
+      <div className="os-health-foot">
+        <span>{checkedAt ? `Last answer ${new Date(checkedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "No answer yet"}</span>
+        <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={checkAgain} disabled={checking}>{checking ? "Checking…" : "Check again"}</button>
+      </div>
     </div>
   );
 }
