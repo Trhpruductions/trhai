@@ -81,6 +81,22 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.19",
+    date: "2026-12-28",
+    title: "Voice you can interrupt, guided game making, project notes, zip and push",
+    required: true,
+    notes: [
+      "Talk to it properly. Say stop, pause or resume and it listens; talk over a reply and it stops (turn on \"Let me interrupt\" in Settings); hold Alt+M or the Voice button to talk; pick the microphone and speakers you want; and hands-free no longer goes deaf after a minute.",
+      "Make a game, step by step. Say \"help me make a game in Godot\" and AETHQORIN keeps the plan in the game's own folder, writes the game design document from your answers, makes a first Godot 4 project and checks it, and walks you through each step: why it matters and how to test it. Running the game and playtesting are yours, and a step is done only when you say you saw it work.",
+      "Project notes. Every project can keep a record of what it is, what it is made with, what is still to do, what is known to be wrong, what is done and what was decided. It comes back whenever you work on that project, so it is not explained twice. The new Projects screen shows them, and a game in progress.",
+      "Zip a project to upload or send: \"zip up my shop app\". It leaves out node_modules, caches and anything that looks like a secret (.env files, private keys), opens the zip again to check every file, and says what it left out. It uploads nothing.",
+      "Push your commits: \"push my changes to GitHub\". It first asks, naming the remote, its address and the branch and how many commits would go, and sends nothing until you say yes. It never forces, never deletes a branch and never asks for or stores a password: it uses the sign-in your own git already has, and says so plainly when there is none. Afterwards it asks the remote what it holds, so \"pushed\" means it is there.",
+      "The Privacy Policy and \"How AETHQORIN uses AI\" now say that a push is one of the few things that leaves your PC, and only when you say yes. They are version 2026-12-11, so you will be asked to read them again.",
+      "The Projects screen's progress bar and step panel were drawn in white and vanished in the light theme; they follow the theme now.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.18",
     date: "2026-12-10",
     title: "Business, growth and picture tools, two new screens, and a room that answers",
