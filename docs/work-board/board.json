@@ -31,7 +31,8 @@
    "testing": "Facts checked against the code",
    "status": "In Progress",
    "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 2,
@@ -61,7 +62,8 @@
    "testing": "Open each page",
    "status": "In Progress",
    "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
-   "verification": ""
+   "verification": "",
+   "estimate": 10
   },
   {
    "id": 4,
@@ -77,7 +79,8 @@
    "testing": "Screens of each page in both themes",
    "status": "Ready",
    "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 5,
@@ -93,7 +96,8 @@
    "testing": "Review against three pages",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 6,
@@ -109,7 +113,8 @@
    "testing": "Measured on this PC at below-normal priority",
    "status": "Ready",
    "notes": "Existing guards: motion-budget and frame-rate tests.",
-   "verification": ""
+   "verification": "",
+   "estimate": 25
   },
   {
    "id": 7,
@@ -125,7 +130,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
    "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
-   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed."
+   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.",
+   "estimate": 15
   },
   {
    "id": 8,
@@ -141,7 +147,8 @@
    "testing": "Boot tests for each outcome",
    "status": "Testing",
    "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
-   "verification": "451 web tests and lint pass; all eight answered in an isolated running copy."
+   "verification": "451 web tests and lint pass; all eight answered in an isolated running copy.",
+   "estimate": 10
   },
   {
    "id": 9,
@@ -157,7 +164,8 @@
    "testing": "Boot tests with each one down",
    "status": "Testing",
    "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
-   "verification": "Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check."
+   "verification": "Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.",
+   "estimate": 10
   },
   {
    "id": 10,
@@ -173,7 +181,8 @@
    "testing": "Stop the service and retry",
    "status": "Testing",
    "notes": "Try again and Continue without it, on the branch.",
-   "verification": "Covered by tests; the held screen has not been seen in the running app."
+   "verification": "Covered by tests; the held screen has not been seen in the running app.",
+   "estimate": 10
   },
   {
    "id": 11,
@@ -189,7 +198,8 @@
    "testing": "Watch it in the running app",
    "status": "Backlog",
    "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 12,
@@ -205,7 +215,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "In Progress",
    "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
-   "verification": "Seen live at 1920x1080 with a stand-in engine; 455 web tests passed."
+   "verification": "Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.",
+   "estimate": 25
   },
   {
    "id": 13,
@@ -222,7 +233,8 @@
    "testing": "Frame-rate and motion-budget tests",
    "status": "Testing",
    "notes": "A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.",
-   "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed."
+   "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.",
+   "estimate": 15
   },
   {
    "id": 14,
@@ -238,7 +250,8 @@
    "testing": "State tests and a live run",
    "status": "Testing",
    "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
-   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed."
+   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.",
+   "estimate": 10
   },
   {
    "id": 15,
@@ -254,7 +267,8 @@
    "testing": "Telemetry tests and comparison with Windows",
    "status": "In Progress",
    "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
-   "verification": "Seen live on this PC; 455 web tests passed."
+   "verification": "Seen live on this PC; 455 web tests passed.",
+   "estimate": 15
   },
   {
    "id": 16,
@@ -270,7 +284,8 @@
    "testing": "Tests with services down",
    "status": "In Progress",
    "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
-   "verification": "Check again seen updating the time."
+   "verification": "Check again seen updating the time.",
+   "estimate": 20
   },
   {
    "id": 17,
@@ -286,7 +301,8 @@
    "testing": "Run a tool and see it",
    "status": "Testing",
    "notes": "Home lists what ran before this launch under \"Earlier\", from the service record. A finished tool is no longer shown as still running while the reply is written.",
-   "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written."
+   "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.",
+   "estimate": 5
   },
   {
    "id": 18,
@@ -302,7 +318,8 @@
    "testing": "Task tests and a live run",
    "status": "In Progress",
    "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
-   "verification": "Seen live."
+   "verification": "Seen live.",
+   "estimate": 15
   },
   {
    "id": 19,
@@ -316,9 +333,10 @@
    ],
    "acceptance": "From the scheduler and calendar only",
    "testing": "Scheduler tests",
-   "status": "Ready",
-   "notes": "",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
+   "verification": "Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests.",
+   "estimate": 10
   },
   {
    "id": 20,
@@ -332,9 +350,11 @@
    ],
    "acceptance": "Each module reports its real state",
    "testing": "Tests",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": ""
+   "verification": "Six rows from real readings, \"checking\" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).",
+   "estimate": 4,
+   "spent": 48
   },
   {
    "id": 21,
@@ -348,9 +368,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
-   "verification": ""
+   "verification": "Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.",
+   "estimate": 6,
+   "spent": 185
   },
   {
    "id": 22,
@@ -366,7 +388,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "Has all but the identity mark and fuller voice controls.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 23,
@@ -382,7 +405,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "CommandPalette.tsx exists.",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 24,
@@ -399,7 +423,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "Show understood, tool, permission, result, verification.",
-   "verification": ""
+   "verification": "",
+   "estimate": 40
   },
   {
    "id": 25,
@@ -415,7 +440,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "Input and output stay separate states.",
-   "verification": ""
+   "verification": "",
+   "estimate": 30
   },
   {
    "id": 26,
@@ -431,7 +457,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 27,
@@ -447,7 +474,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 28,
@@ -463,7 +491,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "Security limits unchanged.",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 29,
@@ -479,7 +508,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "inspect_project (on a branch) feeds the project panel.",
-   "verification": ""
+   "verification": "",
+   "estimate": 45
   },
   {
    "id": 30,
@@ -495,7 +525,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 31,
@@ -511,7 +542,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 25
   },
   {
    "id": 32,
@@ -527,7 +559,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "Bridge app side is on a branch; never run in an editor.",
-   "verification": ""
+   "verification": "",
+   "estimate": 35
   },
   {
    "id": 33,
@@ -543,7 +576,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 34,
@@ -559,7 +593,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 35,
@@ -575,7 +610,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 36,
@@ -592,7 +628,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 37,
@@ -608,7 +645,8 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Backlog",
    "notes": "No rule is loosened.",
-   "verification": ""
+   "verification": "",
+   "estimate": 35
   },
   {
    "id": 38,
@@ -624,7 +662,8 @@
    "testing": "Screens of every page",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 30
   },
   {
    "id": 39,
@@ -640,7 +679,8 @@
    "testing": "Each size checked",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 35
   },
   {
    "id": 40,
@@ -656,7 +696,8 @@
    "testing": "home-layout tests",
    "status": "Backlog",
    "notes": "Move, pin, hide and expand exist; free resizing does not.",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 41,
@@ -672,7 +713,8 @@
    "testing": "contrast, focus and dialog tests",
    "status": "Backlog",
    "notes": "An accessibility pass was merged earlier (PR #147).",
-   "verification": ""
+   "verification": "",
+   "estimate": 30
   },
   {
    "id": 42,
@@ -688,7 +730,8 @@
    "testing": "Manual pass",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 43,
@@ -704,7 +747,8 @@
    "testing": "Tests with the API down",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 30
   },
   {
    "id": 44,
@@ -721,7 +765,8 @@
    "testing": "motion-budget tests and measurement",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 45,
@@ -738,7 +783,8 @@
    "testing": "Request count measured",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 46,
@@ -754,7 +800,8 @@
    "testing": "Profiler",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 47,
@@ -770,7 +817,8 @@
    "testing": "Measured",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 48,
@@ -786,7 +834,8 @@
    "testing": "Real model run",
    "status": "Blocked",
    "notes": "Blocker: needs your OK for a graphics-card run, with OBS closed.",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 49,
@@ -800,7 +849,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 5
   },
   {
    "id": 50,
@@ -814,7 +864,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 10
   },
   {
    "id": 51,
@@ -828,7 +879,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 30
   },
   {
    "id": 52,
@@ -842,7 +894,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 53,
@@ -856,7 +909,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 54,
@@ -870,7 +924,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 10
   },
   {
    "id": 55,
@@ -884,7 +939,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 10
   },
   {
    "id": 56,
@@ -898,7 +954,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "The real-microphone part needs your OK.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 57,
@@ -912,7 +969,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 58,
@@ -926,7 +984,8 @@
    "testing": "Run it and keep the result",
    "status": "Blocked",
    "notes": "Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.",
-   "verification": ""
+   "verification": "",
+   "estimate": 40
   },
   {
    "id": 59,
@@ -940,7 +999,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 60,
@@ -954,7 +1014,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 20
   },
   {
    "id": 61,
@@ -968,7 +1029,8 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "Your three reference screenshots did not arrive.",
-   "verification": ""
+   "verification": "",
+   "estimate": 15
   },
   {
    "id": 62,
@@ -982,7 +1044,26 @@
    "testing": "Run it and keep the result",
    "status": "Backlog",
    "notes": "",
-   "verification": ""
+   "verification": "",
+   "estimate": 10
+  },
+  {
+   "id": 63,
+   "phase": 1,
+   "title": "Upgrade the Work Board: live stopwatch and time estimates",
+   "description": "A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.",
+   "priority": "High",
+   "category": "Work Board",
+   "depends": [
+    2
+   ],
+   "acceptance": "Clocks tick on the open page; nothing ticks when nothing is being worked on",
+   "testing": "Start and stop on a copy of the board; a look at the live page",
+   "status": "Completed",
+   "notes": "",
+   "verification": "Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.",
+   "estimate": 20,
+   "spent": 335
   }
  ],
  "knownIssues": [
@@ -1061,12 +1142,15 @@
   {
    "title": "Real-model test of the new tools (needs your OK again right before; OBS must be closed)",
    "status": "Backlog",
-   "notes": ""
+   "notes": "",
+   "estimate": 30,
+   "needsYou": true
   },
   {
    "title": "Decision for you: the directive names Ollama; this app runs its own engine on purpose",
    "status": "Blocked",
-   "notes": "Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise."
+   "notes": "Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise.",
+   "needsYou": true
   },
   {
    "title": "Audit D:\\trhai-integration against master",
@@ -1076,7 +1160,9 @@
   {
    "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
    "status": "Backlog",
-   "notes": "extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card"
+   "notes": "extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card",
+   "estimate": 60,
+   "needsYou": true
   },
   {
    "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
@@ -1091,7 +1177,8 @@
   {
    "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
    "status": "Backlog",
-   "notes": "next: use the detector to build and test YOUR existing projects"
+   "notes": "next: use the detector to build and test YOUR existing projects",
+   "estimate": 60
   },
   {
    "title": "5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL)",
@@ -1101,37 +1188,46 @@
   {
    "title": "6. Unreal read-only inspection bridge",
    "status": "Testing",
-   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor."
+   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.",
+   "estimate": 20,
+   "needsYou": true
   },
   {
    "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
    "status": "Blocked",
-   "notes": "Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC."
+   "notes": "Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.",
+   "estimate": 20
   },
   {
    "title": "8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview",
    "status": "Backlog",
-   "notes": "Separate permission from inspection. Only after 6 and 7 are verified."
+   "notes": "Separate permission from inspection. Only after 6 and 7 are verified.",
+   "estimate": 180
   },
   {
    "title": "9. Real-time execution view with stop, pause, resume and inspect",
    "status": "Backlog",
-   "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages."
+   "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.",
+   "estimate": 90
   },
   {
    "title": "10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB)",
    "status": "Blocked",
-   "notes": "Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first."
+   "notes": "Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.",
+   "estimate": 45,
+   "needsYou": true
   },
   {
    "title": "11. One master tracker with the six statuses and a session-end note",
    "status": "Backlog",
-   "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them."
+   "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.",
+   "estimate": 10
   },
   {
    "title": "12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta",
    "status": "Backlog",
-   "notes": "Voice has never been tried on a real microphone (needs your OK)."
+   "notes": "Voice has never been tried on a real microphone (needs your OK).",
+   "estimate": 120
   }
  ]
 }

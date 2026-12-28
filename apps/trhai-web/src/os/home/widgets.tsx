@@ -10,6 +10,7 @@ import { useNav } from "../state/nav";
 import { normalisedToPeak } from "../../lib/telemetryHistory";
 import { earlierRows, type ActivityEntry as RecordedEntry } from "../../lib/activity";
 import { apiGet, sessionId } from "../../lib/api";
+import { pausedCount, upcomingRows } from "../../lib/upcoming";
 import { levelWord, loadLevel, temperatureLevel, type VitalLevel } from "../../lib/vitals";
 import type { WidgetId } from "./layout";
 
@@ -118,17 +119,26 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
 
 export function ModulesWidget({ expanded }: { expanded: boolean }) {
   const { modules } = useHealth();
+  const { go } = useNav();
+  const tone = { online: "ok", standby: "accent", offline: "", checking: "" } as const;
+  const ready = modules.filter((module) => module.state === "online" || module.state === "standby").length;
   return (
-    <ul className="os-modules">
-      {modules.map((module) => (
-        <li key={module.name}>
-          <span className={`os-dot ${module.state === "online" ? "ok" : module.state === "standby" ? "accent" : ""}`} aria-hidden="true" />
-          <span className="os-module-name">{module.name}</span>
-          <span className={`os-chip ${module.state === "online" ? "ok" : module.state === "standby" ? "accent" : ""}`}>{module.state}</span>
-          {expanded ? <span className="os-module-detail">{module.detail}</span> : null}
-        </li>
-      ))}
-    </ul>
+    <div className="os-modules-widget">
+      <ul className="os-modules">
+        {modules.map((module) => (
+          <li key={module.name}>
+            <button type="button" onClick={() => go(module.view)} title={`${module.detail}. Opens ${module.view === "settings" ? "Settings" : module.view[0].toUpperCase() + module.view.slice(1)}.`}>
+              <span className={`os-dot ${tone[module.state]}`} aria-hidden="true" />
+              <span className="os-module-name">{module.name}</span>
+              <span className={`os-chip ${tone[module.state]}`}>{module.state}</span>
+              {/* Why something is off is said without having to expand. */}
+              {expanded || module.state === "offline" ? <span className="os-module-detail">{module.detail}</span> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <span className="os-module-count">{modules.some((module) => module.state === "checking") ? "Checking…" : `${ready} of ${modules.length} ready`}</span>
+    </div>
   );
 }
 
@@ -224,40 +234,40 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
   );
 }
 
-function dueIn(iso: string | undefined): string {
-  if (!iso) return "";
-  const ms = Date.parse(iso) - Date.now();
-  if (!Number.isFinite(ms)) return "";
-  if (ms < 60_000) return "due now";
-  const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return `in ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `in ${hours} h`;
-  return `in ${Math.round(hours / 24)} d`;
-}
-
 export function UpcomingWidget({ expanded }: { expanded: boolean }) {
-  const { schedules } = useSystem();
-  const upcoming = (schedules ?? []).filter((schedule) => schedule.enabled)
-    .sort((a, b) => Date.parse(a.nextDueAt ?? "") - Date.parse(b.nextDueAt ?? ""));
-  if (upcoming.length === 0) {
+  const { schedules, checkedAt } = useSystem();
+  const { go } = useNav();
+  // Counted from when the schedules were last read, which is every few seconds while the window shows.
+  const rows = upcomingRows(schedules ?? [], checkedAt ?? 0);
+  const paused = pausedCount(schedules ?? []);
+  const open = (
+    <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => go("tasks")}>
+      {paused > 0 ? `${paused} paused` : "All schedules"}<Icon name="chevronRight" size={14} />
+    </button>
+  );
+  if (rows.length === 0) {
     return (
       <div className="os-empty">
-        <strong>Nothing scheduled</strong>
+        <strong>{schedules === null ? "Reading the schedules…" : "Nothing scheduled"}</strong>
         <p>Try &ldquo;remind me every day at 9 am to stretch&rdquo; in the command bar.</p>
+        {paused > 0 ? open : null}
       </div>
     );
   }
   return (
-    <ul className="os-upcoming">
-      {upcoming.slice(0, expanded ? 8 : 3).map((schedule) => (
-        <li key={schedule.id}>
-          <span className="os-upcoming-name">{schedule.name ?? "Schedule"}</span>
-          <span className="os-faint">{schedule.cadenceLabel}</span>
-          <span className="os-chip accent">{dueIn(schedule.nextDueAt)}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="os-upcoming-widget">
+      <ul className="os-upcoming">
+        {rows.slice(0, expanded ? 8 : 3).map((row) => (
+          <li key={row.id}>
+            <span className="os-upcoming-name">{row.name}</span>
+            <span className={row.tone === "warn" ? "os-upcoming-note warn" : "os-upcoming-note"}>{row.note}</span>
+            <span className={`os-chip ${row.tone}`}>{row.chip}</span>
+            {expanded && row.action ? <span className="os-upcoming-action">{row.action}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {open}
+    </div>
   );
 }
 

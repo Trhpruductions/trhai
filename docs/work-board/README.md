@@ -2,14 +2,16 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 43 · Ready: 3 · In Progress: 6 · Blocked: 2 · Testing: 7 · Completed: 1. Updated 2026-12-28.
+2 of 63 tasks completed. Backlog: 41 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 10 · Completed: 2. Updated 2026-12-28.
+
+Estimated working time left: about 29 h 56 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Foundation | 1 of 6 | 0 | 2 | 0 |
+| Foundation | 2 of 7 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
-| Command center | 0 of 9 | 3 | 4 | 0 |
-| Global application UI | 0 of 17 | 0 | 0 | 0 |
+| Command center | 0 of 9 | 5 | 4 | 0 |
+| Global application UI | 0 of 17 | 1 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
 | Verification | 0 of 14 | 0 | 0 | 1 |
@@ -32,6 +34,7 @@ Map desktop, web, API, shared package, tools, permissions, telemetry, voice, sch
 - Accepted when: Each part named with its files and what it really does.
 - Tested by: Facts checked against the code.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.
 
 #### 2. Audit the Work Board (Completed)
@@ -42,6 +45,7 @@ Find the existing board and how tasks are stored.
 - Accepted when: Known where the board lives; no duplicate made.
 - Tested by: Search of the code and docs.
 - Verification: Searched api, web, shared and docs: only build_app's kanban feature matched.
+- Time: not estimated.
 - Notes: The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.
 
 #### 3. Inventory routes and pages (In Progress)
@@ -52,6 +56,7 @@ List every page, what it is backed by, and what is missing.
 - Accepted when: Every page listed with its data source and gaps.
 - Tested by: Open each page.
 - Verification: not yet
+- Time: estimated 10 m.
 - Notes: 18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.
 
 #### 4. Audit the design system (Ready)
@@ -62,6 +67,7 @@ Colours, type, spacing, panels, buttons, states across all pages.
 - Accepted when: Differences listed with the page and component.
 - Tested by: Screens of each page in both themes.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: Styles are in os.css, views.css, light.css and legacy.css.
 
 #### 5. Set the upgrade architecture (Backlog)
@@ -72,6 +78,7 @@ Decide the shared tokens and components the redesign builds on.
 - Accepted when: One written set of tokens and shared parts.
 - Tested by: Review against three pages.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 6. Find performance bottlenecks (Ready)
 
@@ -81,7 +88,18 @@ Measure what the interface costs while idle and while busy.
 - Accepted when: Numbers for CPU, GPU and memory per screen.
 - Tested by: Measured on this PC at below-normal priority.
 - Verification: not yet
+- Time: estimated 25 m.
 - Notes: Existing guards: motion-budget and frame-rate tests.
+
+#### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
+
+A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.
+
+- Priority: High. Category: Work Board. Depends on: 2.
+- Accepted when: Clocks tick on the open page; nothing ticks when nothing is being worked on.
+- Tested by: Start and stop on a copy of the board; a look at the live page.
+- Verification: Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.
+- Time: estimated 20 m, 6 m counted.
 
 ### Phase 2: Startup experience
 
@@ -93,6 +111,7 @@ A power-on screen in the AETHQORIN identity.
 - Accepted when: New screen at all window sizes, both themes, reduced motion respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.
+- Time: estimated 15 m.
 - Notes: Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.
 
 #### 8. Report the real startup lifecycle (Testing)
@@ -103,6 +122,7 @@ Waiting, initializing, running, completed, failed, degraded per real stage.
 - Accepted when: Every stage comes from a real request; failures say what is affected.
 - Tested by: Boot tests for each outcome.
 - Verification: 451 web tests and lint pass; all eight answered in an isolated running copy.
+- Time: estimated 10 m.
 - Notes: Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.
 
 #### 9. Add service health checks to startup (Testing)
@@ -113,6 +133,7 @@ Check voice, transcription, telemetry, scheduler and tools.
 - Accepted when: Each optional service reported, never assumed.
 - Tested by: Boot tests with each one down.
 - Verification: Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.
+- Time: estimated 10 m.
 - Notes: Voice, speech recognition, hardware and scheduler checks added on the branch.
 
 #### 10. Startup failure and retry (Testing)
@@ -123,6 +144,7 @@ A retry control and a plain reason when something fails.
 - Accepted when: Retry reruns only what failed.
 - Tested by: Stop the service and retry.
 - Verification: Covered by tests; the held screen has not been seen in the running app.
+- Time: estimated 10 m.
 - Notes: Try again and Continue without it, on the branch.
 
 #### 11. Startup to dashboard transition (Backlog)
@@ -133,6 +155,7 @@ Smooth hand-over without restarting anything.
 - Accepted when: No reload, no repeated initialization.
 - Tested by: Watch it in the running app.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
 
 ### Phase 3: Command center
@@ -145,6 +168,7 @@ Layout, panels and atmosphere of Home.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
+- Time: estimated 25 m.
 - Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
 #### 13. Upgrade the holographic centerpiece (Testing)
@@ -155,6 +179,7 @@ Layered rings, particles and depth, within a frame budget.
 - Accepted when: Looks richer without costing more than it does now.
 - Tested by: Frame-rate and motion-budget tests.
 - Verification: Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.
+- Time: estimated 15 m.
 - Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
 #### 14. Show the real AI state (Testing)
@@ -165,6 +190,7 @@ Standing by, listening, thinking, executing, responding, complete, error, interr
 - Accepted when: Each state comes from the app lifecycle and looks different.
 - Tested by: State tests and a live run.
 - Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
+- Time: estimated 10 m.
 - Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
 
 #### 15. Upgrade System Vitals (In Progress)
@@ -175,6 +201,7 @@ CPU, RAM, GPU, disk, network and uptime with history and warnings.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
 - Verification: Seen live on this PC; 455 web tests passed.
+- Time: estimated 15 m.
 - Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
 #### 16. Upgrade Health monitoring (In Progress)
@@ -185,6 +212,7 @@ Online, offline, initializing, degraded, error, disabled per service, with last 
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
 - Verification: Check again seen updating the time.
+- Time: estimated 20 m.
 - Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
 #### 17. Upgrade Live Activity (Testing)
@@ -195,6 +223,7 @@ Real events with timestamps and expandable detail.
 - Accepted when: Only events from the existing feed.
 - Tested by: Run a tool and see it.
 - Verification: Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.
+- Time: estimated 5 m.
 - Notes: Home lists what ran before this launch under "Earlier", from the service record. A finished tool is no longer shown as still running while the reply is written.
 
 #### 18. Upgrade the Tasks panel (In Progress)
@@ -205,36 +234,41 @@ To do, running, completed, failed, blocked.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
 - Verification: Seen live.
+- Time: estimated 15 m.
 - Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
-#### 19. Upgrade Upcoming operations (Ready)
+#### 19. Upgrade Upcoming operations (Testing)
 
 Schedules, automations, reminders.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: From the scheduler and calendar only.
 - Tested by: Scheduler tests.
-- Verification: not yet
+- Verification: Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests.
+- Time: estimated 10 m.
+- Notes: Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.
 
-#### 20. Upgrade the Modules panel (Backlog)
+#### 20. Upgrade the Modules panel (Testing)
 
 What is available and working.
 
 - Priority: Medium. Category: Dashboard. Depends on: 16.
 - Accepted when: Each module reports its real state.
 - Tested by: Tests.
-- Verification: not yet
+- Verification: Six rows from real readings, "checking" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).
+- Time: estimated 4 m, under a minute counted.
 
 ### Phase 4: Global application UI
 
-#### 21. Redesign the sidebar (Backlog)
+#### 21. Redesign the sidebar (Testing)
 
 Collapsible, expandable groups, badges, tooltips, keyboard.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
+- Verification: Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.
+- Time: estimated 6 m, 3 m counted.
 - Notes: Has groups, collapse (Ctrl+B), badges and tooltips.
 
 #### 22. Upgrade the header (Backlog)
@@ -245,6 +279,7 @@ Identity, page, search, status, model, voice, notices, time, account.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: Has all but the identity mark and fuller voice controls.
 
 #### 23. Improve the command palette (Backlog)
@@ -255,6 +290,7 @@ Find pages, projects, files, tasks, tools, settings, commands.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 - Notes: CommandPalette.tsx exists.
 
 #### 24. Upgrade AI Chat (Backlog)
@@ -265,6 +301,7 @@ Layout, code, tool steps, streaming, attachments, stop, regenerate.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 40 m.
 - Notes: Show understood, tool, permission, result, verification.
 
 #### 25. Upgrade Voice (Backlog)
@@ -275,6 +312,7 @@ Microphone, recognition, speech, devices, audio activity.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 30 m.
 - Notes: Input and output stay separate states.
 
 #### 26. Upgrade Memory (Backlog)
@@ -285,6 +323,7 @@ Browse, search, sources, manage.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 27. Upgrade Files (Backlog)
 
@@ -294,6 +333,7 @@ Browse, search, view, open, processing state.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 28. Upgrade Browser (Backlog)
 
@@ -303,6 +343,7 @@ Sessions, navigation, page information.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 - Notes: Security limits unchanged.
 
 #### 29. Upgrade the Code workspace (Backlog)
@@ -313,6 +354,7 @@ Project, files, terminal output, builds, tests, git, health.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 45 m.
 - Notes: inspect_project (on a branch) feeds the project panel.
 
 #### 30. Upgrade Tools (Backlog)
@@ -323,6 +365,7 @@ Description, availability, permission, history, errors.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 31. Upgrade Automation (Backlog)
 
@@ -332,6 +375,7 @@ Schedules, history, enable, retry.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 25 m.
 
 #### 32. Unreal Engine panel (Backlog)
 
@@ -341,6 +385,7 @@ Connection, project, selection, results; read-only marked.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 35 m.
 - Notes: Bridge app side is on a branch; never run in an editor.
 
 #### 33. Upgrade Business (Backlog)
@@ -351,6 +396,7 @@ Layout and usability of what exists.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 34. Upgrade Growth (Backlog)
 
@@ -360,6 +406,7 @@ Layout and usability of what exists.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 35. Upgrade Music video (Backlog)
 
@@ -369,6 +416,7 @@ Layout and usability of what exists.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 36. Upgrade System and Network (Backlog)
 
@@ -378,6 +426,7 @@ Detail pages for hardware and connections.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 37. Upgrade Settings and Permissions (Backlog)
 
@@ -387,6 +436,7 @@ Machine access, levels and pending approvals made plain.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
+- Time: estimated 35 m.
 - Notes: No rule is loosened.
 
 ### Phase 5: Design system
@@ -399,6 +449,7 @@ One style for panels, buttons, inputs, status, dialogs.
 - Accepted when: No page restyles a shared part.
 - Tested by: Screens of every page.
 - Verification: not yet
+- Time: estimated 30 m.
 
 #### 39. Responsive layouts (Backlog)
 
@@ -408,6 +459,7 @@ Full HD, 1440p, 4K, small windows.
 - Accepted when: No overlap, clipping or sideways scroll.
 - Tested by: Each size checked.
 - Verification: not yet
+- Time: estimated 35 m.
 
 #### 40. Dashboard customization (Backlog)
 
@@ -417,6 +469,7 @@ Move, hide, restore, resize, remembered.
 - Accepted when: Preferences survive a restart.
 - Tested by: home-layout tests.
 - Verification: not yet
+- Time: estimated 20 m.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
 #### 41. Accessibility (Backlog)
@@ -427,6 +480,7 @@ Keyboard, contrast, labels, reduced motion.
 - Accepted when: No regression against what exists.
 - Tested by: contrast, focus and dialog tests.
 - Verification: not yet
+- Time: estimated 30 m.
 - Notes: An accessibility pass was merged earlier (PR #147).
 
 #### 42. Interaction feedback (Backlog)
@@ -437,6 +491,7 @@ Every action shows that it happened.
 - Accepted when: No silent buttons.
 - Tested by: Manual pass.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 43. Loading and error states (Backlog)
 
@@ -446,6 +501,7 @@ Consistent on every page.
 - Accepted when: No blank or stuck page.
 - Tested by: Tests with the API down.
 - Verification: not yet
+- Time: estimated 30 m.
 
 ### Phase 6: Performance
 
@@ -457,6 +513,7 @@ Pause when hidden; reduce when busy.
 - Accepted when: Idle cost lower or equal to today.
 - Tested by: motion-budget tests and measurement.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 45. Optimize telemetry updates (Backlog)
 
@@ -466,6 +523,7 @@ No repeated polling.
 - Accepted when: One source feeds every panel.
 - Tested by: Request count measured.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 46. Reduce rendering (Backlog)
 
@@ -475,6 +533,7 @@ Panels redraw only when their data changes.
 - Accepted when: Fewer redraws when idle.
 - Tested by: Profiler.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 47. Memory efficiency (Backlog)
 
@@ -484,6 +543,7 @@ No growth over a long session.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 48. Performance under AI load (Blocked)
 
@@ -493,6 +553,7 @@ The screen stays usable while a model works.
 - Accepted when: Responsive during generation.
 - Tested by: Real model run.
 - Verification: not yet
+- Time: estimated 20 m.
 - Notes: Blocker: needs your OK for a graphics-card run, with OBS closed.
 
 ### Phase 7: Verification
@@ -505,6 +566,7 @@ TypeScript checks verified on the finished overhaul.
 - Accepted when: Typecheck clean.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 5 m.
 
 #### 50. Verify: Existing automated tests (Backlog)
 
@@ -514,6 +576,7 @@ Existing automated tests verified on the finished overhaul.
 - Accepted when: All suites pass.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 10 m.
 
 #### 51. Verify: Add UI tests (Backlog)
 
@@ -523,6 +586,7 @@ Add UI tests verified on the finished overhaul.
 - Accepted when: New logic covered.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 30 m.
 
 #### 52. Verify: Startup and shutdown (Backlog)
 
@@ -532,6 +596,7 @@ Startup and shutdown verified on the finished overhaul.
 - Accepted when: No processes left behind.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 53. Verify: All navigation routes (Backlog)
 
@@ -541,6 +606,7 @@ All navigation routes verified on the finished overhaul.
 - Accepted when: Each page opens.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 54. Verify: Real telemetry (Backlog)
 
@@ -550,6 +616,7 @@ Real telemetry verified on the finished overhaul.
 - Accepted when: Readings match Windows.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 10 m.
 
 #### 55. Verify: Tool execution visibility (Backlog)
 
@@ -559,6 +626,7 @@ Tool execution visibility verified on the finished overhaul.
 - Accepted when: A real run shows each step.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 10 m.
 
 #### 56. Verify: Voice states (Backlog)
 
@@ -568,6 +636,7 @@ Voice states verified on the finished overhaul.
 - Accepted when: Each state seen.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: The real-microphone part needs your OK.
 
 #### 57. Verify: Permission controls (Backlog)
@@ -578,6 +647,7 @@ Permission controls verified on the finished overhaul.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 58. Verify: Unreal integration (Blocked)
 
@@ -587,6 +657,7 @@ Unreal integration verified on the finished overhaul.
 - Accepted when: Inspection answers from a real editor.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 40 m.
 - Notes: Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.
 
 #### 59. Verify: Responsive layouts (Backlog)
@@ -597,6 +668,7 @@ Responsive layouts verified on the finished overhaul.
 - Accepted when: All sizes pass.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 
 #### 60. Verify: Full regression (Backlog)
 
@@ -606,6 +678,7 @@ Full regression verified on the finished overhaul.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 20 m.
 
 #### 61. Verify: Final screenshots (Backlog)
 
@@ -615,6 +688,7 @@ Final screenshots verified on the finished overhaul.
 - Accepted when: Before and after of each screen.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 15 m.
 - Notes: Your three reference screenshots did not arrive.
 
 #### 62. Verify: Record verified results (Backlog)
@@ -625,6 +699,7 @@ Record verified results verified on the finished overhaul.
 - Accepted when: Board matches what was proved.
 - Tested by: Run it and keep the result.
 - Verification: not yet
+- Time: estimated 10 m.
 
 ## Earlier work on this board
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { Icon } from "../ui/Icon";
 import { useNav } from "../state/nav";
@@ -9,6 +9,7 @@ import { useAssistantState } from "../state/assistant";
 import { useHealth } from "../state/health";
 import { viewGroups, views, type ViewId } from "../views";
 import { coreWords } from "../core/coreWords";
+import { arrowTarget, itemFolded, toggleFolded } from "../../lib/navFold";
 import { PUBLIC_BRAND } from "@ascend/shared";
 
 // The navigation: grouped like an operating system's, collapsible to icons,
@@ -34,6 +35,18 @@ export function Sidebar() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- visiting chat is what marks the reply seen
     if (view === "chat" && lastReply) setSeenReplyId(lastReply.id);
   }, [view, lastReply]);
+
+  // Folded groups last as long as the window: saving them would be one more thing for the storage notice to list.
+  const [folded, setFolded] = useState<string[]>([]);
+  const fold = (group: string) => setFolded((current) => toggleFolded(current, group));
+  // Up, Down, Home and End move along the sidebar; only what is on screen is stopped at.
+  const onKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const stops = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")].filter((button) => button.offsetParent !== null);
+    const next = arrowTarget(event.key, stops.indexOf(document.activeElement as HTMLButtonElement), stops.length);
+    if (next === null) return;
+    event.preventDefault();
+    stops[next].focus();
+  };
 
   // The sheet takes the keyboard when it opens, on the workspace you are in.
   useEffect(() => {
@@ -73,10 +86,13 @@ export function Sidebar() {
           </span>
         </div>
 
-        <div className="os-nav-scroll">
+        <div className="os-nav-scroll" onKeyDown={onKeys}>
           {viewGroups.map((group) => (
             <div key={group} className="os-nav-group" role="group" aria-label={group}>
-              <span className="os-nav-group-label">{group}</span>
+              <button type="button" className="os-nav-group-label" aria-expanded={!folded.includes(group)} onClick={() => fold(group)}>
+                <span>{group}</span>
+                <Icon name="chevronRight" size={11} className="os-nav-fold" />
+              </button>
               {views.filter((item) => item.group === group).map((item) => {
                 const badge = badges[item.id];
                 const active = view === item.id;
@@ -84,7 +100,7 @@ export function Sidebar() {
                   <button
                     key={item.id}
                     type="button"
-                    className={`os-nav-item${active ? " active" : ""}${phoneBar.includes(item.id) ? "" : " os-nav-extra"}`}
+                    className={`os-nav-item${active ? " active" : ""}${phoneBar.includes(item.id) ? "" : " os-nav-extra"}${itemFolded(folded.includes(group), active, Boolean(badge)) ? " folded" : ""}`}
                     aria-current={active ? "page" : undefined}
                     aria-label={item.label}
                     onClick={() => go(item.id)}

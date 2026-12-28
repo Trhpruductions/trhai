@@ -51,6 +51,16 @@
   color: var(--os-text-3);
   white-space: nowrap;
 }
+/* The group's name folds and unfolds it. :where keeps the rules that hide the name in the rail and on a phone winning. */
+:where(button).os-nav-group-label { display: flex; align-items: center; justify-content: space-between; gap: var(--os-2); width: 100%; background: none; border: 0; cursor: pointer; text-align: left; }
+button.os-nav-group-label:hover { color: var(--os-text); }
+.os-nav-fold { transition: transform var(--os-fast) var(--os-ease); opacity: 0.7; }
+button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate(90deg); }
+/* Folding applies only where the names show: in the icon rail and on a phone there is no name to unfold with. */
+@media (min-width: 1101px) {
+  .os-nav-item.folded { display: none; }
+  .os-slim .os-nav-item.folded { display: flex; }
+}
 .os-nav-item {
   position: relative;
   display: flex;
