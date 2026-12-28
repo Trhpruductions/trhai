@@ -2,16 +2,16 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-2 of 63 tasks completed. Backlog: 43 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 8 · Completed: 2. Updated 2026-12-28.
+2 of 63 tasks completed. Backlog: 41 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 10 · Completed: 2. Updated 2026-12-28.
 
-Estimated working time left: about 30 h 20 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 56 m, of which 4 h 20 m is checking before pull requests. 8 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 2 of 7 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
-| Command center | 0 of 9 | 4 | 4 | 0 |
-| Global application UI | 0 of 17 | 0 | 0 | 0 |
+| Command center | 0 of 9 | 5 | 4 | 0 |
+| Global application UI | 0 of 17 | 1 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
 | Verification | 0 of 14 | 0 | 0 | 1 |
@@ -248,27 +248,27 @@ Schedules, automations, reminders.
 - Time: estimated 10 m.
 - Notes: Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.
 
-#### 20. Upgrade the Modules panel (Backlog)
+#### 20. Upgrade the Modules panel (Testing)
 
 What is available and working.
 
 - Priority: Medium. Category: Dashboard. Depends on: 16.
 - Accepted when: Each module reports its real state.
 - Tested by: Tests.
-- Verification: not yet
-- Time: estimated 10 m.
+- Verification: Six rows from real readings, "checking" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).
+- Time: estimated 4 m, under a minute counted.
 
 ### Phase 4: Global application UI
 
-#### 21. Redesign the sidebar (Backlog)
+#### 21. Redesign the sidebar (Testing)
 
 Collapsible, expandable groups, badges, tooltips, keyboard.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.
+- Time: estimated 6 m, 3 m counted.
 - Notes: Has groups, collapse (Ctrl+B), badges and tooltips.
 
 #### 22. Upgrade the header (Backlog)

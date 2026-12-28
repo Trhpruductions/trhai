@@ -350,10 +350,11 @@
    ],
    "acceptance": "Each module reports its real state",
    "testing": "Tests",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 10
+   "verification": "Six rows from real readings, \"checking\" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).",
+   "estimate": 4,
+   "spent": 48
   },
   {
    "id": 21,
@@ -367,10 +368,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
-   "verification": "",
-   "estimate": 20
+   "verification": "Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.",
+   "estimate": 6,
+   "spent": 185
   },
   {
    "id": 22,
