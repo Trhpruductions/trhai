@@ -63,6 +63,8 @@ type SystemState = {
   stt: TranscribeInfo | null;
   /** Read everything again now, rather than at the next tick. */
   refresh: () => Promise<void>;
+  /** When the service last answered the live readings; null until it has. */
+  checkedAt: number | null;
 };
 
 const SystemContext = createContext<SystemState | null>(null);
@@ -92,6 +94,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [buildVersion, setBuildVersion] = useState("0.0.0");
   const [stt, setStt] = useState<TranscribeInfo | null>(null);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
 
   // What moves by the second: the gauges, the work under way, the schedules
   // that may be running. Read every four seconds while the window is visible.
@@ -104,6 +107,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     ]);
     // Whether the service answered at all - any of the three will do.
     setOnline(telemetryResult.ok || taskResult.ok || scheduleResult.ok);
+    if (telemetryResult.ok || taskResult.ok || scheduleResult.ok) setCheckedAt(Date.now());
     // A reading that could not be taken is a hole, never the last number left
     // on screen as if it were current.
     const reading = telemetryResult.ok ? telemetryResult.data : null;
@@ -239,10 +243,10 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   const renderingDismissed = rendering ? renderingKey(rendering) === dismissedRendering : true;
 
   const value = useMemo<SystemState>(() => ({
-    online, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
+    online, checkedAt, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
     workspace, agentTasks, tasks, setTasks, rendering, renderingDismissed, dismissRendering, identity, buildVersion, stt,
     refresh: readAll
-  }), [online, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
+  }), [checkedAt, online, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
     workspace, agentTasks, tasks, setTasks, rendering, renderingDismissed, dismissRendering, identity, buildVersion, stt, readAll]);
 
   return <SystemContext.Provider value={value}>{children}</SystemContext.Provider>;

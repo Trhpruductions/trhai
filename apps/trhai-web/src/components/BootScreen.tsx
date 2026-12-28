@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CoreGL } from "./CoreGL";
 import { ParticleField } from "./ParticleField";
 import type { CoreState } from "./Core";
 import { useElementWidth } from "../hooks/useElementWidth";
 import { apiBaseUrl } from "../lib/api";
 import { browserStores, readStoredAuth, type SignedInAccount } from "../lib/auth";
-import { bootProgress, checkService, checkTheRest, initialSteps, type BootState, type BootStep } from "../lib/boot";
+import { bootProgress, checkService, checkTheRest, failedSteps, initialSteps, mergeFindings, type BootFindings, type BootState, type BootStep, type BootStepId } from "../lib/boot";
 import { PUBLIC_BRAND } from "@ascend/shared";
 
 // The first thing the app shows: the core, coming up, and what it is checking.
@@ -38,26 +38,63 @@ function StepIcon({ state }: { state: BootState }) {
   return <span className="gate-icon pending" aria-hidden="true" />;
 }
 
+const stateWords: Record<BootState, string> = { pending: "Waiting", running: "Checking", ok: "Ready", warn: "Limited", fail: "Failed" };
+
 export function BootScreen({ onReady }: { onReady: (result: BootResult) => void }) {
   const [steps, setSteps] = useState<BootStep[]>(initialSteps);
   const [serviceUp, setServiceUp] = useState(false);
   const [slow, setSlow] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  /** Something that should have answered did not: the screen waits for Retry or Continue. */
+  const [held, setHeld] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const finished = useRef(false);
+  const latest = useRef<BootStep[]>(initialSteps());
+  const found = useRef<BootFindings | null>(null);
+  const alive = useRef(true);
   const coreBox = useRef<HTMLDivElement>(null);
   const coreWidth = useElementWidth(coreBox);
   // Read through a ref so a parent re-render cannot restart the checks.
   const ready = useRef(onReady);
   useEffect(() => { ready.current = onReady; }, [onReady]);
 
+  const update = useCallback((patch: Omit<BootStep, "label">) => {
+    if (!alive.current) return;
+    latest.current = latest.current.map((step) => (step.id === patch.id ? { ...step, ...patch } : step));
+    setSteps(latest.current);
+  }, []);
+
+  const leave = useCallback(async () => {
+    const findings = found.current;
+    if (!findings || finished.current) return;
+    finished.current = true;
+    setHeld(false);
+    setLeaving(true);
+    await new Promise((resolve) => setTimeout(resolve, exitMs));
+    if (alive.current) ready.current({
+      account: findings.account, sessionExpired: findings.sessionExpired, sessionExpiresAt: findings.sessionExpiresAt,
+      signInRequired: findings.signInRequired
+    });
+  }, []);
+
+  const retry = useCallback(async () => {
+    const asked = new Set<BootStepId>(failedSteps(latest.current));
+    if (!found.current || asked.size === 0) return;
+    setRetrying(true);
+    const { local, session } = browserStores();
+    const next = await checkTheRest(apiBaseUrl, fetch, readStoredAuth(local, session)?.token ?? null, update, asked);
+    if (!alive.current) return;
+    found.current = mergeFindings(found.current, next, asked);
+    setVersion(found.current.version);
+    setRetrying(false);
+    if (failedSteps(latest.current).length === 0) void leave();
+  }, [leave, update]);
+
   useEffect(() => {
+    alive.current = true;
     let cancelled = false;
     const started = Date.now();
-    const update = (patch: Omit<BootStep, "label">) => {
-      if (cancelled) return;
-      setSteps((prior) => prior.map((step) => (step.id === patch.id ? { ...step, ...patch } : step)));
-    };
     const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
     void (async () => {
@@ -80,25 +117,25 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
       const findings = await checkTheRest(apiBaseUrl, fetch, stored?.token ?? null, update);
       if (cancelled) return;
       setVersion(findings.version);
+      found.current = findings;
+      if (failedSteps(latest.current).length > 0) {
+        setHeld(true);
+        return;
+      }
 
       // Let the last answer register on screen before leaving.
       await pause(Math.max(380, introMs - (Date.now() - started)));
-      if (cancelled || finished.current) return;
-      finished.current = true;
-      setLeaving(true);
-      await pause(exitMs);
-      if (!cancelled) ready.current({
-        account: findings.account, sessionExpired: findings.sessionExpired, sessionExpiresAt: findings.sessionExpiresAt,
-        signInRequired: findings.signInRequired
-      });
+      if (!cancelled) await leave();
     })();
 
-    return () => { cancelled = true; };
-  }, []);
+    return () => { cancelled = true; alive.current = false; };
+  }, [leave, update]);
 
   const progress = bootProgress(steps, serviceUp);
-  const done = steps.every((step) => step.state === "ok" || step.state === "warn" || step.state === "fail");
-  const core: CoreState = !serviceUp ? (slow ? "offline" : "thinking") : done ? "success" : "thinking";
+  const answered = steps.filter((step) => step.state === "ok" || step.state === "warn" || step.state === "fail").length;
+  const done = answered === steps.length;
+  const failed = failedSteps(steps).length;
+  const core: CoreState = !serviceUp ? (slow ? "offline" : "thinking") : failed > 0 && done ? "error" : done ? "success" : "thinking";
   const current = steps.find((step) => step.state === "running");
 
   return (
@@ -129,20 +166,11 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
             <div className="gate-progress-fill" style={{ width: `${Math.max(4, progress * 100)}%` }} />
           </div>
           <div className="gate-progress-meta">
-            <span>{done ? "READY" : current ? `CHECKING ${current.label.toUpperCase()}` : "STARTING"}</span>
-            <span>{Math.round(progress * 100)}%</span>
+            <span>{done ? (failed > 0 ? "NEEDS ATTENTION" : "READY") : current ? `CHECKING ${current.label.toUpperCase()}` : "STARTING"}</span>
+            {/* A count of answers, not a percentage: a check does not say how far through it is. */}
+            <span>{answered} of {steps.length} checked</span>
           </div>
         </div>
-
-        <ul className="gate-steps">
-          {steps.map((step) => (
-            <li key={step.id} className={`gate-step ${step.state}`}>
-              <StepIcon state={step.state} />
-              <span className="gate-step-label">{step.label}</span>
-              <span className="gate-step-detail" title={step.detail}>{step.detail}</span>
-            </li>
-          ))}
-        </ul>
 
         {slow ? (
           <p className="gate-slow" role="alert">
@@ -151,6 +179,24 @@ export function BootScreen({ onReady }: { onReady: (result: BootResult) => void 
             {PUBLIC_BRAND.name} and open it again.
           </p>
         ) : null}
+
+        {held ? (
+          <div className="gate-actions" role="alert">
+            <p>{failed === 1 ? "One check did not answer." : `${failed} checks did not answer.`} The rest of the app still opens.</p>
+            <button type="button" className="gate-primary" disabled={retrying} onClick={() => void retry()}>{retrying ? "Trying again…" : "Try again"}</button>
+            <button type="button" className="gate-secondary" disabled={retrying} onClick={() => void leave()}>Continue without {failed === 1 ? "it" : "them"}</button>
+          </div>
+        ) : null}
+
+        <ul className="gate-steps">
+          {steps.map((step) => (
+            <li key={step.id} className={`gate-step ${step.state}`}>
+              <StepIcon state={step.state} />
+              <span className="gate-step-label">{step.label}</span>
+              <span className="gate-step-detail" title={step.detail}><span className="sr-only">{stateWords[step.state]}. </span>{step.detail || stateWords[step.state]}</span>
+            </li>
+          ))}
+        </ul>
 
         <p className="gate-foot">
           <span className="gate-dot" aria-hidden="true" />

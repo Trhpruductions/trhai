@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bootProgress, checkService, checkTheRest, initialSteps, type BootStep } from "../src/lib/boot.js";
+import { bootProgress, checkService, checkTheRest, failedSteps, initialSteps, mergeFindings, type BootStep, type BootStepId } from "../src/lib/boot.js";
 
 type Route = (init?: RequestInit) => { status: number; body: unknown } | "down";
 
@@ -21,7 +21,11 @@ const healthy: Record<string, Route> = {
   "/health": () => ({ status: 200, body: { status: "ok" } }),
   "/v1/assist/model": () => ({ status: 200, body: { data: { available: true, model: "qwen2.5-coder:7b" } } }),
   "/v1/capabilities": () => ({ status: 200, body: { data: { tools: new Array(35).fill({ name: "t" }) } } }),
-  "/v1/build-info": () => ({ status: 200, body: { data: { webVersion: "0.1.3" } } })
+  "/v1/build-info": () => ({ status: 200, body: { data: { webVersion: "0.1.3" } } }),
+  "/v1/speech": () => ({ status: 200, body: { data: { available: true, voice: "en_US-amy-medium" } } }),
+  "/v1/transcribe": () => ({ status: 200, body: { data: { available: true, model: "base.en" } } }),
+  "/v1/system-telemetry": () => ({ status: 200, body: { data: { uptimeSeconds: 1 } } }),
+  "/v1/schedules": () => ({ status: 200, body: { data: { schedules: [{}, {}], persistenceError: null } } })
 };
 
 function collect() {
@@ -102,7 +106,59 @@ test("progress moves only when a check has an answer", () => {
   steps[0].state = "running";
   assert.equal(bootProgress(steps, false), 0, "a check in flight is not progress");
   steps[0].state = "ok";
-  assert.equal(bootProgress(steps, true), 0.25);
+  assert.equal(bootProgress(steps, true), 1 / steps.length);
   for (const step of steps) step.state = "ok";
   assert.equal(bootProgress(steps, true), 1);
+});
+
+test("voice, listening, hardware and the scheduler report what they found", async () => {
+  const { steps, onStep } = collect();
+  await checkTheRest("http://api", fakeApi(healthy).fetcher, null, onStep);
+  const said = Object.fromEntries(steps.map((step) => [step.id, `${step.state}: ${step.detail}`]));
+  assert.equal(said.voice, "ok: en_US-amy-medium");
+  assert.equal(said.listening, "ok: base.en");
+  assert.equal(said.hardware, "ok: Reading this PC");
+  assert.equal(said.scheduler, "ok: 2 scheduled");
+});
+
+test("a part that is not set up is limited, and one that does not answer has failed", async () => {
+  const { steps, onStep } = collect();
+  await checkTheRest("http://api", fakeApi({
+    ...healthy,
+    "/v1/speech": () => ({ status: 200, body: { data: { available: false } } }),
+    "/v1/transcribe": () => "down",
+    "/v1/system-telemetry": () => ({ status: 500, body: {} }),
+    "/v1/schedules": () => ({ status: 200, body: { data: { schedules: [], persistenceError: "disk full" } } })
+  }).fetcher, null, onStep);
+  const state = Object.fromEntries(steps.map((step) => [step.id, step.state]));
+  assert.deepEqual([state.voice, state.listening, state.hardware, state.scheduler], ["warn", "fail", "fail", "warn"]);
+  assert.deepEqual(failedSteps(steps), ["listening", "hardware"]);
+  assert.match(steps.find((step) => step.id === "listening")?.detail ?? "", /talking to it is off/);
+});
+
+test("a slow optional part does not hold the app, and a shared copy says to sign in", async () => {
+  const slow = collect();
+  const api = fakeApi(healthy);
+  await checkTheRest("http://api", (url, init) => url.endsWith("/v1/speech") ? new Promise<Response>(() => {}) : api.fetcher(url, init), null, slow.onStep, undefined, 20);
+  assert.equal(slow.steps.find((step) => step.id === "voice")?.state, "warn");
+
+  const shared = collect();
+  await checkTheRest("http://api", fakeApi({ ...healthy, "/v1/schedules": () => ({ status: 401, body: {} }) }).fetcher, null, shared.onStep);
+  assert.equal(shared.steps.find((step) => step.id === "scheduler")?.detail, "Available after you sign in");
+});
+
+test("trying again asks only about what failed, and keeps what was already known", async () => {
+  const first = collect();
+  const down = fakeApi({ ...healthy, "/v1/capabilities": () => "down" });
+  const before = await checkTheRest("http://api", down.fetcher, null, first.onStep);
+  assert.deepEqual(failedSteps(first.steps), ["tools"]);
+
+  const again = fakeApi(healthy);
+  const asked = new Set<BootStepId>(failedSteps(first.steps));
+  const after = await checkTheRest("http://api", again.fetcher, null, first.onStep, asked);
+  assert.deepEqual(again.seen.map((call) => call.path).sort(), ["/v1/build-info", "/v1/capabilities"]);
+  assert.deepEqual(failedSteps(first.steps), []);
+  const merged = mergeFindings(before, after, asked);
+  assert.equal(merged.model, "qwen2.5-coder:7b");
+  assert.equal(merged.version, "0.1.3");
 });

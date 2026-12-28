@@ -1,0 +1,1136 @@
+{
+ "initiative": "AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul",
+ "updated": "2026-12-28",
+ "phases": [
+  "Foundation",
+  "Startup experience",
+  "Command center",
+  "Global application UI",
+  "Design system",
+  "Performance",
+  "Verification"
+ ],
+ "statuses": [
+  "Backlog",
+  "Ready",
+  "In Progress",
+  "Blocked",
+  "Testing",
+  "Completed"
+ ],
+ "tasks": [
+  {
+   "id": 1,
+   "phase": 1,
+   "title": "Audit the application architecture",
+   "description": "Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.",
+   "priority": "High",
+   "category": "Audit",
+   "depends": [],
+   "acceptance": "Each part named with its files and what it really does",
+   "testing": "Facts checked against the code",
+   "status": "In Progress",
+   "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
+   "verification": ""
+  },
+  {
+   "id": 2,
+   "phase": 1,
+   "title": "Audit the Work Board",
+   "description": "Find the existing board and how tasks are stored.",
+   "priority": "High",
+   "category": "Audit",
+   "depends": [],
+   "acceptance": "Known where the board lives; no duplicate made",
+   "testing": "Search of the code and docs",
+   "status": "Completed",
+   "notes": "The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.",
+   "verification": "Searched api, web, shared and docs: only build_app's kanban feature matched."
+  },
+  {
+   "id": 3,
+   "phase": 1,
+   "title": "Inventory routes and pages",
+   "description": "List every page, what it is backed by, and what is missing.",
+   "priority": "High",
+   "category": "Audit",
+   "depends": [
+    1
+   ],
+   "acceptance": "Every page listed with its data source and gaps",
+   "testing": "Open each page",
+   "status": "In Progress",
+   "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
+   "verification": ""
+  },
+  {
+   "id": 4,
+   "phase": 1,
+   "title": "Audit the design system",
+   "description": "Colours, type, spacing, panels, buttons, states across all pages.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    3
+   ],
+   "acceptance": "Differences listed with the page and component",
+   "testing": "Screens of each page in both themes",
+   "status": "Ready",
+   "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
+   "verification": ""
+  },
+  {
+   "id": 5,
+   "phase": 1,
+   "title": "Set the upgrade architecture",
+   "description": "Decide the shared tokens and components the redesign builds on.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    4
+   ],
+   "acceptance": "One written set of tokens and shared parts",
+   "testing": "Review against three pages",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 6,
+   "phase": 1,
+   "title": "Find performance bottlenecks",
+   "description": "Measure what the interface costs while idle and while busy.",
+   "priority": "Medium",
+   "category": "Performance",
+   "depends": [
+    1
+   ],
+   "acceptance": "Numbers for CPU, GPU and memory per screen",
+   "testing": "Measured on this PC at below-normal priority",
+   "status": "Ready",
+   "notes": "Existing guards: motion-budget and frame-rate tests.",
+   "verification": ""
+  },
+  {
+   "id": 7,
+   "phase": 2,
+   "title": "Redesign the startup screen",
+   "description": "A power-on screen in the AETHQORIN identity.",
+   "priority": "Critical",
+   "category": "Startup",
+   "depends": [
+    5
+   ],
+   "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "In Progress",
+   "notes": "Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.",
+   "verification": ""
+  },
+  {
+   "id": 8,
+   "phase": 2,
+   "title": "Report the real startup lifecycle",
+   "description": "Waiting, initializing, running, completed, failed, degraded per real stage.",
+   "priority": "Critical",
+   "category": "Startup",
+   "depends": [
+    1
+   ],
+   "acceptance": "Every stage comes from a real request; failures say what is affected",
+   "testing": "Boot tests for each outcome",
+   "status": "Testing",
+   "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
+   "verification": "451 web tests and lint pass; all eight answered in an isolated running copy."
+  },
+  {
+   "id": 9,
+   "phase": 2,
+   "title": "Add service health checks to startup",
+   "description": "Check voice, transcription, telemetry, scheduler and tools.",
+   "priority": "High",
+   "category": "Startup",
+   "depends": [
+    8
+   ],
+   "acceptance": "Each optional service reported, never assumed",
+   "testing": "Boot tests with each one down",
+   "status": "Testing",
+   "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
+   "verification": "Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check."
+  },
+  {
+   "id": 10,
+   "phase": 2,
+   "title": "Startup failure and retry",
+   "description": "A retry control and a plain reason when something fails.",
+   "priority": "High",
+   "category": "Startup",
+   "depends": [
+    8
+   ],
+   "acceptance": "Retry reruns only what failed",
+   "testing": "Stop the service and retry",
+   "status": "Testing",
+   "notes": "Try again and Continue without it, on the branch.",
+   "verification": "Covered by tests; the held screen has not been seen in the running app."
+  },
+  {
+   "id": 11,
+   "phase": 2,
+   "title": "Startup to dashboard transition",
+   "description": "Smooth hand-over without restarting anything.",
+   "priority": "Medium",
+   "category": "Startup",
+   "depends": [
+    7
+   ],
+   "acceptance": "No reload, no repeated initialization",
+   "testing": "Watch it in the running app",
+   "status": "Backlog",
+   "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
+   "verification": ""
+  },
+  {
+   "id": 12,
+   "phase": 3,
+   "title": "Redesign the main dashboard",
+   "description": "Layout, panels and atmosphere of Home.",
+   "priority": "Critical",
+   "category": "Dashboard",
+   "depends": [
+    5
+   ],
+   "acceptance": "Readable at Full HD to 4K; no overlap",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "In Progress",
+   "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
+   "verification": "Seen live at 1920x1080 with a stand-in engine; 455 web tests passed."
+  },
+  {
+   "id": 13,
+   "phase": 3,
+   "title": "Upgrade the holographic centerpiece",
+   "description": "Layered rings, particles and depth, within a frame budget.",
+   "priority": "Critical",
+   "category": "Dashboard",
+   "depends": [
+    5,
+    6
+   ],
+   "acceptance": "Looks richer without costing more than it does now",
+   "testing": "Frame-rate and motion-budget tests",
+   "status": "Testing",
+   "notes": "A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.",
+   "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed."
+  },
+  {
+   "id": 14,
+   "phase": 3,
+   "title": "Show the real AI state",
+   "description": "Standing by, listening, thinking, executing, responding, complete, error, interrupted.",
+   "priority": "Critical",
+   "category": "Dashboard",
+   "depends": [
+    1
+   ],
+   "acceptance": "Each state comes from the app lifecycle and looks different",
+   "testing": "State tests and a live run",
+   "status": "Testing",
+   "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
+   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed."
+  },
+  {
+   "id": 15,
+   "phase": 3,
+   "title": "Upgrade System Vitals",
+   "description": "CPU, RAM, GPU, disk, network and uptime with history and warnings.",
+   "priority": "High",
+   "category": "Telemetry",
+   "depends": [
+    5
+   ],
+   "acceptance": "Unknown readings say unavailable; detail view opens",
+   "testing": "Telemetry tests and comparison with Windows",
+   "status": "In Progress",
+   "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
+   "verification": "Seen live on this PC; 455 web tests passed."
+  },
+  {
+   "id": 16,
+   "phase": 3,
+   "title": "Upgrade Health monitoring",
+   "description": "Online, offline, initializing, degraded, error, disabled per service, with last check.",
+   "priority": "High",
+   "category": "Monitoring",
+   "depends": [
+    1
+   ],
+   "acceptance": "A service is healthy only if a real request succeeds",
+   "testing": "Tests with services down",
+   "status": "In Progress",
+   "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
+   "verification": "Check again seen updating the time."
+  },
+  {
+   "id": 17,
+   "phase": 3,
+   "title": "Upgrade Live Activity",
+   "description": "Real events with timestamps and expandable detail.",
+   "priority": "High",
+   "category": "Dashboard",
+   "depends": [
+    1
+   ],
+   "acceptance": "Only events from the existing feed",
+   "testing": "Run a tool and see it",
+   "status": "Ready",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 18,
+   "phase": 3,
+   "title": "Upgrade the Tasks panel",
+   "description": "To do, running, completed, failed, blocked.",
+   "priority": "Medium",
+   "category": "Dashboard",
+   "depends": [
+    1
+   ],
+   "acceptance": "Opens, details, history all from the task stores",
+   "testing": "Task tests and a live run",
+   "status": "In Progress",
+   "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
+   "verification": "Seen live."
+  },
+  {
+   "id": 19,
+   "phase": 3,
+   "title": "Upgrade Upcoming operations",
+   "description": "Schedules, automations, reminders.",
+   "priority": "Medium",
+   "category": "Dashboard",
+   "depends": [
+    1
+   ],
+   "acceptance": "From the scheduler and calendar only",
+   "testing": "Scheduler tests",
+   "status": "Ready",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 20,
+   "phase": 3,
+   "title": "Upgrade the Modules panel",
+   "description": "What is available and working.",
+   "priority": "Medium",
+   "category": "Dashboard",
+   "depends": [
+    16
+   ],
+   "acceptance": "Each module reports its real state",
+   "testing": "Tests",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 21,
+   "phase": 4,
+   "title": "Redesign the sidebar",
+   "description": "Collapsible, expandable groups, badges, tooltips, keyboard.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
+   "verification": ""
+  },
+  {
+   "id": 22,
+   "phase": 4,
+   "title": "Upgrade the header",
+   "description": "Identity, page, search, status, model, voice, notices, time, account.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Has all but the identity mark and fuller voice controls.",
+   "verification": ""
+  },
+  {
+   "id": 23,
+   "phase": 4,
+   "title": "Improve the command palette",
+   "description": "Find pages, projects, files, tasks, tools, settings, commands.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    3
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "CommandPalette.tsx exists.",
+   "verification": ""
+  },
+  {
+   "id": 24,
+   "phase": 4,
+   "title": "Upgrade AI Chat",
+   "description": "Layout, code, tool steps, streaming, attachments, stop, regenerate.",
+   "priority": "Critical",
+   "category": "Interface",
+   "depends": [
+    5,
+    14
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Show understood, tool, permission, result, verification.",
+   "verification": ""
+  },
+  {
+   "id": 25,
+   "phase": 4,
+   "title": "Upgrade Voice",
+   "description": "Microphone, recognition, speech, devices, audio activity.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Input and output stay separate states.",
+   "verification": ""
+  },
+  {
+   "id": 26,
+   "phase": 4,
+   "title": "Upgrade Memory",
+   "description": "Browse, search, sources, manage.",
+   "priority": "Medium",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 27,
+   "phase": 4,
+   "title": "Upgrade Files",
+   "description": "Browse, search, view, open, processing state.",
+   "priority": "Medium",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 28,
+   "phase": 4,
+   "title": "Upgrade Browser",
+   "description": "Sessions, navigation, page information.",
+   "priority": "Medium",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Security limits unchanged.",
+   "verification": ""
+  },
+  {
+   "id": 29,
+   "phase": 4,
+   "title": "Upgrade the Code workspace",
+   "description": "Project, files, terminal output, builds, tests, git, health.",
+   "priority": "Critical",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "inspect_project (on a branch) feeds the project panel.",
+   "verification": ""
+  },
+  {
+   "id": 30,
+   "phase": 4,
+   "title": "Upgrade Tools",
+   "description": "Description, availability, permission, history, errors.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 31,
+   "phase": 4,
+   "title": "Upgrade Automation",
+   "description": "Schedules, history, enable, retry.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 32,
+   "phase": 4,
+   "title": "Unreal Engine panel",
+   "description": "Connection, project, selection, results; read-only marked.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "Bridge app side is on a branch; never run in an editor.",
+   "verification": ""
+  },
+  {
+   "id": 33,
+   "phase": 4,
+   "title": "Upgrade Business",
+   "description": "Layout and usability of what exists.",
+   "priority": "Low",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 34,
+   "phase": 4,
+   "title": "Upgrade Growth",
+   "description": "Layout and usability of what exists.",
+   "priority": "Low",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 35,
+   "phase": 4,
+   "title": "Upgrade Music video",
+   "description": "Layout and usability of what exists.",
+   "priority": "Low",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 36,
+   "phase": 4,
+   "title": "Upgrade System and Network",
+   "description": "Detail pages for hardware and connections.",
+   "priority": "Medium",
+   "category": "Interface",
+   "depends": [
+    5,
+    15
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 37,
+   "phase": 4,
+   "title": "Upgrade Settings and Permissions",
+   "description": "Machine access, levels and pending approvals made plain.",
+   "priority": "Critical",
+   "category": "Interface",
+   "depends": [
+    5
+   ],
+   "acceptance": "Every control does something real; loading and error states; permissions respected",
+   "testing": "web lint, typecheck and web tests; a picture of it running",
+   "status": "Backlog",
+   "notes": "No rule is loosened.",
+   "verification": ""
+  },
+  {
+   "id": 38,
+   "phase": 5,
+   "title": "Unified component styling",
+   "description": "One style for panels, buttons, inputs, status, dialogs.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    5
+   ],
+   "acceptance": "No page restyles a shared part",
+   "testing": "Screens of every page",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 39,
+   "phase": 5,
+   "title": "Responsive layouts",
+   "description": "Full HD, 1440p, 4K, small windows.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    12
+   ],
+   "acceptance": "No overlap, clipping or sideways scroll",
+   "testing": "Each size checked",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 40,
+   "phase": 5,
+   "title": "Dashboard customization",
+   "description": "Move, hide, restore, resize, remembered.",
+   "priority": "Medium",
+   "category": "Design",
+   "depends": [
+    12
+   ],
+   "acceptance": "Preferences survive a restart",
+   "testing": "home-layout tests",
+   "status": "Backlog",
+   "notes": "Move, pin, hide and expand exist; free resizing does not.",
+   "verification": ""
+  },
+  {
+   "id": 41,
+   "phase": 5,
+   "title": "Accessibility",
+   "description": "Keyboard, contrast, labels, reduced motion.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    31
+   ],
+   "acceptance": "No regression against what exists",
+   "testing": "contrast, focus and dialog tests",
+   "status": "Backlog",
+   "notes": "An accessibility pass was merged earlier (PR #147).",
+   "verification": ""
+  },
+  {
+   "id": 42,
+   "phase": 5,
+   "title": "Interaction feedback",
+   "description": "Every action shows that it happened.",
+   "priority": "Medium",
+   "category": "Design",
+   "depends": [
+    31
+   ],
+   "acceptance": "No silent buttons",
+   "testing": "Manual pass",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 43,
+   "phase": 5,
+   "title": "Loading and error states",
+   "description": "Consistent on every page.",
+   "priority": "High",
+   "category": "Design",
+   "depends": [
+    31
+   ],
+   "acceptance": "No blank or stuck page",
+   "testing": "Tests with the API down",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 44,
+   "phase": 6,
+   "title": "Optimize animations",
+   "description": "Pause when hidden; reduce when busy.",
+   "priority": "High",
+   "category": "Performance",
+   "depends": [
+    6,
+    13
+   ],
+   "acceptance": "Idle cost lower or equal to today",
+   "testing": "motion-budget tests and measurement",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 45,
+   "phase": 6,
+   "title": "Optimize telemetry updates",
+   "description": "No repeated polling.",
+   "priority": "Medium",
+   "category": "Performance",
+   "depends": [
+    6,
+    15
+   ],
+   "acceptance": "One source feeds every panel",
+   "testing": "Request count measured",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 46,
+   "phase": 6,
+   "title": "Reduce rendering",
+   "description": "Panels redraw only when their data changes.",
+   "priority": "Medium",
+   "category": "Performance",
+   "depends": [
+    6
+   ],
+   "acceptance": "Fewer redraws when idle",
+   "testing": "Profiler",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 47,
+   "phase": 6,
+   "title": "Memory efficiency",
+   "description": "No growth over a long session.",
+   "priority": "Medium",
+   "category": "Performance",
+   "depends": [
+    6
+   ],
+   "acceptance": "Flat memory over an hour",
+   "testing": "Measured",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 48,
+   "phase": 6,
+   "title": "Performance under AI load",
+   "description": "The screen stays usable while a model works.",
+   "priority": "High",
+   "category": "Performance",
+   "depends": [
+    44
+   ],
+   "acceptance": "Responsive during generation",
+   "testing": "Real model run",
+   "status": "Blocked",
+   "notes": "Blocker: needs your OK for a graphics-card run, with OBS closed.",
+   "verification": ""
+  },
+  {
+   "id": 49,
+   "phase": 7,
+   "title": "Verify: TypeScript checks",
+   "description": "TypeScript checks verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Typecheck clean",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 50,
+   "phase": 7,
+   "title": "Verify: Existing automated tests",
+   "description": "Existing automated tests verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "All suites pass",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 51,
+   "phase": 7,
+   "title": "Verify: Add UI tests",
+   "description": "Add UI tests verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "New logic covered",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 52,
+   "phase": 7,
+   "title": "Verify: Startup and shutdown",
+   "description": "Startup and shutdown verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "No processes left behind",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 53,
+   "phase": 7,
+   "title": "Verify: All navigation routes",
+   "description": "All navigation routes verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Each page opens",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 54,
+   "phase": 7,
+   "title": "Verify: Real telemetry",
+   "description": "Real telemetry verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Readings match Windows",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 55,
+   "phase": 7,
+   "title": "Verify: Tool execution visibility",
+   "description": "Tool execution visibility verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "A real run shows each step",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 56,
+   "phase": 7,
+   "title": "Verify: Voice states",
+   "description": "Voice states verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Each state seen",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "The real-microphone part needs your OK.",
+   "verification": ""
+  },
+  {
+   "id": 57,
+   "phase": 7,
+   "title": "Verify: Permission controls",
+   "description": "Permission controls verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "No restricted action runs without approval",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 58,
+   "phase": 7,
+   "title": "Verify: Unreal integration",
+   "description": "Unreal integration verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Inspection answers from a real editor",
+   "testing": "Run it and keep the result",
+   "status": "Blocked",
+   "notes": "Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.",
+   "verification": ""
+  },
+  {
+   "id": 59,
+   "phase": 7,
+   "title": "Verify: Responsive layouts",
+   "description": "Responsive layouts verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "All sizes pass",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 60,
+   "phase": 7,
+   "title": "Verify: Full regression",
+   "description": "Full regression verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Build, lint, typecheck, tests, packaged check",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  },
+  {
+   "id": 61,
+   "phase": 7,
+   "title": "Verify: Final screenshots",
+   "description": "Final screenshots verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Before and after of each screen",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "Your three reference screenshots did not arrive.",
+   "verification": ""
+  },
+  {
+   "id": 62,
+   "phase": 7,
+   "title": "Verify: Record verified results",
+   "description": "Record verified results verified on the finished overhaul.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "Board matches what was proved",
+   "testing": "Run it and keep the result",
+   "status": "Backlog",
+   "notes": "",
+   "verification": ""
+  }
+ ],
+ "knownIssues": [
+  "The three reference screenshots were not in the message.",
+  "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
+  "No CPU temperature or disk activity reading yet.",
+  "Unreal inspection and the Unreal plugin have never run in an editor."
+ ],
+ "earlier": [
+  {
+   "title": "Your decision: the app will NOT start itself at Windows sign-in",
+   "status": "Completed",
+   "notes": ""
+  },
+  {
+   "title": "Voice, game development, project notes, Projects screen merged (#255, #256)",
+   "status": "Completed",
+   "notes": ""
+  },
+  {
+   "title": "Package a project into a checked zip merged (#257)",
+   "status": "Completed",
+   "notes": "read back by Python zipfile and Windows Expand-Archive"
+  },
+  {
+   "title": "Godot 4.3 downloaded and checked",
+   "status": "Completed",
+   "notes": "57.4 MB, SHA-512 matches; the game scaffold opened, ran 120 frames, no errors; a broken copy was reported, so the check means something"
+  },
+  {
+   "title": "git push tool built: held for a yes, never forced, never touches a password",
+   "status": "Completed",
+   "notes": "10 tests on real repositories with a bare repo as the remote"
+  },
+  {
+   "title": "Privacy and AI texts now name a push (version 2026-12-11, fingerprints re-pinned)",
+   "status": "Completed",
+   "notes": ""
+  },
+  {
+   "title": "Local checks on the push branch: build, lint, typecheck, bundle pass",
+   "status": "Completed",
+   "notes": "web 447, shared 329, desktop 75, api 3216 of 3217 - the one failure was an old date test (Christmas has passed); fixed"
+  },
+  {
+   "title": "Live app running (isolated, your installed app untouched)",
+   "status": "Completed",
+   "notes": "API port 4414, web port 3214; the API first failed to start because I used the wrong entry file, found and fixed"
+  },
+  {
+   "title": "Live app shown: Tools screen has Push (Reaches outside, Asks first), 82 tools",
+   "status": "Completed",
+   "notes": "Found and fixed: the Push card said \"works in the workspace\" - now says it needs the internet (test added)"
+  },
+  {
+   "title": "Privacy text shown live: section 4 lists \"Pushing commits\", version 2026-12-11",
+   "status": "Completed",
+   "notes": ""
+  },
+  {
+   "title": "Full local check passed on the final commit; branch pushed; pull request #258 opened",
+   "status": "Completed",
+   "notes": "build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed"
+  },
+  {
+   "title": "#258 (git push tool) merged after verify and packaged passed",
+   "status": "Completed",
+   "notes": "merge commit 6d29826"
+  },
+  {
+   "title": "Release 0.1.19: version, release note, release PR, tag, publish",
+   "status": "Completed",
+   "notes": "Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file."
+  },
+  {
+   "title": "Real-model test of the new tools (needs your OK again right before; OBS must be closed)",
+   "status": "Backlog",
+   "notes": ""
+  },
+  {
+   "title": "Decision for you: the directive names Ollama; this app runs its own engine on purpose",
+   "status": "Blocked",
+   "notes": "Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise."
+  },
+  {
+   "title": "Audit D:\\trhai-integration against master",
+   "status": "Completed",
+   "notes": "found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes"
+  },
+  {
+   "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
+   "status": "Backlog",
+   "notes": "extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card"
+  },
+  {
+   "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
+   "status": "Completed",
+   "notes": "83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed."
+  },
+  {
+   "title": "3. Permissions and machine access checked against your levels",
+   "status": "Completed",
+   "notes": "2 real holes found and fixed: a \"yes, but change X\" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed."
+  },
+  {
+   "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
+   "status": "Backlog",
+   "notes": "next: use the detector to build and test YOUR existing projects"
+  },
+  {
+   "title": "5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL)",
+   "status": "Completed",
+   "notes": "new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed."
+  },
+  {
+   "title": "6. Unreal read-only inspection bridge",
+   "status": "Testing",
+   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor."
+  },
+  {
+   "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
+   "status": "Blocked",
+   "notes": "Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC."
+  },
+  {
+   "title": "8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview",
+   "status": "Backlog",
+   "notes": "Separate permission from inspection. Only after 6 and 7 are verified."
+  },
+  {
+   "title": "9. Real-time execution view with stop, pause, resume and inspect",
+   "status": "Backlog",
+   "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages."
+  },
+  {
+   "title": "10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB)",
+   "status": "Blocked",
+   "notes": "Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first."
+  },
+  {
+   "title": "11. One master tracker with the six statuses and a session-end note",
+   "status": "Backlog",
+   "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them."
+  },
+  {
+   "title": "12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta",
+   "status": "Backlog",
+   "notes": "Voice has never been tried on a real microphone (needs your OK)."
+  }
+ ]
+}

@@ -10,7 +10,7 @@ import type { CoreState } from "../src/components/Core.js";
 
 const every: CoreState[] = [
   "idle", "listening", "thinking", "searching", "reading", "writing",
-  "analysing", "executing", "speaking", "success", "error", "offline"
+  "analysing", "executing", "speaking", "success", "interrupted", "error", "offline"
 ];
 
 test("every core state has its own visual", () => {

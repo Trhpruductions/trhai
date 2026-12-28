@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { CoreGL } from "../../components/CoreGL";
+import { CoreHalo } from "./CoreHalo";
 import { Markdown } from "../../components/Markdown";
 import { activeStage, stages } from "../../components/corePresence";
 import { useElementWidth } from "../../hooks/useElementWidth";
@@ -52,6 +53,8 @@ export function Stage() {
   const stageNow = activeStage(core, messages.length > 0);
   const detail = online === false
     ? "The local API is not answering. Everything resumes when it is back."
+    : core === "speaking" ? (speech.speaking ? "Speaking the reply" : "Writing the reply")
+    : status.state === "interrupted" ? "You stopped it. What had arrived is kept in the chat."
     : status.state === "executing" ? `Running ${status.tool.replace(/_/g, " ")}${status.stage ? ` · ${status.stage}` : ""}`
       : status.state === "thinking" ? (status.stage ?? "Working out the answer")
         : status.state === "error" ? status.detail
@@ -76,6 +79,7 @@ export function Stage() {
       <div className="os-core-wrap" ref={coreRef}>
         {/* Drawn at the size it is shown, so its hairlines stay sharp. */}
         <CoreCanvas size={width ? Math.round(width) : 420} />
+        <CoreHalo />
         <div className="os-core-mark" aria-hidden="true"><span>AETH</span><em>QORIN</em></div>
       </div>
 

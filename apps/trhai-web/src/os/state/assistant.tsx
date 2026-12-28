@@ -161,7 +161,7 @@ const sceneKey = "trhai.scene.v1";
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const {
-    messages, status, found, restored, send, stop, clear, regenerate,
+    messages, status, writing, found, restored, send, stop, clear, regenerate,
     conversationId, conversations, loadConversations, newConversation, openConversation,
     renameConversation, pinConversation, archiveConversation, deleteConversation, conversationModel, chooseModel
   } = useAssistant();
@@ -185,7 +185,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const { online, refresh } = useSystem();
 
   const busy = status.state === "thinking" || status.state === "executing";
-  const { core, label } = presence(status, mic.listening, speech.speaking, online);
+  const { core, label } = presence(status, mic.listening, speech.speaking, online, writing);
   const executionEvents = useExecutionEvents(busy);
   // A reply that has just finished is what changes the counts the rest of
   // the app shows - a memory saved, a file written, a rendering made, a task
@@ -641,7 +641,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         if (line && voiceOut.enabled) voiceOut.speak(line);
       }
     }
-    if (status.state === "success" || status.state === "error" || status.state === "idle") {
+    if (status.state === "success" || status.state === "error" || status.state === "interrupted" || status.state === "idle") {
       spokenTurn.current = false;
       setSteps((existing) => finished(existing));
     }
@@ -658,6 +658,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         });
       }
     }
+    if (status.state === "interrupted") record("AI CORE", "Reply stopped", "warn");
     if (status.state === "error") {
       cues.play("error");
       record("AI CORE", status.detail, "danger");

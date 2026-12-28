@@ -1,0 +1,656 @@
+# Work board
+
+## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
+
+1 of 62 tasks completed. Backlog: 43 · Ready: 4 · In Progress: 7 · Blocked: 2 · Testing: 5 · Completed: 1. Updated 2026-12-28.
+
+| Milestone | Completed | Testing | In progress | Blocked |
+| --- | --- | --- | --- | --- |
+| Foundation | 1 of 6 | 0 | 2 | 0 |
+| Startup experience | 0 of 5 | 3 | 1 | 0 |
+| Command center | 0 of 9 | 2 | 4 | 0 |
+| Global application UI | 0 of 17 | 0 | 0 | 0 |
+| Design system | 0 of 6 | 0 | 0 | 0 |
+| Performance | 0 of 5 | 0 | 0 | 1 |
+| Verification | 0 of 14 | 0 | 0 | 1 |
+
+### Known issues
+
+- The three reference screenshots were not in the message.
+- D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
+- No CPU temperature or disk activity reading yet.
+- Unreal inspection and the Unreal plugin have never run in an editor.
+
+### Phase 1: Foundation
+
+#### 1. Audit the application architecture (In Progress)
+
+Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.
+
+- Priority: High. Category: Audit. Depends on: nothing.
+- Accepted when: Each part named with its files and what it really does.
+- Tested by: Facts checked against the code.
+- Verification: not yet
+- Notes: Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.
+
+#### 2. Audit the Work Board (Completed)
+
+Find the existing board and how tasks are stored.
+
+- Priority: High. Category: Audit. Depends on: nothing.
+- Accepted when: Known where the board lives; no duplicate made.
+- Tested by: Search of the code and docs.
+- Verification: Searched api, web, shared and docs: only build_app's kanban feature matched.
+- Notes: The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.
+
+#### 3. Inventory routes and pages (In Progress)
+
+List every page, what it is backed by, and what is missing.
+
+- Priority: High. Category: Audit. Depends on: 1.
+- Accepted when: Every page listed with its data source and gaps.
+- Tested by: Open each page.
+- Verification: not yet
+- Notes: 18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.
+
+#### 4. Audit the design system (Ready)
+
+Colours, type, spacing, panels, buttons, states across all pages.
+
+- Priority: High. Category: Design. Depends on: 3.
+- Accepted when: Differences listed with the page and component.
+- Tested by: Screens of each page in both themes.
+- Verification: not yet
+- Notes: Styles are in os.css, views.css, light.css and legacy.css.
+
+#### 5. Set the upgrade architecture (Backlog)
+
+Decide the shared tokens and components the redesign builds on.
+
+- Priority: High. Category: Design. Depends on: 4.
+- Accepted when: One written set of tokens and shared parts.
+- Tested by: Review against three pages.
+- Verification: not yet
+
+#### 6. Find performance bottlenecks (Ready)
+
+Measure what the interface costs while idle and while busy.
+
+- Priority: Medium. Category: Performance. Depends on: 1.
+- Accepted when: Numbers for CPU, GPU and memory per screen.
+- Tested by: Measured on this PC at below-normal priority.
+- Verification: not yet
+- Notes: Existing guards: motion-budget and frame-rate tests.
+
+### Phase 2: Startup experience
+
+#### 7. Redesign the startup screen (In Progress)
+
+A power-on screen in the AETHQORIN identity.
+
+- Priority: Critical. Category: Startup. Depends on: 5.
+- Accepted when: New screen at all window sizes, both themes, reduced motion respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.
+
+#### 8. Report the real startup lifecycle (Testing)
+
+Waiting, initializing, running, completed, failed, degraded per real stage.
+
+- Priority: Critical. Category: Startup. Depends on: 1.
+- Accepted when: Every stage comes from a real request; failures say what is affected.
+- Tested by: Boot tests for each outcome.
+- Verification: 451 web tests and lint pass; all eight answered in an isolated running copy.
+- Notes: Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.
+
+#### 9. Add service health checks to startup (Testing)
+
+Check voice, transcription, telemetry, scheduler and tools.
+
+- Priority: High. Category: Startup. Depends on: 8.
+- Accepted when: Each optional service reported, never assumed.
+- Tested by: Boot tests with each one down.
+- Verification: Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.
+- Notes: Voice, speech recognition, hardware and scheduler checks added on the branch.
+
+#### 10. Startup failure and retry (Testing)
+
+A retry control and a plain reason when something fails.
+
+- Priority: High. Category: Startup. Depends on: 8.
+- Accepted when: Retry reruns only what failed.
+- Tested by: Stop the service and retry.
+- Verification: Covered by tests; the held screen has not been seen in the running app.
+- Notes: Try again and Continue without it, on the branch.
+
+#### 11. Startup to dashboard transition (Backlog)
+
+Smooth hand-over without restarting anything.
+
+- Priority: Medium. Category: Startup. Depends on: 7.
+- Accepted when: No reload, no repeated initialization.
+- Tested by: Watch it in the running app.
+- Verification: not yet
+- Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
+
+### Phase 3: Command center
+
+#### 12. Redesign the main dashboard (In Progress)
+
+Layout, panels and atmosphere of Home.
+
+- Priority: Critical. Category: Dashboard. Depends on: 5.
+- Accepted when: Readable at Full HD to 4K; no overlap.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
+- Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
+
+#### 13. Upgrade the holographic centerpiece (Testing)
+
+Layered rings, particles and depth, within a frame budget.
+
+- Priority: Critical. Category: Dashboard. Depends on: 5, 6.
+- Accepted when: Looks richer without costing more than it does now.
+- Tested by: Frame-rate and motion-budget tests.
+- Verification: Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.
+- Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
+
+#### 14. Show the real AI state (Testing)
+
+Standing by, listening, thinking, executing, responding, complete, error, interrupted.
+
+- Priority: Critical. Category: Dashboard. Depends on: 1.
+- Accepted when: Each state comes from the app lifecycle and looks different.
+- Tested by: State tests and a live run.
+- Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
+- Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
+
+#### 15. Upgrade System Vitals (In Progress)
+
+CPU, RAM, GPU, disk, network and uptime with history and warnings.
+
+- Priority: High. Category: Telemetry. Depends on: 5.
+- Accepted when: Unknown readings say unavailable; detail view opens.
+- Tested by: Telemetry tests and comparison with Windows.
+- Verification: Seen live on this PC; 455 web tests passed.
+- Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
+
+#### 16. Upgrade Health monitoring (In Progress)
+
+Online, offline, initializing, degraded, error, disabled per service, with last check.
+
+- Priority: High. Category: Monitoring. Depends on: 1.
+- Accepted when: A service is healthy only if a real request succeeds.
+- Tested by: Tests with services down.
+- Verification: Check again seen updating the time.
+- Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
+
+#### 17. Upgrade Live Activity (Ready)
+
+Real events with timestamps and expandable detail.
+
+- Priority: High. Category: Dashboard. Depends on: 1.
+- Accepted when: Only events from the existing feed.
+- Tested by: Run a tool and see it.
+- Verification: not yet
+
+#### 18. Upgrade the Tasks panel (In Progress)
+
+To do, running, completed, failed, blocked.
+
+- Priority: Medium. Category: Dashboard. Depends on: 1.
+- Accepted when: Opens, details, history all from the task stores.
+- Tested by: Task tests and a live run.
+- Verification: Seen live.
+- Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
+
+#### 19. Upgrade Upcoming operations (Ready)
+
+Schedules, automations, reminders.
+
+- Priority: Medium. Category: Dashboard. Depends on: 1.
+- Accepted when: From the scheduler and calendar only.
+- Tested by: Scheduler tests.
+- Verification: not yet
+
+#### 20. Upgrade the Modules panel (Backlog)
+
+What is available and working.
+
+- Priority: Medium. Category: Dashboard. Depends on: 16.
+- Accepted when: Each module reports its real state.
+- Tested by: Tests.
+- Verification: not yet
+
+### Phase 4: Global application UI
+
+#### 21. Redesign the sidebar (Backlog)
+
+Collapsible, expandable groups, badges, tooltips, keyboard.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Has groups, collapse (Ctrl+B), badges and tooltips.
+
+#### 22. Upgrade the header (Backlog)
+
+Identity, page, search, status, model, voice, notices, time, account.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Has all but the identity mark and fuller voice controls.
+
+#### 23. Improve the command palette (Backlog)
+
+Find pages, projects, files, tasks, tools, settings, commands.
+
+- Priority: High. Category: Interface. Depends on: 3.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: CommandPalette.tsx exists.
+
+#### 24. Upgrade AI Chat (Backlog)
+
+Layout, code, tool steps, streaming, attachments, stop, regenerate.
+
+- Priority: Critical. Category: Interface. Depends on: 5, 14.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Show understood, tool, permission, result, verification.
+
+#### 25. Upgrade Voice (Backlog)
+
+Microphone, recognition, speech, devices, audio activity.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Input and output stay separate states.
+
+#### 26. Upgrade Memory (Backlog)
+
+Browse, search, sources, manage.
+
+- Priority: Medium. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 27. Upgrade Files (Backlog)
+
+Browse, search, view, open, processing state.
+
+- Priority: Medium. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 28. Upgrade Browser (Backlog)
+
+Sessions, navigation, page information.
+
+- Priority: Medium. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Security limits unchanged.
+
+#### 29. Upgrade the Code workspace (Backlog)
+
+Project, files, terminal output, builds, tests, git, health.
+
+- Priority: Critical. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: inspect_project (on a branch) feeds the project panel.
+
+#### 30. Upgrade Tools (Backlog)
+
+Description, availability, permission, history, errors.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 31. Upgrade Automation (Backlog)
+
+Schedules, history, enable, retry.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 32. Unreal Engine panel (Backlog)
+
+Connection, project, selection, results; read-only marked.
+
+- Priority: High. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: Bridge app side is on a branch; never run in an editor.
+
+#### 33. Upgrade Business (Backlog)
+
+Layout and usability of what exists.
+
+- Priority: Low. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 34. Upgrade Growth (Backlog)
+
+Layout and usability of what exists.
+
+- Priority: Low. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 35. Upgrade Music video (Backlog)
+
+Layout and usability of what exists.
+
+- Priority: Low. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 36. Upgrade System and Network (Backlog)
+
+Detail pages for hardware and connections.
+
+- Priority: Medium. Category: Interface. Depends on: 5, 15.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+
+#### 37. Upgrade Settings and Permissions (Backlog)
+
+Machine access, levels and pending approvals made plain.
+
+- Priority: Critical. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: not yet
+- Notes: No rule is loosened.
+
+### Phase 5: Design system
+
+#### 38. Unified component styling (Backlog)
+
+One style for panels, buttons, inputs, status, dialogs.
+
+- Priority: High. Category: Design. Depends on: 5.
+- Accepted when: No page restyles a shared part.
+- Tested by: Screens of every page.
+- Verification: not yet
+
+#### 39. Responsive layouts (Backlog)
+
+Full HD, 1440p, 4K, small windows.
+
+- Priority: High. Category: Design. Depends on: 12.
+- Accepted when: No overlap, clipping or sideways scroll.
+- Tested by: Each size checked.
+- Verification: not yet
+
+#### 40. Dashboard customization (Backlog)
+
+Move, hide, restore, resize, remembered.
+
+- Priority: Medium. Category: Design. Depends on: 12.
+- Accepted when: Preferences survive a restart.
+- Tested by: home-layout tests.
+- Verification: not yet
+- Notes: Move, pin, hide and expand exist; free resizing does not.
+
+#### 41. Accessibility (Backlog)
+
+Keyboard, contrast, labels, reduced motion.
+
+- Priority: High. Category: Design. Depends on: 31.
+- Accepted when: No regression against what exists.
+- Tested by: contrast, focus and dialog tests.
+- Verification: not yet
+- Notes: An accessibility pass was merged earlier (PR #147).
+
+#### 42. Interaction feedback (Backlog)
+
+Every action shows that it happened.
+
+- Priority: Medium. Category: Design. Depends on: 31.
+- Accepted when: No silent buttons.
+- Tested by: Manual pass.
+- Verification: not yet
+
+#### 43. Loading and error states (Backlog)
+
+Consistent on every page.
+
+- Priority: High. Category: Design. Depends on: 31.
+- Accepted when: No blank or stuck page.
+- Tested by: Tests with the API down.
+- Verification: not yet
+
+### Phase 6: Performance
+
+#### 44. Optimize animations (Backlog)
+
+Pause when hidden; reduce when busy.
+
+- Priority: High. Category: Performance. Depends on: 6, 13.
+- Accepted when: Idle cost lower or equal to today.
+- Tested by: motion-budget tests and measurement.
+- Verification: not yet
+
+#### 45. Optimize telemetry updates (Backlog)
+
+No repeated polling.
+
+- Priority: Medium. Category: Performance. Depends on: 6, 15.
+- Accepted when: One source feeds every panel.
+- Tested by: Request count measured.
+- Verification: not yet
+
+#### 46. Reduce rendering (Backlog)
+
+Panels redraw only when their data changes.
+
+- Priority: Medium. Category: Performance. Depends on: 6.
+- Accepted when: Fewer redraws when idle.
+- Tested by: Profiler.
+- Verification: not yet
+
+#### 47. Memory efficiency (Backlog)
+
+No growth over a long session.
+
+- Priority: Medium. Category: Performance. Depends on: 6.
+- Accepted when: Flat memory over an hour.
+- Tested by: Measured.
+- Verification: not yet
+
+#### 48. Performance under AI load (Blocked)
+
+The screen stays usable while a model works.
+
+- Priority: High. Category: Performance. Depends on: 44.
+- Accepted when: Responsive during generation.
+- Tested by: Real model run.
+- Verification: not yet
+- Notes: Blocker: needs your OK for a graphics-card run, with OBS closed.
+
+### Phase 7: Verification
+
+#### 49. Verify: TypeScript checks (Backlog)
+
+TypeScript checks verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Typecheck clean.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 50. Verify: Existing automated tests (Backlog)
+
+Existing automated tests verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: All suites pass.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 51. Verify: Add UI tests (Backlog)
+
+Add UI tests verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: New logic covered.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 52. Verify: Startup and shutdown (Backlog)
+
+Startup and shutdown verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: No processes left behind.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 53. Verify: All navigation routes (Backlog)
+
+All navigation routes verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Each page opens.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 54. Verify: Real telemetry (Backlog)
+
+Real telemetry verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Readings match Windows.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 55. Verify: Tool execution visibility (Backlog)
+
+Tool execution visibility verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: A real run shows each step.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 56. Verify: Voice states (Backlog)
+
+Voice states verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Each state seen.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+- Notes: The real-microphone part needs your OK.
+
+#### 57. Verify: Permission controls (Backlog)
+
+Permission controls verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: No restricted action runs without approval.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 58. Verify: Unreal integration (Blocked)
+
+Unreal integration verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Inspection answers from a real editor.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+- Notes: Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.
+
+#### 59. Verify: Responsive layouts (Backlog)
+
+Responsive layouts verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: All sizes pass.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 60. Verify: Full regression (Backlog)
+
+Full regression verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Build, lint, typecheck, tests, packaged check.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+#### 61. Verify: Final screenshots (Backlog)
+
+Final screenshots verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Before and after of each screen.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+- Notes: Your three reference screenshots did not arrive.
+
+#### 62. Verify: Record verified results (Backlog)
+
+Record verified results verified on the finished overhaul.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: Board matches what was proved.
+- Tested by: Run it and keep the result.
+- Verification: not yet
+
+## Earlier work on this board
+
+- (Completed) Your decision: the app will NOT start itself at Windows sign-in
+- (Completed) Voice, game development, project notes, Projects screen merged (#255, #256)
+- (Completed) Package a project into a checked zip merged (#257) — read back by Python zipfile and Windows Expand-Archive
+- (Completed) Godot 4.3 downloaded and checked — 57.4 MB, SHA-512 matches; the game scaffold opened, ran 120 frames, no errors; a broken copy was reported, so the check means something
+- (Completed) git push tool built: held for a yes, never forced, never touches a password — 10 tests on real repositories with a bare repo as the remote
+- (Completed) Privacy and AI texts now name a push (version 2026-12-11, fingerprints re-pinned)
+- (Completed) Local checks on the push branch: build, lint, typecheck, bundle pass — web 447, shared 329, desktop 75, api 3216 of 3217 - the one failure was an old date test (Christmas has passed); fixed
+- (Completed) Live app running (isolated, your installed app untouched) — API port 4414, web port 3214; the API first failed to start because I used the wrong entry file, found and fixed
+- (Completed) Live app shown: Tools screen has Push (Reaches outside, Asks first), 82 tools — Found and fixed: the Push card said "works in the workspace" - now says it needs the internet (test added)
+- (Completed) Privacy text shown live: section 4 lists "Pushing commits", version 2026-12-11
+- (Completed) Full local check passed on the final commit; branch pushed; pull request #258 opened — build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed
+- (Completed) #258 (git push tool) merged after verify and packaged passed — merge commit 6d29826
+- (Completed) Release 0.1.19: version, release note, release PR, tag, publish — Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file.
+- (Backlog) Real-model test of the new tools (needs your OK again right before; OBS must be closed)
+- (Blocked) Decision for you: the directive names Ollama; this app runs its own engine on purpose — Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise.
+- (Completed) Audit D:\trhai-integration against master — found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes
+- (Backlog) 1. Tool calling end to end: prove each of the 12 steps with a real model — extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card
+- (Completed) 2. Tool registry audit: every tool has handler, schema, permission, tests, log — 83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed.
+- (Completed) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed: a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed.
+- (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
+- (Completed) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed.
+- (Testing) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.
+- (Blocked) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
+- (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
+- (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.
+- (Blocked) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.
+- (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
+- (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Voice has never been tried on a real microphone (needs your OK).

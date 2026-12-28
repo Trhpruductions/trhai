@@ -6,7 +6,7 @@ import type { CoreState } from "../../components/Core";
 // states (searching, reading, writing, analysing) are all "processing" to a
 // person; the tool's own name is shown alongside where it matters.
 
-export type CoreTone = "idle" | "listen" | "think" | "work" | "speak" | "ok" | "danger" | "off";
+export type CoreTone = "idle" | "listen" | "think" | "work" | "speak" | "ok" | "warn" | "danger" | "off";
 
 export function coreWords(state: CoreState): { word: string; tone: CoreTone } {
   switch (state) {
@@ -19,6 +19,7 @@ export function coreWords(state: CoreState): { word: string; tone: CoreTone } {
     case "executing": return { word: "Executing", tone: "work" };
     case "speaking": return { word: "Responding", tone: "speak" };
     case "success": return { word: "Complete", tone: "ok" };
+    case "interrupted": return { word: "Interrupted", tone: "warn" };
     case "error": return { word: "Error", tone: "danger" };
     case "offline": return { word: "Offline", tone: "off" };
     default: return { word: "Standing by", tone: "idle" };

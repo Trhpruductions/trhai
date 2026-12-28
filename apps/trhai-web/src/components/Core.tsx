@@ -33,7 +33,7 @@ import "./core.css";
 export type CoreState =
   | "idle" | "listening" | "thinking"
   | "searching" | "reading" | "writing" | "analysing" | "executing"
-  | "speaking" | "success" | "error" | "offline";
+  | "speaking" | "success" | "interrupted" | "error" | "offline";
 
 
 /**

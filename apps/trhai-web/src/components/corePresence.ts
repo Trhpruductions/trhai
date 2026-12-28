@@ -33,7 +33,9 @@ export function presence(
   status: AssistantStatus,
   listening: boolean,
   speaking: boolean,
-  online: boolean | null
+  online: boolean | null,
+  /** Words of the reply are arriving right now. */
+  writing = false
 ): Presence {
   if (online === false) return { core: "offline", label: "NO CONNECTION" };
   if (listening) return { core: "listening", label: "LISTENING" };
@@ -52,11 +54,14 @@ export function presence(
   }
 
   if (status.state === "thinking") {
+    // The words are arriving: the model is answering, not still working it out.
+    if (writing) return { core: "speaking", label: "RESPONDING" };
     // "THINKING" for thirty seconds is true and says almost nothing.
     return { core: "thinking", label: (status.stage ?? "Thinking").toUpperCase() };
   }
 
   if (status.state === "success") return { core: "success", label: "COMPLETE" };
+  if (status.state === "interrupted") return { core: "interrupted", label: "STOPPED" };
   if (status.state === "error") return { core: "error", label: "ERROR" };
   if (speaking) return { core: "speaking", label: "SPEAKING" };
   return { core: "idle", label: "STANDING BY" };

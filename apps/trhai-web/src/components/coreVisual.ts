@@ -74,6 +74,8 @@ const visuals: Record<CoreState, CoreVisual> = {
   executing: { color: cyan, accent: amber, energy: 1, spin: 2.4, converge: 0.8, alive: 1, traffic: 1, ripple: 0, scan: 0.45, glitch: 0 },
   speaking: { color: paleCyan, accent: teal, energy: 0.55, spin: 0.9, converge: -0.35, alive: 1, traffic: 0.3, ripple: 1, scan: 0, glitch: 0 },
   success: { color: green, accent: paleCyan, energy: 0.6, spin: 1.2, converge: -0.7, alive: 1, traffic: 0.35, ripple: 0.55, scan: 0, glitch: 0 },
+  // Stopped on request: everything lets go and drifts outward. Amber, not red - nothing is broken.
+  interrupted: { color: amber, accent: grey, energy: 0.18, spin: 0.4, converge: -0.5, alive: 1, traffic: 0, ripple: 0, scan: 0, glitch: 0 },
   // A fault stops the traffic: nothing is being worked on any more.
   error: { color: red, accent: amber, energy: 0.3, spin: 0.3, converge: 0, alive: 1, traffic: 0, ripple: 0, scan: 0, glitch: 1 },
   // Unreachable: barely moving, colour drained. It should be obvious at a

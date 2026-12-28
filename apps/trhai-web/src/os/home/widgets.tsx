@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
 import { Trend } from "../ui/Trend";
 import { useSystem, formatRate, formatUptime, percent } from "../state/system";
@@ -8,6 +8,7 @@ import { useActivity, useLevels, useVoice } from "../state/assistant";
 import { useHealth } from "../state/health";
 import { useNav } from "../state/nav";
 import { normalisedToPeak } from "../../lib/telemetryHistory";
+import { levelWord, loadLevel, temperatureLevel, type VitalLevel } from "../../lib/vitals";
 import type { WidgetId } from "./layout";
 
 // The Home widgets. Every number is a reading the API returned; a reading that
@@ -23,14 +24,15 @@ export const widgetTitles: Record<WidgetId, string> = {
   voice: "Voice"
 };
 
-function Reading({ label, value, values, tone, note }: {
-  label: string; value: string; values?: Array<number | null>; tone?: "accent" | "violet" | "ok" | "warn"; note?: string | null;
+function Reading({ label, value, values, tone, note, level }: {
+  label: string; value: string; values?: Array<number | null>; tone?: "accent" | "violet" | "ok" | "warn"; note?: string | null; level?: VitalLevel | null;
 }) {
+  const word = levelWord(level ?? null);
   return (
-    <div className="os-reading">
+    <div className={`os-reading${word ? ` ${level}` : ""}`}>
       <div className="os-reading-head">
         <span className="os-label">{label}</span>
-        <span className="os-reading-value os-mono">{value}</span>
+        <span className="os-reading-value os-mono">{word ? <em>{word}</em> : null}{value}</span>
       </div>
       {values ? <Trend values={values} height={30} tone={tone} label={label} /> : null}
       {note ? <span className="os-reading-note">{note}</span> : null}
@@ -43,22 +45,31 @@ export function VitalsWidget({ expanded }: { expanded: boolean }) {
   const gpu = telemetry?.gpu;
   return (
     <div className="os-readings">
-      <Reading label="Processor" value={percent(telemetry?.cpu.fraction)} values={history.cpu} note={telemetry?.cpu.unavailable} />
-      <Reading label="Memory" value={percent(telemetry?.memory.fraction)} values={history.memory} tone="violet" note={telemetry?.memory.unavailable} />
-      <Reading label="Graphics" value={percent(gpu?.fraction)} values={history.gpu} tone="ok" note={gpu?.unavailable} />
+      <Reading label="Processor" value={percent(telemetry?.cpu.fraction)} level={loadLevel(telemetry?.cpu.fraction)} values={history.cpu} note={telemetry?.cpu.unavailable} />
+      <Reading label="Memory" value={percent(telemetry?.memory.fraction)} level={loadLevel(telemetry?.memory.fraction)} values={history.memory} tone="violet" note={telemetry?.memory.unavailable} />
+      <Reading label="Graphics" value={percent(gpu?.fraction)} level={loadLevel(gpu?.fraction)} values={history.gpu} tone="ok" note={gpu?.unavailable} />
       <Reading
         label="Network"
         value={telemetry?.network ? formatRate(telemetry.network.receivedBytesPerSecond, telemetry.network.sentBytesPerSecond) : "—"}
         values={normalisedToPeak(history.network)}
         tone="warn"
       />
+      <Reading label="Disk space" value={percent(telemetry?.disk.fraction)} level={loadLevel(telemetry?.disk.fraction)} note={telemetry?.disk.unavailable} />
+      {telemetry ? (
+        <div className="os-vitals-line os-mono">
+          <span className={temperatureLevel(gpu?.temperatureC) ?? ""}>
+            GPU {gpu?.temperatureC != null ? `${Math.round(gpu.temperatureC)} °C` : "temperature unavailable"}
+            {levelWord(temperatureLevel(gpu?.temperatureC)) ? ` · ${levelWord(temperatureLevel(gpu?.temperatureC))}` : ""}
+          </span>
+          <span>Up {formatUptime(telemetry.uptimeSeconds)}</span>
+        </div>
+      ) : null}
       {expanded ? (
         <dl className="os-kv">
-          <div><dt>GPU temperature</dt><dd className="os-mono">{gpu?.temperatureC != null ? `${Math.round(gpu.temperatureC)} °C` : "—"}</dd></div>
           <div><dt>GPU power</dt><dd className="os-mono">{gpu?.powerWatts != null ? `${Math.round(gpu.powerWatts)} W` : "—"}</dd></div>
           <div><dt>Video memory</dt><dd className="os-mono">{gpu?.vram?.detail || "—"}</dd></div>
           <div><dt>Disk</dt><dd className="os-mono">{telemetry?.disk.detail || "—"}</dd></div>
-          <div><dt>Up for</dt><dd className="os-mono">{telemetry ? formatUptime(telemetry.uptimeSeconds) : "—"}</dd></div>
+          <div><dt>Processor temperature</dt><dd className="os-mono">Not read on this PC</dd></div>
         </dl>
       ) : null}
     </div>
@@ -67,6 +78,9 @@ export function VitalsWidget({ expanded }: { expanded: boolean }) {
 
 export function HealthWidget({ expanded }: { expanded: boolean }) {
   const { rows, health } = useHealth();
+  const { checkedAt, refresh } = useSystem();
+  const [checking, setChecking] = useState(false);
+  const checkAgain = () => { setChecking(true); void refresh().finally(() => setChecking(false)); };
   const stability = health ? Math.round((health.passed / health.total) * 100) : null;
   const circumference = 2 * Math.PI * 26;
   return (
@@ -92,6 +106,10 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
           </li>
         ))}
       </ul>
+      <div className="os-health-foot">
+        <span>{checkedAt ? `Last answer ${new Date(checkedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "No answer yet"}</span>
+        <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={checkAgain} disabled={checking}>{checking ? "Checking…" : "Check again"}</button>
+      </div>
     </div>
   );
 }
@@ -143,7 +161,9 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
   // Running is what the API measures. A task left "executing" by a restart
   // stopped long ago, and counting it here showed work that was not happening.
   const running = agentTasks?.filter((task) => task.running).length ?? 0;
-  const failed = agentTasks?.filter((task) => task.status === "failed" || task.status === "blocked").length ?? 0;
+  const failed = agentTasks?.filter((task) => task.status === "failed").length ?? 0;
+  // Never ran or was stopped, which is not the same as failing; one still being worked on is neither.
+  const blocked = agentTasks?.filter((task) => task.status === "blocked" && !task.running).length ?? 0;
   const succeeded = agentTasks?.filter((task) => task.status === "succeeded").length ?? 0;
   return (
     <div className="os-tasks-widget">
@@ -152,6 +172,7 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
         <div><strong className="os-mono">{running}</strong><span>Running</span></div>
         <div><strong className="os-mono">{done + succeeded}</strong><span>Done</span></div>
         <div className={failed ? "warn" : ""}><strong className="os-mono">{failed}</strong><span>Failed</span></div>
+        <div className={blocked ? "warn" : ""}><strong className="os-mono">{blocked}</strong><span>Blocked</span></div>
       </div>
       {open.length > 0 ? (
         <ul className="os-todo-peek">

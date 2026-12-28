@@ -136,6 +136,7 @@
 .os-core-orb.think, .os-core-orb.work { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-violet) 40%, rgba(143, 128, 255, 0.2) 75%); animation-duration: 1.4s; }
 .os-core-orb.listen, .os-core-orb.speak { animation-duration: 1s; }
 .os-core-orb.ok { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-ok) 40%, rgba(61, 220, 151, 0.2) 75%); }
+.os-core-orb.warn { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-warn) 40%, rgba(255, 180, 84, 0.2) 75%); }
 .os-core-orb.danger { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-danger) 40%, rgba(255, 95, 115, 0.2) 75%); }
 .os-core-orb.off { background: #39465c; box-shadow: none; animation: none; }
 @keyframes os-breathe { 50% { transform: scale(0.82); opacity: 0.75; } }
