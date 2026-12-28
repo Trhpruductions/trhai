@@ -171,3 +171,19 @@ test("the answer is never rendered in both places at once", () => {
     }
   }
 });
+
+test("while the words are arriving it is responding, not thinking", () => {
+  assert.deepEqual(presence({ state: "thinking" }, false, false, true, true), { core: "speaking", label: "RESPONDING" });
+  assert.equal(presence({ state: "thinking" }, false, false, true, false).core, "thinking");
+  // A running tool, an open microphone and a dead API still come first.
+  assert.equal(presence({ state: "executing", tool: "write_file" }, false, false, true, true).core, "writing");
+  assert.equal(presence({ state: "thinking" }, true, false, true, true).core, "listening");
+  assert.equal(presence({ state: "thinking" }, false, false, false, true).core, "offline");
+  assert.equal(activeStage("speaking", true), "RESPONDING");
+});
+
+test("a reply the person stopped says so, and nothing on the rail claims it is complete", () => {
+  assert.deepEqual(presence({ state: "interrupted" }, false, false, true), { core: "interrupted", label: "STOPPED" });
+  assert.equal(activeStage("interrupted", true), "ENGAGED");
+  assert.equal(workingStates.includes("interrupted"), false);
+});

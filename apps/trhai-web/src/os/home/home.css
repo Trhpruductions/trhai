@@ -118,6 +118,7 @@
 .os-state-word.listen, .os-state-word.speak { color: var(--os-accent-hi); text-shadow: 0 0 22px var(--os-accent-line); }
 .os-state-word.think, .os-state-word.work { color: #c3b9ff; text-shadow: 0 0 22px rgba(143, 128, 255, 0.4); }
 .os-state-word.ok { color: var(--os-ok); }
+.os-state-word.warn { color: var(--os-warn); }
 .os-state-word.danger { color: var(--os-danger); }
 .os-state-word.off { color: var(--os-text-3); }
 .os-state-detail { margin: 0; color: var(--os-text-2); font-size: var(--os-fs-md); max-width: 60ch; overflow-wrap: anywhere; }

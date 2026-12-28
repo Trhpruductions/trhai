@@ -13,7 +13,7 @@ export type SceneInput = {
   minimizedTurn: number | null;
   /** How many requests have been made in this conversation; the turn in progress is the latest. */
   turn: number;
-  state: "idle" | "thinking" | "executing" | "success" | "error";
+  state: "idle" | "thinking" | "executing" | "success" | "interrupted" | "error";
   /** How many tool steps this turn has had so far. */
   steps: number;
   /** The reply is being read aloud. */

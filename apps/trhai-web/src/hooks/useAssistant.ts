@@ -72,6 +72,8 @@ export type AssistantStatus =
   | { state: "thinking"; stage?: string }
   | { state: "executing"; tool: string; stage?: string }
   | { state: "success" }
+  /** The person stopped the reply before it finished. */
+  | { state: "interrupted" }
   | { state: "error"; detail: string };
 
 /** A conversation as the API lists it (GET /v1/conversations). */
@@ -166,10 +168,16 @@ const activityPollMs = 500;
 const streamPaintMs = 60;
 /** How long the core shows a finished reply as "success" before settling to idle. */
 const successHoldMs = 1200;
+/** How long a stopped reply shows as stopped: longer, since it is the answer to something the person did. */
+const interruptedHoldMs = 2500;
+/** With no new words for this long, the reply is no longer being written: something else is going on. */
+const writingQuietMs = 1500;
 
 export function useAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<AssistantStatus>({ state: "idle" });
+  // True only while words of the reply are arriving: what tells "responding" from "thinking".
+  const [writing, setWriting] = useState(false);
   // What a web search found this turn and the page being read, from the same poll as the status.
   const [found, setFound] = useState<FoundSources>(noFound);
   const [restored, setRestored] = useState(false);
@@ -411,9 +419,15 @@ export function useAssistant() {
       // macrotask, so each flush is its own render — which is the whole point.
       // It also means a fast reply costs ~20 renders instead of ~550.
       let painted = "";
+      let arrivedAt = 0;
       flush = window.setInterval(() => {
-        if (streamed === painted) return;
+        if (streamed === painted) {
+          if (arrivedAt && Date.now() - arrivedAt > writingQuietMs) { arrivedAt = 0; setWriting(false); }
+          return;
+        }
         painted = streamed;
+        arrivedAt = streamed ? Date.now() : 0;
+        setWriting(streamed !== "");
         setMessages((prior) => (prior.some((message) => message.id === replyId)
           ? prior.map((message) =>
             (message.id === replyId ? { ...message, text: painted } : message))
@@ -517,7 +531,10 @@ export function useAssistant() {
       // genuinely produced, and throwing them away would lose real work to
       // make the failure tidier.
       if (controller.signal.aborted) {
-        if (stillCurrent()) setStatus({ state: "idle" });
+        if (stillCurrent()) {
+          setStatus({ state: "interrupted" });
+          window.setTimeout(() => { if (stillCurrent()) setStatus({ state: "idle" }); }, interruptedHoldMs);
+        }
         setMessages((prior) => {
           const partial = streamed.trim();
           const existing = prior.some((message) => message.id === replyId);
@@ -550,6 +567,7 @@ export function useAssistant() {
       // hold above until a genuinely newer call moves it forward.
       window.clearInterval(activityPoll);
       window.clearInterval(flush);
+      setWriting(false);
       inFlight.current = null;
       busy.current = false;
     }
@@ -661,7 +679,7 @@ export function useAssistant() {
   }, [deleteConversation]);
 
   return {
-    messages, status, found, restored, sessionId: session.current, send, stop, clear, regenerate,
+    messages, status, writing, found, restored, sessionId: session.current, send, stop, clear, regenerate,
     conversationId, conversations, loadConversations, newConversation, openConversation,
     renameConversation, pinConversation, archiveConversation, deleteConversation,
     conversationModel, chooseModel

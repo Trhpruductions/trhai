@@ -52,6 +52,7 @@ const behaviour: Record<CoreState, { speed: number; pull: number; alpha: number 
   executing: { speed: 3.4, pull: 0.045, alpha: 1 },
   speaking: { speed: 1.6, pull: -0.03, alpha: 0.85 },
   success: { speed: 2, pull: -0.06, alpha: 0.9 },
+  interrupted: { speed: 0.6, pull: -0.04, alpha: 0.6 },
   error: { speed: 0.7, pull: 0, alpha: 0.5 },
   offline: { speed: 0.25, pull: 0, alpha: 0.25 }
 };
