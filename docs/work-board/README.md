@@ -2,13 +2,13 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 43 · Ready: 3 · In Progress: 6 · Blocked: 2 · Testing: 7 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 43 · Ready: 2 · In Progress: 6 · Blocked: 2 · Testing: 8 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
-| Command center | 0 of 9 | 3 | 4 | 0 |
+| Command center | 0 of 9 | 4 | 4 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
@@ -207,14 +207,15 @@ To do, running, completed, failed, blocked.
 - Verification: Seen live.
 - Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
-#### 19. Upgrade Upcoming operations (Ready)
+#### 19. Upgrade Upcoming operations (Testing)
 
 Schedules, automations, reminders.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: From the scheduler and calendar only.
 - Tested by: Scheduler tests.
-- Verification: not yet
+- Verification: Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests.
+- Notes: Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.
 
 #### 20. Upgrade the Modules panel (Backlog)
 

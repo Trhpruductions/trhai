@@ -316,9 +316,9 @@
    ],
    "acceptance": "From the scheduler and calendar only",
    "testing": "Scheduler tests",
-   "status": "Ready",
-   "notes": "",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
+   "verification": "Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests."
   },
   {
    "id": 20,
