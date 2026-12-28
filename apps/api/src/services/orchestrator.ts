@@ -701,7 +701,9 @@ export async function runAssistantOrchestrator(
       question,
       // Authorised for this turn only, and only for the exact tool the user
       // was asked about. An approval does not become a standing permission.
-      approving ? new Set([approving.tool]) : undefined
+      approving ? new Set([approving.tool]) : undefined,
+      // And only for the call they were shown, once; see approvedCall in agentTools.ts.
+      approving ? { tool: approving.tool, arguments: approving.arguments } : undefined
     ));
     const generated = attempt.ok ? attempt : null;
 
@@ -2582,7 +2584,9 @@ async function answerWithLocalModel(
    */
   askAs?: string,
   /** Tool names the user authorised this turn; see the permission ladder. */
-  confirmedActions?: ReadonlySet<string>
+  confirmedActions?: ReadonlySet<string>,
+  /** The held call that was approved; its arguments are the ones that run. */
+  approvedCall?: { tool: string; arguments: Record<string, unknown> }
 ): Promise<LocalModelAttempt> {
   // The conversation's own model when it has one; the usual choice otherwise.
   const base = readLocalModelConfig();
@@ -2700,6 +2704,7 @@ async function answerWithLocalModel(
     authorApp: input.authorApp,
     generateText: input.generateText,
     confirmedActions,
+    ...(approvedCall ? { approvedCall } : {}),
     unattended: input.unattended,
     // The turn's Stop, for the tools that ask a model themselves - the loop's
     // own request takes it below.

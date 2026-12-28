@@ -19,6 +19,7 @@ const { asksToPush, addressIsSafe, addressWithoutLogin, pushProgramSettings } = 
 const { availableTools, runTool } = await import("../src/services/agentTools.js");
 const { actionAskedFor } = await import("../src/services/requiredAction.js");
 const { permissionLevelOf } = await import("../src/services/toolPermissions.js");
+const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
 const { describePendingAction } = await import("../src/services/pendingConfirmation.js");
 
 function git(cwd: string, ...args: string[]): string {
@@ -197,4 +198,33 @@ test("requests to push are caught; pushing a button, back, or a question about p
     "push the schedule back an hour"
   ]) assert.equal(asksToPush(no), false, no);
   assert.deepEqual(actionAskedFor("push my changes to GitHub")?.tools, ["git_push"]);
+});
+
+test("after a yes, the push that was shown is the one that runs, even if the model names another", async () => {
+  const shown = pair("shown");
+  const other = pair("other");
+  commit(shown.dir, "a.txt", "for the shown repository");
+  commit(other.dir, "b.txt", "for the other repository");
+  // A repository never pushed to has no branch at all: ls-remote says so without failing.
+  const remoteMain = (bare: string) => git(outer, "ls-remote", "--heads", bare, "main").split(/\s/)[0];
+  const otherBefore = remoteMain(other.bare);
+
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const push = (repository: string) => ({ message: { content: "", tool_calls: [{ function: { name: "git_push", arguments: { repository } } }] } });
+  // First turn: the model asks to push "shown" and is held. After the yes it writes the call for "other".
+  const engine = await fakeEngine({ reply: [push("shown"), { message: { content: "Please confirm." } }, push("other"), { message: { content: "Pushed." } }] });
+  const previous = process.env.TRHAI_ENGINE_URL;
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const sessionId = "push-approved-call";
+    const held = await runAssistantOrchestrator({ mode: "general", sessionId, userMessage: "push my changes in shown to origin" });
+    assert.equal(held.pendingConfirmation?.tool, "git_push", held.assistantMessage);
+    await runAssistantOrchestrator({ mode: "general", sessionId, userMessage: "yes" });
+    assert.equal(remoteMain(shown.bare), git(shown.dir, "rev-parse", "HEAD"), "the shown one was pushed");
+    assert.equal(remoteMain(other.bare), otherBefore, "the other one was not");
+  } finally {
+    if (previous === undefined) delete process.env.TRHAI_ENGINE_URL;
+    else process.env.TRHAI_ENGINE_URL = previous;
+    engine.server.close();
+  }
 });

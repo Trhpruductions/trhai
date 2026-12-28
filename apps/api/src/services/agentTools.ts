@@ -281,6 +281,12 @@ export type ToolContext = {
    */
   confirmedActions?: ReadonlySet<string>;
   /**
+   * The held call the person said yes to, as it was shown to them. The model is handed the request
+   * back and writes the call again; whatever it writes, this is what runs, and only once. An object
+   * shared by the turn, so a second call of the same tool is asked about afresh.
+   */
+  approvedCall?: { tool: string; arguments: Record<string, unknown>; used?: boolean };
+  /**
    * Starts a built app on a free port and waits for it to answer, so a build
    * is something running rather than a folder. Injected (like saveMemory) so
    * unit tests that call runTool never spawn a real server - only the live
@@ -3204,6 +3210,16 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
   // confirm a tool that does not exist.
   const isRegistered = toolDefinitions.some((definition) => definition.function.name === call.name);
 
+  // What was approved is what runs: see approvedCall.
+  let approvedNow = context.confirmedActions?.has(call.name) ?? false;
+  if (approvedNow && context.approvedCall?.tool === call.name) {
+    if (context.approvedCall.used) approvedNow = false;
+    else {
+      context.approvedCall.used = true;
+      call.arguments = structuredClone(context.approvedCall.arguments);
+    }
+  }
+
   // Switching machine control on IS the authorisation for run_command.
   //
   // Asking again per command would make the switch pointless: the user has
@@ -3283,7 +3299,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
   const preAuthorised = (call.name === "run_command" || call.name === "run_tests") && commandsArmed();
 
   if (isRegistered && requiresConfirmation(call.name)
-    && !preAuthorised && !context.confirmedActions?.has(call.name)) {
+    && !preAuthorised && !approvedNow) {
     // A call with nothing in it is not held for confirmation; it is refused so
     // the model tries again with a target. "forget my api port" arrived as
     // forget with an empty fact, was held, and the user - had they said yes -
