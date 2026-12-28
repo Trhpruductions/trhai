@@ -8,6 +8,8 @@ import { useSystem } from "../state/system";
 import { useAssistantState, useConversations, useVoice } from "../state/assistant";
 import { apiGet, sessionId } from "../../lib/api";
 import { parentOf } from "../../lib/files";
+import { rankMatch, searchNote } from "../../lib/palette";
+import type { ProjectsOverview } from "../../lib/projects";
 import { sections } from "../../lib/settings";
 import { views, type ViewId } from "../views";
 
@@ -23,7 +25,7 @@ import { views, type ViewId } from "../views";
 
 type Item = {
   id: string;
-  group: "Actions" | "Go to" | "Settings" | "Conversations" | "Conversation" | "Memory" | "Documents" | "Files" | "Apps"
+  group: "Actions" | "Go to" | "Settings" | "Conversations" | "Conversation" | "Memory" | "Documents" | "Files" | "Apps" | "Projects"
     | "Tasks" | "Schedules" | "Finished work" | "Tools" | "Ask";
   title: string;
   detail?: string;
@@ -36,7 +38,7 @@ type Item = {
 };
 
 const groupOrder: Item["group"][] = [
-  "Actions", "Go to", "Conversations", "Conversation", "Memory", "Documents", "Files", "Apps", "Tasks", "Schedules", "Finished work", "Tools", "Settings",
+  "Actions", "Go to", "Conversations", "Conversation", "Memory", "Projects", "Documents", "Files", "Apps", "Tasks", "Schedules", "Finished work", "Tools", "Settings",
   // Last, so Enter takes the best real match - and asks only when nothing matches.
   "Ask"
 ];
@@ -54,15 +56,6 @@ type Found = {
   conversations: ConversationRow[];
 };
 
-/** How well a text matches: prefix beats word start beats anywhere; 0 is no match. */
-function score(text: string, query: string): number {
-  const haystack = text.toLowerCase();
-  if (!query) return 1;
-  if (haystack.startsWith(query)) return 3;
-  if (haystack.includes(` ${query}`)) return 2;
-  return haystack.includes(query) ? 1 : 0;
-}
-
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, go, slim, setSlim, setNoticesOpen } = useNav();
   const { tasks, schedules } = useSystem();
@@ -77,6 +70,10 @@ export function CommandPalette() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [apps, setApps] = useState<AppRow[]>([]);
   const [tools, setTools] = useState<ToolRow[]>([]);
+  const [projects, setProjects] = useState<ProjectsOverview>({ projects: [], games: [] });
+  // Still reading, and how many lists did not come back, for the line under the results.
+  const [reading, setReading] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [found, setFound] = useState<Found | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -90,6 +87,8 @@ export function CommandPalette() {
     setQuery("");
     setSelected(0);
     setFound(null);
+    setReading(true);
+    setUnread(0);
     window.setTimeout(() => field.current?.focus(), 0);
     const id = encodeURIComponent(sessionId());
     let cancelled = false;
@@ -99,9 +98,14 @@ export function CommandPalette() {
       apiGet<{ conversations: ConversationRow[] }>(`/v1/conversations?sessionId=${id}`),
       apiGet<{ history: HistoryRow[] }>(`/v1/agent-tasks/history?sessionId=${id}`),
       apiGet<{ apps: AppRow[] }>("/v1/apps/built"),
-      apiGet<{ tools: ToolRow[] }>("/v1/tools")
-    ]).then(([memoryResult, documentResult, conversationResult, historyResult, appResult, toolResult]) => {
+      apiGet<{ tools: ToolRow[] }>("/v1/tools"),
+      apiGet<ProjectsOverview>(`/v1/projects?sessionId=${id}`)
+    ]).then((results) => {
       if (cancelled) return;
+      const [memoryResult, documentResult, conversationResult, historyResult, appResult, toolResult, projectResult] = results;
+      setReading(false);
+      setUnread(results.filter((result) => !result.ok).length);
+      if (projectResult.ok) setProjects(projectResult.data);
       if (memoryResult.ok) setMemories(memoryResult.data.memories);
       if (documentResult.ok) setDocuments(documentResult.data.documents);
       if (conversationResult.ok) setConversations(conversationResult.data.conversations);
@@ -210,6 +214,14 @@ export function CommandPalette() {
         id: `app-${built.name}`, group: "Apps" as const, title: built.title || built.name,
         detail: `${built.running ? "Running · " : ""}${built.request ?? built.name}`, iconPath: iconOf("code"), run: open("code")
       })),
+      ...projects.games.map((game) => ({
+        id: `game-${game.folder}`, group: "Projects" as const, title: game.game, detail: `${game.engine} game · ${game.folder}`,
+        iconPath: iconOf("projects"), run: open("projects")
+      })),
+      ...projects.projects.map((project) => ({
+        id: `project-${project.folder}`, group: "Projects" as const, title: project.name, detail: project.purpose || project.folder,
+        iconPath: iconOf("projects"), run: open("projects")
+      })),
       ...(tasks ?? []).map((task) => ({
         id: `task-${task.id}`, group: "Tasks" as const, title: task.title, detail: task.done ? "Done" : "Open",
         icon: task.done ? "check" as IconName : undefined, iconPath: task.done ? undefined : iconOf("tasks"),
@@ -238,14 +250,14 @@ export function CommandPalette() {
       }))
     ];
     return [...actions, ...destinations, ...results];
-  }, [voice, assistant, slim, setSlim, setNoticesOpen, go, setPaletteOpen, memories, documents, tasks, schedules, history, apps, tools,
+  }, [voice, assistant, slim, setSlim, setNoticesOpen, go, setPaletteOpen, memories, documents, tasks, schedules, history, apps, tools, projects,
     conversations, found, typed, newConversation, openConversation]);
 
   const q = query.trim().toLowerCase();
   const shown = useMemo(() => {
     if (!q) return items.filter((item) => item.group === "Actions" || item.group === "Go to");
     const ranked = items
-      .map((item) => ({ item, rank: item.always ? 1 : Math.max(score(item.title, q) * 2, score(item.detail ?? "", q)) }))
+      .map((item) => ({ item, rank: item.always ? 1 : rankMatch(item.title, item.detail ?? "", q) }))
       .filter((entry) => entry.rank > 0);
     // Kinds in a fixed order, the best matches first within each, and at most
     // six of any one kind so a long list cannot hide the rest.
@@ -256,6 +268,7 @@ export function CommandPalette() {
       .map((entry) => entry.item));
   }, [items, q]);
   const pick = Math.min(selected, Math.max(0, shown.length - 1));
+  const note = searchNote(reading, typed.length >= 2 && found?.query !== typed, unread);
 
   // Keep the selected row in view as the arrows move it.
   useEffect(() => {
@@ -292,7 +305,7 @@ export function CommandPalette() {
         </div>
         <ul className="os-palette-results" id="os-palette-results" role="listbox" ref={list}>
           {shown.length === 0 ? (
-            <li className="os-palette-none">Nothing matches &ldquo;{query}&rdquo;.</li>
+            <li className="os-palette-none">{reading ? "Reading what is saved…" : <>Nothing matches &ldquo;{query}&rdquo;.</>}</li>
           ) : shown.map((item, index) => {
             const header = item.group !== lastGroup ? item.group : null;
             lastGroup = item.group;
@@ -323,6 +336,7 @@ export function CommandPalette() {
           <span><kbd className="os-kbd">↑</kbd><kbd className="os-kbd">↓</kbd> move</span>
           <span><kbd className="os-kbd">Enter</kbd> open</span>
           <span><kbd className="os-kbd">Esc</kbd> close</span>
+          <span className="os-palette-note" role="status">{note}</span>
         </footer>
       </div>
     </div>

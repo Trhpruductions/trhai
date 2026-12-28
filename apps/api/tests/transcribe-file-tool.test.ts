@@ -336,3 +336,19 @@ test("what the tool says about a failure reaches the person, whatever the model 
   assert.deepEqual(result.toolsUsed.map((used) => used.name), ["transcribe_file"]);
   assert.match(result.text, /Nothing was made\./);
 });
+
+test("the PC's Documents, named by the model but not asked for, means the usual documents folder", async () => {
+  const make = (request: string) => runTool(
+    { name: "make_document", arguments: { title: "Folder check", content: "Hello.", format: "md", folder: "Documents" } },
+    { request } as never
+  );
+  const unasked = await make("Say hello, from documents/notes.txt");
+  assert.equal(unasked.ok, true, unasked.content);
+  assert.ok(existsSync(path.join(workspace, "documents")), "made in the usual folder, inside the workspace");
+  const asked = await make("Say hello and save it in my Documents folder");
+  assert.equal(asked.ok, false, asked.content);
+  assert.match(asked.content, /Nothing was made/);
+  const elsewhere = await runTool({ name: "make_document", arguments: { title: "Folder check", content: "Hello.", format: "md", folder: "Desktop" } }, { request: "Say hello" } as never);
+  assert.equal(elsewhere.ok, false, "any other place is still refused");
+  rmSync(path.join(workspace, "documents"), { recursive: true, force: true });
+});

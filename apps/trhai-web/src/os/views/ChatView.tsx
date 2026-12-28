@@ -5,6 +5,7 @@ import { Markdown } from "../../components/Markdown";
 import { recallLabel, replyProvenance, unanswered } from "../../components/provenance";
 import type { ChatMessage } from "../../hooks/useAssistant";
 import { apiGet } from "../../lib/api";
+import { followingEnd, toolLabel, workingWords } from "../../lib/chatSteps";
 import { madeFilesInText } from "../../lib/files";
 import { MadeFiles } from "../ui/FileActions";
 import { Icon } from "../ui/Icon";
@@ -61,7 +62,7 @@ function Message({ message, last, onConfirm, onRegenerate }: {
             {credit ? <span className="os-faint">{credit}</span> : null}
             {recallLabel(message.recalled) ? <span className="os-chip" title="Given to the model with your question, from your saved memories">{recallLabel(message.recalled)}</span> : null}
             {(message.toolsUsed ?? []).map((tool, index) => (
-              <span key={`${tool.name}-${index}`} className={`os-chip ${tool.ok ? "" : "warn"}`}>{tool.name.replace(/_/g, " ")}</span>
+              <span key={`${tool.name}-${index}`} className={`os-chip ${tool.ok ? "" : "warn"}`} title={tool.name}>{toolLabel(tool.name, tool.ok)}</span>
             ))}
             <button
               type="button"
@@ -166,10 +167,19 @@ export function ChatView() {
   // Follow the conversation as it grows, unless the reader has scrolled up.
   useEffect(() => {
     const scroller = document.getElementById("os-workspace");
-    if (!scroller) return;
-    const nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 240;
-    if (nearBottom) end.current?.scrollIntoView({ block: "end" });
+    if (scroller && followingEnd(scroller)) end.current?.scrollIntoView({ block: "end" });
   }, [messages]);
+
+  // A way back down, offered only to someone who has scrolled away.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const scroller = document.getElementById("os-workspace");
+    if (!scroller) return;
+    const look = () => setAway(!followingEnd(scroller));
+    look();
+    scroller.addEventListener("scroll", look, { passive: true });
+    return () => scroller.removeEventListener("scroll", look);
+  }, [messages, conversationId]);
 
   // Land at the newest message on opening, and on switching conversation.
   useEffect(() => {
@@ -257,12 +267,21 @@ export function ChatView() {
               <div className="os-msg-body">
                 <span className="os-thinking"><span /><span /><span /></span>
                 <span className="os-faint os-small">
-                  {status.state === "executing" ? `Running ${status.tool.replace(/_/g, " ")}` : status.state === "thinking" ? (status.stage ?? "Thinking") : "Working"}
+                  {workingWords(status)}
                 </span>
               </div>
             </div>
           ) : null}
+          {/* A tool can start after the reply has begun: said here too, not only before the first word. */}
+          {busy && status.state === "executing" && messages[messages.length - 1]?.role === "assistant" ? (
+            <p className="os-faint os-small os-chat-running" role="status">{workingWords(status)}</p>
+          ) : null}
           <div ref={end} />
+          {away && !fresh ? (
+            <button type="button" className="os-btn os-btn-sm os-chat-jump" onClick={() => end.current?.scrollIntoView({ block: "end", behavior: "smooth" })}>
+              <Icon name="chevronDown" size={14} />Latest
+            </button>
+          ) : null}
         </div>
       </ViewFrame>
     </div>

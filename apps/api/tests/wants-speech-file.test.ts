@@ -57,3 +57,18 @@ test("a request for one of the two is not a request for the other", () => {
   assert.equal(wantsSpeechFile("convert song.wav to mp3"), false);
   assert.equal(wantsSpeechFile("convert my recording to mp3"), false);
 });
+
+test("words given after a colon or in quotes are words to read out, whatever they are about", () => {
+  for (const request of [
+    "Turn this into an audio file: The meeting moved to Friday.",
+    "turn this into speech: hello everyone",
+    'save this as an mp3 "Doors open at nine"',
+    "convert the following to audio:\nThe shop is closed on Monday."
+  ]) {
+    assert.equal(wantsSpeechFile(request), true, request);
+    assert.equal(wantsMediaConverted(request), false, request);
+  }
+  for (const request of ["turn this into an audio file format guide", "convert song.wav to mp3: keep the quality", "turn this into a table: audio, video"]) {
+    assert.equal(wantsSpeechFile(request), false, request);
+  }
+});

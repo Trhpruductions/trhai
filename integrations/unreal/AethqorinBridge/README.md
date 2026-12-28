@@ -17,4 +17,4 @@ open (`%LOCALAPPDATA%\\TRHAI\\unreal-bridge.dpapi`, protected by Windows DPAPI).
 
 ## State
 
-Not yet built or run against an editor. Until it has been, treat Unreal inspection as unproven.
+Proven on 2026-12-28 with Unreal Engine 5.8: the plugin built with `BuildPlugin`, loaded in an editor, and AETHQORIN listed the open level's actors. Only that level inspection was tried; selection and larger levels were not.

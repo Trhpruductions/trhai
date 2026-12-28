@@ -237,3 +237,15 @@ test("not offered for ordinary requests; a path outside the workspace is refused
     armCommands();
   }
 });
+
+test("a note that names its project first belongs in that project's record", () => {
+  for (const yes of [
+    "For the project demo-app, note that we still need to add tests.",
+    "for the demo-app project: record that the login page is broken",
+    "note for the project demo-app: add tests"
+  ]) assert.equal(wantsProjectNotes(yes), true, yes);
+  for (const no of [
+    "note that I like tea", "remember my project manager is Sam", "remember that in my project meeting we had cake",
+    "for the weekend, note that the shop shuts early"
+  ]) assert.equal(wantsProjectNotes(no), false, no);
+});

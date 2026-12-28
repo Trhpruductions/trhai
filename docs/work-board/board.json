@@ -386,10 +386,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Has all but the identity mark and fuller voice controls.",
-   "verification": "",
-   "estimate": 15
+   "verification": "Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.",
+   "estimate": 7,
+   "spent": 256
   },
   {
    "id": 23,
@@ -403,10 +404,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "CommandPalette.tsx exists.",
-   "verification": "",
-   "estimate": 20
+   "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
+   "estimate": 5,
+   "spent": 112
   },
   {
    "id": 24,
@@ -421,10 +423,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Show understood, tool, permission, result, verification.",
-   "verification": "",
-   "estimate": 40
+   "verification": "Tool steps in words (seen: \"Looking through your files\"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.",
+   "estimate": 4,
+   "spent": 291
   },
   {
    "id": 25,
@@ -832,10 +835,11 @@
    ],
    "acceptance": "Responsive during generation",
    "testing": "Real model run",
-   "status": "Blocked",
-   "notes": "Blocker: needs your OK for a graphics-card run, with OBS closed.",
-   "verification": "",
-   "estimate": 20
+   "status": "Testing",
+   "notes": "Started 2026-12-28: you said to start the blocked tasks.",
+   "verification": "2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.",
+   "estimate": 20,
+   "since": "2026-12-28T22:00:11.890Z"
   },
   {
    "id": 49,
@@ -982,10 +986,11 @@
    "depends": [],
    "acceptance": "Inspection answers from a real editor",
    "testing": "Run it and keep the result",
-   "status": "Blocked",
-   "notes": "Blocker: needs your OK to build the plugin (heavy C++ build) and a project to open.",
-   "verification": "",
-   "estimate": 40
+   "status": "Completed",
+   "notes": "Started 2026-12-28: you said to start the blocked tasks.",
+   "verification": "2026-12-28: end to end on a throwaway project (real editor, real model, real plugin). Level actors answered. Selection, large levels and your own project were not tried.",
+   "estimate": 40,
+   "spent": 307
   },
   {
    "id": 59,
@@ -1064,13 +1069,31 @@
    "verification": "Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.",
    "estimate": 20,
    "spent": 335
+  },
+  {
+   "id": 64,
+   "phase": 1,
+   "title": "Work Board: show your Claude plan limits for the week and month",
+   "description": "Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.",
+   "priority": "High",
+   "category": "Work Board",
+   "depends": [
+    63
+   ],
+   "acceptance": "Shows what the app reports, with when it was read; nothing about the account is committed",
+   "testing": "A look at the live page; a check of what git would commit",
+   "status": "Completed",
+   "notes": "",
+   "verification": "Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.",
+   "estimate": 10,
+   "spent": 13
   }
  ],
  "knownIssues": [
   "The three reference screenshots were not in the message.",
   "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
   "No CPU temperature or disk activity reading yet.",
-  "Unreal inspection and the Unreal plugin have never run in an editor.",
+  "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
   "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
  ],
  "earlier": [
@@ -1140,17 +1163,15 @@
    "notes": "Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file."
   },
   {
-   "title": "Real-model test of the new tools (needs your OK again right before; OBS must be closed)",
-   "status": "Backlog",
-   "notes": "",
-   "estimate": 30,
-   "needsYou": true
+   "title": "Real-model test: a request for every module and model kind",
+   "status": "Completed",
+   "notes": "2026-12-28: 21 requests, 17 passed first time. Fixed and passed on retest: project note went to general memory; \"turn this into an audio file: ...\" never offered the voice tool; writing out a recording failed when the model added a save folder nobody asked for. The fourth was my own check being too strict (list files answered correctly). Also found and fixed a 37 s freeze of the whole service.",
+   "estimate": 30
   },
   {
-   "title": "Decision for you: the directive names Ollama; this app runs its own engine on purpose",
-   "status": "Blocked",
-   "notes": "Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise.",
-   "needsYou": true
+   "title": "Engine: stays the app's own, not Ollama",
+   "status": "Completed",
+   "notes": "You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys."
   },
   {
    "title": "Audit D:\\trhai-integration against master",
@@ -1159,10 +1180,9 @@
   },
   {
    "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
-   "status": "Backlog",
-   "notes": "extra-brace fix and honest-final-reply fix ported (on the branch); real-model proof still needs the card",
-   "estimate": 60,
-   "needsYou": true
+   "status": "Testing",
+   "notes": "2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.",
+   "estimate": 60
   },
   {
    "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
@@ -1187,15 +1207,14 @@
   },
   {
    "title": "6. Unreal read-only inspection bridge",
-   "status": "Testing",
-   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor.",
-   "estimate": 20,
-   "needsYou": true
+   "status": "Completed",
+   "notes": "Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.",
+   "estimate": 20
   },
   {
    "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
-   "status": "Blocked",
-   "notes": "Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.",
+   "status": "Completed",
+   "notes": "2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.",
    "estimate": 20
   },
   {
@@ -1212,10 +1231,9 @@
   },
   {
    "title": "10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB)",
-   "status": "Blocked",
-   "notes": "Measure model load, VRAM, context and hang handling; no oversize models. Needs card runs, so I ask first.",
-   "estimate": 45,
-   "needsYou": true
+   "status": "In Progress",
+   "notes": "Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.",
+   "estimate": 45
   },
   {
    "title": "11. One master tracker with the six statuses and a session-end note",

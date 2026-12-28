@@ -47,7 +47,12 @@ export type PictureEngine = {
   reader: string;
 } | { available: false; reason: string };
 
+// The reader found in a folder last time: looked at again by name, so the folder is not listed again.
+const readersSeen = new Map<string, string>();
+
 function firstReader(folder: string): string | null {
+  const seen = readersSeen.get(folder);
+  if (seen && existsSync(seen)) return seen;
   let names: string[];
   try {
     names = readdirSync(folder);
@@ -56,7 +61,9 @@ function firstReader(folder: string): string | null {
   }
   const readers = names.filter((name) => readerPattern.test(name) && !/mmproj/i.test(name));
   const chosen = readers.find((name) => name.toLowerCase() === preferredReader) ?? readers.sort()[0];
-  return chosen ? path.join(folder, chosen) : null;
+  if (!chosen) return null;
+  readersSeen.set(folder, path.join(folder, chosen));
+  return path.join(folder, chosen);
 }
 
 /** The name the Pictures tool keeps its own copy of the reader under, when no Qwen3 4B was installed to chat with. */
@@ -68,7 +75,15 @@ export const pictureReaderName = preferredReader;
  * on 2026-12-03 (run with a game holding most of the memory, so not yet proven either way).
  */
 export function pictureReader(env: NodeJS.ProcessEnv = process.env): string | null {
-  return firstReader(path.join(pictureRoot(env), "models")) ?? firstReader(path.join(runtimeDir(env), "models"));
+  const own = path.join(pictureRoot(env), "models");
+  const chat = path.join(runtimeDir(env), "models");
+  // The usual file is asked for by name first. Listing a folder can wait half a minute on a spinning disk
+  // that is loading a model, and this is asked on the service's one thread: everything stopped meanwhile.
+  for (const folder of [own, chat]) {
+    const usual = path.join(folder, preferredReader);
+    if (existsSync(usual)) return usual;
+  }
+  return firstReader(own) ?? firstReader(chat);
 }
 
 /** Whether pictures can be made here, and with what. */

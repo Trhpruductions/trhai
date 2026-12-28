@@ -8,6 +8,8 @@ import { useNotices } from "../state/notify";
 import { useVoice } from "../state/assistant";
 import { useAccount } from "../../components/AppGate";
 import { useMenuKeys } from "../../hooks/useMenuKeys";
+import { useEntitlements } from "../../hooks/useEntitlements";
+import { accountRole } from "../../lib/access";
 import { viewById } from "../views";
 
 /** An account name as a person is addressed - read from the OS, never invented. */
@@ -18,10 +20,11 @@ function displayName(username: string): string {
 
 export function TopBar() {
   const { view, go, setPaletteOpen, noticesOpen, setNoticesOpen } = useNav();
-  const { online, modelName, identity } = useSystem();
+  const { online, modelName, identity, capabilities } = useSystem();
   const { unread } = useNotices();
   const { mic, speech } = useVoice();
   const account = useAccount();
+  const access = useEntitlements(account.account?.id ?? null);
   const current = viewById(view);
 
   // The clock fills in on the client; a server-rendered time disagrees a second later.
@@ -65,15 +68,19 @@ export function TopBar() {
 
       <div className="os-topbar-right">
         <div className="os-status-cluster" aria-label="System status">
-          <span className={`os-chip ${online ? "ok" : online === false ? "danger" : ""}`} title={online ? "The local API is answering" : "The local API is not answering"}>
+          <button type="button" className={`os-chip ${online ? "ok" : online === false ? "danger" : ""}`} onClick={() => go("network")} title={`${online ? "The local API is answering" : online === false ? "The local API is not answering" : "Asking the local API"}. Opens Network.`}>
             <span className={`os-dot ${online ? "ok" : online === false ? "danger" : "warn"}`} aria-hidden="true" />
             {online === null ? "Connecting" : online ? "Online" : "Offline"}
-          </span>
-          <span className={`os-chip ${modelName ? "accent" : "warn"} os-chip-model`} title={modelName ? `Chat model: ${modelName}` : "No local model is loaded"}>
-            {modelName ?? "No model"}
-          </span>
-          {mic.listening ? <span className="os-chip accent"><span className="os-dot accent live" aria-hidden="true" />Listening</span> : null}
-          {speech.speaking ? <span className="os-chip violet">Speaking</span> : null}
+          </button>
+          <button type="button" className={`os-chip ${modelName ? "accent" : "warn"} os-chip-model`} onClick={() => go("system")} title={`${modelName ? `Chat model: ${modelName}` : "No local model is loaded"}. Opens System.`}>
+            <span className="os-chip-model-name">{modelName ?? "No model"}</span>
+          </button>
+          {/* Said only when it is on: that is the state worth knowing from any screen. */}
+          {capabilities?.codeExecution ? (
+            <button type="button" className="os-chip warn" onClick={() => go("settings")} title="AETHQORIN may run commands on this PC. Opens Settings.">Machine control</button>
+          ) : null}
+          {mic.listening ? <button type="button" className="os-chip accent" onClick={() => go("voice")}><span className="os-dot accent live" aria-hidden="true" />Listening</button> : null}
+          {speech.speaking ? <button type="button" className="os-chip violet" onClick={() => go("voice")}>Speaking</button> : null}
         </div>
 
         {/* Mute, from every screen: replies and reminders stop being read aloud, and anything being
@@ -105,7 +112,7 @@ export function TopBar() {
           {unread > 0 ? <span className="os-bell-count">{unread > 9 ? "9+" : unread}</span> : null}
         </button>
 
-        <span className="os-clock os-mono" aria-label="Time">
+        <span className="os-clock os-mono" aria-label="Time" title={clock?.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
           {clock ? clock.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "--:--"}
         </span>
 
@@ -116,7 +123,7 @@ export function TopBar() {
             <span className="os-avatar" aria-hidden="true">{initials}</span>
             <span className="os-identity-text">
               <span className="os-identity-name">{name || "…"}</span>
-              <span className="os-identity-role">{signedIn ? "Signed in" : "Owner"}</span>
+              <span className="os-identity-role">{accountRole(Boolean(signedIn), access)}</span>
             </span>
             <Icon name="chevronDown" size={14} />
           </button>

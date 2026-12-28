@@ -4,6 +4,9 @@
 //   node scripts/work-board.mjs start <id>      starts that task's stopwatch (stopping any other)
 //   node scripts/work-board.mjs stop            stops the stopwatch
 //   node scripts/work-board.mjs estimate <id> <minutes>
+//
+// A usage.json beside the page (the owner's plan limits, as last read) is shown on the page only. It is account
+// information, so it never goes into the board's record or the README.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,4 +69,12 @@ for (const [index, phase] of phases.entries()) {
 md.push(`## Earlier work on this board`, ``, ...board.earlier.map((item) => `- (${item.status}) ${item.title}${item.notes ? ` — ${item.notes}` : ""}`), ``);
 writeFileSync(path.join(path.dirname(file), "README.md"), md.join("\n"));
 
-if (html) writeFileSync(html, page(board, now));
+if (html) {
+  let usage = null;
+  try {
+    usage = JSON.parse(readFileSync(path.join(path.dirname(path.resolve(html)), "usage.json"), "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  writeFileSync(html, page(board, now, usage));
+}

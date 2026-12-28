@@ -3169,13 +3169,25 @@ function madeFileTarget(
     title = named[2].trim() || null;
     if (format === undefined || format === null || format === "") format = named[3].toLowerCase();
   }
-  const verdict = resolveForAccess(asked ? (expandKnownFolder(asked) ?? asked) : documentsFolder, {
+  const access = (folder: string) => resolveForAccess(folder, {
     // As above: an unattended run stays in the workspace.
     granted: commandsArmed() && !context.unattended,
     intent: "write",
     insideWorkspace: resolveInWorkspace
   });
+  let verdict = access(asked ? (expandKnownFolder(asked) ?? asked) : documentsFolder);
+  // The usual folder is called documents/, and a model can turn that into the PC's own "Documents" unasked (seen
+  // with a recording that sat in documents/). Out of reach and not named by the request, the usual one is meant.
+  // Any other place the model names is still refused.
+  if (!verdict.ok && context.request && /^documents$/i.test(asked?.trim() ?? "") && !namesDocuments(context.request)) {
+    verdict = access(documentsFolder);
+  }
   return verdict.ok ? { ok: true, directory: verdict.path, title, format } : { ok: false, reason: verdict.reason };
+}
+
+/** Whether the request's own words speak of Documents; a path written in the request does not count. */
+function namesDocuments(request: string): boolean {
+  return /\b(?:documents?|docs)\b/i.test(request.replace(/\S*[\\/]\S*/g, " "));
 }
 
 /** A made file named the way the user would find it: in the workspace by its short path, outside it by where it really is. */

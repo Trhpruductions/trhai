@@ -563,7 +563,7 @@ export function wantsMediaConverted(message: string): boolean {
   const text = message ?? "";
   if (aboutAMusicVideo.test(text)) return false;
   // "Convert this story to an mp3" is words to read out (speak_to_file), not a file to convert.
-  if (!mediaFileNamed.test(text) && somethingToSay.test(text)) return false;
+  if (!mediaFileNamed.test(text) && (somethingToSay.test(text) || theWordsFollow.test(text))) return false;
   if (pullingOutTheSound.test(text) || makingIntoAFormat.test(text)) return true;
   return conversionVerbs.test(text) && mediaFileNamed.test(text);
 }
@@ -594,6 +594,9 @@ const intoAnAudioFile = new RegExp(`\\b(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?
 const somethingToSay = /\b(?:this|the|my|that|these|following|above|below|it)\b[^.?!\n]{0,40}\b(?:text|words?|story|script|poem|article|essay|message|note|document|paragraphs?|speech|reply|answer|summary|transcript|lines?)\b/i;
 const anAudioVersion = /\b(?:make|create|generate|produce|record)\s+(?:me\s+)?(?:an?\s+)?(?:audio|voice|speech|spoken)\s*(?:file|recording|clip|version)?\s+(?:of|from|for|with|reading|saying)\b/i;
 
+// "Turn this into an audio file: The meeting moved to Friday." names no kind of text; the words are simply given after it.
+const theWordsFollow = new RegExp(`\\b(?:turn|convert|make|put|save|export)\\s+(?:this|that|these|the\\s+following)\\s+(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?(?:(?:audio|sound|voice|speech)\\s+(?:file|recording|clip)s?|speech|audio|${speechFileFormat})\\b[^.?!\\n:"]{0,40}[:"]\\s*\\S`, "i");
+
 /**
  * Whether a request asks for text to be read out into an audio file - "read this to an mp3", "make an audio file of this
  * story in the Jarvis voice", "turn this into speech and save it as a wav", a voiceover or an audiobook - so speak_to_file
@@ -607,7 +610,7 @@ export function wantsSpeechFile(message: string): boolean {
   if (mediaFileNamed.test(text)) return false;
   if (/\btext[- ]to[- ]speech\b|\btts\b/i.test(text) && makingWord.test(text) && /\b(?:file|mp3|wav|m4a|flac|ogg|opus|audio|recording)\b/i.test(text)) return true;
   if (/\b(?:voice-?over|narration|audiobook|audio\s+book)\b/i.test(text) && /\b(?:make|create|generate|produce|record|need|want)\b/i.test(text)) return true;
-  if (anAudioVersion.test(text)) return true;
+  if (anAudioVersion.test(text) || theWordsFollow.test(text)) return true;
   if (intoAnAudioFile.test(text) && (sayingVerbs.test(text) || (/\b(?:turn|convert|make|put|save|export)\b/i.test(text) && somethingToSay.test(text)))) return true;
   return false;
 }
@@ -1371,6 +1374,8 @@ export function wantsUnrealRead(message: string): boolean {
 
 const notAProjectRecord = /\b(?:grocer(?:y|ies)|shopping|errands?|chores?|homework|bucket\s+list|to-?do\s+list\s+(?:app|template))\b/i;
 const aboutProjectRecord = /\b(?:project\s+(?:notes?|record|status|log|summary)|known\s+issues?|open\s+issues?|(?:bug|issue)\s+list|what(?:'s|\s+is)\s+(?:left|done|still\s+to\s+do|next)\s+(?:on|in|for|with)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|where\s+(?:are|am)\s+(?:we|i)\s+(?:on|with|in)\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|server|mod|plugin|script)\b|(?:we|i)\s+(?:decided|chose|agreed)\s+(?:to|on|that)\b[^.?!\n]{0,80}\b(?:project|app|site|website|bot|game|server|mod|database|framework|library|api|backend|frontend|blog|shop|store|page|repo|code)\b|(?:log|record|note|write\s+down)\s+(?:a|the|this|that)\s+(?:\w+\s+){0,2}?decision|decision\s+log|(?:add|put)\s+[^.?!\n]{0,60}\s+to\s+(?:the|my|our)\s+(?:[\w-]+\s+){0,3}?(?:project(?:'s)?|app(?:'s)?)\s+(?:to-?do|todo|list|issues?|notes?))/i;
+// "For the project demo-app, note that we still need tests" says whose record it is first, then asks for the note.
+const noteForANamedProject = /\b(?:for|on|in)\s+(?:the\s+|my\s+|our\s+)?(?:project\s+[\w.-]+|(?:[\w.-]+\s+){1,3}?project)\s*[,:]?\s*(?:please\s+)?(?:note|record|log|write\s+down|remember)\b|\b(?:note|record|log|write\s+down|remember)\b[^.?!\n]{0,20}\b(?:for|on|in)\s+(?:the|my|our)\s+(?:project\s+[\w.-]+|(?:[\w-]+\s+){1,2}?project)\s*(?:that\b|[,:])/i;
 
 /**
  * Whether a request is about the state of a project - what is left to do, what is known to be wrong, what was decided -
@@ -1380,7 +1385,7 @@ const aboutProjectRecord = /\b(?:project\s+(?:notes?|record|status|log|summary)|
 export function wantsProjectNotes(message: string): boolean {
   const text = message ?? "";
   if (notAProjectRecord.test(text) || asksWhatItIs.test(text)) return false;
-  return aboutProjectRecord.test(text);
+  return aboutProjectRecord.test(text) || noteForANamedProject.test(text);
 }
 
 const packagingAsked = /\b(?:(?:zip(?:ped)?|package|bundle|archive|pack)\s+(?:up\s+)?(?:my|the|our|this|that)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game|folder|code)\b|(?:zip|package|bundle|archive)\s+(?:up\s+)?[\w./-]+\s+(?:folder|project|app|site)\b|(?:make|get|prepare)\s+(?:my|the|our)\s+(?:[\w-]+\s+){0,3}?(?:project|app|site|website|bot|game)\s+ready\s+(?:to|for)\s+(?:deploy|upload|ship|publish|hosting|release)\b|\bready\s+to\s+(?:deploy|upload)\b|(?:zip|package|bundle)\s+(?:it|this|that)\s+(?:up\s+)?(?:for|to)\b)/i;
