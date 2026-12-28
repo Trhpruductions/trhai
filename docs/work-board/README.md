@@ -2,13 +2,13 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 43 · Ready: 4 · In Progress: 6 · Blocked: 2 · Testing: 6 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 43 · Ready: 3 · In Progress: 6 · Blocked: 2 · Testing: 7 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 4 | 0 | 0 |
-| Command center | 0 of 9 | 2 | 4 | 0 |
+| Command center | 0 of 9 | 3 | 4 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
@@ -20,6 +20,7 @@
 - D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
 - Unreal inspection and the Unreal plugin have never run in an editor.
+- Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 
 ### Phase 1: Foundation
 
@@ -186,14 +187,15 @@ Online, offline, initializing, degraded, error, disabled per service, with last 
 - Verification: Check again seen updating the time.
 - Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
-#### 17. Upgrade Live Activity (Ready)
+#### 17. Upgrade Live Activity (Testing)
 
 Real events with timestamps and expandable detail.
 
 - Priority: High. Category: Dashboard. Depends on: 1.
 - Accepted when: Only events from the existing feed.
 - Tested by: Run a tool and see it.
-- Verification: not yet
+- Verification: Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.
+- Notes: Home lists what ran before this launch under "Earlier", from the service record. A finished tool is no longer shown as still running while the reply is written.
 
 #### 18. Upgrade the Tasks panel (In Progress)
 
