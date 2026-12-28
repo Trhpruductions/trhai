@@ -317,7 +317,10 @@ button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate
 
 .os-topbar-right { display: flex; align-items: center; gap: var(--os-3); flex: none; min-width: 0; }
 .os-status-cluster { display: flex; align-items: center; gap: var(--os-2); }
-.os-chip-model { max-width: 190px; overflow: hidden; text-overflow: ellipsis; text-transform: none; letter-spacing: 0.02em; }
+.os-chip-model { max-width: 190px; text-transform: none; letter-spacing: 0.02em; }
+.os-chip-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+button.os-chip { cursor: pointer; }
+button.os-chip:hover { border-color: var(--os-line-3); filter: brightness(1.15); }
 .os-bell { position: relative; }
 .os-bell-count {
   position: absolute;

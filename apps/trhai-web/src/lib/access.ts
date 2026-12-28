@@ -43,6 +43,12 @@ export function roleLabel(role: Role): string {
   return role === "owner" ? "Owner" : role === "admin" ? "Administrator" : "Member";
 }
 
+/** What the account button says under the name. The role is the service's answer, never guessed for an account. */
+export function accountRole(signedIn: boolean, view: Pick<EntitlementView, "signedIn" | "role"> | null): string {
+  if (!signedIn) return "Owner";
+  return view?.signedIn ? roleLabel(view.role) : "Signed in";
+}
+
 const lapseWords: Record<string, string> = {
   trial_ended: "Your free trial has ended.",
   license_expired: "Your license has expired.",
