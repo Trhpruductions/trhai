@@ -119,17 +119,26 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
 
 export function ModulesWidget({ expanded }: { expanded: boolean }) {
   const { modules } = useHealth();
+  const { go } = useNav();
+  const tone = { online: "ok", standby: "accent", offline: "", checking: "" } as const;
+  const ready = modules.filter((module) => module.state === "online" || module.state === "standby").length;
   return (
-    <ul className="os-modules">
-      {modules.map((module) => (
-        <li key={module.name}>
-          <span className={`os-dot ${module.state === "online" ? "ok" : module.state === "standby" ? "accent" : ""}`} aria-hidden="true" />
-          <span className="os-module-name">{module.name}</span>
-          <span className={`os-chip ${module.state === "online" ? "ok" : module.state === "standby" ? "accent" : ""}`}>{module.state}</span>
-          {expanded ? <span className="os-module-detail">{module.detail}</span> : null}
-        </li>
-      ))}
-    </ul>
+    <div className="os-modules-widget">
+      <ul className="os-modules">
+        {modules.map((module) => (
+          <li key={module.name}>
+            <button type="button" onClick={() => go(module.view)} title={`${module.detail}. Opens ${module.view === "settings" ? "Settings" : module.view[0].toUpperCase() + module.view.slice(1)}.`}>
+              <span className={`os-dot ${tone[module.state]}`} aria-hidden="true" />
+              <span className="os-module-name">{module.name}</span>
+              <span className={`os-chip ${tone[module.state]}`}>{module.state}</span>
+              {/* Why something is off is said without having to expand. */}
+              {expanded || module.state === "offline" ? <span className="os-module-detail">{module.detail}</span> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <span className="os-module-count">{modules.some((module) => module.state === "checking") ? "Checking…" : `${ready} of ${modules.length} ready`}</span>
+    </div>
   );
 }
 
