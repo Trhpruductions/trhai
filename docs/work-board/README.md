@@ -2,12 +2,12 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 43 · Ready: 4 · In Progress: 7 · Blocked: 2 · Testing: 5 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 43 · Ready: 4 · In Progress: 6 · Blocked: 2 · Testing: 6 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
-| Startup experience | 0 of 5 | 3 | 1 | 0 |
+| Startup experience | 0 of 5 | 4 | 0 | 0 |
 | Command center | 0 of 9 | 2 | 4 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
@@ -84,15 +84,15 @@ Measure what the interface costs while idle and while busy.
 
 ### Phase 2: Startup experience
 
-#### 7. Redesign the startup screen (In Progress)
+#### 7. Redesign the startup screen (Testing)
 
 A power-on screen in the AETHQORIN identity.
 
 - Priority: Critical. Category: Startup. Depends on: 5.
 - Accepted when: New screen at all window sizes, both themes, reduced motion respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Notes: Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.
+- Verification: Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.
+- Notes: Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.
 
 #### 8. Report the real startup lifecycle (Testing)
 

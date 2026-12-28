@@ -123,9 +123,9 @@
    ],
    "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "In Progress",
-   "notes": "Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
+   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed."
   },
   {
    "id": 8,
