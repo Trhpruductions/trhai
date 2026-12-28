@@ -203,9 +203,9 @@
    ],
    "acceptance": "Readable at Full HD to 4K; no overlap",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
-   "notes": "Today: left and right panel zones around the core (HomeView).",
-   "verification": ""
+   "status": "In Progress",
+   "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
+   "verification": "Seen live at 1920x1080 with a stand-in engine; 455 web tests passed."
   },
   {
    "id": 13,
@@ -220,9 +220,9 @@
    ],
    "acceptance": "Looks richer without costing more than it does now",
    "testing": "Frame-rate and motion-budget tests",
-   "status": "Backlog",
-   "notes": "CoreGL.tsx draws it today.",
-   "verification": ""
+   "status": "Testing",
+   "notes": "A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.",
+   "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed."
   },
   {
    "id": 14,
@@ -268,9 +268,9 @@
    ],
    "acceptance": "A service is healthy only if a real request succeeds",
    "testing": "Tests with services down",
-   "status": "Ready",
-   "notes": "",
-   "verification": ""
+   "status": "In Progress",
+   "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
+   "verification": "Check again seen updating the time."
   },
   {
    "id": 17,

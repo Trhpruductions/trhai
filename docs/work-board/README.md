@@ -2,13 +2,13 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 45 · Ready: 5 · In Progress: 5 · Blocked: 2 · Testing: 4 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 43 · Ready: 4 · In Progress: 7 · Blocked: 2 · Testing: 5 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 3 | 1 | 0 |
-| Command center | 0 of 9 | 1 | 2 | 0 |
+| Command center | 0 of 9 | 2 | 4 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
@@ -136,25 +136,25 @@ Smooth hand-over without restarting anything.
 
 ### Phase 3: Command center
 
-#### 12. Redesign the main dashboard (Backlog)
+#### 12. Redesign the main dashboard (In Progress)
 
 Layout, panels and atmosphere of Home.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Notes: Today: left and right panel zones around the core (HomeView).
+- Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
+- Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
-#### 13. Upgrade the holographic centerpiece (Backlog)
+#### 13. Upgrade the holographic centerpiece (Testing)
 
 Layered rings, particles and depth, within a frame budget.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5, 6.
 - Accepted when: Looks richer without costing more than it does now.
 - Tested by: Frame-rate and motion-budget tests.
-- Verification: not yet
-- Notes: CoreGL.tsx draws it today.
+- Verification: Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.
+- Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
 #### 14. Show the real AI state (Testing)
 
@@ -176,14 +176,15 @@ CPU, RAM, GPU, disk, network and uptime with history and warnings.
 - Verification: Seen live on this PC; 455 web tests passed.
 - Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
-#### 16. Upgrade Health monitoring (Ready)
+#### 16. Upgrade Health monitoring (In Progress)
 
 Online, offline, initializing, degraded, error, disabled per service, with last check.
 
 - Priority: High. Category: Monitoring. Depends on: 1.
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
-- Verification: not yet
+- Verification: Check again seen updating the time.
+- Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
 #### 17. Upgrade Live Activity (Ready)
 
