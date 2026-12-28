@@ -2,12 +2,12 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 45 · Ready: 11 · In Progress: 3 · Blocked: 2 · Testing: 0 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 45 · Ready: 8 · In Progress: 3 · Blocked: 2 · Testing: 3 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
-| Startup experience | 0 of 5 | 0 | 1 | 0 |
+| Startup experience | 0 of 5 | 3 | 1 | 0 |
 | Command center | 0 of 9 | 0 | 0 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
@@ -19,7 +19,6 @@
 - The three reference screenshots were not in the message.
 - D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
-- No retry button on the startup screen.
 - The core has no interrupted state.
 - Unreal inspection and the Unreal plugin have never run in an editor.
 
@@ -86,7 +85,7 @@ Measure what the interface costs while idle and while busy.
 
 ### Phase 2: Startup experience
 
-#### 7. Redesign the startup screen (Ready)
+#### 7. Redesign the startup screen (In Progress)
 
 A power-on screen in the AETHQORIN identity.
 
@@ -94,36 +93,37 @@ A power-on screen in the AETHQORIN identity.
 - Accepted when: New screen at all window sizes, both themes, reduced motion respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: not yet
-- Notes: Today: core, particles, wordmark, progress bar, four checks (BootScreen.tsx).
+- Notes: Tighter two-column layout that fits a short window is done; the visual redesign itself is still to do.
 
-#### 8. Report the real startup lifecycle (In Progress)
+#### 8. Report the real startup lifecycle (Testing)
 
 Waiting, initializing, running, completed, failed, degraded per real stage.
 
 - Priority: Critical. Category: Startup. Depends on: 1.
 - Accepted when: Every stage comes from a real request; failures say what is affected.
 - Tested by: Boot tests for each outcome.
-- Verification: not yet
-- Notes: Today four stages: service, model, account, tools. No voice, transcription, telemetry, scheduler or module stages yet.
+- Verification: 451 web tests and lint pass; all eight answered in an isolated running copy.
+- Notes: Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.
 
-#### 9. Add service health checks to startup (Ready)
+#### 9. Add service health checks to startup (Testing)
 
 Check voice, transcription, telemetry, scheduler and tools.
 
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Each optional service reported, never assumed.
 - Tested by: Boot tests with each one down.
-- Verification: not yet
+- Verification: Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.
+- Notes: Voice, speech recognition, hardware and scheduler checks added on the branch.
 
-#### 10. Startup failure and retry (Ready)
+#### 10. Startup failure and retry (Testing)
 
 A retry control and a plain reason when something fails.
 
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Retry reruns only what failed.
 - Tested by: Stop the service and retry.
-- Verification: not yet
-- Notes: Today it keeps trying by itself and has no retry button.
+- Verification: Covered by tests; the held screen has not been seen in the running app.
+- Notes: Try again and Continue without it, on the branch.
 
 #### 11. Startup to dashboard transition (Backlog)
 
@@ -637,7 +637,7 @@ Record verified results verified on the finished overhaul.
 - (Completed) Privacy text shown live: section 4 lists "Pushing commits", version 2026-12-11
 - (Completed) Full local check passed on the final commit; branch pushed; pull request #258 opened — build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed
 - (Completed) #258 (git push tool) merged after verify and packaged passed — merge commit 6d29826
-- (In Progress) Release 0.1.19: version, release note, release PR, tag, publish — merged (#259, both checks passed) · tag v0.1.19 pushed · release build running (about 17 min)
+- (Completed) Release 0.1.19: version, release note, release PR, tag, publish — Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file.
 - (Backlog) Real-model test of the new tools (needs your OK again right before; OBS must be closed)
 - (Blocked) Decision for you: the directive names Ollama; this app runs its own engine on purpose — Your 2026-10-02 choice was no Ollama and no API keys. I will do every tool-calling check against the app's own engine, not Ollama, unless you say otherwise.
 - (Completed) Audit D:\trhai-integration against master — found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes
@@ -646,7 +646,7 @@ Record verified results verified on the finished overhaul.
 - (Testing) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed (on the branch): a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested)
 - (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
 - (Testing) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project (on the branch): 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare
-- (In Progress) 6. Unreal read-only inspection bridge — app side committed on a branch; full local check running, then a pull request. Editor proof still needs your OK for a plugin build
+- (Testing) 6. Unreal read-only inspection bridge — App side on a branch; its full local check is finishing, then a pull request. Never run against a real editor.
 - (Blocked) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
 - (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
 - (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.
