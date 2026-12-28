@@ -125,8 +125,8 @@ export function detectProject(root: string): ProjectFacts {
     const version = typeof described?.EngineAssociation === "string" ? described.EngineAssociation : "";
     if (version) kinds.add(`Unreal ${version.slice(0, 20)}`);
     entries.add(uproject);
-    for (const module of Array.isArray(described?.Modules) ? described.Modules : []) {
-      const name = record(module).Name;
+    for (const part of Array.isArray(described?.Modules) ? described.Modules : []) {
+      const name = record(part).Name;
       if (typeof name === "string" && plainName.test(name)) entries.add(`module ${name}`);
     }
   }
