@@ -325,7 +325,9 @@ test("a weekday question is answered without the model", async () => {
   const answered = await runAssistantOrchestrator({
     mode: "general", sessionId: "clear-weekday", userMessage: "what day of the week is December 25, 2026?"
   });
-  assert.match(answered.assistantMessage, /is a Friday\./);
+  // The answer is read off the real clock, so its tense moves with the date: "is a Friday" until 25 December 2026 has passed, "was" after.  (This
+  // test said only "is" and began to fail on 26 December 2026.)
+  assert.match(answered.assistantMessage, /(?:is|was) a Friday\./);
   assert.equal(answered.strategy, "calendar");
 });
 

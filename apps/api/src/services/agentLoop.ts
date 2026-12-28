@@ -3,7 +3,7 @@ import { asksForDependencyAudit } from "./dependencyAudit.js";
 import { asksAboutDatabases, asksToChangeADatabase } from "./sqliteDatabases.js";
 import { mentionsSavedServer } from "./databaseConnections.js";
 import { PUBLIC_BRAND } from "@ascend/shared";
-import { asksAboutGit, asksForABranchChange, asksToCommit, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
+import { asksAboutGit, asksForABranchChange, asksToCommit, asksToPush, asksToStartARepository, withoutPushClaims } from "./gitTools.js";
 import {
   cardTooBusy, contextWindow, modelOptions, noReplyWithin, promptTooLong, replyTooLong, stillThinkingAfter, unfinishedWithin,
   type LocalModelConfig
@@ -590,7 +590,7 @@ const mutatingTools = new Set([
   "add_schedule", "change_schedule",
   // "Committed" said over a commit git refused, or a branch said to be made when it was not:
   // git's own outcome line is what the user needs.
-  "git_commit", "git_branch", "git_init", "change_database",
+  "git_commit", "git_branch", "git_init", "git_push", "change_database",
   // "All tests pass" said over a run that had two failures is the claim this
   // list exists to stop: the run's own line - counts, and the names that
   // failed - is what the user needs.
@@ -1894,7 +1894,7 @@ export async function runAgent(
         // which only asks: the tool that does it would be withheld from the very request for it. Likewise "read this to an mp3",
         // and "remind me to call the bank", which is a task to add (with a time in it, a one-time schedule; see wantsTodo).
         writes: !onlyAsks || wantsMediaConverted(question) || wantsImageEdited(question) || wantsSpeechFile(question) || wantsTranscript(question) || wantsTodo(question) || wantsCalendar(question) || wantsBusiness(question) || wantsGrowth(question) || wantsGameDev(question) || wantsProjectNotes(question) || wantsProjectPackaged(question) || wantsAPictureMade(question)
-          || asksToCommit(question) || asksForABranchChange(question) || asksToStartARepository(question)
+          || asksToCommit(question) || asksToPush(question) || asksForABranchChange(question) || asksToStartARepository(question)
           || asksToChangeADatabase(question),
         memory: asksToRemember(question),
         // A question does not get to scaffold a project. Decided from the
@@ -1928,7 +1928,7 @@ export async function runAgent(
         // and a video only when it mentions one.
         schedules: mentionsScheduling(question),
         // The git tools only when the request is about git; see asksAboutGit.
-        git: asksAboutGit(question),
+        git: asksAboutGit(question) || asksToPush(question),
         databases: asksAboutDatabases(question) || mentionsSavedServer(question),
         // A project's tests only when the request asks for them to be run; see asksToRunTests.
         tests: asksToRunTests(question),
@@ -2735,7 +2735,9 @@ export async function runAgent(
       // pushed, a sentence saying the work was pushed is false; git's own line stays. See withoutPushClaims.
       const gitChanged = toolsUsed.some((used) => used.ok && used.name.startsWith("git_")) && mutationResults.length > 0;
       const shellRan = toolsUsed.some((used) => used.name === "run_command");
-      const cleanedText = gitChanged && !shellRan ? withoutPushClaims(builtText) : builtText;
+      // git_push is the one that does push (and says what the remote holds afterwards), so its own success keeps the claim.
+      const pushed = toolsUsed.some((used) => used.ok && used.name === "git_push");
+      const cleanedText = gitChanged && !shellRan && !pushed ? withoutPushClaims(builtText) : builtText;
       // A change succeeded this turn, yet the reply is only a refusal — false,
       // and the opposite of what happened. Drop it so the tool's own success
       // line (appended by withMutationResults) is what the user reads.

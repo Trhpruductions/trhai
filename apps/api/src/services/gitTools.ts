@@ -7,12 +7,18 @@ import { isInsidePath } from "./machinePaths.js";
 
 // Git, for the assistant: see what changed, read the history, commit, branch.
 //
-// Five tools and no more. Nothing here pushes, pulls, resets, rebases, cleans,
-// stashes or deletes a branch: each of those either reaches another machine or
-// can throw away work, and run_command - which the owner controls with the
-// machine-access switch - is where they belong. What is here can always be
-// undone with ordinary git: a commit can be amended or reverted, a branch
-// switched back.
+// Six tools and no more. Nothing here pulls, resets, rebases, cleans, stashes or
+// deletes a branch: each of those can throw away work, and run_command - which
+// the owner controls with the machine-access switch - is where they belong. What
+// is here can always be undone with ordinary git: a commit can be amended or
+// reverted, a branch switched back.
+//
+// The one that reaches another machine is git_push (gitPush.ts), added after the
+// owner chose to allow it (2026-12-11). It is an external action, so it is held
+// for a yes that names the remote and the branch; it never forces, never deletes
+// a remote branch, never runs a program the repository names, and uses only the
+// sign-in the person's own git already has: it never asks for, reads or passes
+// a password.
 //
 // The part that needs care is that git runs programs a repository names. A
 // repository's own settings (.git/config, which is not cloned but is copied
@@ -65,7 +71,7 @@ const maxOutput = 16 * 1024 * 1024;
 export function runGit(
   cwd: string,
   args: string[],
-  options: { ceiling?: string; timeoutMs?: number } = {}
+  options: { ceiling?: string; timeoutMs?: number; env?: Record<string, string> } = {}
 ): Promise<GitRun> {
   const fullArgs = [
     "-c", "core.fsmonitor=false",
@@ -79,7 +85,7 @@ export function runGit(
   return new Promise((resolve) => {
     execFile("git", fullArgs, {
       cwd,
-      env: gitEnvironment(options.ceiling),
+      env: { ...gitEnvironment(options.ceiling), ...(options.env ?? {}) },
       timeout: options.timeoutMs ?? 60_000,
       maxBuffer: maxOutput,
       windowsHide: true,
@@ -114,7 +120,7 @@ export function gitSaid(run: GitRun): string {
   return text.length > 400 ? `${text.slice(0, 400)}...` : text || "no reason given";
 }
 
-function failureText(run: GitRun & { ok: false }): string {
+export function failureText(run: GitRun & { ok: false }): string {
   if (run.missing) return "Git is not installed on this PC (or not on the PATH), so nothing was run.";
   if (run.timedOut) return "Git did not answer within a minute and was stopped.";
   if (run.tooLarge) return "Git's answer was too large to read (over 16 MB). Ask about one file.";
@@ -174,9 +180,9 @@ export async function repositoryAt(dir: string, ceiling?: string): Promise<{ ok:
   return { ok: true, repo: { top: inCallersSpelling(dir, top), gitDir: inCallersSpelling(dir, gitDir) } };
 }
 
-type ConfigEntry = { scope: string; key: string; value: string };
+export type ConfigEntry = { scope: string; key: string; value: string };
 
-async function readConfig(top: string): Promise<ConfigEntry[]> {
+export async function readConfig(top: string): Promise<ConfigEntry[]> {
   const run = await runGit(top, ["config", "--list", "--show-scope", "--includes", "-z"]);
   if (!run.ok) return [];
   const fields = run.stdout.split("\0");
@@ -722,6 +728,20 @@ export function asksToCommit(message: string): boolean {
   if (/\bto\s+(?:your\s+|my\s+)?memory\b/i.test(text)) return false;
   return /^(?:(?:please|ok(?:ay)?|now|and|then)[\s,]+)*(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:git\s+)?commit\b/i.test(text)
     || /\b(?:make|create|do)\s+a\s+commit\b/i.test(text);
+}
+
+/**
+ * "push my changes to GitHub", "git push", "push it up": a push is the thing asked for. Not "push back on that",
+ * not "push the button", not a question about what pushing is.
+ */
+export function asksToPush(message: string): boolean {
+  const text = message ?? "";
+  if (/\bwhat\s+(?:is|does)\s+(?:a\s+)?(?:git\s+)?push\b|\bhow\s+(?:do|does|can)\b.*\bpush\b/i.test(text)) return false;
+  return /\bgit\s+push\b/i.test(text)
+    || /\bpush\s+(?:(?:it|them|that|this|my|the|our|all)\s+)?(?:[\w-]+\s+){0,3}?(?:to|up\s+to|onto)\s+(?:origin|github|gitlab|bitbucket|the\s+remote|my\s+remote|my\s+repo|the\s+repo)\b/i.test(text)
+    || /\bpush\s+(?:my|the|our)\s+(?:[\w-]+\s+){0,2}?(?:commits?|changes|branch|code|work|project|repo(?:sitory)?)\b/i.test(text)
+    || /\bpush\s+(?:it|them|that|this)\s+up\b/i.test(text)
+    || /\b(?:commit|save)\s+(?:and|then)\s+push\b/i.test(text);
 }
 
 /** "create a branch called x", "switch to the dev branch". */

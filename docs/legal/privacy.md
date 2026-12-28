@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Version 2026-11-29. In effect from 2026-11-05.*
+*Version 2026-12-11. In effect from 2026-11-05.*
 
 What AETHQORIN stores, what it sends out, how long it keeps things, and how to see or erase your information.
 
@@ -9,7 +9,7 @@ What AETHQORIN stores, what it sends out, how long it keeps things, and how to s
 > **In short:** AETHQORIN runs on your own PC. The AI that answers you runs there too. What you write, the files it reads and the answers it gives are stored on your PC, encrypted, and are not sent to TRH Development or to any AI company.
 
 - TRH Development has no server that your conversations, files or account go to, and no tracking, advertising or analytics in the app.
-- A few features contact other companies' services when you use them: a check for new versions, downloads of the engine, models and voices, web searches, web pages you ask it to read, and email you ask it to send. Section 4 lists every one, what it sends and how to stop it.
+- A few features contact other companies' services when you use them: a check for new versions, downloads of the engine, models and voices, web searches, web pages you ask it to read, email you ask it to send, and commits you ask it to push to a git remote. Section 4 lists every one, what it sends and how to stop it.
 - You can see what is stored (**Settings, Data and privacy**), copy it into a file, and erase it (**Settings, Privacy and consent**).
 - No system is perfectly secure. Section 8 says what the protection is, and what it is not.
 
@@ -62,6 +62,7 @@ AETHQORIN sends nothing about you to TRH Development. These are the only request
 | Reading a web page | When you ask AETHQORIN to read a page, or use the Browser screen. | The address you asked for is requested from that site, which sees your internet address. | Do not ask it to. |
 | Checking the internet connection (DuckDuckGo) | Only when you press Check now on the Network screen. | Your internet address. | Do not press it. |
 | Email | When you ask it to send one, if you connected an email account. | The message goes through your mail provider's server, with the account details you gave it. | Do not connect an email account, or remove it. |
+| Pushing commits (a git host such as GitHub) | When you ask it to push a project's commits and say yes to the question that names the remote and the branch. Never on its own and never in a scheduled run. | The commits go to the remote you already set up in that project, using the sign-in your own git already holds. AETHQORIN never asks for, reads or stores that password or token. The git host receives the commits and sees your internet address. | Do not ask it to push, or answer no to the question. |
 
 AETHQORIN does not use advertising, analytics, crash reporting or tracking services, and does not load fonts, scripts or images from other companies.
 
@@ -136,7 +137,7 @@ Information on your PC stays in the country the PC is in. The services in sectio
 
 ## 13. Changes to this policy
 
-This policy has a date (this version is 2026-11-29). When it changes in a way that matters, the release notes say so and, if you have an account, you are asked to read it again in **Settings, Privacy and consent**. Earlier versions are kept in the project's history.
+This policy has a date (this version is 2026-12-11). When it changes in a way that matters, the release notes say so and, if you have an account, you are asked to read it again in **Settings, Privacy and consent**. Earlier versions are kept in the project's history.
 
 ## 14. Contact
 

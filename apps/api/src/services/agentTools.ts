@@ -83,6 +83,7 @@ import { describeTranscript, parseTranscriptFormat, transcribeFile, transcriptFo
 import type { TaskItem } from "./taskListStore.js";
 import { describeTasks, findTask, maxTaskLength, sameTask, type TodoAccess } from "./todoTools.js";
 import { gitBranch, gitCommit, gitDiff, gitInit, gitLog, gitStatus, refusalForProgramSettings, repositoryAt, type Repository } from "./gitTools.js";
+import { describePushPlan, gitPush, planPush } from "./gitPush.js";
 import {
   changeDatabase, changeRefusal, describeDatabase, findDatabases, formatDescription, formatQueryResult, isSqliteFile, maxQueryRows,
   queryDatabase, splitStatements
@@ -806,6 +807,25 @@ export const toolDefinitions: ToolDefinition[] = [
           staged: { type: "boolean", description: "true for the staged changes (what will be committed)." },
           file: { type: "string", description: "Only this file's changes." },
           commit: { type: "string", description: "A commit hash, branch or HEAD~1, to show that commit's changes instead." }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "git_push",
+      description:
+        "Send the commits on the current branch of a git repository to its remote (GitHub, GitLab, a server). It is held until the user says yes to a question that names "
+        + "the remote, its address and the branch, so tell them plainly what it would send. It never forces, never deletes a remote branch and never sends uncommitted "
+        + "changes (commit first). It never asks for or handles a password: it uses the sign-in the user's own git already has, and if there is none it says so. "
+        + "Afterwards it asks the remote what it holds; report that, not a guess.",
+      parameters: {
+        type: "object",
+        properties: {
+          repository: { type: "string", description: "The project folder. Omit for the project being worked on." },
+          remote: { type: "string", description: "The remote's name, like origin. Omit to use the branch's own remote." }
         },
         required: []
       }
@@ -2274,7 +2294,7 @@ const timeTools = new Set(["current_datetime"]);
 /** Offered only when the request is about the machine's own readings; see asksAboutMachineState. */
 const statusTools = new Set(["system_status"]);
 /** Offered only when the request is about git; see asksAboutGit. */
-const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init"]);
+const gitTools = new Set(["git_status", "git_log", "git_diff", "git_commit", "git_push", "git_branch", "git_init"]);
 /** Offered only when the request is about a database; see asksAboutDatabases. */
 const databaseTools = new Set(["list_databases", "describe_database", "query_database", "change_database"]);
 /** Offered only when the request asks for something to be started; see asksToStartSomething. */
@@ -3238,8 +3258,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     // model is told what is missing and the confirmation is asked for the
     // call that would actually run.
     const values = Object.values(call.arguments ?? {});
-    const allBlank = values.length === 0
-      || values.every((value) => typeof value !== "string" || value.trim() === "");
+    // git_push with nothing in it is a whole request (push the project in hand), not a mistake.
+    const allBlank = call.name !== "git_push" && (values.length === 0
+      || values.every((value) => typeof value !== "string" || value.trim() === ""));
     if (allBlank) {
       // The wording names the tool and the argument, and says to call the
       // same tool again. The first version said "Say exactly what it should
@@ -3256,6 +3277,16 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           + `Call ${call.name} again with ${missing} filled in from the user's request. `
           + "Do not switch to a different tool."
       };
+    }
+    if (call.name === "git_push") {
+      // The question names where the commits would go, read from the repository without touching the network.
+      // If there is nowhere to push, that is the answer and nothing is held for a yes.
+      if (context.unattended) return { ok: false, content: "Nothing was pushed: this is a scheduled run with nobody watching, and a push is only ever made with the person present. Say what you would have pushed." };
+      const target = await gitTarget(call, context, "read");
+      if (!target.ok) return target;
+      const planned = await planPush(target.repo, { remote: requireString(call.arguments.remote)?.trim() || undefined });
+      if (!planned.ok) return planned;
+      return { ok: false, content: `${describeConfirmationNeeded(call.name)} ${describePushPlan(planned.plan)}`, needsConfirmation: true };
     }
     return { ok: false, content: describeConfirmationNeeded(call.name), needsConfirmation: true };
   }
@@ -5527,6 +5558,13 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const folder = gitFolder(call, context);
       if (!folder.ok) return folder;
       return gitInit(folder.dir, folder.ceiling);
+    }
+
+    case "git_push": {
+      if (context.unattended) return { ok: false, content: "Nothing was pushed: this is a scheduled run with nobody watching, and a push is only ever made with the person present." };
+      const target = await gitTarget(call, context, "read");
+      if (!target.ok) return target;
+      return gitPush(target.repo, { remote: requireString(call.arguments.remote)?.trim() || undefined });
     }
 
     case "git_status":

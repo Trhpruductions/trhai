@@ -1,6 +1,6 @@
 # How AETHQORIN uses AI
 
-*Version 2026-11-29. In effect from 2026-11-05.*
+*Version 2026-12-11. In effect from 2026-11-05.*
 
 Where the AI runs, what leaves your PC, what the AI can get wrong, and which parts are still early.
 
@@ -17,6 +17,7 @@ What you type to the assistant, the files it reads and the answers it writes are
 - **A web search**, when you ask AETHQORIN to search the web. The words searched are sent to DuckDuckGo, which sees them and your internet address.
 - **Reading a web page**, when you ask it to read one. The address you gave is requested from that site, which sees your internet address.
 - **An email or a text link**, when you ask it to send one. An email goes through the account you connected, to your email provider's server. A text opens Windows Phone Link; nothing is sent by AETHQORIN.
+- **Pushing commits**, when you ask it to push a project and say yes to the question that names the remote and the branch. The commits go to that git host (GitHub, for example) using the sign-in your own git already holds; AETHQORIN never asks for or stores that password or token, never forces a push and never pushes on its own.
 - **Opening a website or a music service**, when you ask. Your browser opens the page; AETHQORIN cannot press play or sign in for you.
 - **Downloads you start**: the engine, models, voices and tools come from GitHub, Hugging Face and similar sites. They are requests for a file; no conversation goes with them.
 

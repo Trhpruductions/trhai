@@ -80,6 +80,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   git_log: { area: "Git", title: "Git history", summary: "Lists a repository's recent commits, or the ones that changed a file." },
   git_diff: { area: "Git", title: "Git changes", summary: "Shows exactly what changed: unstaged, staged, or in one commit." },
   git_commit: { area: "Git", title: "Commit", summary: "Commits the files you name, or every change, with a message. Never pushes." },
+  git_push: { area: "Git", title: "Push", summary: "Sends your commits on the current branch to its remote, after you say yes to a question that names the remote and branch. Never forces, never handles a password, and checks the remote afterwards." },
   git_branch: { area: "Git", title: "Branches", summary: "Lists, creates and switches branches, never throwing uncommitted work away." },
   git_init: { area: "Git", title: "Start a repository", summary: "Puts a project folder under git, leaving out node_modules and .env." },
   list_databases: { area: "Databases", title: "Find databases", summary: "Finds the SQLite databases in a folder, with their sizes, and lists the database servers saved in Settings." },
@@ -157,7 +158,7 @@ export type ToolProbe = {
   pdfPrinter?: boolean;
 };
 
-const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_branch", "git_init",
+const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_push", "git_branch", "git_init",
   "list_databases", "describe_database", "query_database", "change_database"]);
 
 function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
@@ -167,6 +168,7 @@ function readinessOf(name: string, probe: ToolProbe): ToolReadiness {
       ? ready("Machine access is on, which is the permission: commands run without asking while it lasts.")
       : { state: "off", note: "Machine access is off. Switch it on below to let AETHQORIN run commands." };
   }
+  if (name === "git_push") return ready("Needs the internet and a remote you set up in the project. Uses the sign-in your own git already has; it never asks for a password.");
   if (name === "run_tests") {
     return ready(probe.machineAccess.armed
       ? "Machine access is on, which is the permission: a project's tests run without asking while it lasts."

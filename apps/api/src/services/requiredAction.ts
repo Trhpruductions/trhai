@@ -3,7 +3,7 @@ import {
   asksForGameFiles, wantsProjectNotes, wantsProjectPackaged, mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsGrowth, wantsCalendar, wantsMediaConverted, wantsImageEdited,
   wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript
 } from "./actionIntent.js";
-import { asksForABranchChange, asksToCommit, asksToStartARepository } from "./gitTools.js";
+import { asksForABranchChange, asksToCommit, asksToPush, asksToStartARepository } from "./gitTools.js";
 import { asksToChangeADatabase } from "./sqliteDatabases.js";
 import { asksToChangeASchedule } from "./scheduleChange.js";
 import { asksToRunTests } from "./testRunner.js";
@@ -50,6 +50,8 @@ export function actionAskedFor(question: string): ActionFamily | null {
   // "commit my changes" answered "Committed!" with nothing run is the failure this file exists for.
   if (asksToStartARepository(text)) return { tools: ["git_init"], lookups: [] };
   if (asksToCommit(text)) return { tools: ["git_commit"], lookups: ["git_status", "git_diff"] };
+  // "push my changes to GitHub" answered "Pushed!" with nothing run is the same failure, and a worse one.
+  if (asksToPush(text)) return { tools: ["git_push"], lookups: ["git_status", "git_log"] };
   if (asksForABranchChange(text)) return { tools: ["git_branch"], lookups: ["git_status"] };
   // A reminder that is not for the to-do list is a schedule (see wantsTodo).
   if (/\bremind\s+me\b/i.test(text) && !wantsTodo(text) && mentionsScheduling(text)) return { tools: ["add_schedule"], lookups: moment };
