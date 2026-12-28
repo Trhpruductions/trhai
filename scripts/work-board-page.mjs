@@ -49,6 +49,7 @@ h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)
 .bar{height:8px;background:rgba(128,168,255,.12);border-radius:99px;overflow:hidden;margin:10px 0 4px;display:flex}
 .bar>i{display:block;height:100%}.bar>.d{background:var(--ok)}.bar>.t{background:var(--violet)}.bar>.p{background:var(--cyan)}
 .phase{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:13px}.phase .bar{margin:4px 0}.phase .sub{text-align:right;font-variant-numeric:tabular-nums}
+.meter-note{margin:-2px 0 6px}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 4px}
 button,input{font:inherit;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:5px 12px}
 button{cursor:pointer}button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
@@ -95,6 +96,15 @@ function tick() {
     }
     el.textContent = spell(Math.max(0, Math.round(total)));
   }
+  for (const el of document.querySelectorAll("[data-until]")) {
+    const s = Math.round((Number(el.dataset.until) - Date.now()) / 1000);
+    el.textContent = s <= 0 ? "Has reset since this was read." : "Resets in " + (s >= 86400 ? Math.floor(s / 86400) + " d " + Math.floor((s % 86400) / 3600) + " h" : spell(s));
+  }
+  for (const el of document.querySelectorAll("[data-read]")) {
+    const minutes = Math.floor((Date.now() - Number(el.dataset.read)) / 60000);
+    el.textContent = minutes < 1 ? "just now" : minutes < 90 ? minutes + " minutes ago" : Math.floor(minutes / 60) + " hours ago";
+    el.classList.toggle("over", minutes >= 60);
+  }
   const quiet = Math.floor((Date.now() - Number(document.body.dataset.built)) / 60000);
   for (const el of document.querySelectorAll(".stale")) {
     el.style.display = quiet >= 30 && document.querySelector("[data-now]") ? "block" : "none";
@@ -122,7 +132,22 @@ filter(); tick(); setInterval(tick, 1000);
 scrollTo(0, Number(sessionStorage.y || 0)); addEventListener("scroll", () => { sessionStorage.y = scrollY; });
 setInterval(() => fetch(location.href, { cache: "no-store" }).then((r) => r.text()).then((t) => { const m = /data-v="(\\w+)"/.exec(t); if (m && m[1] !== document.body.dataset.v) location.reload(); }).catch(() => {}), 3000);`;
 
-export function page(board, now) {
+/** The owner's plan limits. Only what the app reports: percentages and reset times, and money for the month. */
+function usagePanel(usage) {
+  if (!usage) return "";
+  const meter = (label, percent, note) => `<div class="phase"><span>${e(label)}</span><div class="bar"><i class="p" style="width:${Math.min(100, percent)}%"></i></div><span class="sub">${percent}% used</span></div>
+<div class="sub meter-note">${note}</div>`;
+  const windows = usage.windows.map((window) => meter(window.label, window.percentUsed,
+    `<span data-until="${Date.parse(window.resetsAt)}"></span>`)).join("");
+  const month = usage.month
+    ? meter("This month, usage credits", usage.month.percentUsed,
+      `${e(usage.month.spent)} of ${e(usage.month.monthlyLimit)} ${e(usage.month.currency)} spent. Usage credits are turned ${usage.month.enabled ? "on" : "off"}.`)
+    : "";
+  return `<h2>Your Claude limits${usage.plan ? ` · ${e(usage.plan)} plan` : ""}</h2><div class="panel">${windows}${month}
+<div class="sub">Read <span data-read="${Date.parse(usage.readAt)}"></span>; it updates when I next read it. The app reports percentages, not token counts, and there is no monthly token limit: the monthly figure is money.</div></div>`;
+}
+
+export function page(board, now, usage = null) {
   const count = (status) => board.tasks.filter((task) => task.status === status).length;
   const share = (status, of) => (100 * of.filter((task) => task.status === status).length) / (of.length || 1);
   const bar = (tasks) => `<div class="bar"><i class="d" style="width:${share("Completed", tasks)}%"></i><i class="t" style="width:${share("Testing", tasks)}%"></i><i class="p" style="width:${share("In Progress", tasks)}%"></i></div>`;
@@ -157,6 +182,7 @@ ${sum.waiting.length} item${sum.waiting.length === 1 ? "" : "s"} waiting on you 
   const body = `<h1>${e(board.initiative)}</h1>
 <div class="top">${nowPanel}${leftPanel}</div>
 <div class="tiles">${tiles}</div>
+${usagePanel(usage)}
 ${bar(board.tasks)}<div class="sub">${count("Completed")} of ${board.tasks.length} completed (green) · ${count("Testing")} being tested (violet) · ${count("In Progress")} in progress (cyan)</div>
 ${waiting ? `<h2>Waiting on you</h2><div class="panel"><ul>${waiting}</ul></div>` : ""}
 <h2>Milestones</h2><div class="panel">${phases.map((phase) => `<div class="phase"><span>${e(phase.name)}</span>${bar(phase.tasks)}<span class="sub">${phase.done}/${phase.tasks.length} · ${phase.left ? `~${words(phase.left)}` : "—"}</span></div>`).join("")}</div>
