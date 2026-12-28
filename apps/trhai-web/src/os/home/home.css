@@ -251,9 +251,13 @@
 .os-todo-peek li { display: flex; gap: var(--os-2); align-items: center; font-size: var(--os-fs-sm); overflow-wrap: anywhere; }
 
 .os-upcoming { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
-.os-upcoming li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name chip" "when chip"; column-gap: var(--os-2); align-items: center; }
+.os-upcoming li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name chip" "when chip" "action action"; column-gap: var(--os-2); align-items: center; }
 .os-upcoming-name { grid-area: name; font-size: var(--os-fs-sm); color: var(--os-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.os-upcoming li > .os-faint { grid-area: when; font-size: var(--os-fs-xs); }
+.os-upcoming-note { grid-area: when; font-size: var(--os-fs-xs); color: var(--os-text-3); }
+.os-upcoming-note.warn { color: var(--os-warn); }
+.os-upcoming-action { grid-area: action; font-size: var(--os-fs-xs); color: var(--os-text-2); overflow-wrap: anywhere; }
+.os-upcoming-widget { display: grid; gap: var(--os-2); justify-items: start; }
+.os-upcoming-widget .os-upcoming { justify-self: stretch; }
 .os-upcoming .os-chip { grid-area: chip; }
 
 .os-voice-widget { display: grid; gap: var(--os-3); }
