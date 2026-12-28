@@ -1079,13 +1079,13 @@
   },
   {
    "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
-   "status": "Testing",
-   "notes": "83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test"
+   "status": "Completed",
+   "notes": "83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed."
   },
   {
    "title": "3. Permissions and machine access checked against your levels",
-   "status": "Testing",
-   "notes": "2 real holes found and fixed (on the branch): a \"yes, but change X\" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested)"
+   "status": "Completed",
+   "notes": "2 real holes found and fixed: a \"yes, but change X\" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed."
   },
   {
    "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
@@ -1094,13 +1094,13 @@
   },
   {
    "title": "5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL)",
-   "status": "Testing",
-   "notes": "new read-only tool inspect_project (on the branch): 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare"
+   "status": "Completed",
+   "notes": "new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed."
   },
   {
    "title": "6. Unreal read-only inspection bridge",
    "status": "Testing",
-   "notes": "Pull request Trhpruductions/trhai#260 is open and being checked. Never run against a real editor."
+   "notes": "Merged in Trhpruductions/trhai#260. Still to prove: the plugin building and answering from a real editor."
   },
   {
    "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
