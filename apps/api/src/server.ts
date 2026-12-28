@@ -181,7 +181,7 @@ import { lockedProtectedFiles } from "./services/protectedJson.js";
 import { dataInventory } from "./services/dataInventory.js";
 import { normalizeSessionId, resolveMemoryKey } from "./services/sessionKey.js";
 import { accessLogFormat, pathOnly } from "./services/accessLog.js";
-import { isValidUnrealBridgeSecret } from "./services/unrealBridgeAuth.js";
+import { isValidUnrealBridgeSecret } from "./services/unrealBridgeAuth.js";
 import {
   claimNextUnrealInspection,
   completeUnrealInspection,
@@ -655,7 +655,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "ascend-api" });
-  });
+  });
 
 // Authenticated, read-only Unreal Editor bridge queue.
   app.post("/v1/unreal/bridge/poll", (_req, res) => {
