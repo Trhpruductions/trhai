@@ -24,6 +24,10 @@ h4.md-h, h5.md-h, h6.md-h { font-size: 0.95rem; }
 
 .md-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .md-list li { line-height: 1.5; }
+/* Said here: the app's reset takes the bullets and numbers off every list. */
+ul.md-list { list-style: disc; }
+ol.md-list { list-style: decimal; }
+.md-list li { display: list-item; }
 
 .md-quote {
   margin: 0;

@@ -60,10 +60,8 @@ export function TopBar() {
         <h2>{current.label}</h2>
       </div>
 
-      <button type="button" className="os-search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search or run a command (Ctrl+K)">
+      <button type="button" className="os-search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search or run a command (Ctrl+K)" title="Search (Ctrl+K)">
         <Icon name="search" size={16} />
-        <span>Search, or run a command…</span>
-        <span className="os-search-keys"><kbd className="os-kbd">Ctrl</kbd><kbd className="os-kbd">K</kbd></span>
       </button>
 
       <div className="os-topbar-right">

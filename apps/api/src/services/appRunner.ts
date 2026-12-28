@@ -96,6 +96,12 @@ export function listBuiltApps(): BuiltApp[] {
  * projectFolderName: it can only ever delete a folder inside the workspace,
  * never an absolute path or one that escapes it.
  */
+/** The folder of a built app, or null for any other name: only what the Code page lists can be looked at. */
+export function builtAppFolder(name: string): string | null {
+  if (!listBuiltApps().some((entry) => entry.name === name)) return null;
+  return path.join(path.resolve(workspaceRoot()), name);
+}
+
 export function removeBuiltApp(name: string): boolean {
   const folder = projectFolderName(name);
   if (!folder) return false;

@@ -196,10 +196,11 @@
    ],
    "acceptance": "No reload, no repeated initialization",
    "testing": "Watch it in the running app",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
-   "verification": "",
-   "estimate": 15
+   "verification": "2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.",
+   "estimate": 15,
+   "spent": 14
   },
   {
    "id": 12,
@@ -461,10 +462,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.",
+   "estimate": 20,
+   "spent": 96
   },
   {
    "id": 27,
@@ -478,10 +480,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.",
+   "estimate": 20,
+   "spent": 67
   },
   {
    "id": 28,
@@ -495,10 +498,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Security limits unchanged.",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.",
+   "estimate": 20,
+   "spent": 29
   },
   {
    "id": 29,
@@ -512,10 +516,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "inspect_project (on a branch) feeds the project panel.",
-   "verification": "",
-   "estimate": 45
+   "verification": "2026-12-28: added Project details on each app (kind, code, entry, commands, tests, folders, dependencies) with one new read-only route and test; seen in the preview, plus run, preview and stop of a test app and the command log. Not on the page: git state and running builds or tests from it.",
+   "estimate": 45,
+   "spent": 119
   },
   {
    "id": 30,
@@ -529,10 +534,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.",
+   "estimate": 20,
+   "spent": 14
   },
   {
    "id": 31,
@@ -546,10 +552,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 25
+   "verification": "2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.",
+   "estimate": 25,
+   "spent": 83
   },
   {
    "id": 32,
@@ -563,10 +570,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "Bridge app side is on a branch; never run in an editor.",
-   "verification": "",
-   "estimate": 35
+   "verification": "2026-12-28: read-only panel added on the Code page (connection, project, level, selection, actor, asset, blueprint), owner-only on a shared copy, with a route test using a simulated editor. Not-connected state seen in the preview; not tried against a real editor from the panel (the same call was proven earlier from chat).",
+   "estimate": 35,
+   "spent": 93
   },
   {
    "id": 33,
@@ -580,10 +588,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 15
+   "verification": "2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.",
+   "estimate": 15,
+   "spent": 289
   },
   {
    "id": 34,
@@ -597,9 +606,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.",
    "estimate": 15
   },
   {
@@ -614,10 +623,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 15
+   "verification": "2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.",
+   "estimate": 15,
+   "spent": 25
   },
   {
    "id": 36,
@@ -632,10 +642,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
-   "estimate": 20
+   "verification": "2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.",
+   "estimate": 20,
+   "spent": 82
   },
   {
    "id": 37,
@@ -649,9 +660,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "No rule is loosened.",
-   "verification": "",
+   "verification": "2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.",
    "estimate": 35
   },
   {
@@ -1096,6 +1107,19 @@
    "verification": "Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.",
    "estimate": 10,
    "spent": 13
+  },
+  {
+   "id": 65,
+   "phase": 4,
+   "title": "One super simple chat box",
+   "description": "Owner's request: only one chat box section, made super simple.",
+   "priority": "High",
+   "category": "Interface",
+   "depends": [],
+   "acceptance": "One box to type in; the chat page is one column",
+   "testing": "web typecheck and tests; a picture of it running",
+   "status": "Testing",
+   "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon."
   }
  ],
  "knownIssues": [

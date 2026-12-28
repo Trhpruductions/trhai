@@ -40,6 +40,9 @@ function standsAlone(piece: string): boolean {
   return shape === "command" || shape === "question";
 }
 
+const asksWhat = /\b(?:ask|tell|show|explain|say|check|know|decide)\s+(?:me\s+|us\s+)?(?:what|who|whom|which|how|where|when|why|whether)\b/i;
+const questionWord = /^(?:what|who|whom|which|how|where|when|why|whether)\b/i;
+
 /** What a piece opens with, up to its first full stop, question mark or exclamation mark. */
 function firstSentence(piece: string): string {
   return piece.split(/(?<=[.!?])\s+/)[0] ?? piece;
@@ -69,6 +72,8 @@ function splitAtAnd(piece: string): string[] {
   const before = piece.slice(0, at);
   const after = piece.slice(at + joins[0][0].length);
   if (lastSentence(before).includes(",")) return [piece];
+  // "Ask me who it is for and what for": two halves of one thing to ask about, not two things to do.
+  if (asksWhat.test(lastSentence(before)) && questionWord.test(after)) return [piece];
   const halves = [tidy(before), tidy(after)];
   if (!halves.every((half) => half && standsAlone(half) && standsAlone(firstSentence(half)))) return [piece];
   return halves;

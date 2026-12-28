@@ -2,16 +2,16 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-4 of 64 tasks completed. Backlog: 31 · Ready: 2 · In Progress: 6 · Blocked: 0 · Testing: 21 · Completed: 4. Updated 2026-12-28.
+4 of 65 tasks completed. Backlog: 18 · Ready: 2 · In Progress: 6 · Blocked: 0 · Testing: 35 · Completed: 4. Updated 2026-12-28.
 
-Estimated working time left: about 30 h 31 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 16 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 3 of 8 | 0 | 2 | 0 |
-| Startup experience | 0 of 5 | 4 | 0 | 0 |
+| Startup experience | 0 of 5 | 5 | 0 | 0 |
 | Command center | 0 of 9 | 5 | 4 | 0 |
-| Global application UI | 0 of 17 | 5 | 0 | 0 |
+| Global application UI | 0 of 18 | 18 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
 | Performance | 0 of 5 | 1 | 0 | 0 |
 | Verification | 1 of 14 | 0 | 0 | 0 |
@@ -157,15 +157,15 @@ A retry control and a plain reason when something fails.
 - Time: estimated 10 m.
 - Notes: Try again and Continue without it, on the branch.
 
-#### 11. Startup to dashboard transition (Backlog)
+#### 11. Startup to dashboard transition (Testing)
 
 Smooth hand-over without restarting anything.
 
 - Priority: Medium. Category: Startup. Depends on: 7.
 - Accepted when: No reload, no repeated initialization.
 - Tested by: Watch it in the running app.
-- Verification: not yet
-- Time: estimated 15 m.
+- Verification: 2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.
+- Time: estimated 15 m, under a minute counted.
 - Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
 
 ### Phase 3: Command center
@@ -325,129 +325,139 @@ Microphone, recognition, speech, devices, audio activity.
 - Time: estimated 30 m, 1 m counted.
 - Notes: Input and output stay separate states.
 
-#### 26. Upgrade Memory (Backlog)
+#### 26. Upgrade Memory (Testing)
 
 Browse, search, sources, manage.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.
+- Time: estimated 20 m, 2 m counted.
 
-#### 27. Upgrade Files (Backlog)
+#### 27. Upgrade Files (Testing)
 
 Browse, search, view, open, processing state.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.
+- Time: estimated 20 m, 1 m counted.
 
-#### 28. Upgrade Browser (Backlog)
+#### 28. Upgrade Browser (Testing)
 
 Sessions, navigation, page information.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.
+- Time: estimated 20 m, under a minute counted.
 - Notes: Security limits unchanged.
 
-#### 29. Upgrade the Code workspace (Backlog)
+#### 29. Upgrade the Code workspace (Testing)
 
 Project, files, terminal output, builds, tests, git, health.
 
 - Priority: Critical. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 45 m.
+- Verification: 2026-12-28: added Project details on each app (kind, code, entry, commands, tests, folders, dependencies) with one new read-only route and test; seen in the preview, plus run, preview and stop of a test app and the command log. Not on the page: git state and running builds or tests from it.
+- Time: estimated 45 m, 2 m counted.
 - Notes: inspect_project (on a branch) feeds the project panel.
 
-#### 30. Upgrade Tools (Backlog)
+#### 30. Upgrade Tools (Testing)
 
 Description, availability, permission, history, errors.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.
+- Time: estimated 20 m, under a minute counted.
 
-#### 31. Upgrade Automation (Backlog)
+#### 31. Upgrade Automation (Testing)
 
 Schedules, history, enable, retry.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 25 m.
+- Verification: 2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.
+- Time: estimated 25 m, 1 m counted.
 
-#### 32. Unreal Engine panel (Backlog)
+#### 32. Unreal Engine panel (Testing)
 
 Connection, project, selection, results; read-only marked.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 35 m.
+- Verification: 2026-12-28: read-only panel added on the Code page (connection, project, level, selection, actor, asset, blueprint), owner-only on a shared copy, with a route test using a simulated editor. Not-connected state seen in the preview; not tried against a real editor from the panel (the same call was proven earlier from chat).
+- Time: estimated 35 m, 2 m counted.
 - Notes: Bridge app side is on a branch; never run in an editor.
 
-#### 33. Upgrade Business (Backlog)
+#### 33. Upgrade Business (Testing)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 15 m.
+- Verification: 2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.
+- Time: estimated 15 m, 5 m counted.
 
-#### 34. Upgrade Growth (Backlog)
-
-Layout and usability of what exists.
-
-- Priority: Low. Category: Interface. Depends on: 5.
-- Accepted when: Every control does something real; loading and error states; permissions respected.
-- Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 15 m.
-
-#### 35. Upgrade Music video (Backlog)
+#### 34. Upgrade Growth (Testing)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
+- Verification: 2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.
 - Time: estimated 15 m.
 
-#### 36. Upgrade System and Network (Backlog)
+#### 35. Upgrade Music video (Testing)
+
+Layout and usability of what exists.
+
+- Priority: Low. Category: Interface. Depends on: 5.
+- Accepted when: Every control does something real; loading and error states; permissions respected.
+- Tested by: web lint, typecheck and web tests; a picture of it running.
+- Verification: 2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.
+- Time: estimated 15 m, under a minute counted.
+
+#### 36. Upgrade System and Network (Testing)
 
 Detail pages for hardware and connections.
 
 - Priority: Medium. Category: Interface. Depends on: 5, 15.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.
+- Time: estimated 20 m, 1 m counted.
 
-#### 37. Upgrade Settings and Permissions (Backlog)
+#### 37. Upgrade Settings and Permissions (Testing)
 
 Machine access, levels and pending approvals made plain.
 
 - Priority: Critical. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: not yet
+- Verification: 2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.
 - Time: estimated 35 m.
 - Notes: No rule is loosened.
+
+#### 65. One super simple chat box (Testing)
+
+Owner's request: only one chat box section, made super simple.
+
+- Priority: High. Category: Interface. Depends on: nothing.
+- Accepted when: One box to type in; the chat page is one column.
+- Tested by: web typecheck and tests; a picture of it running.
+- Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
+- Time: not estimated.
 
 ### Phase 5: Design system
 

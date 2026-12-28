@@ -157,3 +157,13 @@ test("an answer too long for its line is given in full under the list", () => {
   assert.ok(report.includes(`Step 1 in full:\n${long}`), report);
   assert.doesNotMatch(report, /Step 2 in full/);
 });
+
+test("two things to ask about are one request, not two jobs", () => {
+  for (const request of [
+    "Make an invoice. Ask me who it is for and what for.",
+    "Help me make a game. Ask me what it is and which engine I want to use.",
+    "Log an expense in my books. Ask me what it was and how much.",
+    "tell me what changed and why"
+  ]) assert.deepEqual(planSteps(request), [], request);
+  assert.equal(planSteps("list my files and tell me what time it is").length, 2, "two jobs are still two steps");
+});

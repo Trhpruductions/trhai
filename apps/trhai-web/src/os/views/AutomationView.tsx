@@ -297,7 +297,7 @@ export function AutomationView() {
                   </ul>
                 ) : <p className="os-faint os-small">No schedule runs this flow.</p>}
                 <p className="os-faint os-small">A schedule runs the saved version, from AETHQORIN&rsquo;s service - where there is no desktop app, so checks are skipped and the run log says so.</p>
-                <button type="button" className="os-btn os-btn-sm" onClick={() => go("tasks")}><Icon name="clock" size={14} />Schedule it in Tasks</button>
+                <button type="button" className="os-btn os-btn-sm" onClick={() => go("tasks", "schedule-flow")}><Icon name="clock" size={14} />Schedule it in Tasks</button>
               </div>
             </section>
           </aside>

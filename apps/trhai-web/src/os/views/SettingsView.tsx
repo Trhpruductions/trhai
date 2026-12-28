@@ -39,6 +39,7 @@ import { useNotify } from "../state/notify";
 import { useSystem } from "../state/system";
 import { detailFromHash } from "../views";
 import "./views.css";
+import { PermissionsPanel } from "./PermissionsPanel";
 import { optionalStorage } from "../../lib/storageConsent";
 import { Waiting } from "../ui/Waiting";
 
@@ -391,7 +392,7 @@ export function SettingsView() {
                 }}
               />
               <AgentPicker active={agent} onChange={(id) => setAgent(chooseAgent(optionalStorage(), id))} />
-              <p className="os-faint os-small">Each conversation can use its own model - pick it in Chat, beside the conversation.</p>
+              <p className="os-faint os-small">Each conversation can use its own model - pick it at the top of Chat.</p>
             </>
           ) : null}
           {shownSection === "voice" ? (
@@ -404,6 +405,7 @@ export function SettingsView() {
           {shownSection === "databases" ? <DatabasesPanel /> : null}
           {shownSection === "notifications" ? <NotificationsPanel /> : null}
           {shownSection === "activity" ? <ActivityPanel /> : null}
+          {shownSection === "permissions" ? <PermissionsPanel /> : null}
           {shownSection === "data" ? <DataPanel /> : null}
           {shownSection === "privacy" ? <PrivacyPanel /> : null}
           {shownSection === "legal" ? <LegalPanel docId={isLegalDocId(subsection) ? subsection : null} onOpen={(id: LegalDocId | null) => go("settings", id ? `legal/${id}` : "legal")} /> : null}

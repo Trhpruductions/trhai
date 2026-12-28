@@ -265,6 +265,8 @@ export function MemoryView() {
       )}
     >
       <div className="os-memory-layout">
+        {/* Memories, and under them the documents; the taller side column leaves no hole this way. */}
+        <div className="os-memory-column">
         <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
             <h3 className="os-panel-title">What AETHQORIN remembers</h3>
@@ -331,6 +333,9 @@ export function MemoryView() {
           </div>
         </section>
 
+        <DocumentsPanel onChange={() => void refresh()} />
+        </div>
+
         <aside className="os-memory-side">
           <MemoryStatus
             entries={stats?.total ?? null}
@@ -390,8 +395,6 @@ export function MemoryView() {
           </section>
         </aside>
       </div>
-
-      <DocumentsPanel onChange={() => void refresh()} />
     </ViewFrame>
   );
 }
