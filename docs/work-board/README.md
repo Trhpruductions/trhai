@@ -2,13 +2,13 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-1 of 62 tasks completed. Backlog: 45 · Ready: 8 · In Progress: 3 · Blocked: 2 · Testing: 3 · Completed: 1. Updated 2026-12-28.
+1 of 62 tasks completed. Backlog: 45 · Ready: 5 · In Progress: 5 · Blocked: 2 · Testing: 4 · Completed: 1. Updated 2026-12-28.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 1 of 6 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 3 | 1 | 0 |
-| Command center | 0 of 9 | 0 | 0 | 0 |
+| Command center | 0 of 9 | 1 | 2 | 0 |
 | Global application UI | 0 of 17 | 0 | 0 | 0 |
 | Design system | 0 of 6 | 0 | 0 | 0 |
 | Performance | 0 of 5 | 0 | 0 | 1 |
@@ -19,7 +19,6 @@
 - The three reference screenshots were not in the message.
 - D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
-- The core has no interrupted state.
 - Unreal inspection and the Unreal plugin have never run in an editor.
 
 ### Phase 1: Foundation
@@ -157,25 +156,25 @@ Layered rings, particles and depth, within a frame budget.
 - Verification: not yet
 - Notes: CoreGL.tsx draws it today.
 
-#### 14. Show the real AI state (Ready)
+#### 14. Show the real AI state (Testing)
 
 Standing by, listening, thinking, executing, responding, complete, error, interrupted.
 
 - Priority: Critical. Category: Dashboard. Depends on: 1.
 - Accepted when: Each state comes from the app lifecycle and looks different.
 - Tested by: State tests and a live run.
-- Verification: not yet
-- Notes: Core has 12 states today; there is no interrupted state.
+- Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
+- Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
 
-#### 15. Upgrade System Vitals (Ready)
+#### 15. Upgrade System Vitals (In Progress)
 
 CPU, RAM, GPU, disk, network and uptime with history and warnings.
 
 - Priority: High. Category: Telemetry. Depends on: 5.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
-- Verification: not yet
-- Notes: No CPU temperature and no disk activity reading today; disk shows space.
+- Verification: Seen live on this PC; 455 web tests passed.
+- Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
 #### 16. Upgrade Health monitoring (Ready)
 
@@ -195,14 +194,15 @@ Real events with timestamps and expandable detail.
 - Tested by: Run a tool and see it.
 - Verification: not yet
 
-#### 18. Upgrade the Tasks panel (Ready)
+#### 18. Upgrade the Tasks panel (In Progress)
 
 To do, running, completed, failed, blocked.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
-- Verification: not yet
+- Verification: Seen live.
+- Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
 #### 19. Upgrade Upcoming operations (Ready)
 
@@ -646,7 +646,7 @@ Record verified results verified on the finished overhaul.
 - (Testing) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed (on the branch): a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested)
 - (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
 - (Testing) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project (on the branch): 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare
-- (Testing) 6. Unreal read-only inspection bridge — App side on a branch; its full local check is finishing, then a pull request. Never run against a real editor.
+- (Testing) 6. Unreal read-only inspection bridge — Pull request Trhpruductions/trhai#260 is open and being checked. Never run against a real editor.
 - (Blocked) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — Reproduce first, fix safely, confirm it builds and loads. Needs Unreal Editor and the project on this PC.
 - (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
 - (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.

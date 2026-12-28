@@ -236,9 +236,9 @@
    ],
    "acceptance": "Each state comes from the app lifecycle and looks different",
    "testing": "State tests and a live run",
-   "status": "Ready",
-   "notes": "Core has 12 states today; there is no interrupted state.",
-   "verification": ""
+   "status": "Testing",
+   "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
+   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed."
   },
   {
    "id": 15,
@@ -252,9 +252,9 @@
    ],
    "acceptance": "Unknown readings say unavailable; detail view opens",
    "testing": "Telemetry tests and comparison with Windows",
-   "status": "Ready",
-   "notes": "No CPU temperature and no disk activity reading today; disk shows space.",
-   "verification": ""
+   "status": "In Progress",
+   "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
+   "verification": "Seen live on this PC; 455 web tests passed."
   },
   {
    "id": 16,
@@ -300,9 +300,9 @@
    ],
    "acceptance": "Opens, details, history all from the task stores",
    "testing": "Task tests and a live run",
-   "status": "Ready",
-   "notes": "",
-   "verification": ""
+   "status": "In Progress",
+   "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
+   "verification": "Seen live."
   },
   {
    "id": 19,
@@ -989,7 +989,6 @@
   "The three reference screenshots were not in the message.",
   "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
   "No CPU temperature or disk activity reading yet.",
-  "The core has no interrupted state.",
   "Unreal inspection and the Unreal plugin have never run in an editor."
  ],
  "earlier": [
@@ -1101,7 +1100,7 @@
   {
    "title": "6. Unreal read-only inspection bridge",
    "status": "Testing",
-   "notes": "App side on a branch; its full local check is finishing, then a pull request. Never run against a real editor."
+   "notes": "Pull request Trhpruductions/trhai#260 is open and being checked. Never run against a real editor."
   },
   {
    "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
