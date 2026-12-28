@@ -576,6 +576,8 @@ select.os-input { color-scheme: dark; }
 
 .os-chat .os-view-head { position: sticky; top: 0; z-index: 2; padding: var(--os-3) 0; margin-top: calc(-1 * var(--os-3)); background: linear-gradient(180deg, var(--os-bg) 70%, transparent); }
 .os-transcript { display: grid; gap: var(--os-5); width: min(900px, 100%); margin: 0 auto; padding-bottom: var(--os-6); }
+.os-chat-running { margin: 0; }
+.os-chat-jump { position: sticky; bottom: var(--os-3); justify-self: center; background: var(--os-bg); }
 .os-chat-empty { padding-top: 10vh; }
 .os-chat-empty .os-starters { margin-top: var(--os-3); }
 
