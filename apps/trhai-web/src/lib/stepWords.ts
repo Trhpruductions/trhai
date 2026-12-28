@@ -46,6 +46,7 @@ const sentences: Record<string, string> = {
   project_notes: "Updating the project notes",
   package_project: "Packaging the project",
   unreal_inspect: "Looking at Unreal Editor",
+  inspect_project: "Looking through the project",
   speak_to_file: "Turning text into audio",
   transcribe_file: "Transcribing the recording",
   plan_app: "Planning the app",

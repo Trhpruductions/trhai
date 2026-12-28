@@ -1396,6 +1396,28 @@ export function wantsProjectPackaged(message: string): boolean {
   return packagingAsked.test(text);
 }
 
+const projectInspection = new RegExp([
+  // "what kind of project is shop-app", "what type of codebase is this"
+  "\\bwhat\\s+(?:kind|type|sort)\\s+of\\s+(?:project|app|application|code\\s*base|repo(?:sitory)?)\\b",
+  // "detect the project", "analyse this codebase", "scan my repo"
+  "\\b(?:detect|identify|analy[sz]e|inspect|scan|examine)\\s+(?:my|the|this|that|our)\\s+(?:[\\w-]+\\s+){0,3}?(?:project|code\\s*base|repo(?:sitory)?)\\b",
+  // "how do I build shop-app", "what's the test command for the bot"
+  "\\b(?:what(?:'s|\\s+is|\\s+are)|how\\s+(?:do|would|can)\\s+(?:i|you|we))\\b[^.?!\\n]{0,40}\\b(?:build|test|start|run)\\s+(?:command|script)s?\\b",
+  "\\bhow\\s+(?:do|would|can)\\s+(?:i|you|we)\\s+(?:build|test)\\s+(?:my|the|this|our)\\s+(?:[\\w-]+\\s+){0,3}?(?:project|app|site|bot|game|repo)\\b",
+  // "where does the shop app start", "entry points of this repo"
+  "\\bentry\\s+points?\\b[^.?!\\n]{0,40}\\b(?:project|app|repo|code)\\b",
+  // "what is the shop project built with"
+  "\\bwhat\\s+(?:is|does)\\b[^.?!\\n]{0,40}\\b(?:project|app|repo|code\\s*base)\\s+(?:built|made|written|use)\\b"
+].join("|"), "i");
+
+/**
+ * Whether the request asks what a project is: its kind, where it starts, how it is built and tested. Reading only;
+ * not what is left to do on it (wantsProjectNotes), and not an order to build or run it.
+ */
+export function wantsProjectInspected(message: string): boolean {
+  return projectInspection.test(message ?? "");
+}
+
 /** A request that plainly asks for the game's files - the design document or a project - so a reply alone is not enough. */
 export function asksForGameFiles(message: string): boolean {
   const text = message ?? "";

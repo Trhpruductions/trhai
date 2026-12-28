@@ -50,6 +50,7 @@ import { readLocalModelConfig, stoppedBeforeFinishing } from "./localModel.js";
 import { describeTelemetry, readFreeSpace, readGpuHeadroom, readTelemetry, readTopMemoryPrograms } from "./systemTelemetry.js";
 import { unrealInspectionScopes, type UnrealInspectionRequest, type UnrealInspectionScope } from "./unrealInspectionQueue.js";
 import { fetchWebPage } from "./webFetch.js";
+import { describeProject, detectProject } from "./projectDetect.js";
 import { webSearch } from "./webSearch.js";
 import { noteReading, noteSources } from "./agentActivity.js";
 import { renderMockupPrompt, extractRendering, findRenderFault, saveRendering, inferKind, type RenderKind } from "./renderMockup.js";
@@ -1678,6 +1679,24 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "inspect_project",
+      description:
+        "Reads a project's folder and says what it is: its kind (Node, React, Next.js, Python, C++, C#, Unreal, Godot, web page and others), "
+        + "where it starts, its package manager and dependencies, the commands that build and test it, its settings files and folders. "
+        + "Use it before building, testing or changing a project you have not looked at. It only reads: nothing is run or changed. "
+        + "Report only what it says; if a command is not declared, say so instead of making one up.",
+      parameters: {
+        type: "object",
+        properties: {
+          project: { type: "string", description: "The project's folder, for example shop-app." }
+        },
+        required: ["project"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "unreal_inspect",
       description:
         "Reads information from the currently connected Unreal Editor. This tool is strictly read-only: it cannot edit assets, Blueprints, actors, levels, project files, or run commands. "
@@ -2282,6 +2301,9 @@ const businessTools = new Set<string>(businessToolNames);
 const growthTools = new Set<string>(growthToolNames);
 /** Offered when the request is about making a game with the person; see wantsGameDev. */
 const gameDevTools = new Set<string>(gameToolNames);
+/** Offered when the request asks what a project is or how it is built; see wantsProjectInspected. */
+const inspectionTools = new Set<string>(["inspect_project"]);
+
 /** Offered only for read-only Unreal Editor inspection requests; never enables project changes. */
 const unrealReadTools = new Set<string>(["unreal_inspect"]);
 /** Offered when the request is to put a project into one zip to upload or send; see wantsProjectPackaged. */
@@ -2367,7 +2389,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; unrealRead?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; unrealRead?: boolean; inspection?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2392,6 +2414,7 @@ export function availableTools(
   const allowGrowth = options.growth ?? true;
   const allowGameDev = options.gameDev ?? true;
   const allowUnrealRead = options.unrealRead ?? true;
+  const allowInspection = options.inspection ?? true;
   const allowProjectNotes = options.projectNotes ?? true;
   const allowPackaging = options.packaging ?? true;
   const allowImageEdits = options.pictureEdits ?? true;
@@ -2442,6 +2465,8 @@ export function availableTools(
     if (!allowGameDev && gameDevTools.has(name)) return false;
     // Unreal Editor inspection is separate from game-project planning and is read-only.
     if (!allowUnrealRead && unrealReadTools.has(name)) return false;
+    // What a project is, only when that is asked; see wantsProjectInspected.
+    if (!allowInspection && inspectionTools.has(name)) return false;
     // The project record only when the request is about where a project stands; see wantsProjectNotes.
     if (!allowProjectNotes && projectNotesTools.has(name)) return false;
     // Packaging only when the request is to put a project into one file; see wantsProjectPackaged.
@@ -5260,6 +5285,17 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       return context.calendar.remove(found.event.id)
         ? { ok: true, content: `Removed from your calendar: ${eventWhen(found.event)}: ${found.event.title}` }
         : { ok: false, content: "The event could not be removed, so it is still on the calendar." };
+    }
+    case "inspect_project": {
+      const granted = commandsArmed() && !context.unattended;
+      const given = requireString(call.arguments.project ?? call.arguments.folder) ?? activeProject(context.sessionId) ?? "";
+      if (!given) return { ok: false, content: "inspect_project needs the project's folder, in project." };
+      const source = resolveForAccess(given, { granted, intent: "read", insideWorkspace: resolveInWorkspace });
+      if (!source.ok) return { ok: false, content: source.reason };
+      if (!existsSync(source.path) || !statSync(source.path).isDirectory()) {
+        return { ok: false, content: `There is no folder called ${given}, so there is nothing to look at.` };
+      }
+      return { ok: true, content: describeProject(given, detectProject(source.path)), path: source.path };
     }
     case "package_project": {
       const granted = commandsArmed() && !context.unattended;

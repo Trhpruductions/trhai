@@ -30,7 +30,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -2059,6 +2059,8 @@ export async function runAgent(
         // A game made with the person - the design document, a first project, the next step - when the request is about it; see wantsGameDev.
         gameDev: wantsGameDev(question),
         unrealRead: wantsUnrealRead(question),
+        // What a project is and how it is built, when that is asked; see wantsProjectInspected.
+        inspection: wantsProjectInspected(question),
         // A project's record - what is left, what is broken, what was decided - when the request is about it; see wantsProjectNotes.
         projectNotes: wantsProjectNotes(question),
         // One zip of a project to upload or send, when the request is for it; see wantsProjectPackaged.

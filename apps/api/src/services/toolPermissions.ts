@@ -142,6 +142,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   game_project: 2,
   // Unreal Editor inspection is read-only: it observes the editor and never changes the project.
   unreal_inspect: 1,
+  // Reads a project's folder to say what it is and how it is built; nothing is run or written.
+  inspect_project: 1,
   // The project record: a small JSON file in the project's own folder; a line taken off a list is the person's decision.
   project_notes: 2,
   // Packaging reads a project and writes one new zip into the workspace's exports folder, never over a file: level 2.

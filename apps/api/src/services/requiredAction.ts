@@ -1,7 +1,7 @@
 import { PUBLIC_BRAND } from "@ascend/shared";
 import {
   asksForGameFiles, wantsProjectNotes, wantsProjectPackaged, mentionsScheduling, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsBusiness, wantsGrowth, wantsCalendar, wantsMediaConverted, wantsImageEdited,
-  wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript, wantsUnrealRead
+  wantsAPictureMade, wantsSpeechFile, wantsTodo, wantsTranscript, wantsUnrealRead, wantsProjectInspected
 } from "./actionIntent.js";
 import { asksForABranchChange, asksToCommit, asksToPush, asksToStartARepository } from "./gitTools.js";
 import { asksToChangeADatabase } from "./sqliteDatabases.js";
@@ -58,6 +58,8 @@ export function actionAskedFor(question: string): ActionFamily | null {
   if (wantsCalendar(text)) return { tools: ["list_events", "add_event", "remove_event"], lookups: moment };
   // "What is selected in Unreal?" answered from memory is a made-up editor.
   if (wantsUnrealRead(text)) return { tools: ["unreal_inspect"], lookups: [] };
+  // "How do I build shop-app?" answered from memory invents a command the project does not have.
+  if (wantsProjectInspected(text)) return { tools: ["inspect_project"], lookups: ["list_files"] };
   if (wantsGrowth(text)) return { tools: ["manage_goals", "study_cards", "career_log"], lookups: moment };
   // "write me a game design document" answered in the reply leaves no file, and no record to carry on from.
   if (asksForGameFiles(text)) return { tools: ["game_project"], lookups: ["list_files"] };
