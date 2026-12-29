@@ -89,6 +89,7 @@ export function VoiceView() {
             <p className="os-dim">
               {!mic.supported ? "This browser exposes no microphone."
                 : mic.error ? mic.error
+                  : mic.transcribing ? "Turning your recording into words, on this PC."
                   : paused ? "Paused. Say resume, or press the microphone, to carry on."
                     : handsFree ? (setup.interrupt
                       ? "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and stops talking if you talk over it."
