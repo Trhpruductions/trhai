@@ -63,7 +63,8 @@
    "status": "In Progress",
    "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
    "verification": "",
-   "estimate": 10
+   "estimate": 10,
+   "since": "2026-12-29T01:02:50.067Z"
   },
   {
    "id": 4,
@@ -111,10 +112,11 @@
    ],
    "acceptance": "Numbers for CPU, GPU and memory per screen",
    "testing": "Measured on this PC at below-normal priority",
-   "status": "Ready",
+   "status": "In Progress",
    "notes": "Existing guards: motion-budget and frame-rate tests.",
    "verification": "",
-   "estimate": 25
+   "estimate": 25,
+   "spent": 1029
   },
   {
    "id": 7,
@@ -786,9 +788,9 @@
    ],
    "acceptance": "Idle cost lower or equal to today",
    "testing": "motion-budget tests and measurement",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.",
    "estimate": 20
   },
   {
@@ -821,9 +823,9 @@
    ],
    "acceptance": "Fewer redraws when idle",
    "testing": "Profiler",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.",
    "estimate": 20
   },
   {
@@ -838,10 +840,11 @@
    ],
    "acceptance": "Flat memory over an hour",
    "testing": "Measured",
-   "status": "Backlog",
+   "status": "In Progress",
    "notes": "",
    "verification": "",
-   "estimate": 20
+   "estimate": 20,
+   "spent": 9
   },
   {
    "id": 48,

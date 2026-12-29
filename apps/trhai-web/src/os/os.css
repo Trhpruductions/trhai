@@ -208,9 +208,8 @@
   align-content: start;
   animation: os-enter var(--os-slow) var(--os-ease) both;
 }
-/* Controls that came from before the shell (account, assistant, voice, machine access) take the shell's
+/* Controls that came from before the shell (assistant, voice, machine access) take the shell's
    shape. Inside .os only: the sign-in and setup screens keep their own. */
-.os .account-button,
 .os .persona-select,
 .os .voicepick-select,
 .os .voicepick-preview,

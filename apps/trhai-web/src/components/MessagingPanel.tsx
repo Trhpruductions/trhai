@@ -130,7 +130,7 @@ export function MessagingPanel() {
           {status.texts.phoneLink === "linked" ? (
             <div className="account-actions" role="radiogroup" aria-label="The phone linked in Phone Link">
               {phoneChoices.map((choice, index) => (
-                <button key={choice.id} type="button" className={`account-button${phone === choice.id ? " primary" : ""}`}
+                <button key={choice.id} type="button" className={`os-btn${phone === choice.id ? " on" : ""}`}
                   role="radio" aria-checked={phone === choice.id} tabIndex={radioTabIndex(phoneChoices.findIndex((other) => other.id === phone), index)}
                   disabled={busy} onClick={() => void choosePhone(choice.id)}
                   onKeyDown={(event) => moveRadio(event, phoneChoices.length, index, (next) => void choosePhone(phoneChoices[next].id))}>
@@ -149,11 +149,11 @@ export function MessagingPanel() {
                 </p>
               </div>
               <div className="account-actions">
-                <button type="button" className="account-button primary" disabled={busy} onClick={() => void sendTest()}>
+                <button type="button" className="os-btn os-btn-primary" disabled={busy} onClick={() => void sendTest()}>
                   {busy ? "Working…" : "Send a test email"}
                 </button>
-                <button type="button" className="account-button" disabled={busy} onClick={startEditing}>Change</button>
-                <button type="button" className="account-button danger" disabled={busy} onClick={() => void remove()}>Remove</button>
+                <button type="button" className="os-btn" disabled={busy} onClick={startEditing}>Change</button>
+                <button type="button" className="os-btn os-btn-danger" disabled={busy} onClick={() => void remove()}>Remove</button>
               </div>
             </>
           ) : editing ? (
@@ -189,10 +189,10 @@ export function MessagingPanel() {
                   placeholder="Your name" onChange={(event) => setFromName(event.target.value)} />
               </label>
               <div className="account-actions">
-                <button type="submit" className="account-button primary" disabled={busy || !address.trim()}>
+                <button type="submit" className="os-btn os-btn-primary" disabled={busy || !address.trim()}>
                   {busy ? "Saving…" : "Save"}
                 </button>
-                <button type="button" className="account-button" disabled={busy} onClick={() => { setEditing(false); setNote(null); }}>
+                <button type="button" className="os-btn" disabled={busy} onClick={() => { setEditing(false); setNote(null); }}>
                   Cancel
                 </button>
               </div>
@@ -207,7 +207,7 @@ export function MessagingPanel() {
                 </p>
               </div>
               <div className="account-actions">
-                <button type="button" className="account-button primary" onClick={startEditing}>Add your email account</button>
+                <button type="button" className="os-btn os-btn-primary" onClick={startEditing}>Add your email account</button>
               </div>
             </>
           )}

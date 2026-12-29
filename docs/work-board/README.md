@@ -2,18 +2,18 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-6 of 65 tasks completed. Backlog: 7 · Ready: 2 · In Progress: 2 · Blocked: 0 · Testing: 48 · Completed: 6. Updated 2026-12-28.
+6 of 65 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 4 · Blocked: 0 · Testing: 50 · Completed: 6. Updated 2026-12-28.
 
-Estimated working time left: about 30 h 01 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 44 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Foundation | 3 of 8 | 0 | 2 | 0 |
+| Foundation | 3 of 8 | 0 | 3 | 0 |
 | Startup experience | 0 of 5 | 5 | 0 | 0 |
 | Command center | 0 of 9 | 9 | 0 | 0 |
 | Global application UI | 0 of 18 | 18 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
-| Performance | 0 of 5 | 2 | 0 | 0 |
+| Performance | 0 of 5 | 4 | 1 | 0 |
 | Verification | 3 of 14 | 8 | 0 | 0 |
 
 ### Known issues
@@ -56,7 +56,7 @@ List every page, what it is backed by, and what is missing.
 - Accepted when: Every page listed with its data source and gaps.
 - Tested by: Open each page.
 - Verification: not yet
-- Time: estimated 10 m.
+- Time: estimated 10 m, under a minute counted.
 - Notes: 18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.
 
 #### 4. Audit the design system (Ready)
@@ -80,7 +80,7 @@ Decide the shared tokens and components the redesign builds on.
 - Verification: not yet
 - Time: estimated 15 m.
 
-#### 6. Find performance bottlenecks (Ready)
+#### 6. Find performance bottlenecks (In Progress)
 
 Measure what the interface costs while idle and while busy.
 
@@ -88,7 +88,7 @@ Measure what the interface costs while idle and while busy.
 - Accepted when: Numbers for CPU, GPU and memory per screen.
 - Tested by: Measured on this PC at below-normal priority.
 - Verification: not yet
-- Time: estimated 25 m.
+- Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
 #### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
@@ -525,14 +525,14 @@ Consistent on every page.
 
 ### Phase 6: Performance
 
-#### 44. Optimize animations (Backlog)
+#### 44. Optimize animations (Testing)
 
 Pause when hidden; reduce when busy.
 
 - Priority: High. Category: Performance. Depends on: 6, 13.
 - Accepted when: Idle cost lower or equal to today.
 - Tested by: motion-budget tests and measurement.
-- Verification: not yet
+- Verification: 2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.
 - Time: estimated 20 m.
 
 #### 45. Optimize telemetry updates (Testing)
@@ -545,17 +545,17 @@ No repeated polling.
 - Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.
 - Time: estimated 15 m.
 
-#### 46. Reduce rendering (Backlog)
+#### 46. Reduce rendering (Testing)
 
 Panels redraw only when their data changes.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Fewer redraws when idle.
 - Tested by: Profiler.
-- Verification: not yet
+- Verification: 2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.
 - Time: estimated 20 m.
 
-#### 47. Memory efficiency (Backlog)
+#### 47. Memory efficiency (In Progress)
 
 No growth over a long session.
 
@@ -563,7 +563,7 @@ No growth over a long session.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
 - Verification: not yet
-- Time: estimated 20 m.
+- Time: estimated 20 m, under a minute counted.
 
 #### 48. Performance under AI load (Testing)
 

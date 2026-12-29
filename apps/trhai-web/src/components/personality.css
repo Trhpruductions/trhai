@@ -75,16 +75,6 @@
 .account-name { margin: 0; font-size: 14px; color: var(--text); }
 .account-email { margin: 2px 0 0; font-size: 12px; color: var(--text-faint); font-family: var(--font-mono); }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.account-button {
-  padding: 7px 12px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--line-subtle); background: rgba(56, 208, 255, 0.05);
-  color: var(--text); font: inherit; font-size: 12.5px;
-  transition: border-color var(--fast, 120ms) ease, background var(--fast, 120ms) ease;
-}
-.account-button:hover:not(:disabled) { border-color: var(--accent); background: rgba(56, 208, 255, 0.1); }
-.account-button:disabled { opacity: 0.5; cursor: not-allowed; }
-.account-button.primary { border-color: rgba(56, 208, 255, 0.55); color: var(--accent-strong, #8be9ff); }
-.account-button.danger:hover:not(:disabled) { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.1); color: #ffc9c9; }
 .account-form { display: grid; gap: 8px; }
 .account-field { display: grid; gap: 4px; min-width: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
 .account-field input {

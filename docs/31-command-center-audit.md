@@ -42,7 +42,7 @@ here was read from the code or measured in a built copy of the web app; nothing 
 | Projects | project records | not in the directive's page list; kept |
 | System | runtime, operations, model memory | none known |
 | Network | connections and a reachability check | none known |
-| Settings | accounts, assistant, permissions, privacy, updates | some panels keep the older button style |
+| Settings | accounts, assistant, permissions, privacy, updates | none known |
 
 ## The design system
 
@@ -55,8 +55,9 @@ Where it differs:
   `components/personality.css` 16, `app/globals.css` 7, `os/shell/shell.css` 7,
   `components/commands.css` 6, `liveops.css` and `subsystems.css` 5 each.
 - **Corners set by hand.** 6px (23 places), 4px (17), 2px (11), 3px (8), 10px, 8px, 7px.
-- **Two button families.** The pages use `os-btn`. `account-button` is still used in the
-  account, databases, documents and messaging panels, and `gate-primary` on the sign-in screen.
+- **Buttons.** One family, `os-btn`. The account, databases, documents and messaging panels had
+  their own (`account-button`); they were moved over during this audit. The sign-in screen keeps
+  its single large button (`gate-primary`).
 - **Light theme** is a separate override file (`os/light.css`, 235 lines) over the dark one.
 - Two stylesheets that nothing loaded (`app/dash.css`, `app/trhai.css`, 2,233 lines) were
   removed during this audit.
@@ -65,5 +66,4 @@ Where it differs:
 
 Use the `--os-*` tokens in `os/os.css` and the `os-` parts (panel, button, chip, view header,
 empty state). New work adds no new colours, sizes or button families. The three leftovers to
-move over, in order: the four Settings panels to `os-btn`, the hand-set corners to the four
-tokens, then the sign-in screen's sizes (it is seen rarely and works).
+move over, in order: the hand-set corners to the four tokens, then the sign-in screen's sizes (it is seen rarely and works).

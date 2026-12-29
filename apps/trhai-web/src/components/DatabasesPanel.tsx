@@ -97,14 +97,14 @@ export function DatabasesPanel() {
                     </p>
                   </div>
                   <div className="account-actions">
-                    <button type="button" className="account-button primary" disabled={busy} onClick={() => void test(server)}>
+                    <button type="button" className="os-btn os-btn-primary" disabled={busy} onClick={() => void test(server)}>
                       {busy ? "Working…" : "Test"}
                     </button>
-                    <button type="button" className="account-button" disabled={busy}
+                    <button type="button" className="os-btn" disabled={busy}
                       onClick={() => { setNote(null); setEditing({ existing: true, form: formFor(server) }); }}>
                       Change
                     </button>
-                    <button type="button" className="account-button danger" disabled={busy} onClick={() => void remove(server)}>Remove</button>
+                    <button type="button" className="os-btn os-btn-danger" disabled={busy} onClick={() => void remove(server)}>Remove</button>
                   </div>
                 </li>
               ))}
@@ -150,11 +150,11 @@ export function DatabasesPanel() {
                 <span>Encrypt the connection (for a server on another network)</span>
               </label>
               <div className="account-actions">
-                <button type="submit" className="account-button primary"
+                <button type="submit" className="os-btn os-btn-primary"
                   disabled={busy || !editing.form.name.trim() || !editing.form.host.trim() || !editing.form.user.trim()}>
                   {busy ? "Saving…" : "Save"}
                 </button>
-                <button type="button" className="account-button" disabled={busy} onClick={() => { setEditing(null); setNote(null); }}>
+                <button type="button" className="os-btn" disabled={busy} onClick={() => { setEditing(null); setNote(null); }}>
                   Cancel
                 </button>
               </div>
@@ -162,7 +162,7 @@ export function DatabasesPanel() {
             </form>
           ) : (
             <div className="account-actions">
-              <button type="button" className="account-button primary" onClick={() => { setNote(null); setEditing({ existing: false, form: emptyServerForm }); }}>
+              <button type="button" className="os-btn os-btn-primary" onClick={() => { setNote(null); setEditing({ existing: false, form: emptyServerForm }); }}>
                 Add a database server
               </button>
             </div>
