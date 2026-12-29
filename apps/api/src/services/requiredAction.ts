@@ -6,7 +6,7 @@ import {
 import { asksForABranchChange, asksToCommit, asksToPush, asksToStartARepository } from "./gitTools.js";
 import { asksToChangeADatabase } from "./sqliteDatabases.js";
 import { asksToChangeASchedule } from "./scheduleChange.js";
-import { asksToRunTests } from "./testRunner.js";
+import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
 import { asksForDependencyAudit } from "./dependencyAudit.js";
 
 // When a request plainly asks for one kind of thing to be done, that thing gets done.
@@ -42,7 +42,8 @@ const moment = ["current_datetime"];
 export function actionAskedFor(question: string): ActionFamily | null {
   const text = question ?? "";
   // "run the tests" with run_command and an exit code left in reach was answered from memory of the code.
-  if (asksToRunTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
+  // Only when that is all it asks: held to run_tests, "add a pause, then run the tests" had no way to add anything.
+  if (asksToRunTests(text) && !asksForMoreThanTests(text)) return { tools: ["run_tests"], lookups: ["list_files"] };
   // "are my app's packages safe?" answered from what the model remembers of old advisories is a guess.
   if (asksForDependencyAudit(text)) return { tools: ["audit_dependencies"], lookups: ["list_files"] };
   // "move my water reminder to 10" is a change to the one there is: add_schedule made a second.

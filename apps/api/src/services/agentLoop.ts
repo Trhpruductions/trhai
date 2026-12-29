@@ -30,12 +30,12 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
-import { asksAboutMachineState, asksForAReading, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
 import { changesSomething } from "./toolPermissions.js";
-import { describeWorkspace, summariseWorkspace } from "./projectContext.js";
+import { describeWorkspace, summariseWorkspace, workspaceFolderNames } from "./projectContext.js";
 import { resolvePlaceReference } from "./placeReference.js";
 import { placeholderIn } from "./fileEdit.js";
 import { withoutHandlingRemarks } from "./handlingRemarks.js";
@@ -1696,7 +1696,12 @@ export async function runAgent(
   // Deterministic, so it can be regression-tested. Asking a model to classify
   // the request would put the same unreliability that causes the bug in charge
   // of detecting it.
-  const intent = classifyIntent(question);
+  let intent = classifyIntent(question);
+  // An order to change a project that is here is work to do, whether or not it names a file.
+  const changing = intent.action ? null : asksToChangeAProject(question, workspaceFolderNames());
+  if (changing) {
+    intent = { action: true, kind: "write", hasTarget: true, reason: `orders a change to ${changing}`, expects: ["edit_file", "write_file", "change_app"] };
+  }
   if (process.env.ASSIST_DEBUG) {
     console.log(`[agent] question=${JSON.stringify(question.slice(0, 400))} intent=${JSON.stringify(intent)} impliedFile=${JSON.stringify(context.impliedFile ?? null)} there=${JSON.stringify(place?.place ?? null)}`);
   }

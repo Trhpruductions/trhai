@@ -1,3 +1,4 @@
+import { asksWhatItChanged, noteTurn, whatItChanged } from "./changeReport.js";
 import { recordActivity } from "./activityRecord.js";
 import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
@@ -16,7 +17,7 @@ import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { workspaceRoot } from "./workspace.js";
 import { readdirSync } from "node:fs";
-import { asksToRunTests } from "./testRunner.js";
+import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -256,6 +257,21 @@ export type OrchestratorResult = {
 const modelRouter = new ModelRouter();
 
 export async function runAssistantOrchestrator(
+  input: OrchestratorInput
+): Promise<OrchestratorResult> {
+  const sessionId = input.sessionId;
+  // "Did you actually change any files?" is answered from the record of what was written; see changeReport.ts.
+  if (sessionId && asksWhatItChanged(input.userMessage)) {
+    const report = whatItChanged(sessionId);
+    if (report) return deterministicResult(input.userMessage, report, "record");
+  }
+  const startedAt = Date.now();
+  const result = await answerTurn(input);
+  if (sessionId) noteTurn(sessionId, startedAt, (result.toolsUsed ?? []).map((used) => (typeof used === "string" ? used : used.name)));
+  return result;
+}
+
+async function answerTurn(
   input: OrchestratorInput
 ): Promise<OrchestratorResult> {
   // An affirmative answers the offer that is actually standing, or it is
@@ -1040,7 +1056,7 @@ async function resolveRunTests(
     clearPendingConfirmation(sessionId);
     return deterministicResult(effectiveMessage, "Not run. No tests were started.", "tests");
   }
-  if (!asksToRunTests(effectiveMessage)) return null;
+  if (!asksToRunTests(effectiveMessage) || asksForMoreThanTests(effectiveMessage)) return null;
 
   // Which project: a workspace folder the request names in full, or - only for
   // a bare "run the tests" - the one worked on most recently. Anything else
