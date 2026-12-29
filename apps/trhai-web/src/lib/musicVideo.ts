@@ -146,6 +146,7 @@ export function hasExtension(fileName: string, extensions: string[]): boolean {
 }
 
 /** The address a finished video, or its thumbnail, is played from; with the media pass where one is needed. */
+// Every element that shows one of these asks in CORS mode (crossOrigin="anonymous"): see media-elements.test.ts.
 export const mediaUrl = (path: string, pass?: string | null) => withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(path)}`, pass);
 
 export type VideoRequest = {

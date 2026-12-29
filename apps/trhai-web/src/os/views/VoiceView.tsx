@@ -96,6 +96,8 @@ export function VoiceView() {
                       : "Hands-free is on: just talk. AETHQORIN sends each sentence when you pause, and never listens while it speaks.")
                       : setup.pushToTalk ? (mic.listening ? "Listening while you hold. Let go to send." : "Hold the button, or Alt+M, while you speak. Let go to send.")
                         : mic.listening ? "Speak, then press the button again - or pause - to send."
+                          : talking ? "Reading the reply aloud."
+                          : busy ? "Working on your answer."
                           : "Press the button and speak. Your voice is transcribed on this PC and never uploaded."}
             </p>
           </div>

@@ -323,7 +323,7 @@ export function MusicVideoView() {
 
             {!running && shownEntry ? (
               <div className="os-mv-result">
-                <video key={shownEntry.video} className="os-mv-player" controls preload="metadata" poster={shownEntry.thumbnail ? mediaUrl(shownEntry.thumbnail, pass) : undefined} src={mediaUrl(shownEntry.video, pass)} />
+                <video key={shownEntry.video} className="os-mv-player" crossOrigin="anonymous" controls preload="metadata" poster={shownEntry.thumbnail ? mediaUrl(shownEntry.thumbnail, pass) : undefined} src={mediaUrl(shownEntry.video, pass)} />
                 <div className="os-mv-meta">
                   <div>
                     <strong>{shownEntry.title}</strong>
@@ -370,7 +370,7 @@ export function MusicVideoView() {
                   <button type="button" className="os-mv-thumb" onClick={() => { setShown(shownFromEntry(entry)); formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-label={`Play ${entry.title}`}>
                     {entry.thumbnail
                       // eslint-disable-next-line @next/next/no-img-element -- a picture from this PC's disk, served by the local API: nothing for Next to optimise
-                      ? <img src={mediaUrl(entry.thumbnail, pass)} alt="" loading="lazy" />
+                      ? <img crossOrigin="anonymous" src={mediaUrl(entry.thumbnail, pass)} alt="" loading="lazy" />
                       : <span className="os-mv-nothumb" />}
                     <span className="os-mv-time os-mono">{formatClock(entry.seconds)}</span>
                   </button>

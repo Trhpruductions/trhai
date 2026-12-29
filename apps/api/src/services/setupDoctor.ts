@@ -68,7 +68,7 @@ export function formatSetupReport(checks: SetupCheck[]): string {
   const body = checks.map((check) => `  [${mark[check.status]}] ${check.name}: ${check.detail}`).join("\n");
   const attention = checks.filter((check) => check.status !== "ok").length;
   const head = attention === 0
-    ? "TRHAI setup check - all good."
-    : `TRHAI setup check - ${attention} item(s) need attention:`;
+    ? "AETHQORIN setup check - all good."
+    : `AETHQORIN setup check - ${attention} item(s) need attention:`;
   return `${head}\n${body}`;
 }

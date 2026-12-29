@@ -70,7 +70,7 @@ export function MadeFiles({ files }: { files: string[] }) {
             <span className="os-made-file-actions"><FileActions path={file} /></span>
             {fileKind(name) === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element -- a file from this PC's disk, served by the local API: nothing for Next to optimise
-              <img className="os-made-file-picture" src={withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(file)}`, pass)} alt={name} loading="lazy" />
+              <img className="os-made-file-picture" crossOrigin="anonymous" src={withMediaPass(`${apiBaseUrl}/v1/files/raw?path=${encodeURIComponent(file)}`, pass)} alt={name} loading="lazy" />
             ) : null}
           </div>
         );
