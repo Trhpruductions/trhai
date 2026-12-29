@@ -145,7 +145,7 @@ button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate
 }
 .os-core-orb.think, .os-core-orb.work { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-violet) 40%, rgba(143, 128, 255, 0.2) 75%); animation-duration: 1.4s; }
 /* Standing by, the dot is still: its pulse alone kept every screen redrawing 60 times a second
-   (measured 2026-12-28: 6.7% of a core at idle, 1% without it). It moves when something happens. */
+   (measured 2026-12-28: the drawing process fell from about 7% of a core to about 4%). It moves when something happens. */
 .os-core-orb.idle { animation: none; }
 .os-core-orb.listen, .os-core-orb.speak { animation-duration: 1s; }
 .os-core-orb.ok { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-ok) 40%, rgba(61, 220, 151, 0.2) 75%); }
