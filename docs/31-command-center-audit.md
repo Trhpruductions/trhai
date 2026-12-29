@@ -66,5 +66,5 @@ Where it differs:
 ## What the redesign builds on
 
 Use the `--os-*` tokens in `os/os.css` and the `os-` parts (panel, button, chip, view header,
-empty state). New work adds no new colours, sizes or button families. The three leftovers to
-move over are the hand-set text sizes, the sign-in screen's last (it is seen rarely and works).
+empty state). New work adds no new colours, sizes or button families. Still to move over: the
+hand-set text sizes, the sign-in screen's last (it is seen rarely and works).
