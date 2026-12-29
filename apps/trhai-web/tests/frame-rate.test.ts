@@ -100,7 +100,7 @@ function stylesheets(directory: string): string[] {
 // should see it is still thinking, speaking or listening.
 const showsWork = [
   ".gate-progress-track::after", ".gate-spinner",
-  ".liveops-mark-running", ".os-mic.busy", ".os-skeleton", ".os-cursor", ".os-thinking span"
+  ".os-mic.busy", ".os-skeleton", ".os-cursor", ".os-thinking span"
 ];
 
 test("every endless decorative animation pauses behind another program; only what shows work keeps moving", () => {
