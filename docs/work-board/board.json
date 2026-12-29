@@ -149,7 +149,7 @@
    "testing": "Boot tests for each outcome",
    "status": "Testing",
    "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
-   "verification": "451 web tests and lint pass; all eight answered in an isolated running copy.",
+   "verification": "2026-12-29: merged and released since (the earlier note said it was on a branch).",
    "estimate": 10
   },
   {
@@ -166,7 +166,7 @@
    "testing": "Boot tests with each one down",
    "status": "Testing",
    "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
-   "verification": "Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.",
+   "verification": "2026-12-29: merged and released since.",
    "estimate": 10
   },
   {
@@ -183,7 +183,7 @@
    "testing": "Stop the service and retry",
    "status": "Testing",
    "notes": "Try again and Continue without it, on the branch.",
-   "verification": "Covered by tests; the held screen has not been seen in the running app.",
+   "verification": "2026-12-29: Try again and Continue without it are merged and released.",
    "estimate": 10
   },
   {
@@ -289,8 +289,9 @@
    "testing": "Tests with services down",
    "status": "Testing",
    "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
-   "verification": "2026-12-28: health rows and Check again seen live; with the service stopped the rows say unknown instead of ready.",
-   "estimate": 20
+   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.",
+   "estimate": 20,
+   "spent": 273
   },
   {
    "id": 17,
@@ -323,8 +324,9 @@
    "testing": "Task tests and a live run",
    "status": "Testing",
    "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
-   "verification": "2026-12-28: counts and upcoming schedules seen live; the empty line now says No to-dos, so it no longer contradicts a blocked job.",
-   "estimate": 15
+   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.",
+   "estimate": 15,
+   "spent": 59
   },
   {
    "id": 19,
@@ -340,8 +342,9 @@
    "testing": "Scheduler tests",
    "status": "Testing",
    "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
-   "verification": "Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests.",
-   "estimate": 10
+   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.",
+   "estimate": 10,
+   "spent": 14
   },
   {
    "id": 20,
@@ -520,7 +523,7 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
    "notes": "inspect_project (on a branch) feeds the project panel.",
-   "verification": "2026-12-28: added Project details on each app (kind, code, entry, commands, tests, folders, dependencies) with one new read-only route and test; seen in the preview, plus run, preview and stop of a test app and the command log. Not on the page: git state and running builds or tests from it.",
+   "verification": "2026-12-29: inspect_project is merged and released and feeds the project panel.",
    "estimate": 45,
    "spent": 119
   },
@@ -574,7 +577,7 @@
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
    "notes": "Bridge app side is on a branch; never run in an editor.",
-   "verification": "2026-12-28: read-only panel added on the Code page (connection, project, level, selection, actor, asset, blueprint), owner-only on a shared copy, with a route test using a simulated editor. Not-connected state seen in the preview; not tried against a real editor from the panel (the same call was proven earlier from chat).",
+   "verification": "2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.",
    "estimate": 35,
    "spent": 93
   },

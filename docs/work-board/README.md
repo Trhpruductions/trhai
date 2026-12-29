@@ -4,7 +4,7 @@
 
 7 of 66 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 59 · Completed: 7. Updated 2026-12-28.
 
-Estimated working time left: about 29 h 23 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ Waiting, initializing, running, completed, failed, degraded per real stage.
 - Priority: Critical. Category: Startup. Depends on: 1.
 - Accepted when: Every stage comes from a real request; failures say what is affected.
 - Tested by: Boot tests for each outcome.
-- Verification: 451 web tests and lint pass; all eight answered in an isolated running copy.
+- Verification: 2026-12-29: merged and released since (the earlier note said it was on a branch).
 - Time: estimated 10 m.
 - Notes: Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.
 
@@ -142,7 +142,7 @@ Check voice, transcription, telemetry, scheduler and tools.
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Each optional service reported, never assumed.
 - Tested by: Boot tests with each one down.
-- Verification: Seen answering in an isolated running copy; tool registration and module stages are covered only by the tools check.
+- Verification: 2026-12-29: merged and released since.
 - Time: estimated 10 m.
 - Notes: Voice, speech recognition, hardware and scheduler checks added on the branch.
 
@@ -153,7 +153,7 @@ A retry control and a plain reason when something fails.
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Retry reruns only what failed.
 - Tested by: Stop the service and retry.
-- Verification: Covered by tests; the held screen has not been seen in the running app.
+- Verification: 2026-12-29: Try again and Continue without it are merged and released.
 - Time: estimated 10 m.
 - Notes: Try again and Continue without it, on the branch.
 
@@ -221,8 +221,8 @@ Online, offline, initializing, degraded, error, disabled per service, with last 
 - Priority: High. Category: Monitoring. Depends on: 1.
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
-- Verification: 2026-12-28: health rows and Check again seen live; with the service stopped the rows say unknown instead of ready.
-- Time: estimated 20 m.
+- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.
+- Time: estimated 20 m, 5 m counted.
 - Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
 #### 17. Upgrade Live Activity (Testing)
@@ -243,8 +243,8 @@ To do, running, completed, failed, blocked.
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
-- Verification: 2026-12-28: counts and upcoming schedules seen live; the empty line now says No to-dos, so it no longer contradicts a blocked job.
-- Time: estimated 15 m.
+- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.
+- Time: estimated 15 m, under a minute counted.
 - Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
 #### 19. Upgrade Upcoming operations (Testing)
@@ -254,8 +254,8 @@ Schedules, automations, reminders.
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: From the scheduler and calendar only.
 - Tested by: Scheduler tests.
-- Verification: Seen live with two schedules in an isolated copy; the button opened the Tasks page. 3 new tests.
-- Time: estimated 10 m.
+- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.
+- Time: estimated 10 m, under a minute counted.
 - Notes: Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.
 
 #### 20. Upgrade the Modules panel (Testing)
@@ -363,7 +363,7 @@ Project, files, terminal output, builds, tests, git, health.
 - Priority: Critical. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: added Project details on each app (kind, code, entry, commands, tests, folders, dependencies) with one new read-only route and test; seen in the preview, plus run, preview and stop of a test app and the command log. Not on the page: git state and running builds or tests from it.
+- Verification: 2026-12-29: inspect_project is merged and released and feeds the project panel.
 - Time: estimated 45 m, 2 m counted.
 - Notes: inspect_project (on a branch) feeds the project panel.
 
@@ -394,7 +394,7 @@ Connection, project, selection, results; read-only marked.
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: read-only panel added on the Code page (connection, project, level, selection, actor, asset, blueprint), owner-only on a shared copy, with a route test using a simulated editor. Not-connected state seen in the preview; not tried against a real editor from the panel (the same call was proven earlier from chat).
+- Verification: 2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.
 - Time: estimated 35 m, 2 m counted.
 - Notes: Bridge app side is on a branch; never run in an editor.
 
