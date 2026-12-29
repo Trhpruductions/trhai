@@ -8,6 +8,7 @@ import { asksToChangeAProject } from "../src/services/actionIntent.js";
 import { asksWhatItChanged, noteTurn, resetTurns, whatItChanged } from "../src/services/changeReport.js";
 import { recordChange } from "../src/services/changeJournal.js";
 import { projectBrief } from "../src/services/projectBrief.js";
+import { codeItRewrites } from "../src/services/fileEdit.js";
 import { claimsUnperformedMutation } from "../src/services/contradictedClaims.js";
 import { actionAskedFor } from "../src/services/requiredAction.js";
 import { asksForMoreThanTests } from "../src/services/testRunner.js";
@@ -156,6 +157,7 @@ test("a change to a project is asked with the project's code in front of the mod
     assert.match(JSON.stringify(engine.chats[0]), /export function startGame/);
     const offered = ((engine.chats[0] as { tools?: Array<{ function: { name: string } }> }).tools ?? []).map((tool) => tool.function.name);
     for (const needed of ["edit_file", "run_tests"]) assert.ok(offered.includes(needed), `${needed} is offered: ${offered.join(", ")}`);
+    assert.match(JSON.stringify(engine.chats.at(-1)), /You did not (?:call a tool|change the file)/, "words with no edit are sent back");
   } finally {
     engine.server.close();
   }
@@ -178,5 +180,13 @@ test("a to-do or a change to a project that is here is not handed on as an app t
       engine.server.close();
     }
   }
+});
+
+test("an edit that misses is answered with the code it meant to rewrite", () => {
+  const source = "const a = 1;\n\nfunction handleControl(game, key) {\n  if (key) {\n    go(game);\n  }\n}\n\nfunction other() {}\n";
+  const rewrite = "function togglePause(game) {}\n\nfunction handleControl(game, key) {\n  togglePause(game);\n}";
+  assert.equal(codeItRewrites(source, rewrite), "function handleControl(game, key) {\n  if (key) {\n    go(game);\n  }\n}");
+  assert.equal(codeItRewrites(source, "const b = 2;"), null, "nothing named, nothing to give back");
+  assert.equal(codeItRewrites("def move(self):\n    self.x += 1\n\nprint(1)\n", "def move(self):\n    pass"), "def move(self):\n    self.x += 1");
 });
 

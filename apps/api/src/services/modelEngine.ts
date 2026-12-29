@@ -711,7 +711,10 @@ export async function loadEngineModel(
     let failedPolls = 0;
     for (;;) {
       const key = `${baseUrl} ${model.id}`;
-      if (model.status === "loaded" && model.windowTokens) {
+      // "sleeping" is a model that sat idle: the engine has let its memory go and reads it back when the
+      // next request arrives. Asked to load it, it answers that it is running already, so waiting for
+      // "loaded" waited until the time ran out - every time someone came back after a few minutes.
+      if ((model.status === "loaded" || model.status === "sleeping") && model.windowTokens) {
         const begunAt = loadsBegun.get(key);
         if (begunAt !== undefined) {
           loadsBegun.delete(key);

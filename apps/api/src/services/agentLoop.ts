@@ -1714,7 +1714,8 @@ export async function runAgent(
   // of detecting it.
   let intent = classifyIntent(question);
   // An order to change a project that is here is work to do, whether or not it names a file.
-  if (changing && !intent.action) {
+  // "...and run the tests" reads as checking something; the change asked for with it is still the work.
+  if (changing && (!intent.action || intent.kind === "check" || intent.kind === "read")) {
     intent = { action: true, kind: "write", hasTarget: true, reason: `orders a change to ${changing}`, expects: ["edit_file", "write_file", "change_app"] };
   }
   if (process.env.ASSIST_DEBUG) {
@@ -2595,7 +2596,8 @@ export async function runAgent(
       // to act, and is left to the notice below.
       if (intent.kind === "write" && intent.hasTarget && !awaitingConfirmation
         && !toolsUsed.some((used) => used.ok && changesSomething(used.name))
-        && !admitsNothingChanged(text)
+        // An edit that missed is tried once more, even where the reply owns up: the file is still unchanged.
+        && (!admitsNothingChanged(text) || toolsUsed.some((used) => used.name === "edit_file" && !used.ok))
         && !claimsUnperformedMutation(text, false) && !promisesUnperformedMutation(text, false)) {
         if (!correctedUnwrittenOrder) {
           correctedUnwrittenOrder = true;

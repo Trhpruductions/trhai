@@ -247,3 +247,33 @@ export function describeEdit(oldText: string, newText: string): string {
   if (removed === added) return `${added} line${added === 1 ? "" : "s"} changed`;
   return `${removed} line${removed === 1 ? "" : "s"} replaced with ${added}`;
 }
+
+/**
+ * The functions a refused replacement rewrites, as the file really has them, or null.
+ *
+ * Seen live: asked for a pause, a 7B model sent a whole new `handleControl` to replace
+ * "// Add your new code here", a line it had made up. Told only that the text was not
+ * there, it gave up. What it meant to change is named in what it sent.
+ */
+export function codeItRewrites(source: string, newText: string): string | null {
+  const names = [...new Set([...newText.matchAll(/(?:^|\n)[ \t]*(?:export\s+)?(?:async\s+)?(?:function|def)\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]))];
+  const lines = source.split("\n");
+  const found: string[] = [];
+  let size = 0;
+  for (const name of names) {
+    const escaped = name.replace(/\$/g, "\\$");
+    const start = lines.findIndex((line) => new RegExp(`^[ \\t]*(?:export\\s+)?(?:async\\s+)?(?:function|def)\\s+${escaped}\\s*\\(`).test(line));
+    if (start === -1) continue;
+    const indent = /^[ \t]*/.exec(lines[start])![0].length;
+    // To the first later line back at its own indentation: its closing brace, or for Python the next thing.
+    let end = start + 1;
+    while (end < lines.length && (!lines[end].trim() || /^[ \t]*/.exec(lines[end])![0].length > indent)) end += 1;
+    if (end < lines.length && lines[end].trim().startsWith("}")) end += 1;
+    const block = lines.slice(start, end).join("\n").replace(/\s+$/, "");
+    if (size + block.length > 3000) continue;
+    size += block.length;
+    found.push(block);
+  }
+  return found.length ? found.join("\n\n") : null;
+}
+
