@@ -177,7 +177,7 @@ Layout, panels and atmosphere of Home.
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: full dashboard seen at 1920x1080 with every card filled from the preview service.
+- Verification: 2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.
 - Time: estimated 25 m, 5 m counted.
 - Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
