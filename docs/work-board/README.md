@@ -2,16 +2,16 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-7 of 65 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 58 · Completed: 7. Updated 2026-12-28.
+7 of 66 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 59 · Completed: 7. Updated 2026-12-28.
 
-Estimated working time left: about 29 h 03 m, of which 4 h 20 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 23 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 3 of 8 | 5 | 0 | 0 |
 | Startup experience | 0 of 5 | 5 | 0 | 0 |
 | Command center | 0 of 9 | 9 | 0 | 0 |
-| Global application UI | 0 of 18 | 18 | 0 | 0 |
+| Global application UI | 0 of 19 | 19 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
@@ -457,6 +457,16 @@ Owner's request: only one chat box section, made super simple.
 - Accepted when: One box to type in; the chat page is one column.
 - Tested by: web typecheck and tests; a picture of it running.
 - Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
+- Time: not estimated.
+
+#### 66. Picture, sound and video previews show in a real browser (Testing)
+
+Previews were blocked by the browser since 0.1.5.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: A made video plays and its pictures load..
+- Tested by: Real browser at 127.0.0.1, fresh build..
+- Verification: 2026-12-28: fixed in pull request 267; video plays in Music video and Files, pictures load. Installed app not opened to confirm; not released.
 - Time: not estimated.
 
 ### Phase 5: Design system

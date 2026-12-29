@@ -1123,6 +1123,19 @@
    "testing": "web typecheck and tests; a picture of it running",
    "status": "Testing",
    "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon."
+  },
+  {
+   "id": 66,
+   "phase": 4,
+   "title": "Picture, sound and video previews show in a real browser",
+   "description": "Previews were blocked by the browser since 0.1.5.",
+   "priority": "",
+   "category": "",
+   "depends": [],
+   "acceptance": "A made video plays and its pictures load.",
+   "testing": "Real browser at 127.0.0.1, fresh build.",
+   "status": "Testing",
+   "verification": "2026-12-28: fixed in pull request 267; video plays in Music video and Files, pictures load. Installed app not opened to confirm; not released."
   }
  ],
  "knownIssues": [
