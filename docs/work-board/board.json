@@ -29,9 +29,9 @@
    "depends": [],
    "acceptance": "Each part named with its files and what it really does",
    "testing": "Facts checked against the code",
-   "status": "In Progress",
+   "status": "Testing",
    "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
-   "verification": "",
+   "verification": "2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).",
    "estimate": 15
   },
   {
@@ -60,11 +60,11 @@
    ],
    "acceptance": "Every page listed with its data source and gaps",
    "testing": "Open each page",
-   "status": "In Progress",
+   "status": "Testing",
    "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
-   "verification": "",
+   "verification": "2026-12-28: every page, its data and its gaps in docs/31.",
    "estimate": 10,
-   "since": "2026-12-29T01:02:50.067Z"
+   "spent": 337
   },
   {
    "id": 4,
@@ -78,9 +78,9 @@
    ],
    "acceptance": "Differences listed with the page and component",
    "testing": "Screens of each page in both themes",
-   "status": "Ready",
+   "status": "Testing",
    "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
-   "verification": "",
+   "verification": "2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.",
    "estimate": 15
   },
   {
@@ -95,9 +95,9 @@
    ],
    "acceptance": "One written set of tokens and shared parts",
    "testing": "Review against three pages",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.",
    "estimate": 15
   },
   {
@@ -112,9 +112,9 @@
    ],
    "acceptance": "Numbers for CPU, GPU and memory per screen",
    "testing": "Measured on this PC at below-normal priority",
-   "status": "In Progress",
+   "status": "Testing",
    "notes": "Existing guards: motion-budget and frame-rate tests.",
-   "verification": "",
+   "verification": "2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.",
    "estimate": 25,
    "spent": 1029
   },
@@ -904,9 +904,9 @@
    "depends": [],
    "acceptance": "New logic covered",
    "testing": "Run it and keep the result",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.",
    "estimate": 30
   },
   {
@@ -919,9 +919,9 @@
    "depends": [],
    "acceptance": "No processes left behind",
    "testing": "Run it and keep the result",
-   "status": "Backlog",
+   "status": "Completed",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: GitHub's packaged check on the merged version (30ba7cc): the built app starts its service and web server, clears the startup checks, and closing the window stops both. Same again after installing the Setup over 0.1.19.",
    "estimate": 15
   },
   {
@@ -979,9 +979,9 @@
    "depends": [],
    "acceptance": "Each state seen",
    "testing": "Run it and keep the result",
-   "status": "Backlog",
+   "status": "Testing",
    "notes": "The real-microphone part needs your OK.",
-   "verification": "",
+   "verification": "2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.",
    "estimate": 15
   },
   {
