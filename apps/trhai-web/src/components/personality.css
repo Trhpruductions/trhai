@@ -6,7 +6,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--line-subtle);
-  border-radius: 6px;
+  border-radius: var(--os-r-sm);
   background: rgba(10, 15, 22, 0.9);
   color: var(--text);
   font: inherit;
@@ -79,7 +79,7 @@
 .account-field { display: grid; gap: 4px; min-width: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
 .account-field input {
   box-sizing: border-box; width: 100%; min-width: 0;
-  padding: 7px 9px; border: 1px solid var(--line-subtle); border-radius: 6px;
+  padding: 7px 9px; border: 1px solid var(--line-subtle); border-radius: var(--os-r-sm);
   background: rgba(10, 15, 22, 0.9); color: var(--text); font: inherit; font-size: 13px; letter-spacing: 0; text-transform: none;
 }
 .account-field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -109,7 +109,7 @@
 .documents-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .documents-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 10px; border: 1px solid var(--line-subtle); border-radius: 6px; background: rgba(10, 15, 22, 0.6);
+  padding: 8px 10px; border: 1px solid var(--line-subtle); border-radius: var(--os-r-sm); background: rgba(10, 15, 22, 0.6);
 }
 .documents-title { margin: 0; font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
 .documents-meta { margin: 2px 0 0; font-size: 11.5px; color: var(--text-faint); }

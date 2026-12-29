@@ -222,7 +222,7 @@
   padding: 8px 12px;
   border: 1px solid var(--os-line-3);
   border-left: 3px solid var(--os-danger);
-  border-radius: 8px;
+  border-radius: var(--os-r-md);
   color: var(--os-text);
   font-size: var(--os-fs-sm);
 }
@@ -407,7 +407,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 5px;
+  border-radius: var(--os-r-sm);
   border: 1px solid var(--os-line-3);
   border-bottom-width: 2px;
   background: rgba(5, 9, 18, 0.7);
@@ -463,7 +463,7 @@
 /* Scrollbars that belong to the room. */
 .os ::-webkit-scrollbar { width: 10px; height: 10px; }
 .os ::-webkit-scrollbar-track { background: transparent; }
-.os ::-webkit-scrollbar-thumb { background: rgba(128, 168, 255, 0.16); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+.os ::-webkit-scrollbar-thumb { background: rgba(128, 168, 255, 0.16); border-radius: var(--os-r-md); border: 2px solid transparent; background-clip: padding-box; }
 .os ::-webkit-scrollbar-thumb:hover { background: rgba(128, 168, 255, 0.28); background-clip: padding-box; border: 2px solid transparent; }
 .os * { scrollbar-color: rgba(128, 168, 255, 0.2) transparent; }
 

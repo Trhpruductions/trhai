@@ -53,17 +53,18 @@ Where it differs:
 
 - **Sizes set by hand.** `components/gate.css` (sign-in and start-up) has 36 pixel font sizes,
   `components/personality.css` 16, `app/globals.css` 7, `os/shell/shell.css` 7,
-  `components/commands.css` 6, `liveops.css` and `subsystems.css` 5 each.
-- **Corners set by hand.** 6px (23 places), 4px (17), 2px (11), 3px (8), 10px, 8px, 7px.
+  `components/commands.css` 6.
+- **Corners.** The pages had 22 corners set by hand (4 to 12px); they now use the four values,
+  which moves some by 1 or 2px. Bar ends and meters (1 to 3px) and the sign-in screen keep theirs.
 - **Buttons.** One family, `os-btn`. The account, databases, documents and messaging panels had
   their own (`account-button`); they were moved over during this audit. The sign-in screen keeps
   its single large button (`gate-primary`).
 - **Light theme** is a separate override file (`os/light.css`, 235 lines) over the dark one.
 - Two stylesheets that nothing loaded (`app/dash.css`, `app/trhai.css`, 2,233 lines) were
-  removed during this audit.
+  removed during this audit. So were two parts no page used (`LiveOperations`, `Subsystems`).
 
 ## What the redesign builds on
 
 Use the `--os-*` tokens in `os/os.css` and the `os-` parts (panel, button, chip, view header,
 empty state). New work adds no new colours, sizes or button families. The three leftovers to
-move over, in order: the hand-set corners to the four tokens, then the sign-in screen's sizes (it is seen rarely and works).
+move over are the hand-set text sizes, the sign-in screen's last (it is seen rarely and works).
