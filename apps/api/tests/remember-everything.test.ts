@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { extractMemoryCandidates } from "../src/services/memoryExtraction.js";
 import { runTool } from "../src/services/agentTools.js";
-import { appendTurn, maxConversationsPerKey, maxTurnsPerKey, resetConversations, savedConversations } from "../src/services/conversationStore.js";
+import {
+  appendTurn, deleteConversation, eraseConversations, listTurns, maxConversationsPerKey, maxTurnsPerKey, resetConversations, savedConversations
+} from "../src/services/conversationStore.js";
 
 // The owner asked on 2026-12-03 that the app "remember everything". What it kept was smaller than it
 // looked: 50 memories a person (the 51st deleted the first), only the 25 newest ever searched, 200
@@ -71,3 +73,24 @@ test("what was said in an earlier conversation is found, labelled with where and
   assert.equal(carried.ok, true);
   assert.match(carried.content, /the user said: The boat is the Marigold/);
 });
+
+test("past the limits, the oldest messages and chats are kept in the archive; deleting a chat still deletes all of it", () => {
+  resetConversations();
+  const long = "11111111-aaaa-bbbb-cccc-000000000000";
+  for (let i = 0; i < maxTurnsPerKey + 3; i += 1) appendTurn("hoarder", "user", `line ${i}`, undefined, long);
+  assert.equal(listTurns("hoarder", undefined, long).length, maxTurnsPerKey, "the working chat stays at its size");
+  const [whole] = savedConversations("hoarder");
+  assert.deepEqual([whole.turns.length, whole.turns[0].content], [maxTurnsPerKey + 3, "line 0"], "nothing said is lost");
+  deleteConversation("hoarder", long);
+  assert.deepEqual(savedConversations("hoarder"), [], "a deleted chat takes its older messages with it");
+
+  resetConversations();
+  const chat = (n: number) => `22222222-aaaa-bbbb-cccc-${String(n).padStart(12, "0")}`;
+  for (let i = 0; i <= maxConversationsPerKey; i += 1) appendTurn("collector", "user", `chat ${i}`, undefined, chat(i));
+  const all = savedConversations("collector");
+  assert.equal(all.length, maxConversationsPerKey + 1);
+  assert.ok(all.some((conversation) => conversation.archived && conversation.turns.some((turn) => turn.content === "chat 0")), "the chat that made room is kept");
+  assert.equal(eraseConversations("collector"), maxConversationsPerKey + 1);
+  assert.deepEqual(savedConversations("collector"), [], "erasing takes the archive too");
+});
+

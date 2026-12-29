@@ -106,6 +106,7 @@ export function encryptPlainStores(directory: string = dataRoot()): { encrypted:
  * file in it is encrypted.
  */
 const archiveFolders: Array<[string, string]> = [
+  ["conversation-archive", "Chats past the newest 3,000, and messages past the newest 5,000 in one chat"],
   ["activity-archive", "Older entries of the activity record, past the newest 300 per person"],
   ["task-history-archive", "Older finished work, past the newest 40 per person"],
   ["schedule-runs-archive", "Older runs of each schedule, past the newest 20"]
