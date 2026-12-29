@@ -412,7 +412,7 @@
   border-bottom-width: 2px;
   background: rgba(5, 9, 18, 0.7);
   color: var(--os-text-2);
-  font: 500 10.5px/1 var(--os-font-mono);
+  font: 500 var(--os-fs-2xs)/1 var(--os-font-mono);
 }
 
 /* A meter: one line, filled to a real fraction. */

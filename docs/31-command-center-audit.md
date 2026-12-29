@@ -51,9 +51,10 @@ plus a pill, and named colours for surfaces, lines and states. The newer pages u
 
 Where it differs:
 
-- **Sizes set by hand.** `components/gate.css` (sign-in and start-up) has 36 pixel font sizes,
-  `components/personality.css` 16, `app/globals.css` 7, `os/shell/shell.css` 7,
-  `components/commands.css` 6.
+- **Text sizes.** The pages' hand-set sizes now use the eight values, which moves some by half a
+  pixel or a pixel. Kept by hand: the brand name, the two small number badges and the two sizes
+  that follow the window's width. `components/gate.css` (sign-in and start-up, 36 sizes) and
+  `app/globals.css` (7) are outside the pages and were left.
 - **Corners.** The pages had 22 corners set by hand (4 to 12px); they now use the four values,
   which moves some by 1 or 2px. Bar ends and meters (1 to 3px) and the sign-in screen keep theirs.
 - **Buttons.** One family, `os-btn`. The account, databases, documents and messaging panels had
@@ -66,5 +67,4 @@ Where it differs:
 ## What the redesign builds on
 
 Use the `--os-*` tokens in `os/os.css` and the `os-` parts (panel, button, chip, view header,
-empty state). New work adds no new colours, sizes or button families. Still to move over: the
-hand-set text sizes, the sign-in screen's last (it is seen rarely and works).
+empty state). New work adds no new colours, sizes or button families. Still to move over: the sign-in screen's sizes (it is seen rarely and works).

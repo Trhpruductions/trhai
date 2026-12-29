@@ -535,7 +535,7 @@ select.os-input { color-scheme: dark; }
 .os-calendar-add { flex-wrap: wrap; }
 .os-calendar-add .os-input { flex: 1 1 100%; }
 .os-calendar-add .os-input[type="datetime-local"] { flex: 1 1 0; }
-.os-calendar-entry { flex: 1; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.os-calendar-entry { flex: 1; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; font-size: var(--os-fs-sm); }
 .os-calendar-entry strong { font-weight: 500; }
 .os-todo-list { gap: 2px; }
 .os-todo-list li { display: flex; align-items: center; gap: var(--os-2); padding: 4px var(--os-2); border-radius: var(--os-r-sm); }
@@ -759,7 +759,7 @@ select.os-input { color-scheme: dark; }
   border: 1px solid var(--os-accent-line);
   background: radial-gradient(circle at 50% 35%, var(--os-accent-soft), rgba(10, 16, 30, 0.9));
   color: var(--os-accent-hi);
-  font: 700 10.5px/1 var(--os-font-display);
+  font: 700 var(--os-fs-2xs)/1 var(--os-font-display);
   letter-spacing: 0.08em;
 }
 .os-msg-body { flex: 1; min-width: 0; display: grid; gap: var(--os-2); }
