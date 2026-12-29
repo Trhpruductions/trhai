@@ -2,19 +2,19 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-4 of 65 tasks completed. Backlog: 18 · Ready: 2 · In Progress: 6 · Blocked: 0 · Testing: 35 · Completed: 4. Updated 2026-12-28.
+7 of 65 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 58 · Completed: 7. Updated 2026-12-28.
 
-Estimated working time left: about 30 h 16 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 03 m, of which 4 h 20 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Foundation | 3 of 8 | 0 | 2 | 0 |
+| Foundation | 3 of 8 | 5 | 0 | 0 |
 | Startup experience | 0 of 5 | 5 | 0 | 0 |
-| Command center | 0 of 9 | 5 | 4 | 0 |
+| Command center | 0 of 9 | 9 | 0 | 0 |
 | Global application UI | 0 of 18 | 18 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
-| Performance | 0 of 5 | 1 | 0 | 0 |
-| Verification | 1 of 14 | 0 | 0 | 0 |
+| Performance | 0 of 5 | 5 | 0 | 0 |
+| Verification | 4 of 14 | 10 | 0 | 0 |
 
 ### Known issues
 
@@ -26,14 +26,14 @@ Estimated working time left: about 30 h 16 m, of which 4 h 40 m is checking befo
 
 ### Phase 1: Foundation
 
-#### 1. Audit the application architecture (In Progress)
+#### 1. Audit the application architecture (Testing)
 
 Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.
 
 - Priority: High. Category: Audit. Depends on: nothing.
 - Accepted when: Each part named with its files and what it really does.
 - Tested by: Facts checked against the code.
-- Verification: not yet
+- Verification: 2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).
 - Time: estimated 15 m.
 - Notes: Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.
 
@@ -48,47 +48,47 @@ Find the existing board and how tasks are stored.
 - Time: not estimated.
 - Notes: The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.
 
-#### 3. Inventory routes and pages (In Progress)
+#### 3. Inventory routes and pages (Testing)
 
 List every page, what it is backed by, and what is missing.
 
 - Priority: High. Category: Audit. Depends on: 1.
 - Accepted when: Every page listed with its data source and gaps.
 - Tested by: Open each page.
-- Verification: not yet
-- Time: estimated 10 m.
+- Verification: 2026-12-28: every page, its data and its gaps in docs/31.
+- Time: estimated 10 m, 6 m counted.
 - Notes: 18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.
 
-#### 4. Audit the design system (Ready)
+#### 4. Audit the design system (Testing)
 
 Colours, type, spacing, panels, buttons, states across all pages.
 
 - Priority: High. Category: Design. Depends on: 3.
 - Accepted when: Differences listed with the page and component.
 - Tested by: Screens of each page in both themes.
-- Verification: not yet
+- Verification: 2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.
 - Time: estimated 15 m.
 - Notes: Styles are in os.css, views.css, light.css and legacy.css.
 
-#### 5. Set the upgrade architecture (Backlog)
+#### 5. Set the upgrade architecture (Testing)
 
 Decide the shared tokens and components the redesign builds on.
 
 - Priority: High. Category: Design. Depends on: 4.
 - Accepted when: One written set of tokens and shared parts.
 - Tested by: Review against three pages.
-- Verification: not yet
+- Verification: 2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.
 - Time: estimated 15 m.
 
-#### 6. Find performance bottlenecks (Ready)
+#### 6. Find performance bottlenecks (Testing)
 
 Measure what the interface costs while idle and while busy.
 
 - Priority: Medium. Category: Performance. Depends on: 1.
 - Accepted when: Numbers for CPU, GPU and memory per screen.
 - Tested by: Measured on this PC at below-normal priority.
-- Verification: not yet
-- Time: estimated 25 m.
+- Verification: 2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.
+- Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
 #### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
@@ -170,14 +170,14 @@ Smooth hand-over without restarting anything.
 
 ### Phase 3: Command center
 
-#### 12. Redesign the main dashboard (In Progress)
+#### 12. Redesign the main dashboard (Testing)
 
 Layout, panels and atmosphere of Home.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
+- Verification: 2026-12-28: full dashboard seen at 1920x1080 with every card filled from the preview service.
 - Time: estimated 25 m, 5 m counted.
 - Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
@@ -203,25 +203,25 @@ Standing by, listening, thinking, executing, responding, complete, error, interr
 - Time: estimated 10 m.
 - Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
 
-#### 15. Upgrade System Vitals (In Progress)
+#### 15. Upgrade System Vitals (Testing)
 
 CPU, RAM, GPU, disk, network and uptime with history and warnings.
 
 - Priority: High. Category: Telemetry. Depends on: 5.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
-- Verification: Seen live on this PC; 455 web tests passed.
+- Verification: 2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
-#### 16. Upgrade Health monitoring (In Progress)
+#### 16. Upgrade Health monitoring (Testing)
 
 Online, offline, initializing, degraded, error, disabled per service, with last check.
 
 - Priority: High. Category: Monitoring. Depends on: 1.
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
-- Verification: Check again seen updating the time.
+- Verification: 2026-12-28: health rows and Check again seen live; with the service stopped the rows say unknown instead of ready.
 - Time: estimated 20 m.
 - Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
@@ -236,14 +236,14 @@ Real events with timestamps and expandable detail.
 - Time: estimated 5 m.
 - Notes: Home lists what ran before this launch under "Earlier", from the service record. A finished tool is no longer shown as still running while the reply is written.
 
-#### 18. Upgrade the Tasks panel (In Progress)
+#### 18. Upgrade the Tasks panel (Testing)
 
 To do, running, completed, failed, blocked.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
-- Verification: Seen live.
+- Verification: 2026-12-28: counts and upcoming schedules seen live; the empty line now says No to-dos, so it no longer contradicts a blocked job.
 - Time: estimated 15 m.
 - Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
@@ -525,45 +525,45 @@ Consistent on every page.
 
 ### Phase 6: Performance
 
-#### 44. Optimize animations (Backlog)
+#### 44. Optimize animations (Testing)
 
 Pause when hidden; reduce when busy.
 
 - Priority: High. Category: Performance. Depends on: 6, 13.
 - Accepted when: Idle cost lower or equal to today.
 - Tested by: motion-budget tests and measurement.
-- Verification: not yet
+- Verification: 2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.
 - Time: estimated 20 m.
 
-#### 45. Optimize telemetry updates (Backlog)
+#### 45. Optimize telemetry updates (Testing)
 
 No repeated polling.
 
 - Priority: Medium. Category: Performance. Depends on: 6, 15.
 - Accepted when: One source feeds every panel.
 - Tested by: Request count measured.
-- Verification: not yet
+- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.
 - Time: estimated 15 m.
 
-#### 46. Reduce rendering (Backlog)
+#### 46. Reduce rendering (Testing)
 
 Panels redraw only when their data changes.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Fewer redraws when idle.
 - Tested by: Profiler.
-- Verification: not yet
+- Verification: 2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.
 - Time: estimated 20 m.
 
-#### 47. Memory efficiency (Backlog)
+#### 47. Memory efficiency (Testing)
 
 No growth over a long session.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
-- Verification: not yet
-- Time: estimated 20 m.
+- Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
+- Time: estimated 20 m, under a minute counted.
 
 #### 48. Performance under AI load (Testing)
 
@@ -578,95 +578,95 @@ The screen stays usable while a model works.
 
 ### Phase 7: Verification
 
-#### 49. Verify: TypeScript checks (Backlog)
+#### 49. Verify: TypeScript checks (Completed)
 
 TypeScript checks verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Typecheck clean.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: type checks passed in the full local run.
 - Time: estimated 5 m.
 
-#### 50. Verify: Existing automated tests (Backlog)
+#### 50. Verify: Existing automated tests (Completed)
 
 Existing automated tests verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: All suites pass.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: every existing test passed in the full local run (0 failures).
 - Time: estimated 10 m.
 
-#### 51. Verify: Add UI tests (Backlog)
+#### 51. Verify: Add UI tests (Testing)
 
 Add UI tests verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: New logic covered.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.
 - Time: estimated 30 m.
 
-#### 52. Verify: Startup and shutdown (Backlog)
+#### 52. Verify: Startup and shutdown (Completed)
 
 Startup and shutdown verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No processes left behind.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: GitHub's packaged check on the merged version (30ba7cc): the built app starts its service and web server, clears the startup checks, and closing the window stops both. Same again after installing the Setup over 0.1.19.
 - Time: estimated 15 m.
 
-#### 53. Verify: All navigation routes (Backlog)
+#### 53. Verify: All navigation routes (Testing)
 
 All navigation routes verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each page opens.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: all 18 pages opened and walked in the preview.
 - Time: estimated 15 m.
 
-#### 54. Verify: Real telemetry (Backlog)
+#### 54. Verify: Real telemetry (Testing)
 
 Real telemetry verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Readings match Windows.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.
 - Time: estimated 10 m.
 
-#### 55. Verify: Tool execution visibility (Backlog)
+#### 55. Verify: Tool execution visibility (Testing)
 
 Tool execution visibility verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: A real run shows each step.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: tool runs seen in Live activity with their outcome.
 - Time: estimated 10 m.
 
-#### 56. Verify: Voice states (Backlog)
+#### 56. Verify: Voice states (Testing)
 
 Voice states verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each state seen.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.
 - Time: estimated 15 m.
 - Notes: The real-microphone part needs your OK.
 
-#### 57. Verify: Permission controls (Backlog)
+#### 57. Verify: Permission controls (Testing)
 
 Permission controls verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.
 - Time: estimated 15 m.
 
 #### 58. Verify: Unreal integration (Completed)
@@ -680,45 +680,45 @@ Unreal integration verified on the finished overhaul.
 - Time: estimated 40 m, 5 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
 
-#### 59. Verify: Responsive layouts (Backlog)
+#### 59. Verify: Responsive layouts (Testing)
 
 Responsive layouts verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: All sizes pass.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.
 - Time: estimated 15 m.
 
-#### 60. Verify: Full regression (Backlog)
+#### 60. Verify: Full regression (Testing)
 
 Full regression verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.
 - Time: estimated 20 m.
 
-#### 61. Verify: Final screenshots (Backlog)
+#### 61. Verify: Final screenshots (Testing)
 
 Final screenshots verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Before and after of each screen.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.
 - Time: estimated 15 m.
 - Notes: Your three reference screenshots did not arrive.
 
-#### 62. Verify: Record verified results (Backlog)
+#### 62. Verify: Record verified results (Testing)
 
 Record verified results verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Board matches what was proved.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
 - Time: estimated 10 m.
 
 ## Earlier work on this board

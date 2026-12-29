@@ -81,7 +81,7 @@
  * Frosted rather than solid, which is the design language the product spec
  * asks for and also the honest choice: a solid box would cut a hole in the
  * scene, and the point is that these belong to it. The blur is small and the
- * plates are few, so this stays cheap - see the note in dash.css about
+ * plates are few, so this stays cheap - see the frame-rate test about
  * measuring per-process rather than watching total CPU on this machine.
  */
 .hud-note {

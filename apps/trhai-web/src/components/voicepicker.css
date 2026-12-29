@@ -2,17 +2,17 @@
 
 .voicepick { gap: 8px; }
 
-.voicepick-none { font-size: 12.5px; line-height: 1.45; margin: 0; }
+.voicepick-none { font-size: var(--os-fs-sm); line-height: 1.45; margin: 0; }
 
 .voicepick-select {
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--line-subtle);
-  border-radius: 6px;
+  border-radius: var(--os-r-sm);
   background: rgba(10, 15, 22, 0.9);
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--os-fs-sm);
 }
 
 .voicepick-select:hover { border-color: var(--line-strong); }
@@ -23,7 +23,7 @@
 .voicepick-rate-label {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--os-fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -42,11 +42,11 @@
 .voicepick-preview {
   padding: 6px 10px;
   border: 1px solid var(--line-subtle);
-  border-radius: 6px;
+  border-radius: var(--os-r-sm);
   background: var(--accent-quiet);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--os-fs-sm);
   letter-spacing: 0.08em;
   cursor: pointer;
 }

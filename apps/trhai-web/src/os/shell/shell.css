@@ -29,7 +29,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--os-r-md);
   background: radial-gradient(circle at 50% 35%, var(--os-accent-soft), transparent 70%), rgba(12, 22, 40, 0.9);
   border: 1px solid var(--os-accent-line);
   box-shadow: var(--os-glow);
@@ -107,7 +107,7 @@ button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate
   border-radius: var(--os-r-pill);
   display: inline-grid;
   place-items: center;
-  font: 600 10.5px/1 var(--os-font-mono);
+  font: 600 var(--os-fs-2xs)/1 var(--os-font-mono);
   color: #021019;
   background: var(--os-accent);
 }
@@ -144,6 +144,9 @@ button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate
   animation-play-state: var(--ambient-motion, running);
 }
 .os-core-orb.think, .os-core-orb.work { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-violet) 40%, rgba(143, 128, 255, 0.2) 75%); animation-duration: 1.4s; }
+/* Standing by, the dot is still: its pulse alone kept every screen redrawing 60 times a second
+   (measured 2026-12-28: the drawing process fell from about 7% of a core to about 4%). It moves when something happens. */
+.os-core-orb.idle { animation: none; }
 .os-core-orb.listen, .os-core-orb.speak { animation-duration: 1s; }
 .os-core-orb.ok { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-ok) 40%, rgba(61, 220, 151, 0.2) 75%); }
 .os-core-orb.warn { background: radial-gradient(circle at 40% 35%, #fff 0%, var(--os-warn) 40%, rgba(255, 180, 84, 0.2) 75%); }
@@ -219,7 +222,7 @@ button.os-nav-group-label[aria-expanded="true"] .os-nav-fold { transform: rotate
     justify-content: center;
     gap: 3px;
   }
-  .os-nav-item .os-nav-label { display: block; font-size: 10.5px; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .os-nav-item .os-nav-label { display: block; font-size: var(--os-fs-2xs); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .os-nav-item.active::before { left: 22%; right: 22%; top: auto; bottom: -6px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
   .os-nav-badge { top: 5px; right: calc(50% - 18px); }
   [data-tip]::after { display: none; }
@@ -356,7 +359,7 @@ button.os-chip:hover { border-color: var(--os-line-3); filter: brightness(1.15);
   background: linear-gradient(135deg, var(--os-accent-soft), var(--os-violet-soft));
   border: 1px solid var(--os-accent-line);
   color: var(--os-accent-hi);
-  font: 600 11.5px/1 var(--os-font-display);
+  font: 600 var(--os-fs-xs)/1 var(--os-font-display);
   letter-spacing: 0.04em;
 }
 .os-identity-text { display: grid; text-align: left; line-height: 1.15; }
@@ -582,7 +585,7 @@ button.os-chip:hover { border-color: var(--os-line-3); filter: brightness(1.15);
 .os-toast-text { display: grid; gap: 4px; justify-items: start; min-width: 0; }
 .os-toast-text strong { font-size: var(--os-fs-md); font-weight: 600; }
 .os-toast-text p { margin: 0; font-size: var(--os-fs-sm); color: var(--os-text-2); overflow-wrap: anywhere; }
-.os-toast-close { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--os-text-3); cursor: pointer; }
+.os-toast-close { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: var(--os-r-sm); background: transparent; color: var(--os-text-3); cursor: pointer; }
 .os-toast-close:hover { color: var(--os-text); background: var(--os-surface-hover); }
 
 .os-notice-center {
@@ -693,7 +696,7 @@ button.os-chip:hover { border-color: var(--os-line-3); filter: brightness(1.15);
   background: linear-gradient(180deg, rgba(60, 14, 24, 0.5), rgba(20, 10, 18, 0.6));
   box-shadow: var(--os-shadow-2);
 }
-.os-alert-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--os-danger-soft); color: var(--os-danger); }
+.os-alert-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--os-r-lg); background: var(--os-danger-soft); color: var(--os-danger); }
 .os-alert-text { display: grid; gap: var(--os-2); justify-items: start; }
 .os-alert-text h3 { margin: 0; font: 600 var(--os-fs-xl)/1.2 var(--os-font-display); }
 .os-alert-text p { margin: 0; color: var(--os-text-2); max-width: 64ch; }

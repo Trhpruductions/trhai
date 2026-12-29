@@ -31,7 +31,9 @@ export function AccountPanel({ account, onSignOut, onSignIn }: {
           Not signed in. Everything works; your memory, documents and conversations stay in this browser.
           Sign in and they follow you to any browser on this machine.
         </p>
-        <button type="button" className="account-button primary" onClick={onSignIn}>Sign in or create an account</button>
+        <div className="account-actions">
+          <button type="button" className="os-btn os-btn-primary" onClick={onSignIn}>Sign in or create an account</button>
+        </div>
       </section>
     );
   }
@@ -106,18 +108,18 @@ export function AccountPanel({ account, onSignOut, onSignIn }: {
               onChange={(event) => setNext(event.target.value)} />
           </label>
           <div className="account-actions">
-            <button type="submit" className="account-button primary" disabled={busy || !current || !next}>
+            <button type="submit" className="os-btn os-btn-primary" disabled={busy || !current || !next}>
               {busy ? "Changing…" : "Change password"}
             </button>
-            <button type="button" className="account-button" disabled={busy} onClick={() => { setChanging(false); setNote(null); }}>
+            <button type="button" className="os-btn" disabled={busy} onClick={() => { setChanging(false); setNote(null); }}>
               Cancel
             </button>
           </div>
         </form>
       ) : (
         <div className="account-actions">
-          <button type="button" className="account-button" onClick={() => { setChanging(true); setNote(null); }}>Change password</button>
-          <button type="button" className="account-button danger" onClick={onSignOut}>Sign out</button>
+          <button type="button" className="os-btn" onClick={() => { setChanging(true); setNote(null); }}>Change password</button>
+          <button type="button" className="os-btn os-btn-danger" onClick={onSignOut}>Sign out</button>
         </div>
       )}
 

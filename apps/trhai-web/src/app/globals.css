@@ -184,7 +184,7 @@ body::after {
  * Fixed and behind everything in the root's own stacking context, same as
  * body::before/::after - it costs one composited layer, never repaints per
  * frame, and sits nowhere near the glass panels that make animation next to
- * them expensive (see the note on the arcs in dash.css). */
+ * them expensive (animating beside glass repaints the glass every frame). */
 #trhai-root::before {
   content: "";
   position: fixed;
@@ -357,9 +357,7 @@ button, input, select, textarea {
 
 /* ---- HUD primitives ----
    Shared by the dashboard, System, and anything else using SystemRings.
-   These lived in dash.css, which only loads on the dashboard - so the
-   System page rendered its readouts as an unstyled <dl>. A primitive used
-   by more than one page belongs here, not in one page's stylesheet. */
+   A primitive used by more than one page belongs here, not in one page's stylesheet. */
 
 .hud-panel {
   position: relative;

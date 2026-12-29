@@ -171,7 +171,7 @@
 .os-markdown { color: var(--os-text); font-size: var(--os-fs-md); line-height: 1.6; overflow-wrap: anywhere; }
 .os-markdown p { margin: 0 0 0.6em; }
 .os-markdown p:last-child { margin-bottom: 0; }
-.os-markdown code { font-family: var(--os-font-mono); font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: rgba(128, 168, 255, 0.1); }
+.os-markdown code { font-family: var(--os-font-mono); font-size: 0.92em; padding: 1px 5px; border-radius: var(--os-r-sm); background: rgba(128, 168, 255, 0.1); }
 .os-markdown pre:not(.md-pre) { margin: 0.6em 0; padding: var(--os-3); border-radius: var(--os-r-md); background: rgba(3, 6, 12, 0.8); border: 1px solid var(--os-line); overflow-x: auto; }
 .os-markdown pre code { padding: 0; background: none; }
 /* A code block (Markdown's CodeBlock) is one framed box: its language and copy

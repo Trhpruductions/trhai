@@ -42,7 +42,7 @@
 .os-dash-ring { width: 64px; height: 64px; }
 .os-dash-ring-track { fill: none; stroke: var(--os-line-2); stroke-width: 6; }
 .os-dash-ring-fill { fill: none; stroke: var(--os-accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray var(--os-slow) var(--os-ease); filter: drop-shadow(0 0 4px var(--os-accent-line)); }
-.os-dash-ring-text { fill: var(--os-text); font: 600 14px var(--os-font-mono); }
+.os-dash-ring-text { fill: var(--os-text); font: 600 var(--os-fs-md) var(--os-font-mono); }
 .os-dash-miles { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .os-dash-miles label { display: flex; align-items: flex-start; gap: var(--os-2); padding: 3px 0; font-size: var(--os-fs-sm); line-height: 1.4; cursor: pointer; }
 .os-dash-miles label.done span { color: var(--os-text-3); text-decoration: line-through; text-decoration-color: var(--os-line-3); }

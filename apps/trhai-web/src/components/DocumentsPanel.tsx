@@ -94,7 +94,7 @@ export function DocumentsPanel({ onChange }: { onChange?: () => void }) {
       </p>
 
       <div className="account-actions">
-        <button type="button" className="account-button primary" disabled={busy} onClick={() => picker.current?.click()}>
+        <button type="button" className="os-btn os-btn-primary" disabled={busy} onClick={() => picker.current?.click()}>
           {busy ? "Reading…" : "Add a document"}
         </button>
         <span className="documents-drop-hint">or drop files here</span>
@@ -130,7 +130,7 @@ export function DocumentsPanel({ onChange }: { onChange?: () => void }) {
                   {describeLength(document.body.length)} · added {new Date(document.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                 </p>
               </div>
-              <button type="button" className="account-button danger" disabled={busy} onClick={() => void remove(document)}>Remove</button>
+              <button type="button" className="os-btn os-btn-danger" disabled={busy} onClick={() => void remove(document)}>Remove</button>
             </li>
           ))}
         </ul>

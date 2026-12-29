@@ -63,7 +63,7 @@
   margin: var(--os-3) 0 0;
   padding: var(--os-3);
   border: 1px solid var(--os-accent-line);
-  border-radius: 10px;
+  border-radius: var(--os-r-md);
   background: var(--os-accent-soft);
   font-size: var(--os-fs-sm);
 }
@@ -96,7 +96,7 @@
   margin: var(--os-3) 0;
   padding: var(--os-3);
   border: 1px solid var(--os-accent-line);
-  border-radius: 10px;
+  border-radius: var(--os-r-md);
   background: var(--os-accent-soft);
   font-size: var(--os-fs-sm);
 }
