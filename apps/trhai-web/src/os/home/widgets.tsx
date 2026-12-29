@@ -8,6 +8,9 @@ import { useActivity, useLevels, useVoice } from "../state/assistant";
 import { useHealth } from "../state/health";
 import { useNav } from "../state/nav";
 import { normalisedToPeak } from "../../lib/telemetryHistory";
+import {
+  ago, between, finishedTone, finishedWords, formatDuration, taskTitle, toolLabel, toolTally, type FinishedTask
+} from "../../lib/taskCenter";
 import { earlierRows, type ActivityEntry as RecordedEntry } from "../../lib/activity";
 import { apiGet, sessionId } from "../../lib/api";
 import type { CalendarEvent } from "@ascend/shared";
@@ -204,6 +207,52 @@ export function ActivityWidget({ expanded }: { expanded: boolean }) {
   );
 }
 
+/** The last few things it finished, each opening to what came of it. Read only while the panel is expanded. */
+function RecentlyFinished() {
+  const [history, setHistory] = useState<FinishedTask[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const { checkedAt } = useSystem();
+  useEffect(() => {
+    let stale = false;
+    const read = async () => {
+      const result = await apiGet<{ history: FinishedTask[] }>(`/v1/agent-tasks/history?sessionId=${encodeURIComponent(sessionId())}`);
+      if (!stale && result.ok) setHistory(result.data.history.slice(0, 5));
+    };
+    void read();
+    const timer = window.setInterval(() => { if (!document.hidden) void read(); }, 15_000);
+    return () => { stale = true; window.clearInterval(timer); };
+  }, []);
+  if (history === null) return <p className="os-faint os-small">Reading what has finished…</p>;
+  if (history.length === 0) return <p className="os-faint os-small">Nothing has finished yet.</p>;
+  const now = new Date(checkedAt ?? 0);
+  return (
+    <ul className="os-recent-tasks" aria-label="Recently finished">
+      {history.map((task) => {
+        const open = openId === task.id;
+        const took = between(task.startedAt, task.finishedAt);
+        return (
+          <li key={task.id}>
+            <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : task.id)}>
+              <span className={`os-chip ${finishedTone[task.status]}`}>{finishedWords[task.status]}</span>
+              <span className="os-recent-title">{taskTitle(task.request, 80)}</span>
+              <span className="os-recent-meta">{[took !== null ? formatDuration(took) : "", checkedAt ? ago(task.finishedAt, now) : ""].filter(Boolean).join(" · ")}</span>
+            </button>
+            {open ? (
+              <div className="os-recent-detail">
+                {task.error ? <p className="os-warn-text">{task.error}</p> : null}
+                <p>{task.result ? taskTitle(task.result, 400) : "No written answer was kept."}</p>
+                <p className="os-faint">
+                  {toolTally(task.toolsUsed).map((tool) => `${toolLabel(tool.name)}${tool.count > 1 ? ` ×${tool.count}` : ""}`).join(", ") || "Answered without running a tool."}
+                </p>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function TasksWidget({ expanded }: { expanded: boolean }) {
   const { tasks, agentTasks } = useSystem();
   const { go } = useNav();
@@ -230,6 +279,7 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
           {open.slice(0, expanded ? 8 : 3).map((task) => <li key={task.id}><span className="os-dot accent" aria-hidden="true" />{task.title}</li>)}
         </ul>
       ) : <p className="os-faint os-small">No to-dos. Ask AETHQORIN to add one, or add one in Tasks.</p>}
+      {expanded ? <RecentlyFinished /> : null}
       <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => go("tasks")}>Open Tasks<Icon name="chevronRight" size={14} /></button>
     </div>
   );

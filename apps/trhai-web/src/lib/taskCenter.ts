@@ -4,6 +4,7 @@
 // without a screen.
 
 import { formatEventTime, toLocalInput, type CalendarEvent } from "@ascend/shared";
+import { whenUsed } from "./conversationGroups";
 
 export type TaskFilter = "all" | "running" | "scheduled" | "done" | "failed";
 
@@ -135,6 +136,23 @@ export function needsYou(task: CurrentLike | null | undefined): boolean {
 export const finishedWords: Record<FinishedStatus, string> = {
   succeeded: "Done", failed: "Failed", blocked: "Blocked", interrupted: "Interrupted"
 };
+
+/** The chip colour each finished piece of work gets. */
+export const finishedTone: Record<FinishedStatus, string> = { succeeded: "ok", failed: "danger", blocked: "warn", interrupted: "warn" };
+
+/** "just now", "5m ago", "Yesterday", "2 Oct". */
+export function ago(iso: string, now: Date): string {
+  const said = whenUsed(iso, now);
+  if (said === "now") return "just now";
+  return /^\d+[mh]$/.test(said) ? `${said} ago` : said;
+}
+
+/** Tools with repeats folded: "write file ×3". */
+export function toolTally(tools: string[]): Array<{ name: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const tool of tools) counts.set(tool, (counts.get(tool) ?? 0) + 1);
+  return [...counts.entries()].map(([name, count]) => ({ name, count }));
+}
 
 export const runWords: Record<ScheduleRun["status"], string> = {
   ok: "Ran", failed: "Failed", missed: "Missed", interrupted: "Didn't finish"

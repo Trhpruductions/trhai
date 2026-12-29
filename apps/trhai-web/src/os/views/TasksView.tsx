@@ -5,11 +5,10 @@ import type { CalendarEvent } from "@ascend/shared";
 import { Markdown } from "../../components/Markdown";
 import type { ExecutionEvent } from "../../hooks/useExecutionEvents";
 import { apiDelete, apiGet, apiPatch, apiPost, sessionId } from "../../lib/api";
-import { whenUsed } from "../../lib/conversationGroups";
 import {
-  between, cadenceFrom, calendarWhen, countWork, dueLabel, filterHistory, filterSchedules, filters, finishedWords, formatDuration,
-  formatElapsed, isRunningNow, needsYou, orderSchedules, runRow, runTone, runWords, taskPhase, taskTitle, taskTypeLabel, toolLabel, upcomingOnCalendar,
-  type AgentTask, type FinishedStatus, type FinishedStep, type FinishedTask, type ScheduleRun, type TaskFilter, type TaskItem
+  ago, between, cadenceFrom, calendarWhen, countWork, dueLabel, filterHistory, filterSchedules, filters, finishedTone, finishedWords, formatDuration,
+  formatElapsed, isRunningNow, needsYou, orderSchedules, runRow, runTone, runWords, taskPhase, taskTitle, taskTypeLabel, toolLabel, toolTally, upcomingOnCalendar,
+  type AgentTask, type FinishedStep, type FinishedTask, type ScheduleRun, type TaskFilter, type TaskItem
 } from "../../lib/taskCenter";
 import { Icon } from "../ui/Icon";
 import { ViewFrame } from "../ui/ViewFrame";
@@ -27,15 +26,7 @@ import { Waiting, useWhenBack } from "../ui/Waiting";
 // and your calendar. All of it is read from the API. Nothing is estimated, and nothing is
 // called running unless the API is running it.
 
-const finishedTone: Record<FinishedStatus, string> = { succeeded: "ok", failed: "danger", blocked: "warn", interrupted: "warn" };
 const sid = () => encodeURIComponent(sessionId());
-
-/** "just now", "5m ago", "Yesterday", "2 Oct". */
-function ago(iso: string, now: Date): string {
-  const said = whenUsed(iso, now);
-  if (said === "now") return "just now";
-  return /^\d+[mh]$/.test(said) ? `${said} ago` : said;
-}
 
 /** A clock time, with the day when it is not today. */
 function clockTime(iso: string, now: Date): string {
@@ -43,13 +34,6 @@ function clockTime(iso: string, now: Date): string {
   if (Number.isNaN(at.getTime())) return "";
   const sameDay = at.toDateString() === now.toDateString();
   return at.toLocaleString([], sameDay ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
-}
-
-/** Tools with repeats folded: "write file ×3". */
-function toolTally(tools: string[]): Array<{ name: string; count: number }> {
-  const counts = new Map<string, number>();
-  for (const tool of tools) counts.set(tool, (counts.get(tool) ?? 0) + 1);
-  return [...counts.entries()].map(([name, count]) => ({ name, count }));
 }
 
 const stepWords: Record<FinishedStep["status"], string> = { ok: "done", failed: "failed", skipped: "skipped", running: "running" };
