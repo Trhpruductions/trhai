@@ -2,19 +2,19 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-4 of 65 tasks completed. Backlog: 18 · Ready: 2 · In Progress: 6 · Blocked: 0 · Testing: 35 · Completed: 4. Updated 2026-12-28.
+6 of 65 tasks completed. Backlog: 7 · Ready: 2 · In Progress: 2 · Blocked: 0 · Testing: 48 · Completed: 6. Updated 2026-12-28.
 
-Estimated working time left: about 30 h 16 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 01 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Foundation | 3 of 8 | 0 | 2 | 0 |
 | Startup experience | 0 of 5 | 5 | 0 | 0 |
-| Command center | 0 of 9 | 5 | 4 | 0 |
+| Command center | 0 of 9 | 9 | 0 | 0 |
 | Global application UI | 0 of 18 | 18 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
-| Performance | 0 of 5 | 1 | 0 | 0 |
-| Verification | 1 of 14 | 0 | 0 | 0 |
+| Performance | 0 of 5 | 2 | 0 | 0 |
+| Verification | 3 of 14 | 8 | 0 | 0 |
 
 ### Known issues
 
@@ -170,14 +170,14 @@ Smooth hand-over without restarting anything.
 
 ### Phase 3: Command center
 
-#### 12. Redesign the main dashboard (In Progress)
+#### 12. Redesign the main dashboard (Testing)
 
 Layout, panels and atmosphere of Home.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Seen live at 1920x1080 with a stand-in engine; 455 web tests passed.
+- Verification: 2026-12-28: full dashboard seen at 1920x1080 with every card filled from the preview service.
 - Time: estimated 25 m, 5 m counted.
 - Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
@@ -203,25 +203,25 @@ Standing by, listening, thinking, executing, responding, complete, error, interr
 - Time: estimated 10 m.
 - Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
 
-#### 15. Upgrade System Vitals (In Progress)
+#### 15. Upgrade System Vitals (Testing)
 
 CPU, RAM, GPU, disk, network and uptime with history and warnings.
 
 - Priority: High. Category: Telemetry. Depends on: 5.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
-- Verification: Seen live on this PC; 455 web tests passed.
+- Verification: 2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
-#### 16. Upgrade Health monitoring (In Progress)
+#### 16. Upgrade Health monitoring (Testing)
 
 Online, offline, initializing, degraded, error, disabled per service, with last check.
 
 - Priority: High. Category: Monitoring. Depends on: 1.
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
-- Verification: Check again seen updating the time.
+- Verification: 2026-12-28: health rows and Check again seen live; with the service stopped the rows say unknown instead of ready.
 - Time: estimated 20 m.
 - Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
@@ -236,14 +236,14 @@ Real events with timestamps and expandable detail.
 - Time: estimated 5 m.
 - Notes: Home lists what ran before this launch under "Earlier", from the service record. A finished tool is no longer shown as still running while the reply is written.
 
-#### 18. Upgrade the Tasks panel (In Progress)
+#### 18. Upgrade the Tasks panel (Testing)
 
 To do, running, completed, failed, blocked.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
-- Verification: Seen live.
+- Verification: 2026-12-28: counts and upcoming schedules seen live; the empty line now says No to-dos, so it no longer contradicts a blocked job.
 - Time: estimated 15 m.
 - Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
@@ -535,14 +535,14 @@ Pause when hidden; reduce when busy.
 - Verification: not yet
 - Time: estimated 20 m.
 
-#### 45. Optimize telemetry updates (Backlog)
+#### 45. Optimize telemetry updates (Testing)
 
 No repeated polling.
 
 - Priority: Medium. Category: Performance. Depends on: 6, 15.
 - Accepted when: One source feeds every panel.
 - Tested by: Request count measured.
-- Verification: not yet
+- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.
 - Time: estimated 15 m.
 
 #### 46. Reduce rendering (Backlog)
@@ -578,24 +578,24 @@ The screen stays usable while a model works.
 
 ### Phase 7: Verification
 
-#### 49. Verify: TypeScript checks (Backlog)
+#### 49. Verify: TypeScript checks (Completed)
 
 TypeScript checks verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Typecheck clean.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: type checks passed in the full local run.
 - Time: estimated 5 m.
 
-#### 50. Verify: Existing automated tests (Backlog)
+#### 50. Verify: Existing automated tests (Completed)
 
 Existing automated tests verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: All suites pass.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: every existing test passed in the full local run (0 failures).
 - Time: estimated 10 m.
 
 #### 51. Verify: Add UI tests (Backlog)
@@ -618,34 +618,34 @@ Startup and shutdown verified on the finished overhaul.
 - Verification: not yet
 - Time: estimated 15 m.
 
-#### 53. Verify: All navigation routes (Backlog)
+#### 53. Verify: All navigation routes (Testing)
 
 All navigation routes verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each page opens.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: all 18 pages opened and walked in the preview.
 - Time: estimated 15 m.
 
-#### 54. Verify: Real telemetry (Backlog)
+#### 54. Verify: Real telemetry (Testing)
 
 Real telemetry verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Readings match Windows.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.
 - Time: estimated 10 m.
 
-#### 55. Verify: Tool execution visibility (Backlog)
+#### 55. Verify: Tool execution visibility (Testing)
 
 Tool execution visibility verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: A real run shows each step.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: tool runs seen in Live activity with their outcome.
 - Time: estimated 10 m.
 
 #### 56. Verify: Voice states (Backlog)
@@ -659,14 +659,14 @@ Voice states verified on the finished overhaul.
 - Time: estimated 15 m.
 - Notes: The real-microphone part needs your OK.
 
-#### 57. Verify: Permission controls (Backlog)
+#### 57. Verify: Permission controls (Testing)
 
 Permission controls verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.
 - Time: estimated 15 m.
 
 #### 58. Verify: Unreal integration (Completed)
@@ -680,45 +680,45 @@ Unreal integration verified on the finished overhaul.
 - Time: estimated 40 m, 5 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
 
-#### 59. Verify: Responsive layouts (Backlog)
+#### 59. Verify: Responsive layouts (Testing)
 
 Responsive layouts verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: All sizes pass.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.
 - Time: estimated 15 m.
 
-#### 60. Verify: Full regression (Backlog)
+#### 60. Verify: Full regression (Testing)
 
 Full regression verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.
 - Time: estimated 20 m.
 
-#### 61. Verify: Final screenshots (Backlog)
+#### 61. Verify: Final screenshots (Testing)
 
 Final screenshots verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Before and after of each screen.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.
 - Time: estimated 15 m.
 - Notes: Your three reference screenshots did not arrive.
 
-#### 62. Verify: Record verified results (Backlog)
+#### 62. Verify: Record verified results (Testing)
 
 Record verified results verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Board matches what was proved.
 - Tested by: Run it and keep the result.
-- Verification: not yet
+- Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
 - Time: estimated 10 m.
 
 ## Earlier work on this board
