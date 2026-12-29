@@ -123,6 +123,9 @@
   }
   :root[data-theme="light"] .os-status-block::before,
   :root[data-theme="light"] .coregl::before { background: none; }
+  /* The name on the core: the blue glow that lifts it off the night scene washes it out on a pale one. */
+  :root[data-theme="light"] .os-core-mark { text-shadow: 0 0 10px #ffffff, 0 0 4px #ffffff; }
+  :root[data-theme="light"] .os-core-mark em { color: var(--os-text); font-weight: 700; }
 
   /* The bars around the work */
   :root[data-theme="light"] .os-sidebar { background: rgba(255, 255, 255, 0.88); }

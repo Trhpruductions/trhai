@@ -15,9 +15,9 @@ import { useSystem } from "../state/system";
 import { ConversationList } from "./ConversationList";
 import "./views.css";
 
-// The conversation, in full, beside every other one. The command bar below is
-// where you write; this is the record - every reply labelled with how it was
-// produced - and the list of conversations to move between.
+// One conversation, in one column. The chat box below is where you write; this is
+// the record, every reply labelled with how it was produced. Other conversations
+// are behind "History".
 
 function Message({ message, last, onConfirm, onRegenerate }: {
   message: ChatMessage;
@@ -89,14 +89,12 @@ const shortName = (model: string) => model.replace(/:latest$/, "");
 
 /**
  * Which model answers this conversation. The installed chat models, with the
- * usual one first; the choice stays with the conversation. Without a model
- * server answering there is nothing to choose, so it shows what the system
- * reports instead.
+ * usual one first; the choice stays with the conversation. Shown only when there
+ * is more than one to choose from.
  */
 function ModelPicker() {
   const { conversationModel, chooseModel } = useConversations();
   const { busy } = useAssistantState();
-  const { modelName } = useSystem();
   const [catalogue, setCatalogue] = useState<{ models: ModelOption[]; defaultModel: string | null } | null>(null);
 
   useEffect(() => {
@@ -107,9 +105,8 @@ function ModelPicker() {
     return () => { cancelled = true; };
   }, []);
 
-  if (!catalogue || catalogue.models.length === 0) {
-    return <span className={`os-chip ${modelName ? "accent" : "warn"}`}>{modelName ?? "No model"}</span>;
-  }
+  // One model is nothing to choose between; the top bar already names it.
+  if (!catalogue || catalogue.models.length < 2) return null;
 
   // A conversation whose model has since been uninstalled is answered by the
   // usual one, so that is what the picker says.
@@ -137,7 +134,8 @@ const thousands = (tokens: number) => (tokens >= 1000 ? `${(tokens / 1000).toFix
  */
 function ContextMeter({ messages }: { messages: ChatMessage[] }) {
   const measured = [...messages].reverse().find((message) => message.role === "assistant" && message.context)?.context;
-  if (!measured) return null;
+  // Only worth a place on screen once the window is getting full.
+  if (!measured || measured.promptTokens < measured.windowTokens * 0.7) return null;
   const share = Math.min(1, measured.promptTokens / measured.windowTokens);
   const percent = Math.round(share * 100);
   const detail = `About ${thousands(measured.promptTokens)} of ${thousands(measured.windowTokens)} tokens in context for the last reply`;
@@ -158,10 +156,9 @@ function provisionalTitle(messages: ChatMessage[]): string {
 
 export function ChatView() {
   const { messages, busy, status, send, restored, ask, screenShareable, regenerate } = useAssistantState();
-  const { conversationId, conversations, deleteConversation, newConversation } = useConversations();
+  const { conversationId, conversations, newConversation } = useConversations();
   const { online } = useSystem();
   const [listOpen, setListOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   // Follow the conversation as it grows, unless the reader has scrolled up.
@@ -200,7 +197,7 @@ export function ChatView() {
 
   return (
     <div className={`os-chat-shell${listOpen ? " list-open" : ""}`}>
-      <aside className="os-convos" aria-label="Conversations">
+      <aside className="os-convos" aria-label="Conversations" onKeyDown={(event) => { if (event.key === "Escape") setListOpen(false); }}>
         <ConversationList onPicked={() => setListOpen(false)} />
       </aside>
       {listOpen ? <div className="os-convos-scrim" aria-hidden="true" onClick={() => setListOpen(false)} /> : null}
@@ -209,33 +206,17 @@ export function ChatView() {
         id="chat"
         className="os-chat"
         title={fresh ? "New conversation" : title}
-        blurb={fresh
-          ? "Talk to AETHQORIN - every reply is written on this PC."
-          : `${messages.length} message${messages.length === 1 ? "" : "s"}${listed?.pinned ? " · pinned" : ""}${listed?.archived ? " · archived" : ""}`}
+        blurb={listed?.archived ? "Archived" : listed?.pinned ? "Pinned" : <></>}
         actions={(
           <>
-            <button type="button" className="os-btn os-btn-sm os-chat-list-toggle" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
-              <Icon name="panel" size={14} />Conversations
-            </button>
             <ContextMeter messages={messages} />
             <ModelPicker />
+            <button type="button" className="os-btn os-btn-sm" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+              <Icon name="panel" size={14} />History
+            </button>
             <button type="button" className="os-btn os-btn-sm" disabled={busy || fresh} onClick={newConversation}>
               <Icon name="plus" size={14} />New
             </button>
-            {confirmDelete ? (
-              <>
-                <span className="os-faint os-small">Delete this conversation? It cannot be undone.</span>
-                <button type="button" className="os-btn os-btn-danger os-btn-sm"
-                  onClick={() => { setConfirmDelete(false); if (conversationId) void deleteConversation(conversationId); else newConversation(); }}>
-                  Delete
-                </button>
-                <button type="button" className="os-btn os-btn-sm" onClick={() => setConfirmDelete(false)}>Keep</button>
-              </>
-            ) : (
-              <button type="button" className="os-btn os-btn-sm" disabled={fresh || busy} onClick={() => setConfirmDelete(true)}>
-                <Icon name="trash" size={14} />Delete
-              </button>
-            )}
           </>
         )}
       >
@@ -243,7 +224,7 @@ export function ChatView() {
           {fresh ? (
             <div className="os-empty os-chat-empty">
               <strong>{restored ? "Start a conversation" : "Loading the conversation…"}</strong>
-              <p>Ask anything in the command bar below - type, speak, attach an image, or drop in a song to make a music video. Replies are written on this PC.</p>
+              <p>Type or speak in the box below. Everything is answered on this PC.</p>
               {restored ? (
                 <div className="os-starters">
                   {starters.map((starter) => (

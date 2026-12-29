@@ -97,7 +97,7 @@ export function MusicVideoView() {
 
   // Quickly while a video is being made; slowly otherwise, to notice one started from the chat.
   useEffect(() => {
-    const timer = window.setInterval(() => { void refresh(); setNow(new Date()); }, running ? 1000 : 5000);
+    const timer = window.setInterval(() => { if (document.hidden) return; void refresh(); setNow(new Date()); }, running ? 1000 : 5000);
     return () => window.clearInterval(timer);
   }, [running, refresh]);
 
@@ -233,11 +233,11 @@ export function MusicVideoView() {
             <div className="os-mv-two">
               <label className="os-field">
                 <span className="os-label">Title</span>
-                <input className="os-input" value={title} maxLength={200} placeholder={song ? guessTitle(song.name) : "From the song's tags, or its file name"} onChange={(event) => setTitle(event.target.value)} />
+                <input className="os-input" value={title} maxLength={200} placeholder={song ? guessTitle(song.name) : "Read from the song"} onChange={(event) => setTitle(event.target.value)} />
               </label>
               <label className="os-field">
                 <span className="os-label">Artist</span>
-                <input className="os-input" value={artist} maxLength={200} placeholder="From the song's tags" onChange={(event) => setArtist(event.target.value)} />
+                <input className="os-input" value={artist} maxLength={200} placeholder="Read from the song" onChange={(event) => setArtist(event.target.value)} />
               </label>
             </div>
 

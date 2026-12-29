@@ -15,6 +15,7 @@ import { ViewFrame } from "../ui/ViewFrame";
 import { useNotify } from "../state/notify";
 import { useSystem } from "../state/system";
 import "./views.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // What AETHQORIN remembers about you, all of it, and what you can do about it:
 // search it, sort it by kind and by category (the three that come with the app,
@@ -142,7 +143,7 @@ function MemoryItem({ memory, categories, now, onChanged }: { memory: MemoryRow;
 const memoryPage = 200;
 
 export function MemoryView() {
-  const { memories: stats, documents, workspace, refresh } = useSystem();
+  const { memories: stats, documents, workspace, refresh, online } = useSystem();
   const { notify } = useNotify();
   const [list, setList] = useState<MemoryRow[] | null>(null);
   const [audit, setAudit] = useState<MemoryAuditRow[]>([]);
@@ -178,6 +179,7 @@ export function MemoryView() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state only after its request returns
     void load();
   }, [load]);
+  useWhenBack(load);
 
   const shown = useMemo(() => filterMemories(list ?? [], query, kind, category), [list, query, kind, category]);
   // Nothing is deleted any more, so the list only grows: drawn a page at a time, not thousands of rows
@@ -247,7 +249,7 @@ export function MemoryView() {
       id="memory"
       actions={(
         <>
-          <span className="os-chip accent">{total === null ? "Loading…" : `${total} memor${total === 1 ? "y" : "ies"}`}</span>
+          <span className="os-chip accent">{total === null ? (online === false ? "Not read" : "Loading…") : `${total} memor${total === 1 ? "y" : "ies"}`}</span>
           {confirmAll ? (
             <>
               <span className="os-faint os-small">Forget every memory? Documents stay. This cannot be undone.</span>
@@ -263,6 +265,8 @@ export function MemoryView() {
       )}
     >
       <div className="os-memory-layout">
+        {/* Memories, and under them the documents; the taller side column leaves no hole this way. */}
+        <div className="os-memory-column">
         <section className="os-panel os-memory-main" aria-label="What AETHQORIN remembers">
           <header className="os-panel-head">
             <h3 className="os-panel-title">What AETHQORIN remembers</h3>
@@ -308,7 +312,7 @@ export function MemoryView() {
             </div>
 
             {list === null ? (
-              <p className="os-faint">Reading memory…</p>
+              <Waiting>Reading memory…</Waiting>
             ) : shown.length === 0 ? (
               <div className="os-empty">
                 <strong>{list.length === 0 ? "Nothing remembered yet" : "Nothing matches"}</strong>
@@ -328,6 +332,9 @@ export function MemoryView() {
             ) : null}
           </div>
         </section>
+
+        <DocumentsPanel onChange={() => void refresh()} />
+        </div>
 
         <aside className="os-memory-side">
           <MemoryStatus
@@ -388,8 +395,6 @@ export function MemoryView() {
           </section>
         </aside>
       </div>
-
-      <DocumentsPanel onChange={() => void refresh()} />
     </ViewFrame>
   );
 }

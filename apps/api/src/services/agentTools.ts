@@ -4509,11 +4509,13 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const inWorkspace = resolveInWorkspace(directory) === verdict.path;
       const entries = inWorkspace ? listWorkspace(directory) : listDirectoryAt(verdict.path);
 
-      if (entries === null) {
+      // The workspace listing answers a missing folder with no entries, the same as an empty one.
+      if (entries === null || (entries.length === 0 && !existsSync(verdict.path))) {
         return { ok: false, content: `There is no folder at ${directory}.` };
       }
       if (entries.length === 0) {
-        return { ok: false, content: inWorkspace ? "The workspace is empty." : `${directory} is empty.` };
+        // Read, and nothing in it: that is an answer, not a failed step.
+        return { ok: true, content: inWorkspace && directory === "." ? "The workspace is empty." : `${directory} is empty.` };
       }
 
       // The folder's own entries, folders first, unless the deep listing was

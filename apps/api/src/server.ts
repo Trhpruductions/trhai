@@ -135,7 +135,8 @@ import {
   type Schedule
 } from "./services/scheduleStore.js";
 import { isScheduleRunning, runScheduleNow } from "./services/scheduler.js";
-import { listRunningApps, listBuiltApps, removeBuiltApp, startApp, stopApp } from "./services/appRunner.js";
+import { builtAppFolder, listRunningApps, listBuiltApps, removeBuiltApp, startApp, stopApp } from "./services/appRunner.js";
+import { detectProject } from "./services/projectDetect.js";
 import { listRenderings, latestRendering } from "./services/renderMockup.js";
 import { getFlow, saveFlow } from "./services/flowStore.js";
 import { flowPictureMaker } from "./services/flowPicture.js";
@@ -186,10 +187,13 @@ import {
   claimNextUnrealInspection,
   completeUnrealInspection,
   inspectUnrealEditor,
-  type UnrealInspectionRequest
+  type UnrealInspectionRequest,
+  unrealEditorConnected,
+  unrealInspectionScopes,
+  type UnrealInspectionScope
 } from "./services/unrealInspectionQueue.js";
-import { provisionUnrealBridgeCredential } from "./services/unrealBridgeCredential.js";
-import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requireSignInOnSharedCopy } from "./services/access.js";
+import { ownsUnrealBridge, provisionUnrealBridgeCredential } from "./services/unrealBridgeCredential.js";
+import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requirePermission, requireSignInOnSharedCopy } from "./services/access.js";
 import { modelUsageSummaries } from "./services/modelUsage.js";
 import { errorReply } from "./services/errorReply.js";
 
@@ -655,6 +659,27 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "ascend-api" });
+  });
+
+// The app's own Unreal panel. It shows what is open in the owner's editor, so on a
+  // shared copy it is the owner's; on a person's own PC it is the person's.
+  const ownerOnSharedCopy = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!authorityMode()) return next();
+    requirePermission("settings.manage")(req, res, next);
+  };
+  app.get("/v1/unreal/status", ownerOnSharedCopy, (_req, res) => {
+    res.json({ data: { connected: unrealEditorConnected(), servesPlugin: ownsUnrealBridge() }, traceId: "trace-local" });
+  });
+  app.post("/v1/unreal/inspect", ownerOnSharedCopy, async (req, res) => {
+    const scope = typeof req.body?.scope === "string" ? req.body.scope : "";
+    if (!unrealInspectionScopes.includes(scope as UnrealInspectionScope)) {
+      res.status(400).json({ code: "INVALID_REQUEST", message: "Choose one of the things the panel can read.", traceId: "trace-local" });
+      return;
+    }
+    const gone = new AbortController();
+    res.on("close", () => { if (!res.writableEnded) gone.abort(); });
+    const outcome = await inspectUnrealEditor({ scope: scope as UnrealInspectionScope }, gone.signal, provisionUnrealBridgeCredential);
+    res.json({ data: outcome, traceId: "trace-local" });
   });
 
 // Authenticated, read-only Unreal Editor bridge queue.
@@ -2180,6 +2205,16 @@ export function createApp(options: AppOptions = {}) {
       };
     });
     res.json({ data: { apps }, traceId: "trace-local" });
+  });
+
+  // What an app's folder holds, read from its files: nothing is run or changed.
+  app.get("/v1/apps/built/:name/inspect", (req, res) => {
+    const folder = builtAppFolder(req.params.name);
+    if (!folder) {
+      res.status(404).json({ code: "NOT_FOUND", message: "There is no app by that name.", traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { facts: detectProject(folder) }, traceId: "trace-local" });
   });
 
   // Delete an app's folder. Refused while it runs - stop it first - so a

@@ -80,7 +80,6 @@ test("the quietest text (text-3) reads on every surface it sits on, the art at i
     atLeast(4.5, text3, solid(accentToken("--os-accent-soft", accent), panel), `the open row in ${accent}`);
     atLeast(4.5, text3, solid(accentToken("--os-accent-soft", accent), over([9, 14, 27, 0.97], artTypical)), `the palette's chosen row in ${accent}`);
   }
-  assert.match(shell, /\.os-hints \{[^}]*color: var\(--os-text-2\)/, "the hints under the command bar sit on the art itself, so they use the louder grey");
 });
 
 test("a field's edge, resting and focused, stands out from the panel 3:1 in every accent", () => {

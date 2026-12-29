@@ -21,7 +21,7 @@ const asking = (name: string, view: ModuleRow["view"]): ModuleRow => ({ name, vi
 
 export function moduleRows(readings: ModuleReadings): ModuleRow[] {
   const { online, model, voice, micSupported, transcription, memories, capabilities } = readings;
-  return [
+  const rows: ModuleRow[] = [
     model === null ? asking("Neural processor", "system") : {
       name: "Neural processor", view: "system", state: model.available ? "online" : "offline",
       detail: model.available ? (model.model ?? "local model").replace(/^(?:local|ollama)\//, "") : model.reason ?? "No local model"
@@ -49,4 +49,6 @@ export function moduleRows(readings: ModuleReadings): ModuleRow[] {
       detail: capabilities.codeExecution ? "Runs commands with your approval" : "Machine control is off"
     }
   ];
+  // What was read before the service went is not what is true now: every part of it is behind the service.
+  return online === false ? rows.map((row) => ({ ...row, state: "offline", detail: "The service is not answering" })) : rows;
 }

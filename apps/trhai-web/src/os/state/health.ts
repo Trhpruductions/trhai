@@ -36,6 +36,8 @@ export function useHealth() {
         ok: capabilities === null ? null : capabilities.videoRendering === true
       }
     ];
+    // With the service gone, what it last said about the rest is history, not a reading.
+    if (online === false) for (const row of rows.slice(1)) { row.state = "unknown"; row.ok = null; }
     const decided = rows.filter((row) => row.ok !== null);
     const health = decided.length === 0 ? null : { passed: decided.filter((row) => row.ok === true).length, total: decided.length };
     const failing = decided.filter((row) => row.ok === false).length;

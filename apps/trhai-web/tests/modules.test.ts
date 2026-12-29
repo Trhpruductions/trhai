@@ -31,3 +31,12 @@ test("a service that stops answering takes the memory core offline", () => {
   const memory = moduleRows({ ...nothingAsked, online: false, memories: { total: 3, pinned: 0 } }).find((row) => row.name === "Memory core");
   assert.deepEqual([memory?.state, memory?.detail], ["offline", "The service is not answering"]);
 });
+
+test("nothing stays ready once the service stops answering", () => {
+  const rows = moduleRows({
+    online: false, model: { available: true, model: "local/some-model" }, voice: { engine: "neural", neuralAsked: true },
+    micSupported: true, transcription: { available: true, model: "base.en" }, memories: { total: 3, pinned: 0 },
+    capabilities: { web: true, codeExecution: true }
+  });
+  assert.deepEqual([...new Set(rows.map((row) => `${row.state}: ${row.detail}`))], ["offline: The service is not answering"]);
+});

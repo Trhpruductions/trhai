@@ -239,7 +239,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     writeDismissedRendering(window.localStorage, key);
   }, [rendering]);
 
-  const modelName = model?.available && model.model ? model.model.replace(/^(?:local|ollama)\//, "").replace(/:latest$/, "") : null;
+  const modelName = online !== false && model?.available && model.model ? model.model.replace(/^(?:local|ollama)\//, "").replace(/:latest$/, "") : null;
   const renderingDismissed = rendering ? renderingKey(rendering) === dismissedRendering : true;
 
   const value = useMemo<SystemState>(() => ({

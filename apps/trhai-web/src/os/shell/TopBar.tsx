@@ -60,10 +60,8 @@ export function TopBar() {
         <h2>{current.label}</h2>
       </div>
 
-      <button type="button" className="os-search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search or run a command (Ctrl+K)">
+      <button type="button" className="os-search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search or run a command (Ctrl+K)" title="Search (Ctrl+K)">
         <Icon name="search" size={16} />
-        <span>Search, or run a command…</span>
-        <span className="os-search-keys"><kbd className="os-kbd">Ctrl</kbd><kbd className="os-kbd">K</kbd></span>
       </button>
 
       <div className="os-topbar-right">
@@ -72,8 +70,8 @@ export function TopBar() {
             <span className={`os-dot ${online ? "ok" : online === false ? "danger" : "warn"}`} aria-hidden="true" />
             {online === null ? "Connecting" : online ? "Online" : "Offline"}
           </button>
-          <button type="button" className={`os-chip ${modelName ? "accent" : "warn"} os-chip-model`} onClick={() => go("system")} title={`${modelName ? `Chat model: ${modelName}` : "No local model is loaded"}. Opens System.`}>
-            <span className="os-chip-model-name">{modelName ?? "No model"}</span>
+          <button type="button" className={`os-chip ${modelName ? "accent" : "warn"} os-chip-model`} onClick={() => go("system")} title={`${modelName ? `Chat model: ${modelName}` : online === false ? "The model is not known while the local API is away" : "No local model is loaded"}. Opens System.`}>
+            <span className="os-chip-model-name">{modelName ?? (online === false ? "Model unknown" : "No model")}</span>
           </button>
           {/* Said only when it is on: that is the state worth knowing from any screen. */}
           {capabilities?.codeExecution ? (

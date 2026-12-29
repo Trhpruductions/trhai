@@ -11,6 +11,7 @@ import { useNotify } from "../state/notify";
 import { formatBytesPerSecond, useSystem } from "../state/system";
 import "../home/home.css";
 import "./views.css";
+import { Waiting } from "../ui/Waiting";
 
 // The network as AETHQORIN sees it: what is moving now, this PC's addresses,
 // what AETHQORIN listens on and who can reach it, the local services it runs on,
@@ -82,6 +83,7 @@ export function NetworkView() {
   const [allAddresses, setAllAddresses] = useState(false);
   const [checking, setChecking] = useState(false);
   const [internet, setInternet] = useState<InternetCheck | null>(null);
+  const [checkFailed, setCheckFailed] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await apiGet<NetworkInfo>("/v1/network");
@@ -99,7 +101,9 @@ export function NetworkView() {
     setChecking(true);
     const result = await apiPost<Omit<InternetCheck, "at">>("/v1/network/check", {});
     setChecking(false);
-    setInternet(result.ok ? { ...result.data, at: new Date() } : { reachable: false, latencyMs: null, target: "", status: null, at: new Date() });
+    // A check that could not be run says nothing about the internet.
+    setCheckFailed(result.ok ? null : result.reason);
+    setInternet(result.ok ? { ...result.data, at: new Date() } : null);
   };
 
   const network = telemetry?.network;
@@ -175,6 +179,8 @@ export function NetworkView() {
                 <p className={`os-small ${internet.reachable ? "" : "os-warn-text"}`}>
                   {internet.reachable ? `Answered in ${internet.latencyMs} ms` : "Nothing answered"} · checked {internet.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}
                 </p>
+              ) : checkFailed ? (
+                <p className="os-small os-warn-text" role="alert">Could not check: {checkFailed}</p>
               ) : <p className="os-faint os-small">Checked only when you ask - one request to the search engine AETHQORIN uses.</p>}
               <button type="button" className="os-btn os-btn-sm" disabled={checking} onClick={() => void check()}><Icon name="refresh" size={14} />{checking ? "Checking…" : "Check now"}</button>
             </div>
@@ -187,7 +193,7 @@ export function NetworkView() {
               </button>
             </header>
             <div className="os-panel-body">
-              {info === null ? <p className="os-faint">Reading…</p> : addresses.length === 0 ? <p className="os-faint os-small">No network addresses other than this PC&rsquo;s own.</p> : (
+              {info === null ? <Waiting>Reading…</Waiting> : addresses.length === 0 ? <p className="os-faint os-small">No network addresses other than this PC&rsquo;s own.</p> : (
                 <ul className="os-addresses">
                   {addresses.map((entry) => (
                     <li key={`${entry.name}-${entry.address}`}>

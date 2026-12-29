@@ -5,6 +5,7 @@ import { useEntitlements } from "../hooks/useEntitlements";
 import { describeAccess, featureStatus, roleLabel } from "../lib/access";
 import { useAccount } from "./AppGate";
 import "./access.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // What the person may use, in settings: their role, their plan, and each part of
 // AETHQORIN marked open or shut with the reason. Read from the same rules the API
@@ -19,7 +20,7 @@ export function AccessPanel() {
     <section className="os-panel access-panel">
       <header className="os-panel-head"><h3 className="os-panel-title">What you can use</h3></header>
       <div className="os-panel-body">
-        {!view ? <p className="os-faint">Reading what this account may use...</p> : (
+        {!view ? <Waiting>Reading what this account may use...</Waiting> : (
           <>
             <div className="access-who">
               <span className={`os-chip ${view.role === "owner" ? "violet" : view.role === "admin" ? "accent" : ""}`}>{roleLabel(view.role)}</span>

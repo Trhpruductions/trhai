@@ -5,6 +5,7 @@ import { Icon } from "../os/ui/Icon";
 import { readUpdates, recheckUpdatesEvent, showWhatsNewEvent, type UpdateCheck } from "../lib/updates";
 import { DesktopUpdateButton } from "./DesktopUpdateButton";
 import "./paywall.css";
+import { Waiting } from "../os/ui/Waiting";
 
 // Updates, in settings: the version running, whether a newer one is out, a
 // "Check now", and the release notes of this version and the ones before it.
@@ -44,7 +45,7 @@ export function UpdatesPanel() {
       </header>
       <div className="os-panel-body">
         {failed ? <p className="paywall-note bad">AETHQORIN&rsquo;s service is not answering, so updates cannot be checked right now.</p> : null}
-        {!check && !failed ? <p className="os-faint">Reading…</p> : null}
+        {!check && !failed ? <Waiting>Reading…</Waiting> : null}
         {check ? (
           <>
             <div className={`billing-status ${check.updateAvailable ? "fresh" : ""}`}>

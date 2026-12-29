@@ -10,6 +10,9 @@ import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import "./views.css";
+import { UnrealPanel } from "./UnrealPanel";
+import { Waiting } from "../ui/Waiting";
+import { useSystem } from "../state/system";
 
 // The apps AETHQORIN has built and the commands it has run. Each app with what
 // it was asked to be and the changes since; start it, see it running right
@@ -30,6 +33,52 @@ type BuiltApp = {
   output: string[];
 };
 
+type ProjectFacts = {
+  kinds: string[];
+  entryPoints: string[];
+  packageManager: string | null;
+  dependencies: string[];
+  dependencyCount: number;
+  commands: Array<{ for: string; command: string }>;
+  folders: Array<{ name: string; files: number }>;
+  languages: Array<{ name: string; files: number }>;
+  truncated: boolean;
+};
+
+/** What the app's files say about it. Read when asked for, and again each time it is opened. */
+function ProjectDetails({ name }: { name: string }) {
+  const [facts, setFacts] = useState<ProjectFacts | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    void apiGet<{ facts: ProjectFacts }>(`/v1/apps/built/${encodeURIComponent(name)}/inspect`).then((result) => {
+      if (!current) return;
+      if (result.ok) setFacts(result.data.facts);
+      else setFailed(result.reason);
+    });
+    return () => { current = false; };
+  }, [name]);
+  if (failed) return <p className="os-small os-warn-text" role="alert">Could not read the project: {failed}</p>;
+  if (!facts) return <Waiting className="os-small">Reading its files…</Waiting>;
+  const counted = (list: Array<{ name: string; files: number }>) => list.map((entry) => `${entry.name} (${entry.files})`).join(", ");
+  const test = facts.commands.find((entry) => /test/i.test(entry.for));
+  const rows: Array<[string, string]> = [
+    ["Kind", facts.kinds.join(", ") || "Nothing in it says"],
+    ["Code", counted(facts.languages) || "No code files found"],
+    ["Starts at", facts.entryPoints.join(", ") || "No entry point found"],
+    ["Commands", facts.commands.map((entry) => `${entry.for}: ${entry.command}`).join(" · ") || "None declared"],
+    ["Tests", test ? test.command : "None declared"],
+    ["Folders", counted(facts.folders) || "None"],
+    ["Depends on", facts.dependencyCount > 0 ? `${facts.dependencies.join(", ")}${facts.dependencyCount > facts.dependencies.length ? ` and ${facts.dependencyCount - facts.dependencies.length} more` : ""}` : "Nothing"]
+  ];
+  return (
+    <dl className="os-project-facts">
+      {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="os-mono">{value}</dd></div>)}
+      {facts.truncated ? <p className="os-faint os-small">It is large, so only the first part was read.</p> : null}
+    </dl>
+  );
+}
+
 type CommandRun = { command: string; stdout: string; stderr: string; exitCode: number | null; timedOut: boolean; durationMs: number; startedAt: string };
 type Commands = { armed: boolean; armedUntil: string | null; history: CommandRun[] };
 
@@ -47,6 +96,7 @@ function AppRow({ app, now, previewing, onPreview, onChanged }: {
   const { go } = useNav();
   const [working, setWorking] = useState<"start" | "stop" | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [details, setDetails] = useState(false);
   const label = app.title || app.name;
 
   const start = async () => {
@@ -106,6 +156,7 @@ function AppRow({ app, now, previewing, onPreview, onChanged }: {
             <Icon name="play" size={14} />{working === "start" ? "Starting…" : "Run"}
           </button>
         )}
+        <button type="button" className={`os-btn os-btn-sm os-btn-ghost${details ? " on" : ""}`} aria-expanded={details} onClick={() => setDetails(!details)}><Icon name="grid" size={14} />Project details</button>
         <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => go("files", app.name)}><Icon name="panel" size={14} />Read the code</button>
         <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => { setDraft(`Change the ${app.name} app: `); go("chat"); }}>
           <Icon name="pencil" size={14} />Ask for a change
@@ -115,6 +166,7 @@ function AppRow({ app, now, previewing, onPreview, onChanged }: {
           <Icon name="trash" size={14} />
         </button>
       </div>
+      {details ? <ProjectDetails name={app.name} /> : null}
       {confirming ? (
         <div className="os-mem-confirm" role="group" aria-label={`Delete ${label}`}>
           <span>Delete {label}? Its whole folder goes, and it cannot be brought back.</span>
@@ -144,6 +196,7 @@ function CommandItem({ run, now }: { run: CommandRun; now: Date }) {
 }
 
 export function CodeView() {
+  const { online } = useSystem();
   const [apps, setApps] = useState<BuiltApp[] | null>(null);
   const [commands, setCommands] = useState<Commands | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
@@ -189,7 +242,7 @@ export function CodeView() {
       id="code"
       actions={(
         <>
-          <span className="os-chip accent">{apps === null ? "Loading…" : `${apps.length} app${apps.length === 1 ? "" : "s"}`}</span>
+          <span className="os-chip accent">{apps === null ? (online === false ? "Not read" : "Loading…") : `${apps.length} app${apps.length === 1 ? "" : "s"}`}</span>
           {running.length ? <span className="os-chip ok"><span className="os-dot ok live" aria-hidden="true" />{running.length} running</span> : null}
         </>
       )}
@@ -235,7 +288,7 @@ export function CodeView() {
               </div>
             </header>
             <div className="os-panel-body">
-              {apps === null ? <p className="os-faint">Reading the workspace…</p>
+              {apps === null ? <Waiting>Reading the workspace…</Waiting>
                 : listed.length === 0 ? (
                   <div className="os-empty">
                     <strong>{apps.length === 0 ? "Nothing built yet" : "No app matches"}</strong>
@@ -260,7 +313,7 @@ export function CodeView() {
               {commands ? <span className={`os-chip ${commands.armed ? "warn" : ""}`}>{commands.armed ? "Machine access on" : "Machine access off"}</span> : null}
             </header>
             <div className="os-panel-body os-stack">
-              {commands === null ? <p className="os-faint">Reading…</p>
+              {commands === null ? <Waiting>Reading…</Waiting>
                 : commands.history.length === 0 ? (
                   <p className="os-faint os-small">
                     {commands.armed
@@ -276,6 +329,7 @@ export function CodeView() {
               {commands && commands.history.length ? <p className="os-faint os-small">Since AETHQORIN&rsquo;s service last started; newest first.</p> : null}
             </div>
           </section>
+          <UnrealPanel />
         </aside>
       </div>
     </ViewFrame>

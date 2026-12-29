@@ -29,10 +29,10 @@ export function AgentPicker({ active, onChange }: {
       <select
         className="persona-select"
         value={active?.id ?? ""}
-        aria-label="Which agent TRHAI works as"
+        aria-label="Which agent AETHQORIN works as"
         onChange={(event) => onChange(event.target.value || null)}
       >
-        <option value="">None - TRHAI as itself</option>
+        <option value="">None - AETHQORIN as itself</option>
         {agents.map((agent) => (
           <option key={agent.id} value={agent.id}>{`${agent.avatar} ${agent.name} - ${agent.role}`}</option>
         ))}
@@ -50,7 +50,7 @@ export function AgentPicker({ active, onChange }: {
         </>
       ) : (
         <p className="persona-summary">
-          Pick one and TRHAI answers with that role&apos;s focus. The tools and the rules stay the same.
+          Pick one and AETHQORIN answers with that role&apos;s focus. The tools and the rules stay the same.
         </p>
       )}
     </section>

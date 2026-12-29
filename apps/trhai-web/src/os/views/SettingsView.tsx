@@ -39,7 +39,9 @@ import { useNotify } from "../state/notify";
 import { useSystem } from "../state/system";
 import { detailFromHash } from "../views";
 import "./views.css";
+import { PermissionsPanel } from "./PermissionsPanel";
 import { optionalStorage } from "../../lib/storageConsent";
+import { Waiting } from "../ui/Waiting";
 
 // Settings as an app: the sections down the side, one open beside them, its
 // place in the address (#settings/voice) so a link or the command palette can
@@ -205,7 +207,7 @@ function DataPanel() {
                 </div>
               ))}
             </dl>
-          ) : !problem ? <p className="os-faint">Reading…</p> : null}
+          ) : !problem ? <Waiting>Reading…</Waiting> : null}
         </div>
       </section>
       <section className="os-panel">
@@ -258,7 +260,7 @@ function AboutPanel() {
     <section className="os-panel">
       <header className="os-panel-head"><h3 className="os-panel-title">About AETHQORIN</h3></header>
       <div className="os-panel-body">
-        {!build || !version ? <p className="os-faint">Reading…</p> : (
+        {!build || !version ? <Waiting>Reading…</Waiting> : (
           <dl className="os-kv">
             <div><dt>Version</dt><dd className="os-mono">{version.version}</dd></div>
             {version.parts ? <div><dt>Parts that differ</dt><dd className="os-mono">{version.parts} (running from source)</dd></div> : null}
@@ -390,7 +392,7 @@ export function SettingsView() {
                 }}
               />
               <AgentPicker active={agent} onChange={(id) => setAgent(chooseAgent(optionalStorage(), id))} />
-              <p className="os-faint os-small">Each conversation can use its own model - pick it in Chat, beside the conversation.</p>
+              <p className="os-faint os-small">Each conversation can use its own model - pick it at the top of Chat.</p>
             </>
           ) : null}
           {shownSection === "voice" ? (
@@ -403,6 +405,7 @@ export function SettingsView() {
           {shownSection === "databases" ? <DatabasesPanel /> : null}
           {shownSection === "notifications" ? <NotificationsPanel /> : null}
           {shownSection === "activity" ? <ActivityPanel /> : null}
+          {shownSection === "permissions" ? <PermissionsPanel /> : null}
           {shownSection === "data" ? <DataPanel /> : null}
           {shownSection === "privacy" ? <PrivacyPanel /> : null}
           {shownSection === "legal" ? <LegalPanel docId={isLegalDocId(subsection) ? subsection : null} onOpen={(id: LegalDocId | null) => go("settings", id ? `legal/${id}` : "legal")} /> : null}

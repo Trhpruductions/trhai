@@ -15,7 +15,7 @@ export type SourceClass = "memory" | "documents" | "workspace" | "web" | "machin
 
 /** What each source is called, and the one-line explanation on hover. */
 export const sourceLabels: Record<SourceClass, { label: string; hint: string }> = {
-  memory: { label: "memory", hint: "Facts you have told TRHAI, read back from this machine." },
+  memory: { label: "memory", hint: "Facts you have told AETHQORIN, read back from this machine." },
   documents: { label: "documents", hint: "Documents in the knowledge base on this machine." },
   workspace: { label: "workspace", hint: "Files read from the workspace on disk." },
   web: { label: "web", hint: "A page fetched from the internet during this turn." },

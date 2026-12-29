@@ -79,6 +79,8 @@ export function VoiceView() {
       )}
     >
       <div className="os-voice-layout">
+        {/* Talking, and how to talk, on the left; what was heard and said on the right. */}
+        <div className="os-voice-main">
         <section className="os-panel os-voice-console" aria-label="Voice console">
           <VoiceOrb />
           <div className="os-voice-state">
@@ -120,6 +122,17 @@ export function VoiceView() {
           </button>
           <span className="os-faint os-small">Shortcut: <kbd className="os-kbd">Alt</kbd>+<kbd className="os-kbd">M</kbd>{setup.pushToTalk ? " (hold)" : ""}</span>
         </section>
+
+          <VoiceSetupPanel />
+
+          <VoicePicker
+            choice={speech.voice}
+            voices={speech.installedVoices}
+            speaking={speech.speaking || speech.preparing}
+            onChange={speech.setVoice}
+            onPreview={(line) => speech.speak(line)}
+          />
+        </div>
 
         <div className="os-voice-side">
           <section className="os-panel">
@@ -166,16 +179,6 @@ export function VoiceView() {
           </section>
 
           <VoiceTranscript />
-
-          <VoiceSetupPanel />
-
-          <VoicePicker
-            choice={speech.voice}
-            voices={speech.installedVoices}
-            speaking={speech.speaking || speech.preparing}
-            onChange={speech.setVoice}
-            onPreview={(line) => speech.speak(line)}
-          />
         </div>
       </div>
     </ViewFrame>

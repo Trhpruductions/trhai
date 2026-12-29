@@ -45,7 +45,7 @@ export function VoicePicker({ choice, voices, onChange, onPreview, speaking }: {
           <select
             className="voicepick-select"
             value={choice.voiceId}
-            aria-label="Which voice TRHAI speaks in"
+            aria-label="Which voice AETHQORIN speaks in"
             onChange={(event) => onChange({ ...choice, voiceId: event.target.value })}
           >
             {voices.map((voice) => (

@@ -11,6 +11,7 @@ import { AskChips, EmptyNote, Tile } from "./dashboardParts";
 import "./views.css";
 import "./dashboards.css";
 import "./projects.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // Each project's own record and the games in progress, read from the files in their folders. It reads; the changes
 // are made by saying them to AETHQORIN in chat (the prompts along the top), so the screen and the files can never
@@ -115,6 +116,7 @@ export function ProjectsView() {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);
+  useWhenBack(load);
 
   const ask = (text: string) => { void send(text); go("chat"); };
   const empty = overview !== null && overview.projects.length + overview.games.length === 0;
@@ -130,7 +132,7 @@ export function ProjectsView() {
         { label: "Record a decision", text: "Record a decision about one of my projects. Ask me which project and what we decided." }
       ]} />
       {problem ? <p className="os-mv-problem" role="alert">{problem}</p> : null}
-      {!overview ? <p className="os-faint os-small">Reading your projects…</p> : empty ? (
+      {!overview ? <Waiting className="os-small">Reading your projects…</Waiting> : empty ? (
         <section className="os-panel"><div className="os-panel-body">
           <EmptyNote title="No project records yet">
             Tell AETHQORIN what a project is and what is left to do, or ask it to help you make a game, and this fills in. Each record is a small file in the project&apos;s own folder, so it stays with the project.

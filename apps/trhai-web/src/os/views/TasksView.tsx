@@ -17,7 +17,9 @@ import { useAssistantState } from "../state/assistant";
 import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import { useSystem, type ScheduleView } from "../state/system";
+import { detailFromHash } from "../views";
 import "./views.css";
+import { Waiting, useWhenBack } from "../ui/Waiting";
 
 // Every piece of work in one place: what AETHQORIN is doing right now, step by
 // step; what is waiting on you; what runs on a schedule, with every run it has
@@ -263,7 +265,7 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
       ) : null}
       {showLog ? (
         <div className="os-sched-log">
-          {runs === null ? <p className="os-faint os-small">Reading the log…</p>
+          {runs === null ? <Waiting className="os-small">Reading the log…</Waiting>
             : runs.length === 0 ? <p className="os-faint os-small">It has not run yet. Every run is listed here, newest first.</p>
               : (
                 <ol className="os-sched-runs">
@@ -291,10 +293,10 @@ function ScheduleRow({ schedule, now, onChanged }: { schedule: ScheduleView; now
 
 type When = "daily" | "weekdays" | "interval" | "once";
 
-function NewScheduleForm({ onDone }: { onDone: (created: boolean) => void }) {
+function NewScheduleForm({ onDone, start = "ask" }: { onDone: (created: boolean) => void; start?: "ask" | "flow" }) {
   const { notify } = useNotify();
   const [name, setName] = useState("");
-  const [what, setWhat] = useState<"ask" | "remind" | "flow">("ask");
+  const [what, setWhat] = useState<"ask" | "remind" | "flow">(start);
   const [text, setText] = useState("");
   const [when, setWhen] = useState<When>("daily");
   const [time, setTime] = useState("09:00");
@@ -462,11 +464,13 @@ function TodoPanel() {
   const toggle = async (id: string, isDone: boolean) => {
     const result = await apiPatch<{ task: TaskItem }>(`/v1/tasks/${encodeURIComponent(id)}`, { sessionId: sessionId(), done: isDone });
     if (result.ok) setTasks((prior) => prior?.map((task) => (task.id === id ? result.data.task : task)) ?? null);
+    else notify({ level: "error", title: "That to-do did not change", body: result.reason, source: "TASKS" });
   };
 
   const remove = async (id: string) => {
     const result = await apiDelete(`/v1/tasks/${encodeURIComponent(id)}?sessionId=${sid()}`);
     if (result.ok) setTasks((prior) => prior?.filter((task) => task.id !== id) ?? null);
+    else notify({ level: "error", title: "Could not delete that to-do", body: result.reason, source: "TASKS" });
   };
 
   return (
@@ -483,7 +487,7 @@ function TodoPanel() {
             <Icon name="plus" size={16} />
           </button>
         </form>
-        {tasks === null ? <p className="os-faint os-small">Reading the list…</p>
+        {tasks === null ? <Waiting className="os-small">Reading the list…</Waiting>
           : tasks.length === 0 ? <p className="os-faint os-small">Nothing on the list. Add one here, or ask AETHQORIN to add it.</p>
             : (
               <ul className="os-todo-list">
@@ -520,11 +524,12 @@ function CalendarPanel() {
     const result = await apiGet<{ events: CalendarEvent[] }>(`/v1/calendar?sessionId=${sid()}`);
     if (result.ok) setEvents(result.data.events);
   }, []);
+  useWhenBack(read);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the API after mount
     void read();
-    const timer = window.setInterval(() => void read(), 30_000);
+    const timer = window.setInterval(() => { if (!document.hidden) void read(); }, 30_000);
     const onFocus = () => void read();
     window.addEventListener("focus", onFocus);
     return () => {
@@ -549,6 +554,7 @@ function CalendarPanel() {
   const remove = async (id: string) => {
     const result = await apiDelete(`/v1/calendar/${encodeURIComponent(id)}?sessionId=${sid()}`);
     if (result.ok) setEvents((prior) => prior?.filter((entry) => entry.id !== id) ?? null);
+    else notify({ level: "error", title: "Could not remove that from the calendar", body: result.reason, source: "TASKS" });
   };
 
   return (
@@ -566,7 +572,7 @@ function CalendarPanel() {
             <Icon name="plus" size={16} />
           </button>
         </form>
-        {events === null ? <p className="os-faint os-small">Reading the calendar…</p>
+        {events === null ? <Waiting className="os-small">Reading the calendar…</Waiting>
           : upcoming.length === 0 ? <p className="os-faint os-small">Nothing coming up. Add something here, or ask AETHQORIN to put it on your calendar.</p>
             : (
               <ul className="os-todo-list">
@@ -604,6 +610,14 @@ export function TasksView() {
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  // Come from Automation's "Schedule it": the form is open, set to the saved flow.
+  const [forFlow, setForFlow] = useState(false);
+  useEffect(() => {
+    if (detailFromHash(window.location.hash) !== "schedule-flow") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is unknowable on the server
+    setForFlow(true);
+    setAdding(true);
+  }, []);
   const [confirmClear, setConfirmClear] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -622,6 +636,7 @@ export function TasksView() {
     setHotMore(Boolean(result.data.more));
     if (typeof result.data.limit === "number") setLimit(result.data.limit);
   }, []);
+  useWhenBack(loadHistory);
 
   // The newest page, then the older pages read so far, each task once.
   const allHistory = useMemo(() => {
@@ -754,7 +769,7 @@ export function TasksView() {
                     <Icon name="alert" size={14} />Schedules cannot be saved to disk right now ({schedulePersistError}). They still run, but changes would be lost on a restart.
                   </p>
                 ) : null}
-                {adding ? <NewScheduleForm onDone={(created) => { setAdding(false); if (created) void refresh(); }} /> : null}
+                {adding ? <NewScheduleForm start={forFlow ? "flow" : "ask"} onDone={(created) => { setAdding(false); setForFlow(false); if (created) void refresh(); }} /> : null}
                 {shownSchedules.length === 0 ? (
                   allSchedules.length === 0 ? (
                     adding ? null : (
@@ -793,7 +808,7 @@ export function TasksView() {
                 </div>
               </header>
               <div className="os-panel-body">
-                {history === null ? <p className="os-faint">Reading the history…</p>
+                {history === null ? <Waiting>Reading the history…</Waiting>
                   : shownHistory.length === 0 ? (
                     <div className="os-empty">
                       <strong>{history.length === 0 ? "Nothing finished yet" : filter === "failed" ? "Nothing failed" : filter === "done" ? "Nothing finished yet" : "Nothing matches"}</strong>

@@ -166,7 +166,7 @@ export function CommandBar() {
             className="os-commandbar-field"
             rows={1}
             value={draft}
-            placeholder={busy ? "AETHQORIN is working… (Esc to stop)" : agent ? `Ask ${agent.name} (${agent.role.toLowerCase()})…` : "Ask AETHQORIN, or type / for commands…"}
+            placeholder={busy ? "AETHQORIN is working… (Esc to stop)" : agent ? `Ask ${agent.name} (${agent.role.toLowerCase()})…` : "Ask AETHQORIN…"}
             aria-label="Ask AETHQORIN"
             onChange={(event) => { setDraft(event.target.value); setSelected(0); }}
             onKeyDown={onKeyDown}
@@ -181,9 +181,6 @@ export function CommandBar() {
           />
 
           <MicButton />
-          <button type="button" className="os-btn os-btn-ghost os-btn-icon os-attach" aria-label="Attach an image or a song" data-tip="Attach an image or a song" data-tip-pos="below" onClick={() => assistant.openImagePicker()}>
-            <Icon name="clip" size={18} />
-          </button>
           {busy ? (
             <button type="button" className="os-btn os-btn-danger os-send" onClick={stop} aria-label="Stop">
               <Icon name="stop" size={16} /><span className="os-send-label">Stop</span>
@@ -194,13 +191,6 @@ export function CommandBar() {
             </button>
           )}
         </div>
-      </div>
-      <div className="os-hints" aria-hidden="true">
-        <span><kbd className="os-kbd">Enter</kbd> send</span>
-        <span><kbd className="os-kbd">Shift</kbd>+<kbd className="os-kbd">Enter</kbd> new line</span>
-        <span><kbd className="os-kbd">/</kbd> commands</span>
-        <span><kbd className="os-kbd">Ctrl</kbd>+<kbd className="os-kbd">K</kbd> palette</span>
-        <span><kbd className="os-kbd">Alt</kbd>+<kbd className="os-kbd">M</kbd> microphone</span>
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ function ToolCard({ tool, now }: { tool: ToolEntry; now: Date }) {
 }
 
 export function ToolsView() {
-  const { buildVersion } = useSystem();
+  const { buildVersion, online } = useSystem();
   const [data, setData] = useState<ToolsData | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -117,7 +117,7 @@ export function ToolsView() {
       id="tools"
       actions={(
         <>
-          <span className="os-chip accent">{data ? `${tools.length} tools` : "Loading…"}</span>
+          <span className="os-chip accent">{data ? `${tools.length} tools` : online === false ? "Not read" : "Loading…"}</span>
           <span className="os-chip" title="Every tool ships with AETHQORIN and updates with it">Built in · v{buildVersion}</span>
           {data ? (
             data.model.available
