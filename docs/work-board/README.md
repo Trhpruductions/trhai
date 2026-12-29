@@ -2,7 +2,7 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-7 of 65 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 57 · Completed: 7. Updated 2026-12-28.
+7 of 65 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 58 · Completed: 7. Updated 2026-12-28.
 
 Estimated working time left: about 29 h 03 m, of which 4 h 20 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
@@ -13,7 +13,7 @@ Estimated working time left: about 29 h 03 m, of which 4 h 20 m is checking befo
 | Command center | 0 of 9 | 9 | 0 | 0 |
 | Global application UI | 0 of 18 | 18 | 0 | 0 |
 | Design system | 0 of 6 | 6 | 0 | 0 |
-| Performance | 0 of 5 | 4 | 1 | 0 |
+| Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 
 ### Known issues
@@ -555,14 +555,14 @@ Panels redraw only when their data changes.
 - Verification: 2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.
 - Time: estimated 20 m.
 
-#### 47. Memory efficiency (In Progress)
+#### 47. Memory efficiency (Testing)
 
 No growth over a long session.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
-- Verification: not yet
+- Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
 - Time: estimated 20 m, under a minute counted.
 
 #### 48. Performance under AI load (Testing)

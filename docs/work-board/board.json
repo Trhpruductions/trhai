@@ -840,9 +840,9 @@
    ],
    "acceptance": "Flat memory over an hour",
    "testing": "Measured",
-   "status": "In Progress",
+   "status": "Testing",
    "notes": "",
-   "verification": "",
+   "verification": "2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).",
    "estimate": 20,
    "spent": 9
   },
