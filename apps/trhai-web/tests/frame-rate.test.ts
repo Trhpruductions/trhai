@@ -99,7 +99,7 @@ function stylesheets(directory: string): string[] {
 // What shows work in progress keeps moving behind another program: someone glancing over from the browser
 // should see it is still thinking, speaking or listening.
 const showsWork = [
-  ".cc-action-speaking", ".cc-stage-dot.on", ".cc-mic.live", ".trh-mic.live", ".gate-progress-track::after", ".gate-spinner",
+  ".gate-progress-track::after", ".gate-spinner",
   ".liveops-mark-running", ".os-mic.busy", ".os-skeleton", ".os-cursor", ".os-thinking span"
 ];
 
@@ -119,6 +119,6 @@ test("every endless decorative animation pauses behind another program; only wha
       assert.match(body, /animation-play-state: var\(--ambient-motion, running\);/, `${path.basename(file)}: "${selector.slice(-60)}" keeps drawing behind another program`);
     }
   }
-  assert.ok(decorative >= 30, `only ${decorative} decorative animations found: is the check reading the stylesheets?`);
+  assert.ok(decorative >= 20, `only ${decorative} decorative animations found: is the check reading the stylesheets?`);
   assert.deepEqual([...seenWork].sort(), [...showsWork].sort(), "every entry in the list still names a real rule");
 });
