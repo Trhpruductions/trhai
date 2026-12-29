@@ -322,6 +322,14 @@ test("a model already loaded is not loaded again, and its window is the engine's
   assert.deepEqual(engine.asked, [{ url: "http://engine/models" }], "one look, and nothing asked for");
 });
 
+test("a model that sat idle and is sleeping is used as it is: the next request wakes it", async () => {
+  const engine = oneModel("qwen3-8b", () => ({ status: { value: "sleeping" }, meta: { n_ctx: 13056, size: 1 } }),
+    () => engineSays(400, "model is already running"));
+  assert.deepEqual(await loadEngineModel("http://engine", "qwen3-8b", { fetchImpl: engine.fetcher, timeoutMs: 2000 }),
+    { ok: true, id: "qwen3-8b", windowTokens: 13056 });
+  assert.deepEqual(engine.loads(), [], "a load is not asked for: the engine would refuse it");
+});
+
 test("a model that is not loaded is asked for once, and waited for while it loads", async () => {
   let phase = "unloaded";
   let looksWhileLoading = 0;

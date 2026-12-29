@@ -1,3 +1,4 @@
+import { asksWhatItChanged, noteTurn, whatItChanged } from "./changeReport.js";
 import { recordActivity } from "./activityRecord.js";
 import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
@@ -16,7 +17,7 @@ import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { workspaceRoot } from "./workspace.js";
 import { readdirSync } from "node:fs";
-import { asksToRunTests } from "./testRunner.js";
+import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -30,7 +31,8 @@ import { splitServerTarget } from "./serverDatabases.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
-import { asksForAReading, asksForWordsInTheReply, classifyIntent, wantsASummary, wantsToStopAnApp, wantsWebSearch } from "./actionIntent.js";
+import { asksForAReading, asksForWordsInTheReply, asksToChangeAProject, classifyIntent, wantsASummary, wantsTodo, wantsToStopAnApp, wantsWebSearch } from "./actionIntent.js";
+import { workspaceFolderNames } from "./projectContext.js";
 import { asksForAPlan, detectTaskType } from "./taskPlanning.js";
 import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
@@ -256,6 +258,21 @@ export type OrchestratorResult = {
 const modelRouter = new ModelRouter();
 
 export async function runAssistantOrchestrator(
+  input: OrchestratorInput
+): Promise<OrchestratorResult> {
+  const sessionId = input.sessionId;
+  // "Did you actually change any files?" is answered from the record of what was written; see changeReport.ts.
+  if (sessionId && asksWhatItChanged(input.userMessage)) {
+    const report = whatItChanged(sessionId);
+    if (report) return deterministicResult(input.userMessage, report, "record");
+  }
+  const startedAt = Date.now();
+  const result = await answerTurn(input);
+  if (sessionId) noteTurn(sessionId, startedAt, (result.toolsUsed ?? []).map((used) => (typeof used === "string" ? used : used.name)));
+  return result;
+}
+
+async function answerTurn(
   input: OrchestratorInput
 ): Promise<OrchestratorResult> {
   // An affirmative answers the offer that is actually standing, or it is
@@ -652,7 +669,11 @@ export async function runAssistantOrchestrator(
     // "Welcome Message App" in three runs of four.
     const planWantsAnApp = (planIntent.kind === "generate"
       || (planIntent.kind === undefined && !looksLikeScheduleRequest(modelReply.buildRequest ?? "")))
-      && !asksForWordsInTheReply(modelReply.buildRequest ?? "");
+      && !asksForWordsInTheReply(modelReply.buildRequest ?? "")
+      // Nor with a to-do: "add buy milk to my to-do list" reached the model told to build an app. Nor
+      // with a change to a project that is here, which is not a new app.
+      && !wantsTodo(modelReply.buildRequest ?? "")
+      && !asksToChangeAProject(modelReply.buildRequest ?? "", workspaceFolderNames());
 
     // A remembered fact with a trailing request: the trailing clause is what
     // the model is asked, with the fact marked as already stored. Handed the
@@ -1040,7 +1061,7 @@ async function resolveRunTests(
     clearPendingConfirmation(sessionId);
     return deterministicResult(effectiveMessage, "Not run. No tests were started.", "tests");
   }
-  if (!asksToRunTests(effectiveMessage)) return null;
+  if (!asksToRunTests(effectiveMessage) || asksForMoreThanTests(effectiveMessage)) return null;
 
   // Which project: a workspace folder the request names in full, or - only for
   // a bare "run the tests" - the one worked on most recently. Anything else

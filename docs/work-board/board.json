@@ -1135,7 +1135,7 @@
    "acceptance": "A made video plays and its pictures load.",
    "testing": "Real browser at 127.0.0.1, fresh build.",
    "status": "Testing",
-   "verification": "2026-12-28: fixed in pull request 267; video plays in Music video and Files, pictures load. Installed app not opened to confirm; not released."
+   "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app."
   }
  ],
  "knownIssues": [

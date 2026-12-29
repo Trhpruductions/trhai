@@ -58,7 +58,7 @@ import { commandsArmed, describeRun, runCommand } from "./commandRunner.js";
 import { resolveForAccess } from "./machinePaths.js";
 import { explainMiss } from "./projectContext.js";
 import { activeProject, impliedFileFor, noteFileTouched, noteProjectTouched, withinActiveProject } from "./activeProject.js";
-import { applyEdit, describeEdit, placeholderIn, replacesMostOf } from "./fileEdit.js";
+import { applyEdit, codeItRewrites, describeEdit, placeholderIn, replacesMostOf } from "./fileEdit.js";
 import { beginEvent, endEvent, recordEvent } from "./executionLog.js";
 import { recordToolUse } from "./toolUsage.js";
 import { recordActivity } from "./activityRecord.js";
@@ -5121,7 +5121,14 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       }
 
       const edited = applyEdit(current.content, oldText as string, newText as string);
-      if (!edited.ok) return { ok: false, content: `${edited.reason} Nothing was changed.` };
+      if (!edited.ok) {
+        // Text that is not there, sent with a rewritten function: what the file really has is given back.
+        const real = edited.reason.startsWith("That exact text is not in the file") ? codeItRewrites(current.content, newText as string) : null;
+        const help = real
+          ? ` What you are rewriting reads like this in the file now. Call edit_file again with exactly these lines as old_text:\n${real}`
+          : "";
+        return { ok: false, content: `${edited.reason} Nothing was changed.${help}` };
+      }
 
       const written = writeFileAt(writeVerdict.path, edited.content);
       if (!written.ok) return { ok: false, content: `${written.reason} Nothing was changed.` };

@@ -307,3 +307,18 @@ export function asksToRunTests(message: string): boolean {
     || /\bcheck\b[^.?!]{0,40}\b(?:tests?|test suite)\b/.test(text)
     || /\b(?:npm test|node --test|pytest)\b/.test(text);
 }
+
+/**
+ * Whether a request asks for something besides running tests: a change to make,
+ * or a file to read or explain.
+ *
+ * Seen live in 0.1.20, on the owner's own game: "open catfight-game ... Add a
+ * pause ... Add a test for it, run the tests, and tell me what you changed" ran
+ * the tests, answered "22 passed" and dropped everything else. Running tests is
+ * only the whole answer when it is the whole request.
+ */
+export function asksForMoreThanTests(message: string): boolean {
+  // Names with a separator in them are projects and files, not orders: "build-tool", "notes_app".
+  const text = (message ?? "").toLowerCase().replace(/\b[\w]+(?:[-_.][\w]+)+\b/g, " ").replace(/\bmake sure\b/g, " ");
+  return /\b(?:add|fix|implement|change|edit|update|create|build|make|write|refactor|remove|delete|rename|improve|install|finish|solve|repair|sort\s+(?:it|that|this|them)?\s*out|wire|hook\s+up|set\s+up|replace|patch|debug|upgrade|convert|move|read|explain|summari[sz]e)\b/.test(text);
+}

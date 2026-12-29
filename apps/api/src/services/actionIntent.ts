@@ -1456,3 +1456,26 @@ export function wantsTodo(message: string): boolean {
   if (tickingOff.test(text) || sayingItIsDone.test(text)) return true;
   return listWords.test(text) && listVerbs.test(text);
 }
+
+/**
+ * The workspace project a request orders a change to, or null.
+ *
+ * "open catfight-game and read the code. Add a pause" names no file, so the
+ * change in it was not read as work to do: the model pasted code into the reply
+ * and nothing held it to a tool. A project is named when its folder's name has a
+ * separator in it, or is called a project, folder, app or game; a folder called
+ * "documents" is not named by "add this to my documents".
+ */
+export function asksToChangeAProject(message: string, folders: readonly string[]): string | null {
+  const text = (message ?? "").trim();
+  const ordered = /(?:^|[.:!?,\n]\s*|\b(?:and|then|also)\s+)(?:(?:please|now)\s+)?(?:(?:can|could|will|would) you\s+(?:please\s+)?)?(?:add|fix|change|implement|update|make|remove|refactor|rename|improve|finish)\b(?!\s+(?:sure|a note|a reminder|a task|an event))/i;
+  if (!ordered.test(text)) return null;
+  const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const said = words(text);
+  const named = folders.filter((folder) => {
+    const name = words(folder);
+    if (name.trim().length < 3 || !said.includes(name)) return false;
+    return /[-_]/.test(folder) || ["project", "folder", "app", "game"].some((kind) => said.includes(`${name}${kind} `));
+  });
+  return named.sort((a, b) => b.length - a.length)[0] ?? null;
+}

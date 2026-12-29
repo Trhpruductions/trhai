@@ -131,9 +131,15 @@ const claimsMutationDone = new RegExp(
     // in the past tense.
     `\\b(?:is|are) now (?:available|in place|live|ready)\\b`,
     `\\bsuccessfully (?:${plainlyMutating}|${conditionallyMutating})\\b`,
-    `\\bthe (?:edited|updated|new|modified) (?:code|file|version|content) is\\b`
+    `\\bthe (?:edited|updated|new|modified) (?:code|file|version|content) is\\b`,
+    // A report of work, laid out as one: "Changes Made:" and a list of "Added
+    // ...", then "Now, the app should have the pause functionality integrated".
+    // Seen live in 0.1.20 from a turn that had only read a file.
+    `^\\s*(?:#{1,4}\\s*|\\*\\*)?changes (?:made|i made)\\b`,
+    `^\\s*(?:\\d+[.)]|[-*\u2022])\\s+(?:\\*\\*)?(?:added|implemented|integrated|modified|updated|created)\\b`,
+    `\\bnow[, ]+(?:the )?[\\w-]+(?: [\\w-]+)? (?:should )?(?:has|have) (?:the )?[^.!?\\n]{0,60}\\b(?:integrated|added|implemented)\\b`
   ].join("|"),
-  "i"
+  "im"
 );
 
 /**

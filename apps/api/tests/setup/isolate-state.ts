@@ -62,6 +62,12 @@ process.env.TRHAI_ARM_FILE = path.join(
   "command-arm.json"
 );
 
+// And the same for the workspace, where the person's own projects are. A test run is given a
+// throwaway one (workspaceRoot) unless ASCEND_WORKSPACE names another - and on a PC that runs
+// the app it is set, to the real one: a test wrote a file into the owner's game folder.
+// Dropped here, as CI has none; a test that needs a particular folder names it itself.
+delete process.env.ASCEND_WORKSPACE;
+
 // The same for the machine's app data, where installed apps and devices leave
 // their traces - Phone Link's linked phone, for one. The CI runner has none of
 // it and a developer's PC has plenty, so a test whose stand-in missed a code

@@ -466,7 +466,7 @@ Previews were blocked by the browser since 0.1.5.
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: A made video plays and its pictures load..
 - Tested by: Real browser at 127.0.0.1, fresh build..
-- Verification: 2026-12-28: fixed in pull request 267; video plays in Music video and Files, pictures load. Installed app not opened to confirm; not released.
+- Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
 - Time: not estimated.
 
 ### Phase 5: Design system

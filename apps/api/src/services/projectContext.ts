@@ -18,6 +18,7 @@
 // the stale one.
 
 import { commandWorkingDirectory } from "./commandRunner.js";
+import { readdirSync } from "node:fs";
 import { listWorkspace, workspaceRoot } from "./workspace.js";
 
 /**
@@ -198,4 +199,15 @@ export function explainMiss(reason: string, missing: string): string {
   // prefixed a directory of its own and missed again.
   return `${reason} That name does exist here. Pass one of these exactly as written, as the path argument: `
     + found.map((candidate) => `"${candidate}"`).join(", ") + ". Do not add a directory in front of it.";
+}
+
+/** Every folder in the workspace, by name. */
+export function workspaceFolderNames(): string[] {
+  try {
+    return readdirSync(workspaceRoot(), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
 }
