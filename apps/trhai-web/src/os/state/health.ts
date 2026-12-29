@@ -11,29 +11,33 @@ import { moduleRows } from "../../lib/modules";
 // drops when something breaks rather than a dial pinned near 100%.
 
 /** One check of one part of AETHQORIN: its name, what it found, and whether that is good. */
-export type HealthRow = { label: string; state: string; ok: boolean | null };
+export type HealthRow = { label: string; state: string; ok: boolean | null; retry: () => void };
 
 
 export function useHealth() {
-  const { online, model, stt, schedules, schedulePersistError, capabilities, memories } = useSystem();
+  const { online, model, stt, schedules, schedulePersistError, capabilities, memories, refresh, recheckTranscription } = useSystem();
   const { speech, mic } = useVoice();
 
+  const askVoice = speech.recheck;
+
   return useMemo(() => {
+    // Each row is asked again by whatever reads it.
+    const read = () => void refresh();
     const rows: HealthRow[] = [
-      { label: "Local API", state: online === null ? "checking" : online ? "connected" : "unreachable", ok: online },
-      { label: "Model", state: model === null ? "checking" : model.available ? "loaded" : "none", ok: model === null ? null : model.available },
+      { label: "Local API", state: online === null ? "checking" : online ? "connected" : "unreachable", ok: online, retry: read },
+      { label: "Model", state: model === null ? "checking" : model.available ? "loaded" : "none", ok: model === null ? null : model.available, retry: read },
       {
         label: "Voice", state: speech.neural === null ? "checking" : speech.neural.available ? "ready" : "absent",
-        ok: speech.neural === null ? null : speech.neural.available
+        ok: speech.neural === null ? null : speech.neural.available, retry: askVoice
       },
-      { label: "Transcription", state: stt === null ? "checking" : stt.available ? "ready" : "absent", ok: stt === null ? null : stt.available },
+      { label: "Transcription", state: stt === null ? "checking" : stt.available ? "ready" : "absent", ok: stt === null ? null : stt.available, retry: () => void recheckTranscription() },
       {
         label: "Scheduler", state: schedules === null ? "checking" : schedulePersistError === null ? "running" : "not saving",
-        ok: schedules === null ? null : schedulePersistError === null
+        ok: schedules === null ? null : schedulePersistError === null, retry: read
       },
       {
         label: "Video render", state: capabilities === null ? "checking" : capabilities.videoRendering ? "ready" : "absent",
-        ok: capabilities === null ? null : capabilities.videoRendering === true
+        ok: capabilities === null ? null : capabilities.videoRendering === true, retry: read
       }
     ];
     // With the service gone, what it last said about the rest is history, not a reading.
@@ -47,5 +51,5 @@ export function useHealth() {
       voice: { engine: speech.engine, neuralAsked: speech.neural !== null }
     });
     return { rows, health, failing, modules };
-  }, [online, model, stt, schedules, schedulePersistError, capabilities, memories, speech.neural, speech.engine, mic.supported]);
+  }, [online, model, stt, schedules, schedulePersistError, capabilities, memories, speech.neural, speech.engine, mic.supported, refresh, recheckTranscription, askVoice]);
 }

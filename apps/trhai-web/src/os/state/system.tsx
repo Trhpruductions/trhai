@@ -63,6 +63,8 @@ type SystemState = {
   stt: TranscribeInfo | null;
   /** Read everything again now, rather than at the next tick. */
   refresh: () => Promise<void>;
+  /** Ask again whether speech can be turned into words; it is otherwise asked once. */
+  recheckTranscription: () => Promise<void>;
   /** When the service last answered the live readings; null until it has. */
   checkedAt: number | null;
 };
@@ -199,6 +201,12 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     };
   }, [readAll, readLive, readSettled]);
 
+  const recheckTranscription = useCallback(async () => {
+    setStt((current) => (current?.available ? current : null));
+    const result = await apiGet<TranscribeInfo>("/v1/transcribe");
+    if (result.ok) setStt(result.data);
+  }, []);
+
   // Constants of the machine and the install, asked once.
   useEffect(() => {
     void apiGet<{ apiVersion: string }>("/v1/build-info").then((result) => {
@@ -245,9 +253,10 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SystemState>(() => ({
     online, checkedAt, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
     workspace, agentTasks, tasks, setTasks, rendering, renderingDismissed, dismissRendering, identity, buildVersion, stt,
-    refresh: readAll
+    refresh: readAll,
+    recheckTranscription
   }), [checkedAt, online, model, modelName, telemetry, history, capabilities, memories, documents, schedules, schedulePersistError,
-    workspace, agentTasks, tasks, setTasks, rendering, renderingDismissed, dismissRendering, identity, buildVersion, stt, readAll]);
+    workspace, agentTasks, tasks, setTasks, rendering, renderingDismissed, dismissRendering, identity, buildVersion, stt, readAll, recheckTranscription]);
 
   return <SystemContext.Provider value={value}>{children}</SystemContext.Provider>;
 }

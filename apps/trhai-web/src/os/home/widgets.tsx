@@ -85,9 +85,14 @@ export function VitalsWidget({ expanded }: { expanded: boolean }) {
 
 export function HealthWidget({ expanded }: { expanded: boolean }) {
   const { rows, health } = useHealth();
-  const { checkedAt, refresh } = useSystem();
+  const { checkedAt, refresh, recheckTranscription } = useSystem();
+  const { speech } = useVoice();
   const [checking, setChecking] = useState(false);
-  const checkAgain = () => { setChecking(true); void refresh().finally(() => setChecking(false)); };
+  const checkAgain = () => {
+    setChecking(true);
+    speech.recheck();
+    void Promise.all([refresh(), recheckTranscription()]).finally(() => setChecking(false));
+  };
   const stability = health ? Math.round((health.passed / health.total) * 100) : null;
   const circumference = 2 * Math.PI * 26;
   return (
@@ -109,7 +114,10 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
           <li key={row.label}>
             <span className={`os-dot ${row.ok === null ? "" : row.ok ? "ok" : "warn"}`} aria-hidden="true" />
             <span>{row.label}</span>
-            <span className="os-faint os-mono">{row.state}</span>
+            <span className="os-faint os-mono">
+              {row.state}
+              {row.ok === false ? <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={row.retry} aria-label={`Check ${row.label} again`}>Retry</button> : null}
+            </span>
           </li>
         ))}
       </ul>

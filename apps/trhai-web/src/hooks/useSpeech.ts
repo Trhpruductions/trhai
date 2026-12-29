@@ -190,6 +190,13 @@ export function useSpeech(speakerId: string = "") {
     }
   }, [stopMeter]);
 
+  // Bumped to ask the voice service again, for the Retry in Health.
+  const [asked, setAsked] = useState(0);
+  const recheck = useCallback(() => {
+    setNeural((current) => (current?.available ? current : null));
+    setAsked((times) => times + 1);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetch(`${apiBaseUrl}/v1/speech`, { headers: requestHeaders() })
@@ -230,7 +237,7 @@ export function useSpeech(speakerId: string = "") {
       })
       .catch(() => { if (!cancelled) setNeural({ available: false, reason: "Could not reach the speech service." }); });
     return () => { cancelled = true; };
-  }, []);
+  }, [asked]);
 
   useEffect(() => {
     if (!synth) return;
@@ -377,6 +384,8 @@ export function useSpeech(speakerId: string = "") {
     setEnabled,
     engine,
     neural,
+    /** Ask the voice service again whether it is there. */
+    recheck,
     speaking,
     preparing,
     error,

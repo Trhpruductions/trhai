@@ -735,7 +735,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       transcriptionReason: mic.transcriptionReason
     },
     speech: {
-      enabled: speech.enabled, setEnabled: speech.setEnabled, engine: speech.engine, neural: speech.neural,
+      enabled: speech.enabled, setEnabled: speech.setEnabled, engine: speech.engine, neural: speech.neural, recheck: speech.recheck,
       speaking: speech.speaking, preparing: speech.preparing, error: speech.error, speak: speech.speak, stop: speech.stop,
       voice: speech.voice, setVoice: speech.setVoice, installedVoices: speech.installedVoices
     },
@@ -744,7 +744,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setHandsFree,
     setup, setSetup, devices, paused, setPaused, heard, micDown, micUp
   }), [setup, setSetup, devices, paused, setPaused, heard, micDown, micUp, mic.supported, mic.listening, mic.transcribing, mic.error, mic.transcriptionAvailable, mic.transcriptionReason,
-    speech.enabled, speech.setEnabled, speech.engine, speech.neural, speech.speaking, speech.preparing, speech.error,
+    speech.enabled, speech.setEnabled, speech.engine, speech.neural, speech.recheck, speech.speaking, speech.preparing, speech.error,
     speech.speak, speech.stop, speech.voice, speech.setVoice, speech.installedVoices, toggleMic, handsFree]);
 
   const levels = useMemo<Levels>(() => ({ micAmplitude: mic.amplitude, speechAmplitude: speech.amplitude, level }),
