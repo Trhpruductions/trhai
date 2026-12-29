@@ -10,6 +10,7 @@ import { useNav } from "../state/nav";
 import { normalisedToPeak } from "../../lib/telemetryHistory";
 import { earlierRows, type ActivityEntry as RecordedEntry } from "../../lib/activity";
 import { apiGet, sessionId } from "../../lib/api";
+import type { CalendarEvent } from "@ascend/shared";
 import { pausedCount, upcomingRows } from "../../lib/upcoming";
 import { levelWord, loadLevel, temperatureLevel, type VitalLevel } from "../../lib/vitals";
 import type { WidgetId } from "./layout";
@@ -234,11 +235,34 @@ export function TasksWidget({ expanded }: { expanded: boolean }) {
   );
 }
 
+/** What is on the calendar: read every half a minute while the window shows, as the Tasks screen does. */
+function useCalendarEvents(): CalendarEvent[] {
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  useEffect(() => {
+    let stale = false;
+    const read = async () => {
+      const result = await apiGet<{ events: CalendarEvent[] }>(`/v1/calendar?sessionId=${encodeURIComponent(sessionId())}`);
+      if (!stale && result.ok) setEvents(result.data.events);
+    };
+    void read();
+    const timer = window.setInterval(() => { if (!document.hidden) void read(); }, 30_000);
+    const onFocus = () => void read();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      stale = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+  return events;
+}
+
 export function UpcomingWidget({ expanded }: { expanded: boolean }) {
   const { schedules, checkedAt } = useSystem();
   const { go } = useNav();
+  const events = useCalendarEvents();
   // Counted from when the schedules were last read, which is every few seconds while the window shows.
-  const rows = upcomingRows(schedules ?? [], checkedAt ?? 0);
+  const rows = upcomingRows(schedules ?? [], checkedAt ?? 0, checkedAt ? events : []);
   const paused = pausedCount(schedules ?? []);
   const open = (
     <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={() => go("tasks")}>
