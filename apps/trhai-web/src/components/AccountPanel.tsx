@@ -31,7 +31,9 @@ export function AccountPanel({ account, onSignOut, onSignIn }: {
           Not signed in. Everything works; your memory, documents and conversations stay in this browser.
           Sign in and they follow you to any browser on this machine.
         </p>
-        <button type="button" className="os-btn os-btn-primary" onClick={onSignIn}>Sign in or create an account</button>
+        <div className="account-actions">
+          <button type="button" className="os-btn os-btn-primary" onClick={onSignIn}>Sign in or create an account</button>
+        </div>
       </section>
     );
   }
