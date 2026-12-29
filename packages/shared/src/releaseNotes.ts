@@ -81,6 +81,25 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.20",
+    date: "2026-12-28",
+    title: "A new look, one simple chat box, and previews that work again",
+    required: true,
+    notes: [
+      "Pictures, videos and sound previews show again. The Music video player, the Files page and pictures made in chat could come up blank, because the browser engine inside the app was blocking them.",
+      "One simple chat box: plus, your words, the microphone and Send. Other conversations are behind History, and the search at the top is now a small icon.",
+      "A new look. The startup screen shows eight real checks and, if one fails, lets you try again or carry on without it. Home has glass panels, rings that follow what the assistant is doing, warnings in words as well as colour, what is coming up, and which parts are ready. Sidebar groups fold away and move with the arrow keys.",
+      "Settings has a Permissions page: the machine-access switch, the actions that ask first, and what each level means. The switch and the rules are the same as before.",
+      "Safer approvals. \"Yes, but change the recipient\" no longer counts as a yes, and after a yes the action that runs is exactly the one you were shown.",
+      "Ask about a project: AETHQORIN can say what it is, where it starts, what it depends on, and which build and test commands its files declare. Apps it built have Project details on the Code page.",
+      "Unreal Editor, read only: with the AethqorinBridge plugin loaded, it can look at the open project and list what is in a level. The plugin is not part of this installer.",
+      "It uses less of your processor while sitting idle.",
+      "Fixed: the app could stop answering for over half a minute while a model loaded; asking to turn text into an audio file now offers the voice tool; \"for the project, note that\" goes to that project's record; a save folder the model added by itself no longer gets the whole job refused; \"make an invoice\" and \"start a game\" are no longer cut into two steps; long step answers are no longer cut off; lists show bullets and numbers; buttons that failed now say why; and pages say when the local service is not answering instead of loading forever.",
+      "It calls itself AETHQORIN when you ask who it is, and Voice says when it is working on your answer or reading it aloud.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.19",
     date: "2026-12-28",
     title: "Voice you can interrupt, guided game making, project notes, zip and push",
