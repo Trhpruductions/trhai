@@ -758,6 +758,8 @@ test("asking about TRHAI by name is an identity question, answered as a capabili
     "what is TRHAI?",
     "what is TRHAI and what can you do?",
     "who is TRHAI",
+    "what is AETHQORIN?",
+    "who is aethqorin",
     "what's trh ai",
     "tell me about yourself",
     "introduce yourself"
@@ -767,9 +769,10 @@ test("asking about TRHAI by name is an identity question, answered as a capabili
   }
 });
 
-test("the capability reply names itself TRHAI, with or without a model", () => {
-  assert.match(buildCapabilityReply(), /\bTRHAI\b/);
-  assert.match(buildCapabilityReply("local/qwen2.5-coder:7b"), /\bTRHAI\b/);
+test("the capability reply names itself AETHQORIN, with or without a model", () => {
+  assert.match(buildCapabilityReply(), /\bAETHQORIN\b/);
+  assert.doesNotMatch(buildCapabilityReply(), /TRHAI/);
+  assert.match(buildCapabilityReply("local/qwen2.5-coder:7b"), /\bAETHQORIN\b/);
 });
 
 // The other half of the fix: broadening the pattern must not turn genuine
@@ -1100,7 +1103,7 @@ test("a greeting with a vocative is still a greeting", () => {
   // with "I need a bit more to work with. Tell me what you're trying to end up
   // with, and any constraint that matters (stack, deadline, audience)" - the
   // exact strange reply the smalltalk branches exist to prevent.
-  for (const greeting of ["hello there", "hi there", "hey there!", "hi again", "hey TRHAI", "hello vexora"]) {
+  for (const greeting of ["hello there", "hi there", "hey there!", "hi again", "hey TRHAI", "hello vexora", "hi aethqorin"]) {
     const reply = composeReply({ mode: "general", message: greeting, memories: [], history: [] });
     assert.equal(reply.strategy, "smalltalk", `"${greeting}" produced ${reply.strategy}`);
     assert.doesNotMatch(reply.text, /bit more to work with/i);

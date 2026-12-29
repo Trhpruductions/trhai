@@ -335,7 +335,7 @@ export const memoryPreference = 2;
 // "hi can you build me an app" stays a request rather than being answered with
 // hello and nothing else.
 const greetingPattern =
-  /^(hi|hey|hello|yo|howdy|sup|good\s+(morning|afternoon|evening))(\s+(there|again|trhai|vexora))?\b[\s!.,]*$/i;
+  /^(hi|hey|hello|yo|howdy|sup|good\s+(morning|afternoon|evening))(\s+(there|again|aethqorin|trhai|vexora))?\b[\s!.,]*$/i;
 const thanksPattern = /^(thanks|thank\s+you|ty|cheers|appreciate\s+it|nice|cool|great|awesome|perfect)\b[\s!.,]*$/i;
 const acknowledgementPattern = /^(ok|okay|k|sure|right|got\s+it|fine|yep|yes|no|nope|never\s*mind|nvm|forget\s+it)\b[\s!.,]*$/i;
 
@@ -371,12 +371,12 @@ const capabilityPattern = new RegExp([
     + String.raw`(?:can\s+you(?:\s+do)?(?:\s+for\s+me)?|do\s+you(?:\s+do)?(?:\s+for\s+me)?|are\s+you)`
     + String.raw`(?:\s+(?:today|now|here|right\s+now|exactly|actually|really|then))*(?=[?.!,]|\s*$)`,
   String.raw`^what(?:'s| is)\s+this\b`,
-  // Naming the assistant itself — "what is TRHAI", "who is TRHAI", "what's
+  // Naming the assistant itself — "what is AETHQORIN", "who is AETHQORIN", "what's
   // trh ai" — is an identity question, answered the same way as "who are you".
   // Without this it fell through to the model, which (knowing only the name in
   // its prompt) answered "I don't know what TRHAI is" to a question about
   // itself.
-  String.raw`^(?:so\s+)?(?:hi|hey|hello)?[\s,]*(?:what|who)(?:'s|\s+is|\s+are)\s+(?:trh\s?ai|trhai|vexora)\b`,
+  String.raw`^(?:so\s+)?(?:hi|hey|hello)?[\s,]*(?:what|who)(?:'s|\s+is|\s+are)\s+(?:aethqorin|trh\s?ai|trhai|vexora)\b`,
   // "tell me about yourself", "introduce yourself" — the same question in the
   // imperative. "introduce yourself" only, so "introduce you to the team" does
   // not match.
@@ -448,8 +448,8 @@ export function buildCapabilityReply(localModel?: string): string {
   // promising one that was never installed, and a user who reads either and
   // then sees the opposite stops believing the rest of this reply.
   const opening = localModel
-    ? `I'm TRHAI, an assistant that runs entirely on this machine. General questions go to ${localModel}, which runs here — they are not sent to any AI service, and there is no API key involved.`
-    : "I'm TRHAI, an assistant that runs entirely on this machine, with no language model behind me — so I can't answer general questions from world knowledge, and I won't pretend to.";
+    ? `I'm AETHQORIN, an assistant that runs entirely on this machine. General questions go to ${localModel}, which runs here — they are not sent to any AI service, and there is no API key involved.`
+    : "I'm AETHQORIN, an assistant that runs entirely on this machine, with no language model behind me — so I can't answer general questions from world knowledge, and I won't pretend to.";
 
   const closing = localModel
     ? "What I answer from memory or your documents is quoted with its source. Anything else is written by the model."
