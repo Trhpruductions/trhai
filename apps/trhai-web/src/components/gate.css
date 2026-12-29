@@ -1,5 +1,5 @@
 /* The loading screen and the sign-in screen: what the app shows before the
-   dashboard. Same palette, type and panel shapes as trhai.css, so opening the
+   dashboard. Same palette, type and panel shapes as the dashboard, so opening the
    app reads as one product from the first frame. Class prefix: gate-. */
 
 .gate {
