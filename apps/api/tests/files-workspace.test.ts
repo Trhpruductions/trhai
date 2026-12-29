@@ -135,6 +135,14 @@ test("GET /v1/files/raw serves pictures and video, sandboxed and same-site, and 
     const video = await fetch(`${baseUrl}/v1/files/raw?path=clip.mp4`, { headers: { Range: "bytes=0-3" } });
     assert.equal(video.status, 206, "a video can be sought through");
 
+    // The page asks in CORS mode: a browser then goes by these, not by the same-site rule.
+    const fromApp = await fetch(`${baseUrl}/v1/files/raw?path=pic.png`, { headers: { Origin: "http://127.0.0.1:3210" } });
+    assert.equal(fromApp.status, 200);
+    assert.equal(fromApp.headers.get("access-control-allow-origin"), "http://127.0.0.1:3210");
+    const elsewhere = await fetch(`${baseUrl}/v1/files/raw?path=pic.png`, { headers: { Origin: "http://127.0.0.1:5173" } });
+    assert.equal(elsewhere.status, 403, "another program on this PC is not the app");
+    await Promise.all([fromApp.arrayBuffer(), elsewhere.arrayBuffer()]);
+
     assert.equal((await fetch(`${baseUrl}/v1/files/raw?path=page.html`)).status, 415);
     assert.equal((await fetch(`${baseUrl}/v1/files/raw?path=drawing.svg`)).status, 415, "SVG can carry script");
     assert.equal((await fetch(`${baseUrl}/v1/files/raw?path=missing.png`)).status, 404);

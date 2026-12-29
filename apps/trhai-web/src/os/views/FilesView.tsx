@@ -185,9 +185,9 @@ function Preview({ entry, root, onAsk }: { entry: PreviewTarget; root: string; o
       <div className="os-file-preview-body">
         {kind === "image"
           // eslint-disable-next-line @next/next/no-img-element -- a file from this PC's disk, served by the local API: nothing for Next to optimise
-          ? <img className="os-file-media" src={rawUrl(entry.path, pass)} alt={entry.name} />
-          : kind === "video" ? <video className="os-file-media" src={rawUrl(entry.path, pass)} controls preload="metadata" />
-            : kind === "audio" ? <audio className="os-file-audio" src={rawUrl(entry.path, pass)} controls preload="metadata" />
+          ? <img className="os-file-media" crossOrigin="anonymous" src={rawUrl(entry.path, pass)} alt={entry.name} />
+          : kind === "video" ? <video className="os-file-media" crossOrigin="anonymous" src={rawUrl(entry.path, pass)} controls preload="metadata" />
+            : kind === "audio" ? <audio className="os-file-audio" crossOrigin="anonymous" src={rawUrl(entry.path, pass)} controls preload="metadata" />
               : kind === "document" && readable ? (
                 wordsFailed ? <p className="os-task-alert"><Icon name="alert" size={14} />{wordsFailed}</p>
                   : !words ? <Waiting>Reading…</Waiting>
