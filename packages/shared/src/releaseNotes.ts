@@ -81,6 +81,21 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.21",
+    date: "2026-12-29",
+    title: "No more long wait after a break, and changes you ask for are not reported done when they are not",
+    required: true,
+    notes: [
+      "Fixed: after a few minutes without a message, the next one could sit on Understanding for up to three minutes. The model had gone to sleep to free your graphics card, and the app did not recognise that.",
+      "Asking for a change and for the tests in one message no longer runs the tests and drops the rest.",
+      "When you name a project in your workspace and ask for a change to it, the model is given that project's code along with your words, and an edit that misses is shown the real lines to try again. A small model can still fail to make a change.",
+      "A reply that lists changes which were never made is now caught.",
+      "Ask whether it changed any files and the answer comes from its record of what was written, not from your saved notes.",
+      "Adding something to your to-do list no longer tells the model to build an app.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.20",
     date: "2026-12-28",
     title: "A new look, one simple chat box, and previews that work again",
