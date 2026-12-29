@@ -35,6 +35,7 @@ import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
 import { changesSomething } from "./toolPermissions.js";
+import { projectBrief } from "./projectBrief.js";
 import { describeWorkspace, summariseWorkspace, workspaceFolderNames } from "./projectContext.js";
 import { resolvePlaceReference } from "./placeReference.js";
 import { placeholderIn } from "./fileEdit.js";
@@ -1602,13 +1603,17 @@ export async function runAgent(
   // "the previous answer" is never taken for an order to rewrite one. See
   // placeReference.ts.
   let place: ReturnType<typeof resolvePlaceReference> = null;
+  // The project the conversation is in, where the request refers to it without naming it.
+  let referredProject: string | null = null;
   if (spelledOut) {
     question = spelledOut.request;
     context = { ...context, impliedFile: spelledOut.file };
   } else {
     const project = resolveProjectReference(question, context.sessionId);
-    if (project) question = project.request;
-    else place = resolvePlaceReference(question, context.conversation, [context.request ?? ""]);
+    if (project) {
+      question = project.request;
+      referredProject = project.project;
+    } else place = resolvePlaceReference(question, context.conversation, [context.request ?? ""]);
   }
 
   const now = (context.now ?? (() => new Date()))();
@@ -1645,6 +1650,16 @@ export async function runAgent(
   // The record kept in the project's own folder (and a game in progress), given with the request the same way.
   const recordNote = context.writingOnly ? null : projectRecordNote(question, activeProject(context.sessionId), wantsGameDev(question));
 
+  // An order to change a project that is here comes with that project's code (projectBrief.ts).
+  // Read from the person's own words: "Call build_app with this", added to a request before it gets
+  // here, named a folder called build_app and made a to-do a change to it.
+  const own = context.request ?? question;
+  const changing = context.writingOnly ? null : asksToChangeAProject(own, workspaceFolderNames());
+  const window = promptBudgetTokens(contextWindow(config));
+  // "now add a restart key", said about the project in hand, needs its code as much as naming it does.
+  const working = changing ?? (!context.writingOnly && referredProject && classifyIntent(own).action ? referredProject : null);
+  const brief = working ? projectBrief(working, Math.min(9000, Math.floor(window * 0.4))) : null;
+
   // The request as the model reads it.
   const asked = place ? `${question}\n\n${place.note}` : question;
   const messages: ChatMessage[] = [
@@ -1667,6 +1682,7 @@ export async function runAgent(
         + (mentionsTime(question) ? `\n\n(The time on this machine now is ${clockNow}.)` : "")
         + (recall ? `\n\n${recallNote(recall)}` : "")
         + (recordNote ? `\n\n${recordNote}` : "")
+        + (brief ? `\n\n${brief}` : "")
     }
   ];
   // The rules and the question: the two messages that are never shortened to
@@ -1698,8 +1714,7 @@ export async function runAgent(
   // of detecting it.
   let intent = classifyIntent(question);
   // An order to change a project that is here is work to do, whether or not it names a file.
-  const changing = intent.action ? null : asksToChangeAProject(question, workspaceFolderNames());
-  if (changing) {
+  if (changing && !intent.action) {
     intent = { action: true, kind: "write", hasTarget: true, reason: `orders a change to ${changing}`, expects: ["edit_file", "write_file", "change_app"] };
   }
   if (process.env.ASSIST_DEBUG) {

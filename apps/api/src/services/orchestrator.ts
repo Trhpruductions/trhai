@@ -31,7 +31,8 @@ import { splitServerTarget } from "./serverDatabases.js";
 import { enterStage } from "./reasoningStage.js";
 import { isContinuationRequest, looksDeclarative, looksLikeScheduleRequest } from "./requestAnalysis.js";
 import { asksAboutTheScreen, planProject } from "@ascend/shared";
-import { asksForAReading, asksForWordsInTheReply, classifyIntent, wantsASummary, wantsToStopAnApp, wantsWebSearch } from "./actionIntent.js";
+import { asksForAReading, asksForWordsInTheReply, asksToChangeAProject, classifyIntent, wantsASummary, wantsTodo, wantsToStopAnApp, wantsWebSearch } from "./actionIntent.js";
+import { workspaceFolderNames } from "./projectContext.js";
 import { asksForAPlan, detectTaskType } from "./taskPlanning.js";
 import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
@@ -668,7 +669,11 @@ async function answerTurn(
     // "Welcome Message App" in three runs of four.
     const planWantsAnApp = (planIntent.kind === "generate"
       || (planIntent.kind === undefined && !looksLikeScheduleRequest(modelReply.buildRequest ?? "")))
-      && !asksForWordsInTheReply(modelReply.buildRequest ?? "");
+      && !asksForWordsInTheReply(modelReply.buildRequest ?? "")
+      // Nor with a to-do: "add buy milk to my to-do list" reached the model told to build an app. Nor
+      // with a change to a project that is here, which is not a new app.
+      && !wantsTodo(modelReply.buildRequest ?? "")
+      && !asksToChangeAProject(modelReply.buildRequest ?? "", workspaceFolderNames());
 
     // A remembered fact with a trailing request: the trailing clause is what
     // the model is asked, with the fact marked as already stored. Handed the

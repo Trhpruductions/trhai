@@ -7,6 +7,7 @@ import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { asksToChangeAProject } from "../src/services/actionIntent.js";
 import { asksWhatItChanged, noteTurn, resetTurns, whatItChanged } from "../src/services/changeReport.js";
 import { recordChange } from "../src/services/changeJournal.js";
+import { projectBrief } from "../src/services/projectBrief.js";
 import { claimsUnperformedMutation } from "../src/services/contradictedClaims.js";
 import { actionAskedFor } from "../src/services/requiredAction.js";
 import { asksForMoreThanTests } from "../src/services/testRunner.js";
@@ -129,5 +130,53 @@ test("asked whether it changed anything, the answer is read from what was writte
   const answered = await runAssistantOrchestrator({ mode: "general", sessionId: "through", userMessage: "did you change any files?" });
   assert.equal(answered.assistantMessage, "No. My last reply did not write or edit any file.");
   assert.equal(answered.strategy, "record");
+});
+
+test("a change to a project is asked with the project's code in front of the model", async () => {
+  project("brief-game");
+  const folder = path.join(workspaceRoot(), "brief-game");
+  mkdirSync(path.join(folder, "src"), { recursive: true });
+  mkdirSync(path.join(folder, "node_modules", "lib"), { recursive: true });
+  writeFileSync(path.join(folder, "server.js"), "// serves files\n");
+  writeFileSync(path.join(folder, "src", "game.js"), "export function startGame() {}\n");
+  writeFileSync(path.join(folder, "src", "game.js.backup-20261221-224540"), "OLD COPY\n");
+  writeFileSync(path.join(folder, "node_modules", "lib", "index.js"), "DEPENDENCY\n");
+  writeFileSync(path.join(folder, ".env"), "SECRET=1\n");
+
+  const brief = projectBrief("brief-game", 4000) ?? "";
+  assert.ok(brief.indexOf("===== brief-game/src/game.js") < brief.indexOf("===== brief-game/server.js"), "the game's own code first");
+  assert.doesNotMatch(brief, /OLD COPY|DEPENDENCY|SECRET|\.env|backup/);
+  assert.equal(projectBrief("brief-game", 100), null, "no room, nothing half shown");
+  assert.equal(projectBrief("no-such-project", 4000), null);
+
+  const engine = await fakeEngine({ reply: [{ message: { content: "Done." } }] });
+  try {
+    const config: LocalModelConfig = { baseUrl: engine.baseUrl, model: "llama3.2", modelFromEnv: true, timeoutMs: 4000 };
+    await runAgent(config, "open brief-game and add a pause, then run the tests", { memories: [], knowledge: [] });
+    assert.match(JSON.stringify(engine.chats[0]), /export function startGame/);
+    const offered = ((engine.chats[0] as { tools?: Array<{ function: { name: string } }> }).tools ?? []).map((tool) => tool.function.name);
+    for (const needed of ["edit_file", "run_tests"]) assert.ok(offered.includes(needed), `${needed} is offered: ${offered.join(", ")}`);
+  } finally {
+    engine.server.close();
+  }
+});
+
+test("a to-do or a change to a project that is here is not handed on as an app to build", async () => {
+  project("build_app");
+  project("catfight-game");
+  for (const [sessionId, userMessage] of [["todo", "Add buy milk to my to-do list."], ["game", "add a restart button to catfight-game"]]) {
+    const engine = await fakeEngine({ reply: [{ message: { content: "Done." } }] });
+    const saved = process.env.TRHAI_ENGINE_URL;
+    process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+    try {
+      await runAssistantOrchestrator({ mode: "general", sessionId, userMessage });
+      assert.ok(engine.chats.length > 0, `${userMessage}: the model was asked`);
+      assert.doesNotMatch(JSON.stringify(engine.chats[0]), /Call build_app with this/, userMessage);
+      if (sessionId === "todo") assert.doesNotMatch(JSON.stringify(engine.chats[0]), /The files of build_app/, userMessage);
+    } finally {
+      process.env.TRHAI_ENGINE_URL = saved;
+      engine.server.close();
+    }
+  }
 });
 
