@@ -972,17 +972,17 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "search_files",
       description:
-        "Find which files contain some text, with the matching lines. Use this to find where a "
-        + "function, word or setting is defined or used, anywhere on this machine. Searches "
-        + "recursively, skipping node_modules and .git.",
+        "Find files and folders by name, and which files contain some text, with the matching lines. Use this "
+        + "whenever you need to find something: a file, a folder, a project, or where a word or setting is used. "
+        + "Searches recursively, skipping node_modules, .git and build output.",
       parameters: {
         type: "object",
         properties: {
-          directory: { type: "string", description: "The folder to search, as a workspace path or a full path." },
-          pattern: { type: "string", description: "The text to look for. Plain text, matched case-insensitively." },
+          directory: { type: "string", description: "The folder to search, as a workspace path or a full path. Omit for the whole workspace." },
+          pattern: { type: "string", description: "The name or text to look for. Plain text, matched case-insensitively." },
           extension: { type: "string", description: "Only files with this extension, like ts or js. Optional." }
         },
-        required: ["directory", "pattern"]
+        required: ["pattern"]
       }
     }
   },
@@ -2911,17 +2911,27 @@ export function appNamedIn(candidates: string[], request: string | undefined): s
   return candidates.includes(match) ? match : null;
 }
 
-const searchSkipped = new Set(["node_modules", ".git", "dist", ".next", "build", "coverage", ".cache"]);
+// Unreal's build output is skipped with the rest: its copies of every name bury the real file.
+const searchSkipped = new Set(["node_modules", ".git", "dist", ".next", "build", "coverage", ".cache", "Binaries", "Intermediate", "DerivedDataCache"]);
+const searchMaxNames = 30;
+const searchMaxEntries = 30_000;
 const searchMaxMatches = 60;
 const searchMaxFiles = 4000;
 const searchMaxFileBytes = 512_000;
 
-/** A recursive, case-insensitive plain-text search; see the search_files tool. */
+/** Letters and digits only, so "catfight game" finds catfight-game and "BP Kat" finds BP_Kat.uasset. */
+const bareName = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/**
+ * A recursive, case-insensitive search, of the names of files and folders and of the text inside files; see the
+ * search_files tool. Names too, because asked to find BP_Kat or a project's folder, a search of contents alone came
+ * back with nothing while both were there.
+ */
 export function searchFiles(
   root: string,
   pattern: string,
   extension: string | null
-): { kind: "missing" } | { kind: "ok"; matches: Array<{ file: string; line: number; text: string }>; truncated: boolean } {
+): { kind: "missing" } | { kind: "ok"; names: string[]; matches: Array<{ file: string; line: number; text: string }>; truncated: boolean } {
   let stat;
   try {
     stat = statSync(root);
@@ -2931,12 +2941,15 @@ export function searchFiles(
   if (!stat.isDirectory()) return { kind: "missing" };
 
   const needle = pattern.toLowerCase();
+  const named = bareName(pattern);
+  const names: string[] = [];
   const matches: Array<{ file: string; line: number; text: string }> = [];
   let visited = 0;
+  let seen = 0;
   let truncated = false;
 
   const walk = (directory: string): void => {
-    if (truncated || visited > searchMaxFiles) return;
+    if (truncated || seen > searchMaxEntries) return;
     let entries: string[];
     try {
       entries = readdirSync(directory);
@@ -2953,11 +2966,16 @@ export function searchFiles(
       } catch {
         continue;
       }
+      seen += 1;
+      if (named && names.length < searchMaxNames && bareName(entry).includes(named)
+        && (!extension || entry.toLowerCase().endsWith(`.${extension}`))) {
+        names.push(entryStat.isDirectory() ? `${full}${path.sep}` : full);
+      }
       if (entryStat.isDirectory()) {
         walk(full);
         continue;
       }
-      if (!entryStat.isFile() || entryStat.size > searchMaxFileBytes) continue;
+      if (!entryStat.isFile() || entryStat.size > searchMaxFileBytes || visited > searchMaxFiles) continue;
       if (extension && !entry.toLowerCase().endsWith(`.${extension}`)) continue;
       visited += 1;
       let text: string;
@@ -2979,7 +2997,7 @@ export function searchFiles(
     }
   };
   walk(root);
-  return { kind: "ok", matches, truncated };
+  return { kind: "ok", names, matches, truncated };
 }
 
 /**
@@ -4579,7 +4597,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       // The workspace listing answers a missing folder with no entries, the same as an empty one.
       if (entries === null || (entries.length === 0 && !existsSync(verdict.path))) {
-        return { ok: false, content: `There is no folder at ${directory}.` };
+        // Said with where a folder of that name is, so a wrong path is corrected instead of reported as not there.
+        const named = searchFiles(resolveInWorkspace(".")!, path.basename(directory.replace(/[\\/]+$/, "")), null);
+        const folders = named.kind === "ok" ? named.names.filter((name) => name.endsWith(path.sep)).slice(0, 5) : [];
+        const there = folders.length > 0 ? ` A folder by that name is here: ${folders.join(", ")}` : "";
+        return { ok: false, content: `There is no folder at ${directory}.${there}` };
       }
       if (entries.length === 0) {
         // Read, and nothing in it: that is an answer, not a failed step.
@@ -4626,9 +4648,10 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     }
 
     case "search_files": {
-      const directory = requireString(call.arguments.directory);
+      // No folder named means the workspace: refused for want of one, the search was reported as not working.
+      const directory = requireString(call.arguments.directory) ?? ".";
       const pattern = requireString(call.arguments.pattern);
-      if (!directory || !pattern) return { ok: false, content: "search_files needs a directory and a pattern." };
+      if (!pattern) return { ok: false, content: "search_files needs a pattern: the name or text to look for." };
       const extension = requireString(call.arguments.extension)?.replace(/^\./, "").toLowerCase() ?? null;
 
       const verdict = resolveForAccess(directory, {
@@ -4640,12 +4663,19 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const found = searchFiles(verdict.path, pattern, extension);
       if (found.kind === "missing") return { ok: false, content: `There is no folder at "${directory}".` };
-      if (found.matches.length === 0) {
-        return { ok: false, content: `Nothing under ${directory} contains "${pattern}"${extension ? ` in .${extension} files` : ""}.` };
+      if (found.matches.length === 0 && found.names.length === 0) {
+        // Looked for in the wrong folder, it may still be in the workspace: say where rather than only "nothing".
+        const elsewhere = resolveInWorkspace(".") === verdict.path ? null : searchFiles(resolveInWorkspace(".")!, pattern, extension);
+        const there = elsewhere?.kind === "ok" && elsewhere.names.length > 0
+          ? ` By that name there is, in the workspace:\n${elsewhere.names.slice(0, 10).join("\n")}`
+          : "";
+        return { ok: false, content: `Nothing under ${directory} is named or contains "${pattern}"${extension ? ` among .${extension} files` : ""}.${there}` };
       }
+      const byName = found.names.length > 0 ? `Named "${pattern}":\n${found.names.join("\n")}` : "";
       const lines = found.matches.map((match) => `${match.file}:${match.line}: ${match.text}`);
       const note = found.truncated ? `\n[first ${found.matches.length} matches shown]` : "";
-      return { ok: true, content: lines.join("\n") + note };
+      const inside = lines.length > 0 ? `${byName ? "\n\nContaining it:\n" : ""}${lines.join("\n")}${note}` : "";
+      return { ok: true, content: byName + inside };
     }
 
     case "read_file": {
