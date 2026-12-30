@@ -72,8 +72,8 @@ export function readGameSettings(dir: string): GameSetting[] {
       continue;
     }
     const setting = /^\s*([A-Za-z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?|true|false)\s*$/i.exec(line);
-    const module = /^\/Script\/([^./]+)\./.exec(section)?.[1]?.toLowerCase();
-    if (setting && module && own.has(module)) {
+    const owner = /^\/Script\/([^./]+)\./.exec(section)?.[1]?.toLowerCase();
+    if (setting && owner && own.has(owner)) {
       const range = /\(\s*(-?\d+(?:\.\d+)?)\s+to\s+(-?\d+(?:\.\d+)?)\s*\)/.exec(note);
       const aliases = note.replace(/\(.*?\)/g, "").split(",").map((name) => name.trim()).filter(Boolean);
       found.push({
