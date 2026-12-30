@@ -2,16 +2,16 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-36 of 122 tasks completed. Backlog: 13 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 36. Updated 2026-12-30.
+39 of 122 tasks completed. Backlog: 10 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 39. Updated 2026-12-30.
 
-Estimated working time left: about 38 h 12 m, of which 6 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 37 h 22 m, of which 6 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 1 of 3 | 1 | 0 | 0 |
-| Priority 3: Find the right files | 0 of 3 | 0 | 0 | 0 |
+| Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 0 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 0 of 5 | 2 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
@@ -151,34 +151,34 @@ One request puts back each file the task wrote.
 
 ### Priority 3: Find the right files
 
-#### 103. An index of each project: files, names and what uses what (Backlog)
+#### 103. An index of each project: files, names and what uses what (Completed)
 
 Rebuilt when files change; never trusted when stale.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: A step is given the files that matter for it..
-- Tested by: Named when the task starts..
-- Verification: not yet
-- Time: not estimated.
+- Tested by: Automated tests; the real CatfightUE read for ranking; a real-model run on a throwaway project..
+- Verification: 2026-12-30: full run 3,347 passed, 0 failed, 2 skipped. On CatfightUE (165 files, 101 ms first index, 7 ms after) countdown lands on the game mode and HUD, punch damage on the fighter. qwen3-4b raised a jump in a file its name did not give away (234 s, processor only).
+- Time: estimated 1 h 15 m, 21 m counted.
 
-#### 115. Notice what already exists before building it (Backlog)
+#### 115. Notice what already exists before building it (Completed)
 
 The first CATFIGHT feature asked for, a pause menu, is already in the game.
 
 - Priority: High. Category: App. Depends on: 103.
 - Accepted when: Asked for something that is there, it says where instead of building a second one..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: asked for a pause menu it names the code that is there and waits for a yes (automated test, real app run, and CatfightUE: TogglePause at CatfightFighter.cpp line 197). It goes by names, so it can miss something named differently.
 - Time: not estimated.
 
-#### 116. Keep build and test results in the project record (Backlog)
+#### 116. Keep build and test results in the project record (Completed)
 
 So the next step, and tomorrow, know the last result.
 
 - Priority: Medium. Category: App. Depends on: 109.
 - Accepted when: The record shows them..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: the record shows the last build and test result and its date (automated test).
 - Time: estimated 30 m.
 
 ### Priority 4: Write and change code safely

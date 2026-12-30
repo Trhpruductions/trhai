@@ -1706,8 +1706,11 @@
     109
    ],
    "acceptance": "A step is given the files that matter for it.",
-   "testing": "Named when the task starts.",
-   "status": "Backlog"
+   "testing": "Automated tests; the real CatfightUE read for ranking; a real-model run on a throwaway project.",
+   "status": "Completed",
+   "estimate": 75,
+   "spent": 1278,
+   "verification": "2026-12-30: full run 3,347 passed, 0 failed, 2 skipped. On CatfightUE (165 files, 101 ms first index, 7 ms after) countdown lands on the game mode and HUD, punch damage on the fighter. qwen3-4b raised a jump in a file its name did not give away (234 s, processor only)."
   },
   {
    "id": 104,
@@ -1889,8 +1892,8 @@
    ],
    "acceptance": "Asked for something that is there, it says where instead of building a second one.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": ""
+   "status": "Completed",
+   "verification": "2026-12-30: asked for a pause menu it names the code that is there and waits for a yes (automated test, real app run, and CatfightUE: TogglePause at CatfightFighter.cpp line 197). It goes by names, so it can miss something named differently."
   },
   {
    "id": 116,
@@ -1904,8 +1907,8 @@
    ],
    "acceptance": "The record shows them.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2026-12-30: the record shows the last build and test result and its date (automated test).",
    "estimate": 30
   },
   {
