@@ -11,6 +11,7 @@
 
 import { analyzeRequest, isContinuationRequest, looksDeclarative, type RequestAnalysis } from "./requestAnalysis.js";
 import { statesForgotten, type ForgottenFact } from "./factWording.js";
+import { asksForWork } from "./workRequests.js";
 import { classifyIntent } from "./actionIntent.js";
 import { actionAskedFor } from "./requiredAction.js";
 import { selectRelevantMemories, type ScorableMemory, type ScoredMemory } from "./memoryRelevance.js";
@@ -514,7 +515,7 @@ export function composeReply(input: ComposerInput): ComposedReply {
     return { text: "I didn't catch that. What would you like me to do?", strategy: "clarify", groundedOn: [], groundedOnHistory: 0 };
   }
 
-  if (capabilityPattern.test(message)) {
+  if (capabilityPattern.test(message) && !asksForWork(message)) {
     return { text: buildCapabilityReply(), strategy: "capability", groundedOn: [], groundedOnHistory: 0 };
   }
 

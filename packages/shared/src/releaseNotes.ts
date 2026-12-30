@@ -81,6 +81,18 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.23",
+    date: "2026-12-29",
+    title: "A request to build something is no longer answered with a list of abilities, or with work it never did",
+    required: true,
+    notes: [
+      "Fixed: a long description of what to build could be answered with the list of what the app can do, because it mentioned tools or capabilities.",
+      "When nothing was opened or changed, a reply that says it is building your game, or that it has reviewed your project, is now replaced with a plain statement that nothing was started. A small model cannot build a whole game from one message: give it one step at a time.",
+      "A request about a game in an engine such as Unreal or Godot, or about your own game, is no longer handed to the web app builder.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.22",
     date: "2026-12-29",
     title: "Ask what was said in an earlier chat, and old chats are kept instead of deleted",
