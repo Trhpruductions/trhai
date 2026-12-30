@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-31 of 106 tasks completed. Backlog: 7 · Ready: 2 · In Progress: 2 · Blocked: 0 · Testing: 64 · Completed: 31. Updated 2026-12-30.
+31 of 106 tasks completed. Backlog: 7 · Ready: 1 · In Progress: 2 · Blocked: 0 · Testing: 65 · Completed: 31. Updated 2026-12-30.
 
-Estimated working time left: about 33 h 18 m, of which 5 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 33 h 17 m, of which 5 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,9 +16,9 @@ Estimated working time left: about 33 h 18 m, of which 5 h 40 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 21 | 4 | 2 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 21 | 5 | 1 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
-| Local development environment (directive of 2026-12-30) | 1 of 7 | 0 | 0 | 0 |
+| Local development environment (directive of 2026-12-30) | 1 of 7 | 0 | 1 | 0 |
 
 ### Known issues
 
@@ -1043,15 +1043,15 @@ The run with OBS open stopped itself at 1.3 GB of spare memory. The second half 
 - Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
 - Time: estimated 30 m, 2 m counted.
 
-#### 98. Everyday requests should do the job, not give a non-answer (In Progress)
+#### 98. Everyday requests should do the job, not give a non-answer (Testing)
 
 Run the kind of things the owner types and fix every answer that dodges.
 
 - Priority: Critical. Category: App. Depends on: nothing.
 - Accepted when: The everyday requests are answered with the thing asked or a plain reason..
 - Tested by: A replay test of those requests..
-- Verification: not yet
-- Time: estimated 1 h 30 m, 9 m counted.
+- Verification: 2026-12-30: 3318 of 3321 API tests passed in the full run, the one failure was fixed and the affected tests pass (47). On branch local/fixes, not released.
+- Time: estimated 1 h 30 m, 11 m counted.
 
 #### 99. The work board was frozen, cramped and out of date (In Progress)
 
@@ -1088,15 +1088,15 @@ What works, partly works, is missing or broken, and the order to build in.
 - Verification: 2026-12-30: written to docs/32-development-environment-audit.md, read from the code on branch local/fixes.
 - Time: not estimated, 2 m counted.
 
-#### 101. Phase 1: a development task that is split into steps and survives a restart (Ready)
+#### 101. Phase 1: a development task that is split into steps and survives a restart (In Progress)
 
 Goal to steps, saved state, checkpoints, resume.
 
 - Priority: Critical. Category: App. Depends on: 100.
 - Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
 - Tested by: Named when the task starts..
-- Verification: not yet
-- Time: not estimated.
+- Verification: 2026-12-30: the store and the runner for look, build/test and record are written and pass 9 tests. Not yet reachable from chat.
+- Time: not estimated, 3 m counted.
 
 #### 102. Phase 2: change, build, read the errors and fix, with a retry limit (Backlog)
 

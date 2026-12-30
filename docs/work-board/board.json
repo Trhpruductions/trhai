@@ -1625,10 +1625,10 @@
    "depends": [],
    "acceptance": "The everyday requests are answered with the thing asked or a plain reason.",
    "testing": "A replay test of those requests.",
-   "status": "In Progress",
+   "status": "Testing",
    "estimate": 90,
-   "spent": 546,
-   "since": "2026-12-30T17:47:40.382Z"
+   "spent": 651,
+   "verification": "2026-12-30: 3318 of 3321 API tests passed in the full run, the one failure was fixed and the affected tests pass (47). On branch local/fixes, not released."
   },
   {
    "id": 99,
@@ -1670,7 +1670,10 @@
    ],
    "acceptance": "Closing the app mid-task and reopening it carries on from the last finished step.",
    "testing": "Named when the task starts.",
-   "status": "Ready"
+   "status": "In Progress",
+   "verification": "2026-12-30: the store and the runner for look, build/test and record are written and pass 9 tests. Not yet reachable from chat.",
+   "spent": 162,
+   "since": "2026-12-30T17:52:07.171Z"
   },
   {
    "id": 102,
