@@ -1,6 +1,6 @@
 {
  "initiative": "AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul",
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "phases": [
   "Foundation",
   "Startup experience",
@@ -1546,7 +1546,7 @@
    ],
    "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
    "testing": "npm test, then a real run.",
-   "status": "In Progress",
+   "status": "Testing",
    "verification": "Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.",
    "estimate": 60,
    "spent": 3560
@@ -1609,19 +1609,46 @@
    "depends": [],
    "acceptance": "The messages in the second batch give working results on the real model.",
    "testing": "Real-model run of the second batch.",
-   "status": "Blocked",
-   "verification": "2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched; stopped by the owner before it finished.",
+   "status": "Ready",
+   "verification": "2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.",
    "estimate": 30,
-   "spent": 100,
-   "notes": "Waiting for the owner to say what they want made. They did not want a snake game."
+   "spent": 100
+  },
+  {
+   "id": 98,
+   "phase": 9,
+   "title": "Everyday requests should do the job, not give a non-answer",
+   "description": "Run the kind of things the owner types and fix every answer that dodges.",
+   "priority": "Critical",
+   "category": "App",
+   "depends": [],
+   "acceptance": "The everyday requests are answered with the thing asked or a plain reason.",
+   "testing": "A replay test of those requests.",
+   "status": "Ready",
+   "estimate": 90
+  },
+  {
+   "id": 99,
+   "phase": 9,
+   "title": "The work board was frozen, cramped and out of date",
+   "description": "Nothing redrew it, the timer read stopped during work, and the plan limits were old.",
+   "priority": "High",
+   "category": "App",
+   "depends": [],
+   "acceptance": "It redraws by itself, shows what is being worked on, and reloads only when something changes.",
+   "testing": "Opened in the browser pane.",
+   "status": "In Progress",
+   "estimate": 20,
+   "since": "2026-12-30T17:36:39.260Z"
   }
  ],
  "knownIssues": [
   "The three reference screenshots were not in the message.",
-  "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
   "No CPU temperature or disk activity reading yet.",
   "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
-  "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
+  "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\".",
+  "The AI models that fit this PC cannot write a large game change, such as adding a pause to CATFIGHT.",
+  "The installed app (0.1.25) can run a scheduled \"run the tests\" with nobody watching. Fixed on this PC, not released."
  ],
  "earlier": [
   {

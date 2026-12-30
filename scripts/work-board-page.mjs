@@ -191,7 +191,9 @@ ${waiting ? `<h2>Waiting on you</h2><div class="panel"><ul>${waiting}</ul></div>
 <div class="list">${phases.map((phase, index) => `<section><h2>Phase ${index + 1}: ${e(phase.name)}</h2>${phase.tasks.map((task) => card(task, "t", task.id, now)).join("")}</section>`).join("")}
 <section><h2>Earlier work</h2>${board.earlier.map((item, n) => card(item, "e", n, now)).join("")}</section></div>`;
 
-  const version = createHash("sha256").update(body).digest("hex").slice(0, 16);
+  // Of what the board says, not of the drawing: a running clock changes the drawing every second,
+  // and the page reloaded itself each time it looked.
+  const version = createHash("sha256").update(JSON.stringify([board, usage])).digest("hex").slice(0, 16);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Work board</title><style>${styles}</style></head>
 <body data-v="${version}" data-built="${now}">${body}<script>${script}</script></body></html>`;
 }

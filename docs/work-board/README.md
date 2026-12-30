@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 97 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 1 · Testing: 63 · Completed: 30. Updated 2026-12-29.
+30 of 99 tasks completed. Backlog: 2 · Ready: 2 · In Progress: 1 · Blocked: 0 · Testing: 64 · Completed: 30. Updated 2026-12-30.
 
-Estimated working time left: about 30 h 29 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 33 h 08 m, of which 5 h 20 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,16 +16,17 @@ Estimated working time left: about 30 h 29 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 19 | 3 | 1 | 1 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 21 | 4 | 1 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
 
 - The three reference screenshots were not in the message.
-- D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
 - A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
+- The AI models that fit this PC cannot write a large game change, such as adding a pause to CATFIGHT.
+- The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 
 ### Phase 1: Foundation
 
@@ -991,7 +992,7 @@ Spectators behind the ring, screens clear of the bars.
 - Verification: 37 spectators behind the ring, seen in real pictures from four sides.
 - Time: estimated 7 m.
 
-#### 93. AETHQORIN: build, test and open an Unreal game (In Progress)
+#### 93. AETHQORIN: build, test and open an Unreal game (Testing)
 
 Ask the app to build your game, run its checks or open it, and get a true result back.
 
@@ -1031,16 +1032,35 @@ Found in a real-model try: "what can I change in my game settings?" was answered
 - Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.
 - Time: estimated 15 m.
 
-#### 97. Try making a game and a website on the real model (Blocked)
+#### 97. Try making a game and a website on the real model (Ready)
 
 The run with OBS open stopped itself at 1.3 GB of spare memory. The second half now runs on the processor, leaving the graphics card to OBS.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: The messages in the second batch give working results on the real model..
 - Tested by: Real-model run of the second batch..
-- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched; stopped by the owner before it finished.
+- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
 - Time: estimated 30 m, 2 m counted.
-- Notes: Waiting for the owner to say what they want made. They did not want a snake game.
+
+#### 98. Everyday requests should do the job, not give a non-answer (Ready)
+
+Run the kind of things the owner types and fix every answer that dodges.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: The everyday requests are answered with the thing asked or a plain reason..
+- Tested by: A replay test of those requests..
+- Verification: not yet
+- Time: estimated 1 h 30 m.
+
+#### 99. The work board was frozen, cramped and out of date (In Progress)
+
+Nothing redrew it, the timer read stopped during work, and the plan limits were old.
+
+- Priority: High. Category: App. Depends on: nothing.
+- Accepted when: It redraws by itself, shows what is being worked on, and reloads only when something changes..
+- Tested by: Opened in the browser pane..
+- Verification: not yet
+- Time: estimated 20 m, under a minute counted.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 
