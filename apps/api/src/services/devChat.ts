@@ -160,8 +160,11 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
   const last = task ?? getDevTask(context.sessionId, id);
   if (!last) return say("That task is gone, so nothing was run.", "failed");
   const failed = last.steps.some((step) => step.state === "failed");
-  const unchecked = last.state === "done" && !last.steps.some((step) => step.kind === "test")
-    ? "\nNothing in this project can build or test it, so the change is made but NOT checked."
-    : "";
+  // Passing tests say what they test and no more: asked for a footer, a model put it at the top of
+  // the page and every test still passed.
+  const unchecked = last.state !== "done" ? ""
+    : last.steps.some((step) => step.kind === "test")
+      ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
+      : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
   return say(`${devTaskReport(last)}${unchecked}`, failed ? "failed" : "dev-task");
 }

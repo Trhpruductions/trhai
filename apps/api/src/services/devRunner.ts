@@ -9,7 +9,7 @@ import {
   finishDevStep, getDevTask, nextDevStep, startDevStep,
   type DevStep, type DevTask
 } from "./devTaskStore.js";
-import { describeProject, detectProject } from "./projectDetect.js";
+import { detectProject } from "./projectDetect.js";
 import { addItem, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -38,8 +38,10 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
   if (!folder) return { ok: false, result: `There is no folder called ${task.project} in the workspace any more.` };
 
   if (step.kind === "look") {
+    // Short: it is one line of a report, not the answer to "what is this project".
     const facts = detectProject(folder);
-    return { ok: true, result: describeProject(task.project, facts) };
+    const kinds = facts.kinds.length > 0 ? facts.kinds.join(", ") : "nothing in it says what kind it is";
+    return { ok: true, result: `${task.project}: ${kinds}.${facts.entryPoints.length > 0 ? ` Starts at ${facts.entryPoints.join(", ")}.` : ""}` };
   }
 
   if (step.kind === "test") {

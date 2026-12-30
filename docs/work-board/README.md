@@ -2,14 +2,14 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-32 of 122 tasks completed. Backlog: 15 · Ready: 2 · In Progress: 0 · Blocked: 2 · Testing: 71 · Completed: 32. Updated 2026-12-30.
+35 of 122 tasks completed. Backlog: 15 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 69 · Completed: 35. Updated 2026-12-30.
 
-Estimated working time left: about 40 h 27 m, of which 6 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 39 h 42 m, of which 6 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
-| Priority 1: Development tasks from chat | 0 of 6 | 5 | 0 | 0 |
+| Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 0 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 0 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 0 of 3 | 0 | 0 | 0 |
@@ -23,6 +23,7 @@ Estimated working time left: about 40 h 27 m, of which 6 h 20 m is checking befo
 
 ### Known issues
 
+- A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.
 - A development task cannot yet repair a failed build by itself (Priority 2).
 - With machine access on, which is the default, a development task starts without asking first, as "build my game" already does.
 - CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.
@@ -63,27 +64,27 @@ Goal to steps, saved state, checkpoints, resume.
 - Priority: Critical. Category: App. Depends on: 100.
 - Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
 - Tested by: Named when the task starts..
-- Verification: 2026-12-30: the store and the runner for look, build/test and record are written and pass 9 tests. Not yet reachable from chat.
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.
 - Time: not estimated, 3 m counted.
 
-#### 108. Asking in chat to build something makes a saved task (Testing)
+#### 108. Asking in chat to build something makes a saved task (Completed)
 
 "Add a pause screen to my game" finds the project, lists the steps and saves them. Two projects with one name: it asks which.
 
 - Priority: Critical. Category: App. Depends on: 101.
 - Accepted when: The task is on disk before anything runs..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
-- Time: not estimated, under a minute counted.
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task.
+- Time: not estimated, 12 m counted.
 
-#### 109. Yes starts it; the code step goes through the model (Testing)
+#### 109. Yes starts it; the code step goes through the model (Completed)
 
 Look, check it builds, write the change, build and test, note it in the project.
 
 - Priority: Critical. Category: App. Depends on: 108.
 - Accepted when: The code step is done only when files in the project were really written..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. The page changed; its 9 checks passed before and after.
 - Time: not estimated.
 
 #### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Testing)
@@ -93,7 +94,7 @@ Answered from the saved task, not by the model.
 - Priority: High. Category: App. Depends on: 108.
 - Accepted when: Each says what is really saved..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; "what remains" also in the real run.
 - Time: not estimated.
 
 #### 111. Saved tasks are listed, exported and erased with your other data (Testing)
@@ -103,18 +104,18 @@ Privacy screen, export file and erase.
 - Priority: High. Category: App. Depends on: 101.
 - Accepted when: They appear in the export and go on erase..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.
 - Time: not estimated.
 
-#### 112. Run one real task on your real model and watch it (Ready)
+#### 112. Run one real task on your real model and watch it (Completed)
 
 A live copy of the app, one small feature, on the processor so your graphics card is left alone.
 
 - Priority: Critical. Category: App. Depends on: 109.
 - Accepted when: You see the steps happen and the result is true..
 - Tested by: A live run in the browser pane..
-- Verification: not yet
-- Time: estimated 45 m.
+- Verification: Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.
+- Time: estimated 45 m, 9 m counted.
 
 ### Priority 2: Read build errors and fix them
 

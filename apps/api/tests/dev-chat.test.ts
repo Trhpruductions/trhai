@@ -61,6 +61,7 @@ test("a request makes a saved task, waits for yes, writes the code, checks it an
     assert.equal(done.strategy, "dev-task", done.assistantMessage);
     assert.match(read("greeter-app/greet.js"), /goodbye/);
     assert.match(done.assistantMessage, /Changed: greeter-app\/greet\.js[\s\S]*All tests passed[\s\S]*All steps are done\./);
+    assert.match(done.assistantMessage, /does not show that it looks or behaves as you meant/);
     reloadDevTasksFromDisk();
     const task = listDevTasks("dev-yes")[0];
     assert.equal(task.state, "done");

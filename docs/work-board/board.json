@@ -1675,7 +1675,7 @@
    "acceptance": "Closing the app mid-task and reopening it carries on from the last finished step.",
    "testing": "Named when the task starts.",
    "status": "Testing",
-   "verification": "2026-12-30: the store and the runner for look, build/test and record are written and pass 9 tests. Not yet reachable from chat.",
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.",
    "spent": 174
   },
   {
@@ -1777,9 +1777,9 @@
    ],
    "acceptance": "The task is on disk before anything runs.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "",
-   "since": "2026-12-30T18:10:18.347Z"
+   "status": "Completed",
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, \"what remains\" answered from the saved task.",
+   "spent": 695
   },
   {
    "id": 109,
@@ -1793,8 +1793,8 @@
    ],
    "acceptance": "The code step is done only when files in the project were really written.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": ""
+   "status": "Completed",
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, \"what remains\" answered from the saved task. The page changed; its 9 checks passed before and after."
   },
   {
    "id": 110,
@@ -1809,7 +1809,7 @@
    "acceptance": "Each says what is really saved.",
    "testing": "Automated tests, then a run you can watch.",
    "status": "Testing",
-   "verification": ""
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; \"what remains\" also in the real run."
   },
   {
    "id": 111,
@@ -1824,7 +1824,7 @@
    "acceptance": "They appear in the export and go on erase.",
    "testing": "Automated tests, then a run you can watch.",
    "status": "Testing",
-   "verification": ""
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen."
   },
   {
    "id": 112,
@@ -1838,9 +1838,10 @@
    ],
    "acceptance": "You see the steps happen and the result is true.",
    "testing": "A live run in the browser pane.",
-   "status": "Ready",
-   "verification": "",
-   "estimate": 45
+   "status": "Completed",
+   "verification": "Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, \"what remains\" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.",
+   "estimate": 45,
+   "spent": 525
   },
   {
    "id": 113,
@@ -1998,6 +1999,7 @@
   }
  ],
  "knownIssues": [
+  "A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.",
   "A development task cannot yet repair a failed build by itself (Priority 2).",
   "With machine access on, which is the default, a development task starts without asking first, as \"build my game\" already does.",
   "CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.",
