@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-16 of 82 tasks completed. Backlog: 2 · Ready: 1 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 16. Updated 2026-12-29.
+17 of 83 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 17. Updated 2026-12-29.
 
-Estimated working time left: about 32 h 01 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -15,8 +15,9 @@ Estimated working time left: about 32 h 01 m, of which 5 h 00 m is checking befo
 | Design system | 0 of 6 | 6 | 0 | 0 |
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
-| Make and find anything you ask (0.1.23 and 0.1.24) | 8 of 11 | 1 | 1 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 1 of 5 | 1 | 0 | 1 |
+| Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 1 of 5 | 1 | 1 | 1 |
+| Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
 
@@ -826,14 +827,14 @@ The sentences from the owner's history, sent to an isolated copy.
 - Verification: Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).
 - Time: estimated 40 m, 34 m counted.
 
-#### 76. Release 0.1.24 to every copy (In Progress)
+#### 76. Release 0.1.24 to every copy (Completed)
 
 Required update with the make, find and history fixes. Approved by the owner 2026-12-29.
 
 - Priority: High. Category: Assistant. Depends on: 67, 74, 75.
 - Accepted when: Published and downloadable..
 - Tested by: Full local run, both GitHub checks, anonymous download check..
-- Verification: not yet
+- Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
 - Time: estimated 55 m, 1 m counted.
 
 #### 82. The local model cannot write a multi-part game change (the CATFIGHT pause) (Backlog)
@@ -869,7 +870,7 @@ C++ for the first playable round.
 - Verification: Compiled with no errors on 2026-12-29. Not yet run in a level.
 - Time: not estimated.
 
-#### 79. Nightclub arena and Kat's fighter (Ready)
+#### 79. Nightclub arena and Kat's fighter (In Progress)
 
 Editor script makes the Blueprints and the arena.
 
@@ -877,7 +878,8 @@ Editor script makes the Blueprints and the arena.
 - Accepted when: The arena opens with both fighters in it..
 - Tested by: Headless editor run..
 - Verification: not yet
-- Time: estimated 1 h 00 m.
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Build script written (CatfightUE/Scripts/build_arena.py), not run yet. Unreal waits until Diablo IV is closed so the game does not stutter; no graphics card needed.
 
 #### 80. Automated match test (Backlog)
 
@@ -899,6 +901,19 @@ A picture of the arena as it runs.
 - Verification: not yet
 - Time: not estimated.
 - Notes: Needs the owner's OK for this graphics-card run (not covered by the model test).
+
+### Phase 10: Nexus Forge website (nfgcord.com)
+
+#### 83. Update the website version on Nexus Forge (Backlog)
+
+Owner's request, 2026-12-29.
+
+- Priority: Low. Category: Website. Depends on: nothing.
+- Accepted when: nfgcord.com shows what the owner expects..
+- Tested by: Look at the live site..
+- Verification: not yet
+- Time: not estimated.
+- Notes: Set aside by the owner 2026-12-29: "dont worry about nfgcord".
 
 ## Earlier work on this board
 

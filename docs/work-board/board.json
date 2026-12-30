@@ -10,7 +10,8 @@
   "Performance",
   "Verification",
   "Make and find anything you ask (0.1.23 and 0.1.24)",
-  "CATFIGHT in Unreal (CatfightUE)"
+  "CATFIGHT in Unreal (CatfightUE)",
+  "Nexus Forge website (nfgcord.com)"
  ],
  "statuses": [
   "Backlog",
@@ -1278,10 +1279,11 @@
    ],
    "acceptance": "Published and downloadable.",
    "testing": "Full local run, both GitHub checks, anonymous download check.",
-   "status": "In Progress",
-   "verification": "",
+   "status": "Completed",
+   "verification": "Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.",
    "estimate": 55,
-   "spent": 73
+   "spent": 73,
+   "notes": ""
   },
   {
    "id": 77,
@@ -1319,9 +1321,11 @@
    "depends": [],
    "acceptance": "The arena opens with both fighters in it.",
    "testing": "Headless editor run.",
-   "status": "Ready",
+   "status": "In Progress",
    "verification": "",
-   "estimate": 60
+   "estimate": 60,
+   "notes": "Build script written (CatfightUE/Scripts/build_arena.py), not run yet. Unreal waits until Diablo IV is closed so the game does not stutter; no graphics card needed.",
+   "spent": 12
   },
   {
    "id": 80,
@@ -1368,6 +1372,20 @@
    "status": "Backlog",
    "verification": "",
    "notes": "The app is honest about it in 0.1.24; it does not fix it."
+  },
+  {
+   "id": 83,
+   "phase": 10,
+   "title": "Update the website version on Nexus Forge",
+   "description": "Owner's request, 2026-12-29.",
+   "priority": "Low",
+   "category": "Website",
+   "depends": [],
+   "acceptance": "nfgcord.com shows what the owner expects.",
+   "testing": "Look at the live site.",
+   "status": "Backlog",
+   "verification": "",
+   "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
   }
  ],
  "knownIssues": [
