@@ -81,6 +81,22 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.24",
+    date: "2026-12-29",
+    title: "Making and finding things, and honest answers about what changed",
+    required: true,
+    notes: [
+      "Ask for a script, a bot, a browser extension or a game mod and it now writes the files into your workspace. It does not run or test those.",
+      "Ask where a file or folder is and it searches by name.",
+      "Say \"start working on my game\" and it lists what is in the project and asks for one change, instead of promising work.",
+      "After a change to your project's code it shows the lines it actually added, and says when a test you asked for was not written.",
+      "It no longer puts new code where it can never run, or says it built something when nothing was made.",
+      "A very long message it cannot act on in one go is saved in your workspace.",
+      "A page-only game is now reported as running, and underscores in names are shown as typed.",
+      "Still limited: a larger change, such as adding a pause to a game, may be more than the model on your PC can write. It now says so."
+    ]
+  },
+  {
     version: "0.1.23",
     date: "2026-12-29",
     title: "A request to build something is no longer answered with a list of abilities, or with work it never did",
