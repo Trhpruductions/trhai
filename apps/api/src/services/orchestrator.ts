@@ -877,12 +877,12 @@ async function answerTurn(
     // with nothing to say the model had run out of time. Any part already
     // answered from the user's own notes is still given.
     // A long brief is not a build the composer can stand in for: its four-step template said nothing about it.
-    if (!attempt.ok && attempt.kind === "failed" && (!deterministicBuild || (attempt.final && effectiveMessage.length > longRequest))) {
+    if (!attempt.ok && attempt.kind === "failed" && (!deterministicBuild || effectiveMessage.length > longRequest)) {
       const answered = isPartialAnswer ? modelReply.output : "";
       // Not where trying again would be refused the same way.
       const again = attempt.final ? "" : " Try again in a moment.";
       // A brief too long to read in one go is kept rather than lost, and there is a next step that works on it.
-      const kept = attempt.final ? keepLongRequest(effectiveMessage) : "";
+      const kept = keepLongRequest(effectiveMessage);
       const text = (answered
         ? `${answered}\n\nI couldn't finish the rest. ${attempt.reason}${again}`
         : `I couldn't finish that. ${attempt.reason}${again}`) + kept;

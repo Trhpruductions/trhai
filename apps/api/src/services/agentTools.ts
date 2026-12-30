@@ -2250,6 +2250,12 @@ function titledFromRequest<T extends { title: string }>(spec: T, request?: strin
  * HTTP 200 and rendered its own UI was described in words that gave no reason
  * to believe any of it.
  */
+/** What the check printed, as the end of a sentence that already says it passed. */
+function checkSaid(output: string): string {
+  const said = verifiedDetail(output);
+  return said === "its own checks passed" ? "." : `: ${said}`;
+}
+
 export function verifiedDetail(output: string): string {
   // The port a check ran on is closed again by now; quoted, it read as where the app is running.
   const said = output.replace(/^.*\b(?:running|listening)\b.*(?:\bport\b|https?:\/\/).*$/gim, "").trim();
@@ -4389,7 +4395,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const built = archetype === "authored"
         ? "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
-          + written.length + " files. Startup smoke check passed: " + verifiedDetail(verification.output)
+          + written.length + " files. Startup smoke check passed" + checkSaid(verification.output)
         : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
           + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);
