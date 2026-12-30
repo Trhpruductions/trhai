@@ -1753,9 +1753,8 @@
    ],
    "acceptance": "The feature is in the game, it builds and its test passes.",
    "testing": "Named when the task starts.",
-   "status": "Blocked",
-   "needsYou": true,
-   "notes": "Waiting on you: the pause menu already exists, so name another small feature."
+   "status": "Backlog",
+   "notes": "You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists."
   },
   {
    "id": 107,

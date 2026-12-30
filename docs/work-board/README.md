@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-42 of 122 tasks completed. Backlog: 7 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 42. Updated 2026-12-30.
+42 of 122 tasks completed. Backlog: 8 · Ready: 1 · In Progress: 0 · Blocked: 1 · Testing: 70 · Completed: 42. Updated 2026-12-30.
 
-Estimated working time left: about 35 h 42 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 36 h 02 m, of which 6 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Estimated working time left: about 35 h 42 m, of which 5 h 40 m is checking befo
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 0 of 5 | 2 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
-| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
+| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 0 |
 | Releases and your decisions | 0 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
@@ -300,7 +300,7 @@ Steps, changed files, build and test results from the saved task.
 
 ### Priority 7: Prove it on CATFIGHT
 
-#### 106. Your app builds one small CATFIGHT feature from start to finish (Blocked)
+#### 106. Your app builds one small CATFIGHT feature from start to finish (Backlog)
 
 Request, task, code, build, test, and the game opened to check it.
 
@@ -309,7 +309,7 @@ Request, task, code, build, test, and the game opened to check it.
 - Tested by: Named when the task starts..
 - Verification: not yet
 - Time: not estimated.
-- Notes: Waiting on you: the pause menu already exists, so name another small feature.
+- Notes: You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.
 
 ### Releases and your decisions
 
