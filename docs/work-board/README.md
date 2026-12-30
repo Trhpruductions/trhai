@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 94 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 61 · Completed: 30. Updated 2026-12-29.
+30 of 95 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 62 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 30 h 01 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 14 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 30 h 01 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 1 | 1 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 17 | 2 | 1 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -1010,6 +1010,16 @@ Round time, rounds to win and health kept in one settings file the app can edit.
 - Tested by: npm test, then a real run..
 - Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.
 - Time: estimated 30 m, 7 m counted.
+
+#### 95. A scheduled run could run a project's code with nobody watching (Testing)
+
+With machine access on, a scheduled 'run the tests' or 'build <game>' ran.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A scheduled run is refused and says why..
+- Tested by: tests/scheduled-runs-run-no-code.test.ts.
+- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.
+- Time: estimated 15 m, 1 m counted.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 

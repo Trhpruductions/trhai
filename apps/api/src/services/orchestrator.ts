@@ -343,6 +343,12 @@ async function answerTurn(
     updateTask(input.sessionId, { status: "executing" });
   }
 
+  // Nobody is watching a timer, so it runs no code. Said in those words and counted as not done:
+  // left to a model, a scheduled "check the build" got a general plan and was recorded as "Ran".
+  if (input.unattended && asksToRunCodeAlone.test(effectiveMessage.trim())) {
+    return deterministicResult(effectiveMessage, "A scheduled run cannot build, test or open a project, because nobody is watching it. Nothing was run. Ask me in the chat and I will do it then, or make this a reminder.", "cannot");
+  }
+
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
   // steps below, which would take "build and open it" apart and lose what "it" was.
   const unreal = !approving && !resuming
@@ -1036,6 +1042,9 @@ async function resolveSendMessage(
 }
 
 /** "run the tests", "re-run its tests again", "do the tests pass?" - asking about no project in particular. */
+/** A request that is only to build, test or check a project: "Check the build", "run the tests for notes-app". */
+const asksToRunCodeAlone = /^(?:please\s+)?(?:(?:check|run|re-?run|verify|do)\s+(?:on\s+)?(?:all\s+)?(?:the\s+|my\s+)?(?:build|unit tests?|tests?|test suite)|(?:re)?build\s+(?:the\s+|my\s+)?(?:project|game|app))(?:\s+(?:for|of|in|on)\s+[\w .-]{1,60}?)?(?:\s+(?:please|now|again))?\s*[.!?]*$/i;
+
 const bareRunTests = /^(?:please\s+|can you\s+|could you\s+)?(?:(?:run|re-?run|execute)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+|these\s+|those\s+)?(?:unit\s+)?(?:tests?|test suite|smoke tests?|specs?)(?:\s+again)?|(?:do|are)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+)?tests\s+(?:pass|passing|still pass|still passing)(?:\s+now)?)(?:\s+(?:please|now))?\s*[.!?]*$/i;
 
 /**

@@ -55,3 +55,19 @@ test("a scheduled run does not run a project's code, even with machine access on
     disarmCommands();
   }
 });
+
+test("a scheduled check of a build says it cannot, and is not recorded as done", async () => {
+  const { stepSucceeded } = await import("../src/services/workPlan.js");
+  const asked = ["Check the build", "check the build for notes-app", "Run the tests.", "rebuild my game"];
+  for (const [index, userMessage] of asked.entries()) {
+    const reply = await scheduled(userMessage, `schedule:c${index}`);
+    assert.match(reply.assistantMessage, /^A scheduled run cannot build, test or open a project/, userMessage);
+    assert.equal(stepSucceeded(reply), false, userMessage);
+  }
+  // Ordinary scheduled questions are still asked.
+  for (const [index, userMessage] of ["Check the build log and summarise it", "What should I build next?"].entries()) {
+    const reply = await scheduled(userMessage, `schedule:o${index}`);
+    assert.doesNotMatch(reply.assistantMessage, /^A scheduled run cannot/, userMessage);
+  }
+});
+
