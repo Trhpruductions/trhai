@@ -71,6 +71,7 @@ import {
 import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
 import { savedConversations } from "./conversationStore.js";
 import { parseChatRecall, recallReply } from "./chatRecall.js";
+import { isNotANewWebApp } from "./workRequests.js";
 import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
@@ -678,6 +679,8 @@ async function answerTurn(
       // Nor with a to-do: "add buy milk to my to-do list" reached the model told to build an app. Nor
       // with a change to a project that is here, which is not a new app.
       && !wantsTodo(modelReply.buildRequest ?? "")
+      // Nor with an engine game or work on what is already here; see workRequests.ts.
+      && !isNotANewWebApp(modelReply.buildRequest ?? "")
       && !asksToChangeAProject(modelReply.buildRequest ?? "", workspaceFolderNames());
 
     // A remembered fact with a trailing request: the trailing clause is what

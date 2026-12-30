@@ -25,6 +25,7 @@ import { readStream, toLines } from "./streamReader.js";
 import { enterStage, stageForTool } from "./reasoningStage.js";
 import { beginEvent, endEvent, type ExecutionKind } from "./executionLog.js";
 import { stripFabricatedToolOutput } from "./fabricatedOutput.js";
+import { claimsWorkNothingDid, correctionForUnstartedWork, nothingWasStarted } from "./workRequests.js";
 import {
   answerDirectly, claimsUnperformedMutation, claimsUnusedTool, contradictsToolRecord,
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
@@ -1724,6 +1725,7 @@ export async function runAgent(
   let forcedRetry = false;
   let correctedContradiction = false;
   let correctedMutationClaim = false;
+  let correctedUnstartedWork = false;
   let correctedToolCredit = false;
   let correctedRetrieval = false;
   let correctedUnwrittenOrder = false;
@@ -2832,6 +2834,23 @@ export async function runAgent(
           model: typeof response.model === "string" ? response.model : config.model,
           toolsUsed,
           actionAudit: auditFor(toolsUsed.length > 0 ? "tool-called" : "prose")
+        };
+      }
+
+      // "I'll build the game" or "I've reviewed the project" from a turn that ran nothing; see workRequests.ts.
+      if (claimsWorkNothingDid(text, toolsUsed.length)) {
+        if (!correctedUnstartedWork) {
+          correctedUnstartedWork = true;
+          spendCorrection();
+          messages.push({ role: "user", content: correctionForUnstartedWork });
+          continue;
+        }
+        return {
+          ok: true,
+          text: nothingWasStarted,
+          model: typeof response.model === "string" ? response.model : config.model,
+          toolsUsed,
+          actionAudit: auditFor("prose")
         };
       }
 
