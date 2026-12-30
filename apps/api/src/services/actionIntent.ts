@@ -15,7 +15,7 @@
 // answering with prose alone would be a failure.
 
 import { normalizeSpelling } from "./spelling.js";
-import { makeKindOf } from "./makeRequests.js";
+import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
 
 export type ActionKind =
   /** Reading, listing or searching files. */
@@ -1136,7 +1136,8 @@ export function classifyIntent(message: string): IntentVerdict {
     return {
       action: true,
       kind: "generate",
-      hasTarget,
+      // The thing to make is named in the request; asking "what should it do?" threw the model's work away.
+      hasTarget: saysWhatToMake(message),
       reason: "asks to make something",
       expects: making === "engine-game" ? ["game_project"] : ["build_app"]
     };

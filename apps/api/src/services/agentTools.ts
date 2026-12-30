@@ -2250,7 +2250,9 @@ function titledFromRequest<T extends { title: string }>(spec: T, request?: strin
  * to believe any of it.
  */
 export function verifiedDetail(output: string): string {
-  return output === "no output" ? "its own checks passed, without printing anything" : output;
+  // The port a check ran on is closed again by now; quoted, it read as where the app is running.
+  const said = output.replace(/^.*\b(?:running|listening)\b.*(?:\bport\b|https?:\/\/).*$/gim, "").trim();
+  return said === "no output" || said === "" ? "its own checks passed" : said;
 }
 
 /** Offered only when the request is about dates; see looksLikeDateMath. */

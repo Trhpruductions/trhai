@@ -59,3 +59,13 @@ export function makeKindOf(message: string): MakeKind | null {
 export function wantsAnInstalledApp(message: string): boolean {
   return /\b(?:mobile|phone|iphone|ios|android|desktop|windows)\s+(?:app|application|game|program)\b/i.test(message ?? "");
 }
+
+/** Words that only say "make me a thing", with nothing about which thing. */
+const saysNothingAboutIt = new Set(["make", "build", "create", "write", "code", "develop", "design", "generate", "me", "us", "a", "an",
+  "the", "my", "some", "new", "please", "can", "could", "would", "will", "you", "i", "want", "need", "to", "for", "app", "application",
+  "website", "site", "program", "script", "game", "tool", "bot", "simple", "small", "little", "basic", "quick", "something"]);
+
+/** Whether the request says enough to make something from: "make me a snake game" does, "make me an app" does not. */
+export function saysWhatToMake(message: string): boolean {
+  return (message ?? "").toLowerCase().split(/[^a-z0-9]+/).some((word) => word.length > 1 && !saysNothingAboutIt.has(word));
+}

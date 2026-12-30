@@ -140,6 +140,8 @@ async function waitUntilReady(url: string, child: ChildProcess): Promise<{ ok: t
     try {
       const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) });
       if (response.ok) return { ok: true };
+      // A page the model wrote has no /health: its own front page answering is it running.
+      if (response.status === 404 && (await fetch(`${url}/`, { signal: AbortSignal.timeout(1000) })).ok) return { ok: true };
     } catch {
       // Not up yet.
     }
