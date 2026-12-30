@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-17 of 83 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 17. Updated 2026-12-29.
+20 of 83 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 0 · Blocked: 1 · Testing: 60 · Completed: 20. Updated 2026-12-29.
 
-Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 1 of 5 | 1 | 1 | 1 |
+| CATFIGHT in Unreal (CatfightUE) | 4 of 5 | 0 | 0 | 1 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -860,35 +860,35 @@ Git history started; template character, input and level packs restored.
 - Verification: Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29.
 - Time: not estimated.
 
-#### 78. Fighter, camera, opponent, block, dodge and controller code (Testing)
+#### 78. Fighter, camera, opponent, block, dodge and controller code (Completed)
 
 C++ for the first playable round.
 
 - Priority: High. Category: Game. Depends on: nothing.
 - Accepted when: A round can be played with a controller..
 - Tested by: Compiled; the automated match test is task 80..
-- Verification: Compiled with no errors on 2026-12-29. Not yet run in a level.
+- Verification: The compiled fighter code ran in the match test, which passed.
 - Time: not estimated.
 
-#### 79. Nightclub arena and Kat's fighter (In Progress)
+#### 79. Nightclub arena and Kat's fighter (Completed)
 
 Editor script makes the Blueprints and the arena.
 
 - Priority: High. Category: Game. Depends on: nothing.
 - Accepted when: The arena opens with both fighters in it..
 - Tested by: Headless editor run..
-- Verification: not yet
-- Time: estimated 1 h 00 m, under a minute counted.
-- Notes: Build script written (CatfightUE/Scripts/build_arena.py), not run yet. Unreal waits until Diablo IV is closed so the game does not stutter; no graphics card needed.
+- Verification: Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.
+- Time: estimated 1 h 00 m, 10 m counted.
+- Notes: Not yet seen rendered; that is the screenshot task (81).
 
-#### 80. Automated match test (Backlog)
+#### 80. Automated match test (Completed)
 
 Simulated controller input plays a round.
 
 - Priority: High. Category: Game. Depends on: 79.
 - Accepted when: The test passes..
 - Tested by: Headless, no graphics card..
-- Verification: not yet
+- Verification: Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.
 - Time: estimated 30 m.
 
 #### 81. Real screenshot from Unreal (Blocked)
@@ -900,7 +900,7 @@ A picture of the arena as it runs.
 - Tested by: Graphics-card run..
 - Verification: not yet
 - Time: not estimated.
-- Notes: Needs the owner's OK for this graphics-card run (not covered by the model test).
+- Notes: Arena is built. The screenshot uses the graphics card: waiting for the owner's OK with the game and OBS closed.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 

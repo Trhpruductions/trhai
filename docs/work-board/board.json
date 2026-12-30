@@ -1308,8 +1308,8 @@
    "depends": [],
    "acceptance": "A round can be played with a controller.",
    "testing": "Compiled; the automated match test is task 80.",
-   "status": "Testing",
-   "verification": "Compiled with no errors on 2026-12-29. Not yet run in a level."
+   "status": "Completed",
+   "verification": "The compiled fighter code ran in the match test, which passed."
   },
   {
    "id": 79,
@@ -1321,11 +1321,11 @@
    "depends": [],
    "acceptance": "The arena opens with both fighters in it.",
    "testing": "Headless editor run.",
-   "status": "In Progress",
-   "verification": "",
+   "status": "Completed",
+   "verification": "Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.",
    "estimate": 60,
-   "notes": "Build script written (CatfightUE/Scripts/build_arena.py), not run yet. Unreal waits until Diablo IV is closed so the game does not stutter; no graphics card needed.",
-   "spent": 12
+   "notes": "Not yet seen rendered; that is the screenshot task (81).",
+   "spent": 629
   },
   {
    "id": 80,
@@ -1339,8 +1339,8 @@
    ],
    "acceptance": "The test passes.",
    "testing": "Headless, no graphics card.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.",
    "estimate": 30
   },
   {
@@ -1357,7 +1357,7 @@
    "testing": "Graphics-card run.",
    "status": "Blocked",
    "verification": "",
-   "notes": "Needs the owner's OK for this graphics-card run (not covered by the model test)."
+   "notes": "Arena is built. The screenshot uses the graphics card: waiting for the owner's OK with the game and OBS closed."
   },
   {
    "id": 82,
