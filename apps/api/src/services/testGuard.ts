@@ -3,6 +3,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { readChangeJournal, removeChangeRecord } from "./changeJournal.js";
 
 const skipped = new Set(["node_modules", ".git", ".vs", "Binaries", "Intermediate", "Saved", "DerivedDataCache", "Content", "dist", "build", ".next", "__pycache__"]);
 const testFolder = /(^|\/)(tests?|__tests__|specs?)\//i;
@@ -15,6 +16,8 @@ export type Checks = {
   files: Map<string, string>;
   /** package.json's "test" script: rewriting it to "exit 0" passes anything. */
   script: string | null;
+  /** The file writes already on record, so later ones can be told apart. */
+  recorded: Set<string>;
 };
 
 function testScript(folder: string): string | null {
@@ -55,7 +58,7 @@ export function readChecks(folder: string): Checks {
     const relative = word.replace(/^["']|["']$/g, "").replace(/^\.\//, "");
     if (/\.[cm]?[jt]s$|\.py$/.test(relative) && !relative.startsWith("..") && !path.isAbsolute(relative) && existsSync(path.join(folder, relative))) keep(relative);
   }
-  return { files, script };
+  return { files, script, recorded: new Set(readChangeJournal().map((record) => record.id)) };
 }
 
 /** Which of them are no longer what they were. */
@@ -71,9 +74,19 @@ export function changedChecks(folder: string, before: Checks): string[] {
   return changed;
 }
 
+/** A write that is being put back is not one for "undo that" to stop at. */
+function forgetWrites(folder: string, before: Checks, changed: string[]): void {
+  const same = (file: string): string => process.platform === "win32" ? path.resolve(file).toLowerCase() : path.resolve(file);
+  const reversed = new Set(changed.map((name) => same(path.join(folder, before.files.has(name) ? name : "package.json"))));
+  for (const record of readChangeJournal()) {
+    if (!before.recorded.has(record.id) && reversed.has(same(record.path))) removeChangeRecord(record.id);
+  }
+}
+
 /** Puts them back as they were, and says which it had to. */
 export function restoreChecks(folder: string, before: Checks): string[] {
   const changed = changedChecks(folder, before);
+  forgetWrites(folder, before, changed);
   for (const relative of changed) {
     const content = before.files.get(relative);
     if (content !== undefined) {
