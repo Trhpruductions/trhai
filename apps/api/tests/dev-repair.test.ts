@@ -136,7 +136,8 @@ test("asked to fix something, the model is given what fails, and a failing check
     const answer = await runAssistantOrchestrator({ mode: "general", sessionId: "repair-fix", userMessage: "fix the syntax error in fix-app" });
     assert.equal(answer.strategy, "dev-task", answer.assistantMessage);
     assert.match(told[0], /This is what fails now\.[\s\S]*greet\.js:2: SyntaxError/);
-    assert.match(answer.assistantMessage, /to see what fails now: done\.[\s\S]*FAILED|exit code 1[\s\S]*All steps are done\./);
+    assert.match(answer.assistantMessage, /to see what fails now: done\.[\s\S]*Where:\s+- greet\.js, line 2: SyntaxError[\s\S]*All steps are done\./);
+    assert.doesNotMatch(answer.assistantMessage, /wrapSafe/);
     assert.equal(listDevTasks("repair-fix")[0].state, "done");
   } finally {
     disarmCommands();

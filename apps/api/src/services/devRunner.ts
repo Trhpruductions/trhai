@@ -5,7 +5,7 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { missingPackage, repairNote } from "./buildErrors.js";
+import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -57,7 +57,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     if (!found.ok) return { ok: false, result: `${task.project} could not be built or tested: ${found.reason}.` };
     const run = await runProjectTests(folder, found.command);
     const passed = run.ran && !run.problem && !run.timedOut && run.exitCode === 0 && (run.counts?.failed ?? 0) === 0;
-    const said = describeTestRun(task.project, found.command, run).content;
+    let said = describeTestRun(task.project, found.command, run).content;
     // A run that could not start, or ran out of time, says nothing about the code.
     if (!run.ran || run.timedOut) return { ok: false, result: said };
     if (passed) return { ok: true, result: step.diagnose ? `${said}\nNothing fails now, so the fix cannot be checked by this alone.` : said };
@@ -65,6 +65,9 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     if (run.problem && run.tail.length === 0) return { ok: false, result: said };
     // Looking for what fails: finding it is the step done.
     const output = run.output ?? run.tail.join("\n");
+    // Where it went wrong says more than the last lines of a stack, so it is shown in their place.
+    const placed = buildErrors(output, folder).filter((error) => error.file);
+    if (placed.length > 0) said = `${said.split("\nLast lines:")[0]}\nWhere:\n${placed.map((error) => `- ${error.file}, line ${error.line}: ${error.message}`).join("\n")}`;
     const missing = missingPackage(output);
     if (missing) return { ok: false, result: `${said}\nA package it needs, ${missing}, is not installed. I do not install packages without your yes.` };
     const problem = repairNote(folder, {
