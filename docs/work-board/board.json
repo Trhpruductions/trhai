@@ -1611,7 +1611,8 @@
       "testing": "Real-model run of the second batch.",
       "status": "Blocked",
       "verification": "2026-12-30: needs about 6 GB of spare memory; 7.3 GB free with OBS open leaves too little margin.",
-      "estimate": 20
+      "estimate": 20,
+      "notes": "Blocker: the model needs about 6 GB of spare memory, and with OBS open there is too little. Runs when OBS is closed."
     }
   ],
   "knownIssues": [

@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 95 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 62 · Completed: 30. Updated 2026-12-29.
+30 of 97 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 1 · Testing: 63 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 30 h 14 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 29 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 30 h 14 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 17 | 2 | 1 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 19 | 3 | 1 | 1 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -1020,6 +1020,27 @@ With machine access on, a scheduled 'run the tests' or 'build <game>' ran.
 - Tested by: tests/scheduled-runs-run-no-code.test.ts.
 - Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.
 - Time: estimated 15 m, 1 m counted.
+
+#### 96. Everyday questions about game settings were not understood (Testing)
+
+Found in a real-model try: "what can I change in my game settings?" was answered from memory. "What can you do" still said it does not run or test anything.
+
+- Priority: Medium. Category: App. Depends on: 94.
+- Accepted when: Those wordings are answered from the settings file, and the list says what it can do with Unreal games..
+- Tested by: tests/game-settings.test.ts.
+- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.
+- Time: estimated 15 m.
+
+#### 97. Try making a game and a website on the real model (Blocked)
+
+The run with OBS open stopped itself at 1.3 GB of spare memory after the first half. The second half was not sent.
+
+- Priority: High. Category: App. Depends on: nothing.
+- Accepted when: The messages in the second batch give working results on the real model..
+- Tested by: Real-model run of the second batch..
+- Verification: 2026-12-30: needs about 6 GB of spare memory; 7.3 GB free with OBS open leaves too little margin.
+- Time: estimated 20 m.
+- Notes: Blocker: the model needs about 6 GB of spare memory, and with OBS open there is too little. Runs when OBS is closed.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 
