@@ -1664,7 +1664,9 @@ export async function runAgent(
   const window = promptBudgetTokens(contextWindow(config));
   // "now add a restart key", said about the project in hand, needs its code as much as naming it does.
   const working = changing ?? (!context.writingOnly && referredProject && classifyIntent(own).action ? referredProject : null);
-  const brief = working ? projectBrief(working, Math.min(9000, Math.floor(window * 0.4))) : null;
+  const brief = working
+    ? projectBrief(working, Math.min(9000, Math.floor(window * 0.4)), context.notes ? `${own}\n${context.notes}` : own)
+    : null;
 
   // The request as the model reads it.
   const asked = place ? `${question}\n\n${place.note}` : question;
@@ -1689,6 +1691,7 @@ export async function runAgent(
         + (recall ? `\n\n${recallNote(recall)}` : "")
         + (recordNote ? `\n\n${recordNote}` : "")
         + (brief ? `\n\n${brief}` : "")
+        + (context.notes ? `\n\n${context.notes}` : "")
     }
   ];
   // The rules and the question: the two messages that are never shortened to
@@ -1760,7 +1763,7 @@ export async function runAgent(
   // by rendering a nineteen-second video called "Welcome, Whiskers!" into the
   // workspace. It is asking for something, the same as a question is.
   // A request that plainly asks for one kind of thing to be done; see requiredAction.ts.
-  const actionFamily = actionAskedFor(context.request ?? question);
+  const actionFamily = context.developmentStep ? null : actionAskedFor(context.request ?? question);
   // Whether a call was required of the model this turn: a turn that may not write never offers the tool, and is not held to it.
   let familyWasOffered = false;
   const shape = analyzeRequest(question).shape;

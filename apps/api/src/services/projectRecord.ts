@@ -12,6 +12,7 @@ export const projectRecordFile = "aethqorin-project.json";
 
 export type ProjectItem = { n: number; text: string; on: string; closed?: string };
 export type ProjectDecision = { on: string; text: string };
+export type ProjectCheck = { on: string; passed: boolean; said: string };
 
 export type ProjectRecord = {
   version: 1;
@@ -22,6 +23,8 @@ export type ProjectRecord = {
   open: ProjectItem[];
   issues: ProjectItem[];
   decisions: ProjectDecision[];
+  /** How the last build and test run went, kept by the development tasks. */
+  check?: ProjectCheck;
   created: string;
   updated: string;
 };
@@ -49,6 +52,9 @@ export function readProjectRecord(folder: string): { ok: true; record: ProjectRe
         version: 1, name: value.name, purpose: text(value.purpose), stack: text(value.stack),
         done: items(value.done), open: items(value.open), issues: items(value.issues),
         decisions: Array.isArray(value.decisions) ? value.decisions.filter((entry): entry is ProjectDecision => !!entry && typeof entry.on === "string" && typeof entry.text === "string") : [],
+        ...(value.check && typeof value.check.on === "string" && typeof value.check.passed === "boolean" && typeof value.check.said === "string"
+          ? { check: { on: value.check.on, passed: value.check.passed, said: value.check.said } }
+          : {}),
         created: text(value.created), updated: text(value.updated)
       }
     };
@@ -107,6 +113,20 @@ export function addDecision(record: ProjectRecord, text: string, now: string): P
   return decision;
 }
 
+/**
+ * Notes how a build and test run went. A record that cannot be read is left as it is: the person
+ * edited it, and writing over it would lose what they wrote.
+ */
+export function noteCheck(folder: string, passed: boolean, said: string, now: string): void {
+  const read = readProjectRecord(folder);
+  if (!read.ok && !read.missing) return;
+  const record = read.ok ? read.record : emptyProject(path.basename(folder), now);
+  writeProjectRecord(folder, { ...record, check: { on: now, passed, said: clean(said) }, updated: now });
+}
+
+const checkLine = (check: ProjectCheck): string =>
+  `Last build and test (${check.on.slice(0, 10)}): ${check.passed ? "passed" : "FAILED"}. ${check.said}`;
+
 /** What the person sees: the whole record, kept short. */
 export function describeProject(record: ProjectRecord): string {
   const lines: string[] = [`${record.name}${record.stack ? ` (${record.stack})` : ""}`];
@@ -115,6 +135,7 @@ export function describeProject(record: ProjectRecord): string {
     if (items.length === 0) { lines.push(`${label}: none.`); return; }
     lines.push(`${label} (${items.length}):`, ...items.map((item) => `  ${item.n}. ${item.text}`));
   };
+  if (record.check) lines.push(checkLine(record.check));
   section("Still to do", record.open);
   section("Known issues", record.issues);
   section("Done", record.done.slice(-8));
@@ -128,6 +149,7 @@ export function recallLines(record: ProjectRecord): string {
   const parts: string[] = [];
   if (record.purpose) parts.push(`purpose: ${record.purpose}`);
   if (record.stack) parts.push(`stack: ${record.stack}`);
+  if (record.check) parts.push(checkLine(record.check));
   if (record.open.length > 0) parts.push(`still to do: ${record.open.slice(0, 6).map((item) => item.text).join("; ")}${record.open.length > 6 ? ` (and ${record.open.length - 6} more)` : ""}`);
   if (record.issues.length > 0) parts.push(`known issues: ${record.issues.slice(0, 5).map((item) => item.text).join("; ")}${record.issues.length > 5 ? ` (and ${record.issues.length - 5} more)` : ""}`);
   if (record.done.length > 0) parts.push(`done so far: ${record.done.slice(-4).map((item) => item.text).join("; ")}`);

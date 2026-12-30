@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devRequest } from "../src/services/devRequest.js";
 import { listDevTasks, reloadDevTasksFromDisk } from "../src/services/devTaskStore.js";
@@ -93,7 +93,7 @@ test("a reply that only talks is not a change: the step fails, nothing is noted,
     const first = await ask("yes");
     assert.equal(first.strategy, "failed", first.assistantMessage);
     assert.match(first.assistantMessage, /No file in talker-app was changed/);
-    assert.equal(existsSync(path.join(root, "talker-app/aethqorin-project.json")), false);
+    assert.deepEqual(JSON.parse(readFileSync(path.join(root, "talker-app/aethqorin-project.json"), "utf8")).done, [], "nothing is listed as done");
     assert.match((await ask("what remains?")).assistantMessage, /FAILED/);
 
     write = true;

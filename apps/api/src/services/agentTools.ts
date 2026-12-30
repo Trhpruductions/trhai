@@ -250,6 +250,16 @@ export type ToolContext = {
    */
   request?: string;
   /**
+   * More for the model to read with the request: what failed, say, with lines of code. It is not the
+   * person speaking, so nothing here decides which tools are offered or what was asked for.
+   */
+  notes?: string;
+  /**
+   * The code change of a development task. The task is already known to be one, so words in its goal
+   * do not narrow the tools: "add an invoice page" is code to write, not an invoice to raise.
+   */
+  developmentStep?: boolean;
+  /**
    * Asked as a writer, with no tools: a short system message that says to write the piece in full,
    * instead of the assistant's rules and tool manual. Set only when a model has declined a piece of
    * writing and is asked again (declines.ts) - on the card on 2026-12-03 both models that write

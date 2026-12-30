@@ -2,7 +2,8 @@
 // "continue", "what remains" and "cancel" act on it. The steps are run by devRunner.ts.
 
 import path from "node:path";
-import { devRequest, projectsNamed, type ProjectFolders } from "./devRequest.js";
+import { devRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
+import { alreadyThere, indexProject, type AlreadyThere } from "./projectIndex.js";
 import { devTaskReport, runDevTask, type DevChange } from "./devRunner.js";
 import {
   approveDevTask, createDevTask, getDevTask, listDevTasks, openDevTask, stopDevTask,
@@ -38,7 +39,7 @@ export type DevChatAnswer = {
 };
 
 /** "Which project?" is waiting for a name. */
-const asked = new Map<string, { verb: "implement" | "fix"; feature: string; candidates: string[]; at: number }>();
+const asked = new Map<string, { verb: DevVerb; feature: string; candidates: string[]; at: number }>();
 const questionLife = 10 * 60 * 1000;
 const recent = 60 * 60 * 1000;
 
@@ -117,7 +118,15 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   return start(context, request.verb, request.feature, candidates[0]);
 }
 
-function start(context: DevChatContext, verb: "implement" | "fix", feature: string, project: string): Promise<DevChatAnswer> | DevChatAnswer {
+/**
+ * Whether this asks for a new thing, which the project might have already. "Make the jump higher" and
+ * "add another enemy" change or add to what is there, so finding it there is no surprise.
+ */
+const asksForANewThing = (verb: DevVerb, feature: string): boolean =>
+  verb !== "fix" && !/\b(?:more|another|second|third|extra)\b/i.test(feature)
+  && (verb === "implement" || /^(?:me\s+)?(?:a|an)\b/i.test(feature));
+
+function start(context: DevChatContext, verb: DevVerb, feature: string, project: string): Promise<DevChatAnswer> | DevChatAnswer {
   const { sessionId } = context;
   const checkable = detectTestCommand(path.join(workspaceRoot(), project)).ok;
   const goal = `${verb} ${feature}`;
@@ -136,21 +145,27 @@ function start(context: DevChatContext, verb: "implement" | "fix", feature: stri
   // One open task at a time, so "continue" and "what remains" mean one thing.
   const earlier = openDevTask(sessionId);
   if (earlier) stopDevTask(sessionId, earlier.id);
+  // Building a second one of something is worse than asking, so this asks even with machine access on.
+  const found = asksForANewThing(verb, feature) ? alreadyThere(indexProject(path.join(workspaceRoot(), project)), feature) : null;
   const task = createDevTask(sessionId, { goal, project, steps });
-  if (checkable && !context.machineAccess) return askForYes(context, task, earlier);
+  if (found || (checkable && !context.machineAccess)) return askForYes(context, task, earlier, found);
   approveDevTask(sessionId, task.id);
   const answer = run(context, task.id);
   return earlier ? answer.then((said) => ({ ...said, text: `The unfinished task "${earlier.goal}" is set aside.\n\n${said.text}` })) : answer;
 }
 
-function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | null = null): DevChatAnswer {
+function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | null = null, found: AlreadyThere | null = null): DevChatAnswer {
   const pending = { tool: "dev_task", arguments: { id: task.id, goal: task.goal, project: task.project }, request: context.message };
   recordPendingConfirmation(context.sessionId, pending);
   const lines = [
+    found ? `${task.project} may already have this: ${found.name}, in ${found.file} at line ${found.line}. Look there first.` : null,
     `I made a development task for ${task.project} and saved it. Nothing is changed yet.`,
     ...task.steps.map((step) => `${step.id}. ${step.title}`),
     replaced ? `The unfinished task "${replaced.goal}" is set aside.` : null,
-    "It edits files in the project and runs its build and tests, which run the project's own code on this PC and can take several minutes. Say yes to start, or no to leave it."
+    detectTestCommand(path.join(workspaceRoot(), task.project)).ok
+      ? "It edits files in the project and runs its build and tests, which run the project's own code on this PC and can take several minutes. Say yes to start, or no to leave it."
+      : "It edits files in the project. Say yes to start, or no to leave it.",
+    found ? "If that is what you meant, say no. Say yes to build it anyway." : null
   ];
   return { text: lines.filter(Boolean).join("\n"), strategy: "confirm", confirm: { ...pending, askedAt: Date.now() } };
 }

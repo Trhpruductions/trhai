@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { approveDevTask, createDevTask, getDevTask, reloadDevTasksFromDisk } from "../src/services/devTaskStore.js";
 import { devTaskReport, runDevTask, runNextDevStep } from "../src/services/devRunner.js";
@@ -35,7 +35,7 @@ test("a failing test stops the task there: not done, and nothing noted as done",
   assert.deepEqual(after?.steps.map((step) => step.state), ["done", "failed", "waiting"]);
   assert.equal(after?.state, "ready");
   assert.equal(after?.steps[1].tries, 1, "not tried again by itself");
-  assert.equal(existsSync(path.join(root, "bad-app/aethqorin-project.json")), false);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(root, "bad-app/aethqorin-project.json"), "utf8")).done, [], "nothing is listed as done");
   assert.match(devTaskReport(after!), /Build and test it: FAILED\./);
 
   // Mended, then carried on: from the failed step, not from the start.

@@ -11,7 +11,8 @@ import {
   type DevStep, type DevTask
 } from "./devTaskStore.js";
 import { detectProject } from "./projectDetect.js";
-import { addItem, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
+import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
+import { indexProject, matchFiles } from "./projectIndex.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -49,7 +50,12 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     // Short: it is one line of a report, not the answer to "what is this project".
     const facts = detectProject(folder);
     const kinds = facts.kinds.length > 0 ? facts.kinds.join(", ") : "nothing in it says what kind it is";
-    return { ok: true, result: `${task.project}: ${kinds}.${facts.entryPoints.length > 0 ? ` Starts at ${facts.entryPoints.join(", ")}.` : ""}` };
+    const matter = matchFiles(indexProject(folder), task.goal).slice(0, 4).map((match) => match.file.relative);
+    return {
+      ok: true,
+      result: `${task.project}: ${kinds}.${facts.entryPoints.length > 0 ? ` Starts at ${facts.entryPoints.join(", ")}.` : ""}`
+        + (matter.length > 0 ? `\nFiles this is about: ${matter.join(", ")}.` : "")
+    };
   }
 
   if (step.kind === "test") {
@@ -60,6 +66,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     let said = describeTestRun(task.project, found.command, run).content;
     // A run that could not start, or ran out of time, says nothing about the code.
     if (!run.ran || run.timedOut) return { ok: false, result: said };
+    noteCheck(folder, passed, said.split("\n")[0], new Date().toISOString());
     if (passed) return { ok: true, result: step.diagnose ? `${said}\nNothing fails now, so the fix cannot be checked by this alone.` : said };
     // A build refused for something outside the code (the game is still open, say) prints no lines.
     if (run.problem && run.tail.length === 0) return { ok: false, result: said };

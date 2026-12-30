@@ -7,9 +7,11 @@
 
 import { mentionsScheduling, wantsTodo } from "./actionIntent.js";
 
+export type DevVerb = "implement" | "make" | "fix";
+
 export type DevRequest = {
-  /** "implement" or "fix". */
-  verb: "implement" | "fix";
+  /** "make" is kept as said: "make the jump higher" is not "implement the jump higher". */
+  verb: DevVerb;
   /** What is to be built or fixed, in the person's words. */
   feature: string;
   /** The folders the named project could be. More than one has to be asked about. */
@@ -95,5 +97,5 @@ export function devRequest(message: string, folders: ProjectFolders): DevRequest
   const feature = found.feature.trim();
   if (/^(?:it|that|this|them|sure)$/i.test(feature) || notCode.test(feature)) return null;
   const { candidates } = found;
-  return { verb: /^fix/i.test(found.verb) ? "fix" : "implement", feature, candidates };
+  return { verb: /^fix/i.test(found.verb) ? "fix" : /^mak/i.test(found.verb) ? "make" : "implement", feature, candidates };
 }

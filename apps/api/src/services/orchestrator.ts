@@ -231,6 +231,10 @@ export type OrchestratorInput = {
   cancel?: AbortSignal;
   /** This turn is one step of a plan (workPlan.ts), so it is not split into steps again. */
   partOfPlan?: boolean;
+  /** For the model, not from the person: see ToolContext.notes. */
+  modelNotes?: string;
+  /** This turn writes the code of a development task: see ToolContext.developmentStep. */
+  developmentStep?: boolean;
 };
 
 export type OrchestratorResult = {
@@ -1182,12 +1186,15 @@ function devChange(input: OrchestratorInput): DevChange {
   return async (task, step) => {
     const request = step.repair
       ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
-        + `Fix the code so they pass. Do not change the tests.\n\n${step.problem}`
+        + "Fix the code so they pass. Do not change the tests."
       : `Change the ${task.project} project: ${task.goal}. `
         + "Read the files you need, then write the change into the project's own files."
-        + (step.problem ? ` Do not change the tests. This is what fails now.\n\n${step.problem}` : "");
+        + (step.problem ? " Do not change the tests. This is what fails now." : "");
     const { result, files } = await watchingStep(() => answerWithLocalModel(
-      { ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined }
+      {
+        ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
+        developmentStep: true, ...(step.problem ? { modelNotes: step.problem } : {})
+      }
     ));
     const folder = path.join(workspaceRoot(), task.project) + path.sep;
     const changed = files
@@ -3000,6 +3007,8 @@ async function answerWithLocalModel(
     // calculator-call-build-app and snake-game-call-build-app - right at the
     // front, wrong from there on.
     request: input.userMessage,
+    ...(input.modelNotes ? { notes: input.modelNotes } : {}),
+    ...(input.developmentStep ? { developmentStep: true } : {}),
     ...(writingOnly ? { writingOnly: true } : {}),
     ...(routing.kind === "creative" && !input.partOfPlan ? { writeInParts: true } : {})
   }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel, onToolsDone);
