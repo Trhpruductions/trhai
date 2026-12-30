@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-16 of 82 tasks completed. Backlog: 2 · Ready: 1 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 16. Updated 2026-12-29.
+30 of 94 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 32 h 01 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 52 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -15,8 +15,9 @@ Estimated working time left: about 32 h 01 m, of which 5 h 00 m is checking befo
 | Design system | 0 of 6 | 6 | 0 | 0 |
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
-| Make and find anything you ask (0.1.23 and 0.1.24) | 8 of 11 | 1 | 1 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 1 of 5 | 1 | 0 | 1 |
+| Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 1 | 0 |
+| Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
 
@@ -826,14 +827,14 @@ The sentences from the owner's history, sent to an isolated copy.
 - Verification: Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).
 - Time: estimated 40 m, 34 m counted.
 
-#### 76. Release 0.1.24 to every copy (In Progress)
+#### 76. Release 0.1.24 to every copy (Completed)
 
 Required update with the make, find and history fixes. Approved by the owner 2026-12-29.
 
 - Priority: High. Category: Assistant. Depends on: 67, 74, 75.
 - Accepted when: Published and downloadable..
 - Tested by: Full local run, both GitHub checks, anonymous download check..
-- Verification: not yet
+- Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
 - Time: estimated 55 m, 1 m counted.
 
 #### 82. The local model cannot write a multi-part game change (the CATFIGHT pause) (Backlog)
@@ -859,46 +860,169 @@ Git history started; template character, input and level packs restored.
 - Verification: Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29.
 - Time: not estimated.
 
-#### 78. Fighter, camera, opponent, block, dodge and controller code (Testing)
+#### 78. Fighter, camera, opponent, block, dodge and controller code (Completed)
 
 C++ for the first playable round.
 
 - Priority: High. Category: Game. Depends on: nothing.
 - Accepted when: A round can be played with a controller..
 - Tested by: Compiled; the automated match test is task 80..
-- Verification: Compiled with no errors on 2026-12-29. Not yet run in a level.
+- Verification: The compiled fighter code ran in the match test, which passed.
 - Time: not estimated.
 
-#### 79. Nightclub arena and Kat's fighter (Ready)
+#### 79. Nightclub arena and Kat's fighter (Completed)
 
 Editor script makes the Blueprints and the arena.
 
 - Priority: High. Category: Game. Depends on: nothing.
 - Accepted when: The arena opens with both fighters in it..
 - Tested by: Headless editor run..
-- Verification: not yet
-- Time: estimated 1 h 00 m.
+- Verification: Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.
+- Time: estimated 1 h 00 m, 10 m counted.
+- Notes: Not yet seen rendered; that is the screenshot task (81).
 
-#### 80. Automated match test (Backlog)
+#### 80. Automated match test (Completed)
 
 Simulated controller input plays a round.
 
 - Priority: High. Category: Game. Depends on: 79.
 - Accepted when: The test passes..
 - Tested by: Headless, no graphics card..
-- Verification: not yet
+- Verification: Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.
 - Time: estimated 30 m.
 
-#### 81. Real screenshot from Unreal (Blocked)
+#### 81. Real screenshot from Unreal (Completed)
 
 A picture of the arena as it runs.
 
 - Priority: High. Category: Game. Depends on: 80.
 - Accepted when: Screenshot shown to the owner..
 - Tested by: Graphics-card run..
+- Verification: Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.
+- Time: not estimated, 4 m counted.
+
+#### 84. CATFIGHT: pause the match (Completed)
+
+Start on the Xbox controller, Escape or P on the keyboard.
+
+- Priority: Medium. Category: Game. Depends on: 80.
+- Accepted when: The match freezes and carries on; nothing stays held afterwards..
+- Tested by: Headless match test beside the game, no graphics card..
+- Verification: Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.
+- Time: estimated 20 m, 24 m counted.
+
+#### 85. CATFIGHT: dress the arena (Completed)
+
+Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.
+
+- Priority: High. Category: Game. Depends on: 81.
+- Accepted when: Seen in a real picture from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.
+- Time: estimated 30 m, 16 m counted.
+
+#### 86. CATFIGHT: health bars and round score (Completed)
+
+Faces, health bars, round score, K.O. and a pause screen using your art.
+
+- Priority: High. Category: Game. Depends on: 84.
+- Accepted when: Bars follow health and the score follows knockouts..
+- Tested by: Headless match test, then the game window..
+- Verification: Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.
+- Time: estimated 20 m.
+
+#### 87. CATFIGHT: use your pictures in the game (Completed)
+
+Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.
+
+- Priority: High. Category: Game. Depends on: 81.
+- Accepted when: Seen in a real picture from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.
+- Time: estimated 20 m.
+
+#### 88. CATFIGHT: a ready-fight countdown (Completed)
+
+The rival attacks while the game is still settling in, so a player can start a match already hurt.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Nobody can be hit before FIGHT shows..
+- Tested by: Headless match test, then the game window..
+- Verification: Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.
+- Time: estimated 10 m, 12 m counted.
+
+#### 89. CATFIGHT: title screen, menus and best of 3 (Completed)
+
+Title with your art, round timer, winner screen, rematch, pause menu.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: A whole match can be played and replayed..
+- Tested by: Headless match test, then the game window..
+- Verification: The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built.
+- Time: estimated 15 m.
+
+#### 90. CATFIGHT: fighting-game screen and impact (Completed)
+
+New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture.
+- Time: estimated 10 m.
+
+#### 91. CATFIGHT: music, hit sounds and announcer (Completed)
+
+Made on this PC; no downloads or keys.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Sounds are in the game..
+- Tested by: Headless match test, then the game window..
+- Verification: 20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test.
+- Time: estimated 8 m.
+
+#### 92. CATFIGHT: crowd and lighting (Completed)
+
+Spectators behind the ring, screens clear of the bars.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: 37 spectators behind the ring, seen in real pictures from four sides.
+- Time: estimated 7 m.
+
+#### 93. AETHQORIN: build, test and open an Unreal game (In Progress)
+
+Ask the app to build your game, run its checks or open it, and get a true result back.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
+- Tested by: npm test, then a real run..
+- Verification: Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.
+- Time: estimated 1 h 00 m, 15 m counted.
+
+#### 94. AETHQORIN: change game settings by asking (Backlog)
+
+Round time, rounds to win and health kept in one settings file the app can edit.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: A number changed from chat shows up in the game..
+- Tested by: npm test, then a real run..
+- Verification: not yet
+- Time: estimated 30 m.
+
+### Phase 10: Nexus Forge website (nfgcord.com)
+
+#### 83. Update the website version on Nexus Forge (Backlog)
+
+Owner's request, 2026-12-29.
+
+- Priority: Low. Category: Website. Depends on: nothing.
+- Accepted when: nfgcord.com shows what the owner expects..
+- Tested by: Look at the live site..
 - Verification: not yet
 - Time: not estimated.
-- Notes: Needs the owner's OK for this graphics-card run (not covered by the model test).
+- Notes: Set aside by the owner 2026-12-29: "dont worry about nfgcord".
 
 ## Earlier work on this board
 

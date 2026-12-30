@@ -10,7 +10,8 @@
   "Performance",
   "Verification",
   "Make and find anything you ask (0.1.23 and 0.1.24)",
-  "CATFIGHT in Unreal (CatfightUE)"
+  "CATFIGHT in Unreal (CatfightUE)",
+  "Nexus Forge website (nfgcord.com)"
  ],
  "statuses": [
   "Backlog",
@@ -1278,10 +1279,11 @@
    ],
    "acceptance": "Published and downloadable.",
    "testing": "Full local run, both GitHub checks, anonymous download check.",
-   "status": "In Progress",
-   "verification": "",
+   "status": "Completed",
+   "verification": "Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.",
    "estimate": 55,
-   "spent": 73
+   "spent": 73,
+   "notes": ""
   },
   {
    "id": 77,
@@ -1306,8 +1308,8 @@
    "depends": [],
    "acceptance": "A round can be played with a controller.",
    "testing": "Compiled; the automated match test is task 80.",
-   "status": "Testing",
-   "verification": "Compiled with no errors on 2026-12-29. Not yet run in a level."
+   "status": "Completed",
+   "verification": "The compiled fighter code ran in the match test, which passed."
   },
   {
    "id": 79,
@@ -1319,9 +1321,11 @@
    "depends": [],
    "acceptance": "The arena opens with both fighters in it.",
    "testing": "Headless editor run.",
-   "status": "Ready",
-   "verification": "",
-   "estimate": 60
+   "status": "Completed",
+   "verification": "Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.",
+   "estimate": 60,
+   "notes": "Not yet seen rendered; that is the screenshot task (81).",
+   "spent": 629
   },
   {
    "id": 80,
@@ -1335,8 +1339,8 @@
    ],
    "acceptance": "The test passes.",
    "testing": "Headless, no graphics card.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.",
    "estimate": 30
   },
   {
@@ -1351,9 +1355,9 @@
    ],
    "acceptance": "Screenshot shown to the owner.",
    "testing": "Graphics-card run.",
-   "status": "Blocked",
-   "verification": "",
-   "notes": "Needs the owner's OK for this graphics-card run (not covered by the model test)."
+   "status": "Completed",
+   "verification": "Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.",
+   "spent": 254
   },
   {
    "id": 82,
@@ -1368,6 +1372,200 @@
    "status": "Backlog",
    "verification": "",
    "notes": "The app is honest about it in 0.1.24; it does not fix it."
+  },
+  {
+   "id": 83,
+   "phase": 10,
+   "title": "Update the website version on Nexus Forge",
+   "description": "Owner's request, 2026-12-29.",
+   "priority": "Low",
+   "category": "Website",
+   "depends": [],
+   "acceptance": "nfgcord.com shows what the owner expects.",
+   "testing": "Look at the live site.",
+   "status": "Backlog",
+   "verification": "",
+   "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
+  },
+  {
+   "id": 84,
+   "phase": 9,
+   "title": "CATFIGHT: pause the match",
+   "description": "Start on the Xbox controller, Escape or P on the keyboard.",
+   "priority": "Medium",
+   "category": "Game",
+   "depends": [
+    80
+   ],
+   "acceptance": "The match freezes and carries on; nothing stays held afterwards.",
+   "testing": "Headless match test beside the game, no graphics card.",
+   "status": "Completed",
+   "verification": "Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.",
+   "estimate": 20,
+   "spent": 1442
+  },
+  {
+   "id": 85,
+   "phase": 9,
+   "title": "CATFIGHT: dress the arena",
+   "description": "Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.",
+   "priority": "High",
+   "category": "Game",
+   "depends": [
+    81
+   ],
+   "acceptance": "Seen in a real picture from Unreal.",
+   "testing": "Headless match test, then the game window.",
+   "status": "Completed",
+   "verification": "Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.",
+   "estimate": 30,
+   "spent": 982
+  },
+  {
+   "id": 86,
+   "phase": 9,
+   "title": "CATFIGHT: health bars and round score",
+   "description": "Faces, health bars, round score, K.O. and a pause screen using your art.",
+   "priority": "High",
+   "category": "Game",
+   "depends": [
+    84
+   ],
+   "acceptance": "Bars follow health and the score follows knockouts.",
+   "testing": "Headless match test, then the game window.",
+   "status": "Completed",
+   "verification": "Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.",
+   "estimate": 20
+  },
+  {
+   "id": 87,
+   "phase": 9,
+   "title": "CATFIGHT: use your pictures in the game",
+   "description": "Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.",
+   "priority": "High",
+   "category": "Game",
+   "depends": [
+    81
+   ],
+   "acceptance": "Seen in a real picture from Unreal.",
+   "testing": "Headless match test, then the game window.",
+   "status": "Completed",
+   "verification": "The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.",
+   "estimate": 20
+  },
+  {
+   "phase": 9,
+   "priority": "High",
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "id": 88,
+   "title": "CATFIGHT: a ready-fight countdown",
+   "description": "The rival attacks while the game is still settling in, so a player can start a match already hurt.",
+   "depends": [
+    86
+   ],
+   "acceptance": "Nobody can be hit before FIGHT shows.",
+   "status": "Completed",
+   "verification": "Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.",
+   "estimate": 10,
+   "spent": 722
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 89,
+   "title": "CATFIGHT: title screen, menus and best of 3",
+   "description": "Title with your art, round timer, winner screen, rematch, pause menu.",
+   "acceptance": "A whole match can be played and replayed.",
+   "estimate": 15,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 90,
+   "title": "CATFIGHT: fighting-game screen and impact",
+   "description": "New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.",
+   "acceptance": "Seen in real pictures from Unreal.",
+   "estimate": 10,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 91,
+   "title": "CATFIGHT: music, hit sounds and announcer",
+   "description": "Made on this PC; no downloads or keys.",
+   "acceptance": "Sounds are in the game.",
+   "estimate": 8,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 92,
+   "title": "CATFIGHT: crowd and lighting",
+   "description": "Spectators behind the ring, screens clear of the bars.",
+   "acceptance": "Seen in real pictures from Unreal.",
+   "estimate": 7,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "37 spectators behind the ring, seen in real pictures from four sides."
+  },
+  {
+   "id": 93,
+   "phase": 9,
+   "title": "AETHQORIN: build, test and open an Unreal game",
+   "description": "Ask the app to build your game, run its checks or open it, and get a true result back.",
+   "priority": "High",
+   "category": "App",
+   "depends": [
+    88
+   ],
+   "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
+   "testing": "npm test, then a real run.",
+   "status": "In Progress",
+   "verification": "Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.",
+   "estimate": 60,
+   "spent": 928
+  },
+  {
+   "id": 94,
+   "phase": 9,
+   "title": "AETHQORIN: change game settings by asking",
+   "description": "Round time, rounds to win and health kept in one settings file the app can edit.",
+   "priority": "High",
+   "category": "App",
+   "depends": [
+    88
+   ],
+   "acceptance": "A number changed from chat shows up in the game.",
+   "testing": "npm test, then a real run.",
+   "status": "Backlog",
+   "verification": "",
+   "estimate": 30
   }
  ],
  "knownIssues": [

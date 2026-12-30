@@ -8,7 +8,7 @@ import { cardRecentlyBusy, isBigModel, knownHardware, modelOrderFor, noteBusyCar
 import { buildCapabilityReply, trailingRequest } from "./replyComposer.js";
 import { runAgent, type ActionAudit, type ToolOutcome } from "./agentLoop.js";
 import { inOwnName } from "./requiredAction.js";
-import { appNamedIn, driveNamedIn, readingsFor, readingsOnTheirOwnLines, readMachineStatus, runTool, type AgentLens } from "./agentTools.js";
+import { appNamedIn, driveNamedIn, readingsFor, readingsOnTheirOwnLines, readMachineStatus, runTool, type AgentLens, type ToolContext } from "./agentTools.js";
 import type { TodoAccess } from "./todoTools.js";
 import type { CalendarAccess } from "./calendarTools.js";
 import type { BusinessAccess } from "./businessTools.js";
@@ -17,7 +17,9 @@ import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { readdirSync } from "node:fs";
+import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
+import { unrealProject, unrealRequest } from "./unrealProject.js";
 import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
@@ -339,6 +341,11 @@ async function answerTurn(
   if (resuming && input.sessionId) {
     updateTask(input.sessionId, { status: "executing" });
   }
+
+  // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
+  // steps below, which would take "build and open it" apart and lose what "it" was.
+  const unreal = !approving && !resuming ? await resolveUnrealGame(input, effectiveMessage) : null;
+  if (unreal) return unreal;
 
   // Several things asked for in order are done as steps, each its own turn through everything
   // below, each checked, and reported together; see workPlan.ts. Not while answering a yes (that
@@ -1098,6 +1105,40 @@ async function resolveRunTests(
   const named = folderNamedIn(workspaceFolders(), effectiveMessage);
   if (!named && !(bareRunTests.test(effectiveMessage.trim()) && activeProject(sessionId))) return null;
 
+  return startProjectTests(sessionId, context, effectiveMessage, named);
+}
+
+/** The workspace folders that hold an Unreal project. */
+function unrealFolders(): string[] {
+  return workspaceFolders().filter((folder) => unrealProject(path.join(workspaceRoot(), folder)) !== null);
+}
+
+/**
+ * A message that is only "build <game>" or "open <game>", for an Unreal project in the workspace.
+ * Building is held for a yes like running tests, which it goes through; opening is the game the
+ * person named, as run_app runs an app. See unrealProject.ts.
+ */
+async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const asked = unrealRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
+  if (!asked) return null;
+  const context = { memories: [], knowledge: [], sessionId };
+  if (asked.action === "build") return startProjectTests(sessionId, context, effectiveMessage, asked.project);
+  const result = await runTool(
+    { name: "run_app", arguments: { project: asked.project } },
+    { ...context, request: effectiveMessage, launchApp: input.launchApp }
+  );
+  return deterministicResult(effectiveMessage, result.content, result.ok ? "game" : "failed");
+}
+
+/** run_tests on a project, or the question that has to be answered first. */
+async function startProjectTests(
+  sessionId: string,
+  context: ToolContext,
+  effectiveMessage: string,
+  named: string | null
+): Promise<OrchestratorResult> {
   const call = { name: "run_tests", arguments: (named ? { project: named } : {}) as Record<string, unknown> };
   const result = await runTool(call, { ...context, request: effectiveMessage });
   if (result.needsConfirmation) {
@@ -1105,8 +1146,11 @@ async function resolveRunTests(
     recordPendingConfirmation(sessionId, pending);
     return deterministicResult(
       effectiveMessage,
-      `This would run \`${String(call.arguments.command)}\` in ${String(call.arguments.project)} - the project's own tests, which can do `
-        + "anything its test script says. Say yes to run them, or no to leave them.",
+      /^Unreal /.test(String(call.arguments.command))
+        ? `This would run \`${String(call.arguments.command)}\` in ${String(call.arguments.project)} - the project's own code runs on `
+          + "this PC, and a build can take several minutes. Say yes to run it, or no to leave it."
+        : `This would run \`${String(call.arguments.command)}\` in ${String(call.arguments.project)} - the project's own tests, which can do `
+          + "anything its test script says. Say yes to run them, or no to leave them.",
       "confirm",
       { tool: "run_tests", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
     );
