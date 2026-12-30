@@ -8,7 +8,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { workspaceRoot } from "./workspace.js";
 
-const startsWork = /\b(?:(?:start|begin|continue|resume|keep|get)\s+(?:(?:working|to work)\s+on|building|developing)|work\s+on)\s+(?:my|the|our)\s+([^.?!\n]{1,60})[.?!\s]*$/i;
+const startsWork = /\b(?:(?:start|begin|continue|resume|keep|get)\s+(?:(?:working|to work)\s+on|building|developing)|work\s+on)\s+(?:(?:my|the|our)\s+)?([^.?!\n]{1,60})[.?!\s]*$/i;
 /** A change or a check named with it is work for the tools, not a look around. */
 const namesAChange = /\b(?:add|fix|change|implement|update|make|remove|refactor|rename|improve|test|run|delete|write)\b/i;
 const plainWords = new Set(["game", "project", "app", "website", "site", "folder", "code", "please", "today", "tonight", "again", "from", "scratch", "called", "named", "with", "that", "this"]);
@@ -47,9 +47,13 @@ export function startOnProjectReply(message: string): string | null {
   if (!asked || namesAChange.test(text)) return null;
 
   const wanted = asked[1].toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4 && !plainWords.has(word));
-  if (wanted.length === 0) return null;
+  // "start building my game from scratch" names no folder. "My game" is the Unreal projects, and any folder called one.
+  const theGame = wanted.length === 0 && /\bgame\b/i.test(asked[1]);
+  if (wanted.length === 0 && !theGame) return null;
   const found = folderEntries(workspaceRoot())
-    .filter((entry) => entry.folder && wanted.some((word) => bare(entry.name).includes(word)))
+    .filter((entry) => entry.folder && (theGame
+      ? bare(entry.name).includes("game") || folderEntries(path.join(workspaceRoot(), entry.name)).some((file) => file.name.endsWith(".uproject"))
+      : wanted.some((word) => bare(entry.name).includes(word))))
     .map((entry) => entry.name)
     .sort()
     .slice(0, maxProjects);
@@ -63,7 +67,8 @@ export function startOnProjectReply(message: string): string | null {
     "",
     ...listed.map((project) => project.line),
     "",
+    /\bfrom\s+scratch\b/i.test(text) ? "I cannot write a whole game in one go: the AI that fits this PC is too small for that. What is here I can work on." : null,
     `I work one change at a time. Name the folder and one thing, for example: "open ${example} and add a pause screen".`,
-    unreal ? "In an Unreal project I can read and edit the C++ and config files, but I cannot work inside the Unreal editor, so Blueprints, levels and art are out of my reach." : null
+    unreal ? "For an Unreal game I can also build and test it, open it, and change its settings: try \"what can I change in my game?\" I can edit its C++ and config files, but I cannot work inside the Unreal editor, so Blueprints, levels and art are out of my reach." : null
   ].filter((line): line is string => line !== null).join("\n");
 }

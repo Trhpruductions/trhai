@@ -19,6 +19,7 @@ import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
+import { answerAboutItself } from "./aboutItself.js";
 import { isUnrealGameOpen, unrealProject, unrealRequest } from "./unrealProject.js";
 import { gameSettingRequest, gameSettingsFile, readGameSettings, refusedValue, settingsList, withSetting } from "./gameSettings.js";
 import { nothingWasStarted } from "./workRequests.js";
@@ -347,6 +348,17 @@ async function answerTurn(
   // left to a model, a scheduled "check the build" got a general plan and was recorded as "Ran".
   if (input.unattended && asksToRunCodeAlone.test(effectiveMessage.trim())) {
     return deterministicResult(effectiveMessage, "A scheduled run cannot build, test or open a project, because nobody is watching it. Nothing was run. Ask me in the chat and I will do it then, or make this a reminder.", "cannot");
+  }
+
+  // "what version are you", "undo that", "stop", "did you finish": the app knows; a model does not.
+  if (!approving && !resuming && !input.unattended) {
+    const held = input.sessionId ? getPendingConfirmation(input.sessionId) : null;
+    const about = await answerAboutItself(effectiveMessage, {
+      waitingFor: held ? `${describePendingAction(held).verb.toLowerCase()}: ${describePendingAction(held).target}` : null,
+      games: unrealFolders(),
+      ...(input.runningApps ? { runningApps: input.runningApps } : {})
+    });
+    if (about) return deterministicResult(effectiveMessage, about.text, about.strategy);
   }
 
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
