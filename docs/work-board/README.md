@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 94 tasks completed. Backlog: 4 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
+30 of 94 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 52 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 0 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 1 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -991,15 +991,15 @@ Spectators behind the ring, screens clear of the bars.
 - Verification: 37 spectators behind the ring, seen in real pictures from four sides.
 - Time: estimated 7 m.
 
-#### 93. AETHQORIN: build, test and open an Unreal game (Backlog)
+#### 93. AETHQORIN: build, test and open an Unreal game (In Progress)
 
 Ask the app to build your game, run its checks or open it, and get a true result back.
 
 - Priority: High. Category: App. Depends on: 88.
 - Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
 - Tested by: npm test, then a real run..
-- Verification: not yet
-- Time: estimated 1 h 00 m.
+- Verification: Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.
+- Time: estimated 1 h 00 m, 15 m counted.
 
 #### 94. AETHQORIN: change game settings by asking (Backlog)
 

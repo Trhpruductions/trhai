@@ -1546,9 +1546,10 @@
    ],
    "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
    "testing": "npm test, then a real run.",
-   "status": "Backlog",
-   "verification": "",
-   "estimate": 60
+   "status": "In Progress",
+   "verification": "Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.",
+   "estimate": 60,
+   "spent": 928
   },
   {
    "id": 94,

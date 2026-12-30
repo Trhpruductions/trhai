@@ -5,6 +5,7 @@ import { childEnvironment } from "./childEnv.js";
 import { loopbackPreload } from "./appRunner.js";
 import { killTree } from "./buildVerification.js";
 import { lowerPriority } from "./politeProcess.js";
+import { testUnreal, unrealProject } from "./unrealProject.js";
 
 // Running a project's own tests and saying what they found.
 //
@@ -28,14 +29,18 @@ import { lowerPriority } from "./politeProcess.js";
 export type TestCommand = {
   /** What the person is shown, and what an approval is checked against: "npm test", "node --test", "python -m pytest -q". */
   label: string;
-  kind: "npm" | "node-test" | "pytest";
+  kind: "npm" | "node-test" | "pytest" | "unreal";
 };
 
 export type TestCounts = { passed: number; failed: number; skipped: number; total: number | null };
 
 export type TestRun =
   | { ran: false; reason: string }
-  | { ran: true; exitCode: number | null; timedOut: boolean; counts: TestCounts | null; failures: string[]; tail: string[]; seconds: number };
+  | {
+    ran: true; exitCode: number | null; timedOut: boolean; counts: TestCounts | null; failures: string[]; tail: string[]; seconds: number;
+    /** A build that failed before any test could run, in words. */
+    problem?: string;
+  };
 
 /** npm's own placeholder for a project with no tests: it fails by design, and is not a test command. */
 const npmPlaceholder = /no test specified/i;
@@ -75,6 +80,12 @@ function hasFiles(dir: string, match: RegExp, depth = 2): boolean {
  * there is Python test configuration or test_*.py files.
  */
 export function detectTestCommand(dir: string): { ok: true; command: TestCommand } | { ok: false; reason: string } {
+  // An Unreal project is built and then tested; with no tests, building it is still worth asking for.
+  const unreal = unrealProject(dir);
+  if (unreal) {
+    if (unreal.tests.length > 0) return { ok: true, command: { label: "Unreal build, then its automation tests", kind: "unreal" } };
+    if (unreal.editorTarget) return { ok: true, command: { label: "Unreal build (it has no automation tests)", kind: "unreal" } };
+  }
   const pkgPath = path.join(dir, "package.json");
   if (existsSync(pkgPath)) {
     let script: unknown = null;
@@ -195,6 +206,7 @@ const keptOutput = 200_000;
 
 /** Runs the project's test command in `dir` and reads what it found. */
 export async function runProjectTests(dir: string, command: TestCommand, timeoutMs = testTimeoutMs): Promise<TestRun> {
+  if (command.kind === "unreal") return runUnrealProject(dir);
   const port = 4800 + Math.floor(Math.random() * 500);
   const preload = `--require ${JSON.stringify(loopbackPreload)}`;
   const env: NodeJS.ProcessEnv = {
@@ -270,10 +282,34 @@ export async function runProjectTests(dir: string, command: TestCommand, timeout
   });
 }
 
+/** An Unreal build and test run, in the shape every other test run is reported in. */
+async function runUnrealProject(dir: string): Promise<TestRun> {
+  const started = Date.now();
+  const result = await testUnreal(dir);
+  if (!result.ran) return result;
+  const seconds = Math.round((Date.now() - started) / 100) / 10;
+  if (!result.built) {
+    return { ran: true, exitCode: 1, timedOut: false, counts: null, failures: [], tail: result.lines, seconds, problem: result.problem };
+  }
+  const total = result.passed.length + result.failed.length;
+  const failed = result.failed.length > 0 || result.errors.length > 0 || result.timedOut;
+  return {
+    ran: true, exitCode: failed ? 1 : 0, timedOut: result.timedOut,
+    counts: total > 0 ? { passed: result.passed.length, failed: result.failed.length, skipped: 0, total } : null,
+    failures: result.failed, tail: result.errors, seconds
+  };
+}
+
 /** What the person is told, from the run itself: counts and names, not just an exit code. */
 export function describeTestRun(project: string, command: TestCommand, run: TestRun): { ok: boolean; content: string } {
   if (!run.ran) return { ok: false, content: `The tests in ${project} could not be run: ${run.reason}.` };
   const where = `\`${command.label}\` in ${project}, ${run.seconds}s`;
+  if (run.problem) {
+    return { ok: true, content: [`The build of ${project} FAILED: ${run.problem} (${where}).`, ...run.tail].join("\n") };
+  }
+  if (command.kind === "unreal" && run.exitCode === 0 && !run.counts) {
+    return { ok: true, content: `${project} built without errors (${where}). It has no automation tests.` };
+  }
   const { counts } = run;
   const countWords = counts
     ? [`${counts.passed} passed`, `${counts.failed} failed`, ...(counts.skipped ? [`${counts.skipped} skipped`] : [])].join(", ")
@@ -283,7 +319,8 @@ export function describeTestRun(project: string, command: TestCommand, run: Test
   const tail = `\nLast lines:\n${run.tail.join("\n")}`;
 
   if (run.timedOut) {
-    return { ok: false, content: `The tests did not finish within ${Math.round(testTimeoutMs / 60_000)} minutes and were stopped (${where}).${countWords ? ` So far: ${countWords}.` : ""}${failures}${tail}` };
+    const limit = command.kind === "unreal" ? "their time limit" : `${Math.round(testTimeoutMs / 60_000)} minutes`;
+    return { ok: false, content: `The tests did not finish within ${limit} and were stopped (${where}).${countWords ? ` So far: ${countWords}.` : ""}${failures}${tail}` };
   }
   const passedAll = run.exitCode === 0 && (!counts || counts.failed === 0);
   if (passedAll) {

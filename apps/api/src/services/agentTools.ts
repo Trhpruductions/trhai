@@ -71,6 +71,7 @@ import {
 import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
 import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
+import { openUnrealGame, stopUnrealGame, unrealProject } from "./unrealProject.js";
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
 import { describeMadeImage, editImage, imageFormatList, parseImageFormat, parseImageQuality, parseShape, parseTurn, readPixels, type ImageEdit } from "./imageEditor.js";
 import { growthToolNames, runGrowthTool, type GrowthAccess, type GrowthToolName } from "./growthTools.js";
@@ -2002,7 +2003,8 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "run_app",
       description:
-        "Start an app that build_app built, on a local port, and return the URL it is running at. "
+        "Start an app that build_app built, on a local port, and return the URL it is running at; or, for a project "
+        + "folder holding an Unreal project, build it and open the game in its own window. "
         + "Use this to actually launch an app so the user can open and use it - after building one "
         + "when they want to see it, or when they ask to run, open or launch it. Never start a "
         + "server with run_command; a server never exits and would hang the turn.",
@@ -2688,6 +2690,14 @@ function matchProjectName(candidates: string[], project: string): string {
 /** The folders of the apps running right now. */
 function runningAppNames(context: ToolContext): string[] {
   return (context.runningApps?.() ?? []).map((app) => app.project);
+}
+
+/** The workspace folder of this name, when it holds an Unreal project. A name, never a path. */
+function unrealFolderFor(given: string | null): { project: string; dir: string } | null {
+  const project = given?.replace(/[\\/]+$/, "") ?? "";
+  if (!project || project === "." || project === ".." || /[\\/:]/.test(project)) return null;
+  const dir = path.join(workspaceRoot(), project);
+  return unrealProject(dir) ? { project, dir } : null;
 }
 
 /**
@@ -4406,6 +4416,20 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     }
 
     case "run_app": {
+      // An Unreal game is not a web app: it is built and opened in a window of its own (unrealProject.ts).
+      const game = unrealFolderFor(requireString(call.arguments.project) ?? activeProject(context.sessionId) ?? null);
+      if (game) {
+        if (context.unattended) return { ok: false, content: "A scheduled run does not open games. Nothing was started." };
+        const opened = await openUnrealGame(game.dir);
+        if (!opened.ok) return { ok: false, content: `${game.project} was not opened: ${opened.reason}` };
+        noteProjectTouched(context.sessionId, `${game.project}/${game.project}.uproject`);
+        return {
+          ok: true,
+          content: opened.alreadyOpen ? `${game.project} is already open.`
+            : opened.loading ? `${game.project} is starting in its own window. It is still loading, which can take a few minutes the first time.`
+              : `${game.project} is open in its own window.`
+        };
+      }
       const asked = appTheUserNamed(builtAppNames(context), requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null, context.request)
         ?? activeProject(context.sessionId);
       if (!asked) {
@@ -4461,6 +4485,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     case "stop_app": {
       const asked = appTheUserNamed(runningAppNames(context), requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null, context.request);
       if (!asked) return { ok: false, content: "stop_app needs the app's folder name." };
+      const openGame = unrealFolderFor(requireString(call.arguments.project));
+      if (openGame && stopUnrealGame(openGame.dir)) return { ok: true, content: `Closed ${openGame.project}.` };
       if (!context.stopApp) return { ok: false, content: "Apps cannot be stopped here." };
       // "stop the todo app" rarely names the folder verbatim; resolve it against
       // what is actually running so the stop lands instead of missing silently.

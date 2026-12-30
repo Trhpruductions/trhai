@@ -1,0 +1,345 @@
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { childEnvironment } from "./childEnv.js";
+import { killTree } from "./buildVerification.js";
+import { lowerPriority } from "./politeProcess.js";
+
+// An Unreal project in the workspace: build it, run its automation tests, open the game.
+//
+// The assistant could only look at a running editor. "Build my game", "run its
+// tests" and "open it" had no tool behind them, so the answer was either a
+// refusal or a description of a build that never happened. None of these needs
+// a model to get anything right: the engine, the build target and the test
+// names are all written down in the project.
+//
+// Building or opening a project runs that project's own code, so the tests are
+// held for a yes like any project's (run_tests), and only a request that names
+// the game builds or opens it.
+
+export type UnrealProject = {
+  dir: string;
+  file: string;
+  name: string;
+  association: string;
+  editorTarget: string | null;
+  tests: string[];
+};
+
+export type ProcessResult = { code: number | null; output: string; timedOut: boolean };
+
+export type UnrealRunner = {
+  /** A program run to the end: the build, or the tests. */
+  run(program: string, args: string[], options: { cwd: string; timeoutMs: number }): Promise<ProcessResult>;
+  /** The game, left running. */
+  open(program: string, args: string[], options: { cwd: string }): GameProcess;
+};
+
+export type GameProcess = { pid: number | undefined; exited: () => boolean; stop: () => void };
+
+const keptOutput = 400_000;
+
+const realRunner: UnrealRunner = {
+  run(program, args, { cwd, timeoutMs }) {
+    return new Promise((resolve) => {
+      const child = spawn(program, args, {
+        cwd, env: childEnvironment(), windowsHide: true, windowsVerbatimArguments: true, stdio: ["ignore", "pipe", "pipe"]
+      });
+      // Compilers use every core: below normal, so the PC stays usable (politeProcess.ts).
+      lowerPriority(child.pid);
+      let output = "";
+      const take = (chunk: Buffer) => {
+        output += chunk.toString("utf8");
+        if (output.length > keptOutput) output = output.slice(-keptOutput);
+      };
+      child.stdout?.on("data", take);
+      child.stderr?.on("data", take);
+      let timedOut = false;
+      let settled = false;
+      const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
+      const done = (code: number | null, extra = "") => {
+        clearTimeout(timer);
+        if (settled) return;
+        settled = true;
+        resolve({ code, output: output + extra, timedOut });
+      };
+      child.on("error", (error) => done(null, `\n${error.message}`));
+      child.on("close", (code) => done(code));
+    });
+  },
+  open(program, args, { cwd }) {
+    // Its own window, so no windowsHide; its own life, so closing the app does not close the game.
+    const child = spawn(program, args, {
+      cwd, env: childEnvironment(), windowsVerbatimArguments: true, stdio: "ignore", detached: true
+    });
+    let gone = false;
+    child.on("error", () => { gone = true; });
+    child.on("exit", () => { gone = true; });
+    child.unref();
+    lowerPriority(child.pid);
+    return { pid: child.pid, exited: () => gone, stop: () => killTree(child) };
+  }
+};
+
+let runner: UnrealRunner = realRunner;
+
+/** Test seam: stand in for Unreal. Returns a function that puts the real one back. */
+export function useUnrealRunner(replacement: UnrealRunner): () => void {
+  runner = replacement;
+  return () => { runner = realRunner; games.clear(); };
+}
+
+const safeName = /^[A-Za-z0-9_]+$/;
+const testDeclaration = /IMPLEMENT_(?:SIMPLE|COMPLEX)_AUTOMATION_TEST\s*\(\s*\w+\s*,\s*"([^"]+)"\s*,([^)]*)\)/g;
+
+function sourceFiles(dir: string, depth = 8): string[] {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries.flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return depth > 0 ? sourceFiles(full, depth - 1) : [];
+    return /\.cpp$/i.test(entry.name) ? [full] : [];
+  });
+}
+
+/**
+ * The automation tests written in the project's own Source folder. A test that
+ * declares NonNullRHI needs a graphics card; these run without one, so it is
+ * left out rather than reported as a failure.
+ */
+function automationTests(dir: string): string[] {
+  const found: string[] = [];
+  for (const file of sourceFiles(path.join(dir, "Source"))) {
+    const text = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
+    for (const [, name, flags] of text.matchAll(testDeclaration)) {
+      // The name goes on Unreal's command line, where these would start another command.
+      if (/[;,+"%]/.test(name) || flags.includes("NonNullRHI")) continue;
+      if (!found.includes(name)) found.push(name);
+    }
+  }
+  return found.sort();
+}
+
+/** The Unreal project in a folder, or null when it is not one. */
+export function unrealProject(dir: string): UnrealProject | null {
+  let file: string | undefined;
+  try {
+    file = readdirSync(dir).find((name) => name.toLowerCase().endsWith(".uproject"));
+  } catch {
+    return null;
+  }
+  if (!file) return null;
+  let association = "";
+  try {
+    const read = JSON.parse(readFileSync(path.join(dir, file), "utf8").replace(/^\uFEFF/, "")) as { EngineAssociation?: unknown };
+    association = typeof read.EngineAssociation === "string" ? read.EngineAssociation : "";
+  } catch {
+    // An unreadable project file is still an Unreal project; the engine will say what is wrong with it.
+  }
+  let target: string | null = null;
+  try {
+    const found = readdirSync(path.join(dir, "Source")).find((name) => /Editor\.Target\.cs$/i.test(name));
+    const name = found?.replace(/\.Target\.cs$/i, "") ?? "";
+    target = safeName.test(name) ? name : null;
+  } catch {
+    // No Source folder: a Blueprint project, with nothing to compile.
+  }
+  return { dir, file: path.join(dir, file), name: file.replace(/\.uproject$/i, ""), association, editorTarget: target, tests: automationTests(dir) };
+}
+
+function registryValue(key: string, value: string): string | null {
+  try {
+    const out = execFileSync("reg", ["query", key, "/v", value], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+    return /REG_SZ\s+(.+?)\s*$/m.exec(out)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The installed engine a project asks for, or null. */
+export function unrealEngineDir(association: string): string | null {
+  const usable = (dir: string | null | undefined): dir is string =>
+    Boolean(dir) && existsSync(path.join(dir as string, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe"));
+  if (process.env.TRHAI_UNREAL_ROOT) return process.env.TRHAI_UNREAL_ROOT;
+  if (process.platform !== "win32" || !/^[\w.{}-]+$/.test(association)) return null;
+  const recorded = [
+    registryValue("HKCU\\SOFTWARE\\Epic Games\\Unreal Engine\\Builds", association),
+    registryValue(`HKLM\\SOFTWARE\\EpicGames\\Unreal Engine\\${association}`, "InstalledDirectory")
+  ];
+  const usual = ["C", "D", "E", "F", "G"].flatMap((drive) =>
+    ["", "Epic Games\\", "Program Files\\Epic Games\\"].map((under) => `${drive}:\\${under}UE_${association}`));
+  return [...recorded, ...usual].find(usable) ?? null;
+}
+
+/** Why the PC should not take on an engine just now, or null. Running out of memory takes other programs down with it. */
+export function memoryShortage(freeBytes = os.freemem()): string | null {
+  const needed = Number(process.env.TRHAI_UNREAL_MIN_FREE_GB ?? 6);
+  const free = freeBytes / 1024 ** 3;
+  if (free >= needed) return null;
+  return `only ${free.toFixed(1)} GB of memory is free and Unreal needs about ${needed}. Close a game or another heavy program and ask again`;
+}
+
+export type BuildResult = { ok: true } | { ok: false; problem: string; lines: string[] };
+
+const buildTimeoutMs = Number(process.env.TRHAI_UNREAL_BUILD_TIMEOUT_MS ?? 40 * 60_000);
+const testTimeoutMs = Number(process.env.TRHAI_UNREAL_TEST_TIMEOUT_MS ?? 20 * 60_000);
+
+const lastLines = (text: string, count: number) =>
+  text.replace(/\r/g, "").split("\n").map((line) => line.trimEnd()).filter((line) => line.trim()).slice(-count);
+
+/** Compiles the project's editor module; nothing to do, and quickly said so, when it is already up to date. */
+export async function buildUnreal(project: UnrealProject, engine: string): Promise<BuildResult> {
+  if (!project.editorTarget) return { ok: true };
+  const script = path.join(engine, "Engine", "Build", "BatchFiles", "Build.bat");
+  // cmd expands %NAME% even inside quotes.
+  if ([script, project.file].some((value) => /[%"]/.test(value))) {
+    return { ok: false, problem: "the project or engine folder has a % in its name, which the build script cannot take", lines: [] };
+  }
+  const jobs = Math.max(1, Math.floor(os.cpus().length / 2));
+  const command = `""${script}" ${project.editorTarget} Win64 Development -Project="${project.file}" -WaitMutex -MaxParallelActions=${jobs}"`;
+  const result = await runner.run("cmd.exe", ["/d", "/s", "/c", command], { cwd: project.dir, timeoutMs: buildTimeoutMs });
+  if (result.code === 0 && !result.timedOut) return { ok: true };
+  if (result.timedOut) return { ok: false, problem: "the build was stopped because it ran too long", lines: lastLines(result.output, 8) };
+  if (/LNK1104|Unable to delete .*\.dll|Live Coding is active|because it is being used by another process/i.test(result.output)) {
+    return { ok: false, problem: "the game or the Unreal editor is still open, so its files cannot be replaced. Close it and ask again", lines: [] };
+  }
+  const errors = lastLines(result.output, 2000).filter((line) => /\berror\b[^:]*:|\bfatal error\b/i.test(line)).slice(0, 8);
+  return { ok: false, problem: "the code did not compile", lines: errors.length > 0 ? errors : lastLines(result.output, 8) };
+}
+
+export type UnrealTestResult =
+  | { ran: false; reason: string }
+  | { ran: true; built: true; passed: string[]; failed: string[]; errors: string[]; timedOut: boolean }
+  | { ran: true; built: false; problem: string; lines: string[] };
+
+const headless = ["-nullrhi", "-unattended", "-nosplash", "-nosound", "-nopause", "-DisablePlugins=AethqorinBridge"];
+
+/** Builds the project, then runs its automation tests with no window and no graphics card. */
+export async function testUnreal(dir: string): Promise<UnrealTestResult> {
+  const project = unrealProject(dir);
+  if (!project) return { ran: false, reason: "there is no .uproject file in it" };
+  const engine = unrealEngineDir(project.association);
+  if (!engine) return { ran: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
+  const short = memoryShortage();
+  if (short) return { ran: false, reason: short };
+
+  const build = await buildUnreal(project, engine);
+  if (!build.ok) return { ran: true, built: false, problem: build.problem, lines: build.lines };
+  if (project.tests.length === 0) return { ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false };
+
+  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-unreal-"));
+  const log = path.join(folder, "tests.log");
+  try {
+    const result = await runner.run(
+      path.join(engine, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe"),
+      [`"${project.file}"`, "-game", ...headless,
+        `-ExecCmds="Automation RunTests ${project.tests.join("+")}"`, "-testexit=\"Automation Test Queue Empty\"", `-abslog="${log}"`],
+      { cwd: project.dir, timeoutMs: testTimeoutMs });
+    const text = existsSync(log) ? readFileSync(log, "utf8") : result.output;
+    const passed: string[] = [];
+    const failed: string[] = [];
+    for (const [, outcome, name] of text.matchAll(/Test Completed\. Result=\{([^}]*)\} Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
+      (/^(?:Success|Passed)$/i.test(outcome) ? passed : failed).push(name);
+    }
+    const errors = lastLines(text, 4000)
+      .filter((line) => /LogAutomationController: Error:|Fatal error/i.test(line))
+      .map((line) => line.replace(/^\[[^\]]*\]\[[^\]]*\]/, ""))
+      .slice(0, 8);
+    // Nothing reported is not a pass: say what the engine said instead.
+    if (passed.length + failed.length === 0 && errors.length === 0) errors.push(...lastLines(text, 6));
+    return { ran: true, built: true, passed, failed, errors, timedOut: result.timedOut };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const games = new Map<string, GameProcess & { log: string }>();
+
+export type OpenResult = { ok: true; alreadyOpen: boolean; loading: boolean } | { ok: false; reason: string };
+
+const openWaitMs = Number(process.env.TRHAI_UNREAL_OPEN_WAIT_MS ?? 3 * 60_000);
+
+/** Builds the project and opens the game in a window of its own. */
+export async function openUnrealGame(dir: string): Promise<OpenResult> {
+  const project = unrealProject(dir);
+  if (!project) return { ok: false, reason: "there is no .uproject file in it" };
+  const key = path.resolve(dir).toLowerCase();
+  const running = games.get(key);
+  if (running && !running.exited()) return { ok: true, alreadyOpen: true, loading: false };
+  const engine = unrealEngineDir(project.association);
+  if (!engine) return { ok: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
+  const short = memoryShortage();
+  if (short) return { ok: false, reason: short };
+  const build = await buildUnreal(project, engine);
+  if (!build.ok) return { ok: false, reason: [`${build.problem}.`, ...build.lines].join("\n") };
+
+  // One log per game, cleared first: an old "Engine is initialized" must not speak for this start.
+  const log = path.join(os.tmpdir(), `trhai-unreal-${squash(project.name)}-game.log`);
+  try {
+    rmSync(log, { force: true });
+  } catch {
+    // Still held by a game started elsewhere; the engine sets it aside and writes a new one.
+  }
+  const game = runner.open(
+    path.join(engine, "Engine", "Binaries", "Win64", "UnrealEditor.exe"),
+    [`"${project.file}"`, "-game", "-windowed", "-ResX=1280", "-ResY=720", "-nosplash", "-DisablePlugins=AethqorinBridge",
+      "-ExecCmds=\"t.MaxFPS 60\"", `-abslog="${log}"`],
+    { cwd: project.dir });
+  games.set(key, { ...game, log });
+
+  // Say it is open only once the engine has; a game that dies on the way up says so.
+  const until = Date.now() + openWaitMs;
+  for (;;) {
+    if (game.exited()) {
+      games.delete(key);
+      return { ok: false, reason: "the game closed again while starting" };
+    }
+    if (existsSync(log) && /Engine is initialized|Bringing up level|Game Engine Initialized/i.test(readFileSync(log, "utf8"))) {
+      return { ok: true, alreadyOpen: false, loading: false };
+    }
+    if (Date.now() >= until) return { ok: true, alreadyOpen: false, loading: true };
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+/** Closes a game this app opened. Returns whether one was open. */
+export function stopUnrealGame(dir: string): boolean {
+  const key = path.resolve(dir).toLowerCase();
+  const game = games.get(key);
+  games.delete(key);
+  if (!game || game.exited()) return false;
+  game.stop();
+  return true;
+}
+
+const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/**
+ * A request that is only to build or open an Unreal game: "build CatfightUE",
+ * "open my game", "build and play the game". The whole message has to be that;
+ * anything more is the model's to read. `projects` are the workspace folders
+ * that hold an Unreal project; "the game" means one only when there is one, and
+ * nothing else is being worked on.
+ */
+export function unrealRequest(
+  message: string,
+  projects: string[],
+  active: string | null | undefined
+): { action: "build" | "open"; project: string } | null {
+  const found = /^\s*(?:(?:please|can you|could you|now)\s+)*((?:re)?build (?:and|then) (?:open|play|launch|start|run)|build|compile|rebuild|open|play|launch|start|run)(?: up)?\s+(.+?)(?:\s+(?:please|now|for me))*\s*[.!?]*\s*$/i.exec(message ?? "");
+  if (!found) return null;
+  const verb = found[1].toLowerCase();
+  const action = /open|play|launch|start|run/.test(verb) ? "open" : "build";
+  const said = found[2].toLowerCase().replace(/^(?:the|my)\s+/, "");
+  const names = [said, said.replace(/\s+(?:game|project)$/, "")].map(squash);
+  const named = projects.find((project) => names.includes(squash(project)));
+  if (named) return { action, project: named };
+  const theGame = /^(?:unreal )?(?:game|project)$/.test(said) && /^(?:the|my)\s/i.test(found[2]);
+  if (theGame && projects.length === 1 && (!active || active === projects[0])) return { action, project: projects[0] };
+  return null;
+}
