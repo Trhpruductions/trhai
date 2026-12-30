@@ -1690,8 +1690,10 @@
    ],
    "acceptance": "A build broken on purpose is repaired, or the task stops and reports it.",
    "testing": "Named when the task starts.",
-   "status": "Backlog",
-   "estimate": 90
+   "status": "Completed",
+   "estimate": 90,
+   "spent": 943,
+   "verification": "2026-12-30: full run 3,340 passed, 0 failed, 2 skipped. Real run on qwen3-4b, processor only: a missing bracket fixed in 108 s and wrong discount arithmetic in 87 s, check files unchanged. Both were right first time, so going back a second time after a failed change is proved with a stand-in model only."
   },
   {
    "id": 103,
@@ -1855,8 +1857,8 @@
    ],
    "acceptance": "Real outputs are read correctly.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Testing",
+   "verification": "2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.",
    "estimate": 45
   },
   {
@@ -1999,8 +2001,8 @@
   }
  ],
  "knownIssues": [
+  "Reading a real Unreal compile error and repairing it has not been tried yet.",
   "A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.",
-  "A development task cannot yet repair a failed build by itself (Priority 2).",
   "With machine access on, which is the default, a development task starts without asking first, as \"build my game\" already does.",
   "CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.",
   "The three reference screenshots were not in the message.",

@@ -2,15 +2,15 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-35 of 122 tasks completed. Backlog: 15 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 69 · Completed: 35. Updated 2026-12-30.
+36 of 122 tasks completed. Backlog: 13 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 36. Updated 2026-12-30.
 
-Estimated working time left: about 39 h 42 m, of which 6 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 38 h 12 m, of which 6 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
-| Priority 2: Read build errors and fix them | 0 of 3 | 0 | 0 | 0 |
+| Priority 2: Read build errors and fix them | 1 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 0 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 0 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 0 of 5 | 2 | 0 | 0 |
@@ -23,8 +23,8 @@ Estimated working time left: about 39 h 42 m, of which 6 h 20 m is checking befo
 
 ### Known issues
 
+- Reading a real Unreal compile error and repairing it has not been tried yet.
 - A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.
-- A development task cannot yet repair a failed build by itself (Priority 2).
 - With machine access on, which is the default, a development task starts without asking first, as "build my game" already does.
 - CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.
 - The three reference screenshots were not in the message.
@@ -119,24 +119,24 @@ A live copy of the app, one small feature, on the processor so your graphics car
 
 ### Priority 2: Read build errors and fix them
 
-#### 102. A failed build or test is read and fixed, a limited number of times (Backlog)
+#### 102. A failed build or test is read and fixed, a limited number of times (Completed)
 
 The errors go back to the code step with the files they name; build again; stop after three tries and say what is still broken.
 
 - Priority: Critical. Category: App. Depends on: 109.
 - Accepted when: A build broken on purpose is repaired, or the task stops and reports it..
 - Tested by: Named when the task starts..
-- Verification: not yet
-- Time: estimated 1 h 30 m.
+- Verification: 2026-12-30: full run 3,340 passed, 0 failed, 2 skipped. Real run on qwen3-4b, processor only: a missing bracket fixed in 108 s and wrong discount arithmetic in 87 s, check files unchanged. Both were right first time, so going back a second time after a failed change is proved with a stand-in model only.
+- Time: estimated 1 h 30 m, 16 m counted.
 
-#### 113. Turn compiler and test output into file, line and message (Backlog)
+#### 113. Turn compiler and test output into file, line and message (Testing)
 
 For Unreal, C++, JavaScript and Python output.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: Real outputs are read correctly..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
 - Time: estimated 45 m.
 
 #### 114. Undo everything a task changed (Backlog)
