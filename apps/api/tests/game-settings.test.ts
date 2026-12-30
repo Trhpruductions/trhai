@@ -73,6 +73,15 @@ test("the ways people ask for a setting are understood, and other messages are l
   assert.equal(asked("what can I change in my game?"), "list");
   assert.equal(asked("show me the game settings in Fight"), "list");
   assert.equal(asked("set jump height to 4 in Fight"), "unknown");
+  assert.equal(asked("what can I change in my game settings?"), "list");
+  assert.equal(asked("what can I change in the Fight settings?"), "list");
+  assert.equal(asked("what is the round time?"), "read");
+  assert.equal(asked("what's Kat health set to in my game?"), "read");
+  assert.equal(asked("how many rounds to win?"), "read");
+  assert.equal(asked("can you give Kat 15 health"), "KatHealth=15");
+  for (const question of ["what is the time?", "what is a round?", "how long is the build?", "give me 5 ideas", "give Kat a hug"]) {
+    assert.equal(asked(question), null, question);
+  }
   for (const other of ["set a timer to 5", "set the volume to 5", "set round time to 60 in the budget app", "how do I change the round time?",
     "set round time to 60 and add a pause", "what can I change?in the app", "what did I change in my game?"]) {
     assert.equal(asked(other), null, other);

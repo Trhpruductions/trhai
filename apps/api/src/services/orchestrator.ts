@@ -1144,6 +1144,11 @@ function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string)
     const settings = games.find((game) => game.project === asked.project)!.settings;
     return say(`In ${asked.project} you can change:\n${settingsList(settings)}\nFor example: set ${settings[0].label} to ${settings[0].value}.`);
   }
+  if (asked.action === "read") {
+    const { label, value, min, max } = asked.setting;
+    const range = min !== null ? `, and can be ${min} to ${max}` : "";
+    return say(`${label.charAt(0).toUpperCase()}${label.slice(1)} in ${asked.project} is ${value}${range}.`);
+  }
   if (asked.action === "unknown") {
     return say(`${asked.project} has no setting called "${asked.name}". It has:\n${settingsList(asked.settings)}`, "failed");
   }

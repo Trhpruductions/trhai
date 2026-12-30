@@ -122,6 +122,7 @@ export function withSetting(dir: string, setting: GameSetting, value: string): s
 
 export type GameSettingRequest =
   | { action: "list"; project: string }
+  | { action: "read"; project: string; setting: GameSetting }
   | { action: "set"; project: string; setting: GameSetting; value: string }
   | { action: "unknown"; project: string; name: string; settings: GameSetting[] };
 
@@ -134,6 +135,14 @@ const listing = new RegExp(
 const changing = new RegExp(
   String.raw`^\s*${polite}(?:set|change|make|put)\s+(.+?)\s+(?:(?:to|at)\s+|=\s*)?(-?\d+(?:\.\d+)?|true|false)`
   + String.raw`(?:\s+(?:seconds?|secs?|s|rounds?|hp|health|points?))?(?:\s+(?:in|for|on)\s+(.+?))?(?:\s+(?:please|now))?\s*[.!?]*\s*$`, "i");
+
+// "what is the round time?", "how many rounds to win": answered only when the name is one a file gives.
+const reading = new RegExp(
+  String.raw`^\s*${polite}(?:what(?:'s| is| are)|how (?:long|many|much)(?: (?:is|are))?|show me|tell me)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:set (?:to|at)|right now|now))?`
+  + String.raw`(?:\s+(?:in|for|on)\s+(.+?))?\s*[.!?]*\s*$`, "i");
+// "give Kat 15 health" is "set Kat health to 15".
+const giving = new RegExp(
+  String.raw`^\s*${polite}give\s+(.+?)\s+(\d+)\s+(health|hp|lives|points)(?:\s+(?:in|for|on)\s+(.+?))?(?:\s+(?:please|now))?\s*[.!?]*\s*$`, "i");
 
 /** "my game", "the game": any Unreal game, when there is only one to mean. */
 const theGame = /^(?:(?:the|my)\s+)?(?:unreal\s+)?(?:game|project)$/i;
@@ -160,13 +169,32 @@ export function gameSettingRequest(
 
   const list = listing.exec(message ?? "");
   if (list) {
-    const target = list[1] ? byTarget(list[1]) : null;
+    // "what can I change in my game settings": the game is what comes before "settings".
+    const where = list[1]?.replace(/(?:'s)?\s+settings$/i, "");
+    const target = where && !/^(?:(?:the|my)\s+)?settings$/i.test(where) ? byTarget(where) : null;
     if (target === undefined) return null;
     const game = target ?? only();
     return game ? { action: "list", project: game.project } : null;
   }
 
-  const change = changing.exec(message ?? "");
+  const having = (name: string, candidates: GameWithSettings[]) => candidates.flatMap((game) => game.settings
+    .filter((setting) => setting.names.includes(squash(name)) || setting.names.includes(squash(`my ${name}`)))
+    .map((setting) => ({ game, setting })));
+  const meant = (found: ReturnType<typeof having>, target: GameWithSettings | null) =>
+    target ? found[0] : found.find((one) => one.game.project === active) ?? (found.length === 1 && only() ? found[0] : undefined);
+
+  const read = reading.exec(message ?? "");
+  if (read) {
+    const target = read[2] ? byTarget(read[2]) : null;
+    if (target === undefined) return null;
+    const one = meant(having(read[1], target ? [target] : games), target);
+    return one ? { action: "read", project: one.game.project, setting: one.setting } : null;
+  }
+
+  const gift = giving.exec(message ?? "");
+  const change = gift
+    ? [gift[0], `${gift[1]} ${gift[3]}`, gift[2], gift[4]]
+    : changing.exec(message ?? "");
   if (!change) return null;
   let name = change[1];
   let target: GameWithSettings | null | undefined = change[3] ? byTarget(change[3]) : null;
@@ -181,11 +209,8 @@ export function gameSettingRequest(
   if (target === undefined) return null;
   name = name.replace(/^(?:the|my)\s+/i, "");
 
-  const candidates = target ? [target] : games;
-  const having = candidates.flatMap((game) => game.settings.filter((setting) => setting.names.includes(squash(name)) || setting.names.includes(squash(`my ${name}`)))
-    .map((setting) => ({ game, setting })));
-  const meant = target ? having[0] : having.find((one) => one.game.project === active) ?? (having.length === 1 && only() ? having[0] : undefined);
-  if (meant) return { action: "set", project: meant.game.project, setting: meant.setting, value: change[2] };
+  const one = meant(having(name, target ? [target] : games), target);
+  if (one) return { action: "set", project: one.game.project, setting: one.setting, value: change[2] };
   return target ? { action: "unknown", project: target.project, name, settings: target.settings } : null;
 }
 

@@ -1,1746 +1,1776 @@
 {
- "initiative": "AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul",
- "updated": "2026-12-29",
- "phases": [
-  "Foundation",
-  "Startup experience",
-  "Command center",
-  "Global application UI",
-  "Design system",
-  "Performance",
-  "Verification",
-  "Make and find anything you ask (0.1.23 and 0.1.24)",
-  "CATFIGHT in Unreal (CatfightUE)",
-  "Nexus Forge website (nfgcord.com)"
- ],
- "statuses": [
-  "Backlog",
-  "Ready",
-  "In Progress",
-  "Blocked",
-  "Testing",
-  "Completed"
- ],
- "tasks": [
-  {
-   "id": 1,
-   "phase": 1,
-   "title": "Audit the application architecture",
-   "description": "Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.",
-   "priority": "High",
-   "category": "Audit",
-   "depends": [],
-   "acceptance": "Each part named with its files and what it really does",
-   "testing": "Facts checked against the code",
-   "status": "Testing",
-   "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
-   "verification": "2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).",
-   "estimate": 15
-  },
-  {
-   "id": 2,
-   "phase": 1,
-   "title": "Audit the Work Board",
-   "description": "Find the existing board and how tasks are stored.",
-   "priority": "High",
-   "category": "Audit",
-   "depends": [],
-   "acceptance": "Known where the board lives; no duplicate made",
-   "testing": "Search of the code and docs",
-   "status": "Completed",
-   "notes": "The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.",
-   "verification": "Searched api, web, shared and docs: only build_app's kanban feature matched."
-  },
-  {
-   "id": 3,
-   "phase": 1,
-   "title": "Inventory routes and pages",
-   "description": "List every page, what it is backed by, and what is missing.",
-   "priority": "High",
-   "category": "Audit",
-   "depends": [
-    1
-   ],
-   "acceptance": "Every page listed with its data source and gaps",
-   "testing": "Open each page",
-   "status": "Testing",
-   "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
-   "verification": "2026-12-28: every page, its data and its gaps in docs/31.",
-   "estimate": 10,
-   "spent": 337
-  },
-  {
-   "id": 4,
-   "phase": 1,
-   "title": "Audit the design system",
-   "description": "Colours, type, spacing, panels, buttons, states across all pages.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    3
-   ],
-   "acceptance": "Differences listed with the page and component",
-   "testing": "Screens of each page in both themes",
-   "status": "Testing",
-   "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
-   "verification": "2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.",
-   "estimate": 15
-  },
-  {
-   "id": 5,
-   "phase": 1,
-   "title": "Set the upgrade architecture",
-   "description": "Decide the shared tokens and components the redesign builds on.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    4
-   ],
-   "acceptance": "One written set of tokens and shared parts",
-   "testing": "Review against three pages",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.",
-   "estimate": 15
-  },
-  {
-   "id": 6,
-   "phase": 1,
-   "title": "Find performance bottlenecks",
-   "description": "Measure what the interface costs while idle and while busy.",
-   "priority": "Medium",
-   "category": "Performance",
-   "depends": [
-    1
-   ],
-   "acceptance": "Numbers for CPU, GPU and memory per screen",
-   "testing": "Measured on this PC at below-normal priority",
-   "status": "Testing",
-   "notes": "Existing guards: motion-budget and frame-rate tests.",
-   "verification": "2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.",
-   "estimate": 25,
-   "spent": 1029
-  },
-  {
-   "id": 7,
-   "phase": 2,
-   "title": "Redesign the startup screen",
-   "description": "A power-on screen in the AETHQORIN identity.",
-   "priority": "Critical",
-   "category": "Startup",
-   "depends": [
-    5
-   ],
-   "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
-   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.",
-   "estimate": 15
-  },
-  {
-   "id": 8,
-   "phase": 2,
-   "title": "Report the real startup lifecycle",
-   "description": "Waiting, initializing, running, completed, failed, degraded per real stage.",
-   "priority": "Critical",
-   "category": "Startup",
-   "depends": [
-    1
-   ],
-   "acceptance": "Every stage comes from a real request; failures say what is affected",
-   "testing": "Boot tests for each outcome",
-   "status": "Testing",
-   "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
-   "verification": "2026-12-29: merged and released since (the earlier note said it was on a branch).",
-   "estimate": 10
-  },
-  {
-   "id": 9,
-   "phase": 2,
-   "title": "Add service health checks to startup",
-   "description": "Check voice, transcription, telemetry, scheduler and tools.",
-   "priority": "High",
-   "category": "Startup",
-   "depends": [
-    8
-   ],
-   "acceptance": "Each optional service reported, never assumed",
-   "testing": "Boot tests with each one down",
-   "status": "Testing",
-   "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
-   "verification": "2026-12-29: merged and released since.",
-   "estimate": 10
-  },
-  {
-   "id": 10,
-   "phase": 2,
-   "title": "Startup failure and retry",
-   "description": "A retry control and a plain reason when something fails.",
-   "priority": "High",
-   "category": "Startup",
-   "depends": [
-    8
-   ],
-   "acceptance": "Retry reruns only what failed",
-   "testing": "Stop the service and retry",
-   "status": "Testing",
-   "notes": "Try again and Continue without it, on the branch.",
-   "verification": "2026-12-29: Try again and Continue without it are merged and released.",
-   "estimate": 10
-  },
-  {
-   "id": 11,
-   "phase": 2,
-   "title": "Startup to dashboard transition",
-   "description": "Smooth hand-over without restarting anything.",
-   "priority": "Medium",
-   "category": "Startup",
-   "depends": [
-    7
-   ],
-   "acceptance": "No reload, no repeated initialization",
-   "testing": "Watch it in the running app",
-   "status": "Testing",
-   "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
-   "verification": "2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.",
-   "estimate": 15,
-   "spent": 14
-  },
-  {
-   "id": 12,
-   "phase": 3,
-   "title": "Redesign the main dashboard",
-   "description": "Layout, panels and atmosphere of Home.",
-   "priority": "Critical",
-   "category": "Dashboard",
-   "depends": [
-    5
-   ],
-   "acceptance": "Readable at Full HD to 4K; no overlap",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
-   "verification": "2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.",
-   "estimate": 25,
-   "spent": 281
-  },
-  {
-   "id": 13,
-   "phase": 3,
-   "title": "Upgrade the holographic centerpiece",
-   "description": "Layered rings, particles and depth, within a frame budget.",
-   "priority": "Critical",
-   "category": "Dashboard",
-   "depends": [
-    5,
-    6
-   ],
-   "acceptance": "Looks richer without costing more than it does now",
-   "testing": "Frame-rate and motion-budget tests",
-   "status": "Testing",
-   "notes": "A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.",
-   "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.",
-   "estimate": 15
-  },
-  {
-   "id": 14,
-   "phase": 3,
-   "title": "Show the real AI state",
-   "description": "Standing by, listening, thinking, executing, responding, complete, error, interrupted.",
-   "priority": "Critical",
-   "category": "Dashboard",
-   "depends": [
-    1
-   ],
-   "acceptance": "Each state comes from the app lifecycle and looks different",
-   "testing": "State tests and a live run",
-   "status": "Testing",
-   "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
-   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.",
-   "estimate": 10
-  },
-  {
-   "id": 15,
-   "phase": 3,
-   "title": "Upgrade System Vitals",
-   "description": "CPU, RAM, GPU, disk, network and uptime with history and warnings.",
-   "priority": "High",
-   "category": "Telemetry",
-   "depends": [
-    5
-   ],
-   "acceptance": "Unknown readings say unavailable; detail view opens",
-   "testing": "Telemetry tests and comparison with Windows",
-   "status": "Testing",
-   "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
-   "verification": "2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.",
-   "estimate": 15,
-   "spent": 7
-  },
-  {
-   "id": 16,
-   "phase": 3,
-   "title": "Upgrade Health monitoring",
-   "description": "Online, offline, initializing, degraded, error, disabled per service, with last check.",
-   "priority": "High",
-   "category": "Monitoring",
-   "depends": [
-    1
-   ],
-   "acceptance": "A service is healthy only if a real request succeeds",
-   "testing": "Tests with services down",
-   "status": "Testing",
-   "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.",
-   "estimate": 20,
-   "spent": 273
-  },
-  {
-   "id": 17,
-   "phase": 3,
-   "title": "Upgrade Live Activity",
-   "description": "Real events with timestamps and expandable detail.",
-   "priority": "High",
-   "category": "Dashboard",
-   "depends": [
-    1
-   ],
-   "acceptance": "Only events from the existing feed",
-   "testing": "Run a tool and see it",
-   "status": "Testing",
-   "notes": "Home lists what ran before this launch under \"Earlier\", from the service record. A finished tool is no longer shown as still running while the reply is written.",
-   "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.",
-   "estimate": 5
-  },
-  {
-   "id": 18,
-   "phase": 3,
-   "title": "Upgrade the Tasks panel",
-   "description": "To do, running, completed, failed, blocked.",
-   "priority": "Medium",
-   "category": "Dashboard",
-   "depends": [
-    1
-   ],
-   "acceptance": "Opens, details, history all from the task stores",
-   "testing": "Task tests and a live run",
-   "status": "Testing",
-   "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.",
-   "estimate": 15,
-   "spent": 59
-  },
-  {
-   "id": 19,
-   "phase": 3,
-   "title": "Upgrade Upcoming operations",
-   "description": "Schedules, automations, reminders.",
-   "priority": "Medium",
-   "category": "Dashboard",
-   "depends": [
-    1
-   ],
-   "acceptance": "From the scheduler and calendar only",
-   "testing": "Scheduler tests",
-   "status": "Testing",
-   "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.",
-   "estimate": 10,
-   "spent": 14
-  },
-  {
-   "id": 20,
-   "phase": 3,
-   "title": "Upgrade the Modules panel",
-   "description": "What is available and working.",
-   "priority": "Medium",
-   "category": "Dashboard",
-   "depends": [
-    16
-   ],
-   "acceptance": "Each module reports its real state",
-   "testing": "Tests",
-   "status": "Testing",
-   "notes": "",
-   "verification": "Six rows from real readings, \"checking\" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).",
-   "estimate": 4,
-   "spent": 48
-  },
-  {
-   "id": 21,
-   "phase": 4,
-   "title": "Redesign the sidebar",
-   "description": "Collapsible, expandable groups, badges, tooltips, keyboard.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
-   "verification": "Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.",
-   "estimate": 6,
-   "spent": 185
-  },
-  {
-   "id": 22,
-   "phase": 4,
-   "title": "Upgrade the header",
-   "description": "Identity, page, search, status, model, voice, notices, time, account.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Has all but the identity mark and fuller voice controls.",
-   "verification": "Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.",
-   "estimate": 7,
-   "spent": 256
-  },
-  {
-   "id": 23,
-   "phase": 4,
-   "title": "Improve the command palette",
-   "description": "Find pages, projects, files, tasks, tools, settings, commands.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    3
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "CommandPalette.tsx exists.",
-   "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
-   "estimate": 5,
-   "spent": 112
-  },
-  {
-   "id": 24,
-   "phase": 4,
-   "title": "Upgrade AI Chat",
-   "description": "Layout, code, tool steps, streaming, attachments, stop, regenerate.",
-   "priority": "Critical",
-   "category": "Interface",
-   "depends": [
-    5,
-    14
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Show understood, tool, permission, result, verification.",
-   "verification": "Tool steps in words (seen: \"Looking through your files\"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.",
-   "estimate": 4,
-   "spent": 291
-  },
-  {
-   "id": 25,
-   "phase": 4,
-   "title": "Upgrade Voice",
-   "description": "Microphone, recognition, speech, devices, audio activity.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Input and output stay separate states.",
-   "verification": "2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.",
-   "estimate": 30,
-   "spent": 69
-  },
-  {
-   "id": 26,
-   "phase": 4,
-   "title": "Upgrade Memory",
-   "description": "Browse, search, sources, manage.",
-   "priority": "Medium",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.",
-   "estimate": 20,
-   "spent": 96
-  },
-  {
-   "id": 27,
-   "phase": 4,
-   "title": "Upgrade Files",
-   "description": "Browse, search, view, open, processing state.",
-   "priority": "Medium",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.",
-   "estimate": 20,
-   "spent": 67
-  },
-  {
-   "id": 28,
-   "phase": 4,
-   "title": "Upgrade Browser",
-   "description": "Sessions, navigation, page information.",
-   "priority": "Medium",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Security limits unchanged.",
-   "verification": "2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.",
-   "estimate": 20,
-   "spent": 29
-  },
-  {
-   "id": 29,
-   "phase": 4,
-   "title": "Upgrade the Code workspace",
-   "description": "Project, files, terminal output, builds, tests, git, health.",
-   "priority": "Critical",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "inspect_project (on a branch) feeds the project panel.",
-   "verification": "2026-12-29: inspect_project is merged and released and feeds the project panel.",
-   "estimate": 45,
-   "spent": 119
-  },
-  {
-   "id": 30,
-   "phase": 4,
-   "title": "Upgrade Tools",
-   "description": "Description, availability, permission, history, errors.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.",
-   "estimate": 20,
-   "spent": 14
-  },
-  {
-   "id": 31,
-   "phase": 4,
-   "title": "Upgrade Automation",
-   "description": "Schedules, history, enable, retry.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.",
-   "estimate": 25,
-   "spent": 83
-  },
-  {
-   "id": 32,
-   "phase": 4,
-   "title": "Unreal Engine panel",
-   "description": "Connection, project, selection, results; read-only marked.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Bridge app side is on a branch; never run in an editor.",
-   "verification": "2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.",
-   "estimate": 35,
-   "spent": 93
-  },
-  {
-   "id": 33,
-   "phase": 4,
-   "title": "Upgrade Business",
-   "description": "Layout and usability of what exists.",
-   "priority": "Low",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.",
-   "estimate": 15,
-   "spent": 289
-  },
-  {
-   "id": 34,
-   "phase": 4,
-   "title": "Upgrade Growth",
-   "description": "Layout and usability of what exists.",
-   "priority": "Low",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.",
-   "estimate": 15
-  },
-  {
-   "id": 35,
-   "phase": 4,
-   "title": "Upgrade Music video",
-   "description": "Layout and usability of what exists.",
-   "priority": "Low",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.",
-   "estimate": 15,
-   "spent": 25
-  },
-  {
-   "id": 36,
-   "phase": 4,
-   "title": "Upgrade System and Network",
-   "description": "Detail pages for hardware and connections.",
-   "priority": "Medium",
-   "category": "Interface",
-   "depends": [
-    5,
-    15
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.",
-   "estimate": 20,
-   "spent": 82
-  },
-  {
-   "id": 37,
-   "phase": 4,
-   "title": "Upgrade Settings and Permissions",
-   "description": "Machine access, levels and pending approvals made plain.",
-   "priority": "Critical",
-   "category": "Interface",
-   "depends": [
-    5
-   ],
-   "acceptance": "Every control does something real; loading and error states; permissions respected",
-   "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "No rule is loosened.",
-   "verification": "2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.",
-   "estimate": 35
-  },
-  {
-   "id": 38,
-   "phase": 5,
-   "title": "Unified component styling",
-   "description": "One style for panels, buttons, inputs, status, dialogs.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    5
-   ],
-   "acceptance": "No page restyles a shared part",
-   "testing": "Screens of every page",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.",
-   "estimate": 30,
-   "spent": 97
-  },
-  {
-   "id": 39,
-   "phase": 5,
-   "title": "Responsive layouts",
-   "description": "Full HD, 1440p, 4K, small windows.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    12
-   ],
-   "acceptance": "No overlap, clipping or sideways scroll",
-   "testing": "Each size checked",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
-   "estimate": 35,
-   "spent": 235
-  },
-  {
-   "id": 40,
-   "phase": 5,
-   "title": "Dashboard customization",
-   "description": "Move, hide, restore, resize, remembered.",
-   "priority": "Medium",
-   "category": "Design",
-   "depends": [
-    12
-   ],
-   "acceptance": "Preferences survive a restart",
-   "testing": "home-layout tests",
-   "status": "Testing",
-   "notes": "Move, pin, hide and expand exist; free resizing does not.",
-   "verification": "2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).",
-   "estimate": 20,
-   "spent": 92
-  },
-  {
-   "id": 41,
-   "phase": 5,
-   "title": "Accessibility",
-   "description": "Keyboard, contrast, labels, reduced motion.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    31
-   ],
-   "acceptance": "No regression against what exists",
-   "testing": "contrast, focus and dialog tests",
-   "status": "Testing",
-   "notes": "An accessibility pass was merged earlier (PR #147).",
-   "verification": "2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).",
-   "estimate": 30,
-   "spent": 51
-  },
-  {
-   "id": 42,
-   "phase": 5,
-   "title": "Interaction feedback",
-   "description": "Every action shows that it happened.",
-   "priority": "Medium",
-   "category": "Design",
-   "depends": [
-    31
-   ],
-   "acceptance": "No silent buttons",
-   "testing": "Manual pass",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.",
-   "estimate": 20,
-   "spent": 54
-  },
-  {
-   "id": 43,
-   "phase": 5,
-   "title": "Loading and error states",
-   "description": "Consistent on every page.",
-   "priority": "High",
-   "category": "Design",
-   "depends": [
-    31
-   ],
-   "acceptance": "No blank or stuck page",
-   "testing": "Tests with the API down",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.",
-   "estimate": 30,
-   "spent": 370
-  },
-  {
-   "id": 44,
-   "phase": 6,
-   "title": "Optimize animations",
-   "description": "Pause when hidden; reduce when busy.",
-   "priority": "High",
-   "category": "Performance",
-   "depends": [
-    6,
-    13
-   ],
-   "acceptance": "Idle cost lower or equal to today",
-   "testing": "motion-budget tests and measurement",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.",
-   "estimate": 20
-  },
-  {
-   "id": 45,
-   "phase": 6,
-   "title": "Optimize telemetry updates",
-   "description": "No repeated polling.",
-   "priority": "Medium",
-   "category": "Performance",
-   "depends": [
-    6,
-    15
-   ],
-   "acceptance": "One source feeds every panel",
-   "testing": "Request count measured",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.",
-   "estimate": 15
-  },
-  {
-   "id": 46,
-   "phase": 6,
-   "title": "Reduce rendering",
-   "description": "Panels redraw only when their data changes.",
-   "priority": "Medium",
-   "category": "Performance",
-   "depends": [
-    6
-   ],
-   "acceptance": "Fewer redraws when idle",
-   "testing": "Profiler",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.",
-   "estimate": 20
-  },
-  {
-   "id": 47,
-   "phase": 6,
-   "title": "Memory efficiency",
-   "description": "No growth over a long session.",
-   "priority": "Medium",
-   "category": "Performance",
-   "depends": [
-    6
-   ],
-   "acceptance": "Flat memory over an hour",
-   "testing": "Measured",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).",
-   "estimate": 20,
-   "spent": 9
-  },
-  {
-   "id": 48,
-   "phase": 6,
-   "title": "Performance under AI load",
-   "description": "The screen stays usable while a model works.",
-   "priority": "High",
-   "category": "Performance",
-   "depends": [
-    44
-   ],
-   "acceptance": "Responsive during generation",
-   "testing": "Real model run",
-   "status": "Testing",
-   "notes": "Started 2026-12-28: you said to start the blocked tasks.",
-   "verification": "2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.",
-   "estimate": 20,
-   "spent": 3330
-  },
-  {
-   "id": 49,
-   "phase": 7,
-   "title": "Verify: TypeScript checks",
-   "description": "TypeScript checks verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Typecheck clean",
-   "testing": "Run it and keep the result",
-   "status": "Completed",
-   "notes": "",
-   "verification": "2026-12-28: type checks passed in the full local run.",
-   "estimate": 5
-  },
-  {
-   "id": 50,
-   "phase": 7,
-   "title": "Verify: Existing automated tests",
-   "description": "Existing automated tests verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "All suites pass",
-   "testing": "Run it and keep the result",
-   "status": "Completed",
-   "notes": "",
-   "verification": "2026-12-28: every existing test passed in the full local run (0 failures).",
-   "estimate": 10
-  },
-  {
-   "id": 51,
-   "phase": 7,
-   "title": "Verify: Add UI tests",
-   "description": "Add UI tests verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "New logic covered",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.",
-   "estimate": 30
-  },
-  {
-   "id": 52,
-   "phase": 7,
-   "title": "Verify: Startup and shutdown",
-   "description": "Startup and shutdown verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "No processes left behind",
-   "testing": "Run it and keep the result",
-   "status": "Completed",
-   "notes": "",
-   "verification": "2026-12-28: GitHub's packaged check on the merged version (30ba7cc): the built app starts its service and web server, clears the startup checks, and closing the window stops both. Same again after installing the Setup over 0.1.19.",
-   "estimate": 15
-  },
-  {
-   "id": 53,
-   "phase": 7,
-   "title": "Verify: All navigation routes",
-   "description": "All navigation routes verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Each page opens",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: all 18 pages opened and walked in the preview.",
-   "estimate": 15
-  },
-  {
-   "id": 54,
-   "phase": 7,
-   "title": "Verify: Real telemetry",
-   "description": "Real telemetry verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Readings match Windows",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.",
-   "estimate": 10
-  },
-  {
-   "id": 55,
-   "phase": 7,
-   "title": "Verify: Tool execution visibility",
-   "description": "Tool execution visibility verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "A real run shows each step",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: tool runs seen in Live activity with their outcome.",
-   "estimate": 10
-  },
-  {
-   "id": 56,
-   "phase": 7,
-   "title": "Verify: Voice states",
-   "description": "Voice states verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Each state seen",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "The real-microphone part needs your OK.",
-   "verification": "2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.",
-   "estimate": 15
-  },
-  {
-   "id": 57,
-   "phase": 7,
-   "title": "Verify: Permission controls",
-   "description": "Permission controls verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "No restricted action runs without approval",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.",
-   "estimate": 15
-  },
-  {
-   "id": 58,
-   "phase": 7,
-   "title": "Verify: Unreal integration",
-   "description": "Unreal integration verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Inspection answers from a real editor",
-   "testing": "Run it and keep the result",
-   "status": "Completed",
-   "notes": "Started 2026-12-28: you said to start the blocked tasks.",
-   "verification": "2026-12-28: end to end on a throwaway project (real editor, real model, real plugin). Level actors answered. Selection, large levels and your own project were not tried.",
-   "estimate": 40,
-   "spent": 307
-  },
-  {
-   "id": 59,
-   "phase": 7,
-   "title": "Verify: Responsive layouts",
-   "description": "Responsive layouts verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "All sizes pass",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.",
-   "estimate": 15
-  },
-  {
-   "id": 60,
-   "phase": 7,
-   "title": "Verify: Full regression",
-   "description": "Full regression verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Build, lint, typecheck, tests, packaged check",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.",
-   "estimate": 20
-  },
-  {
-   "id": 61,
-   "phase": 7,
-   "title": "Verify: Final screenshots",
-   "description": "Final screenshots verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Before and after of each screen",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "Your three reference screenshots did not arrive.",
-   "verification": "2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.",
-   "estimate": 15
-  },
-  {
-   "id": 62,
-   "phase": 7,
-   "title": "Verify: Record verified results",
-   "description": "Record verified results verified on the finished overhaul.",
-   "priority": "High",
-   "category": "Verification",
-   "depends": [],
-   "acceptance": "Board matches what was proved",
-   "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.",
-   "estimate": 10
-  },
-  {
-   "id": 63,
-   "phase": 1,
-   "title": "Upgrade the Work Board: live stopwatch and time estimates",
-   "description": "A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.",
-   "priority": "High",
-   "category": "Work Board",
-   "depends": [
-    2
-   ],
-   "acceptance": "Clocks tick on the open page; nothing ticks when nothing is being worked on",
-   "testing": "Start and stop on a copy of the board; a look at the live page",
-   "status": "Completed",
-   "notes": "",
-   "verification": "Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.",
-   "estimate": 20,
-   "spent": 335
-  },
-  {
-   "id": 64,
-   "phase": 1,
-   "title": "Work Board: show your Claude plan limits for the week and month",
-   "description": "Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.",
-   "priority": "High",
-   "category": "Work Board",
-   "depends": [
-    63
-   ],
-   "acceptance": "Shows what the app reports, with when it was read; nothing about the account is committed",
-   "testing": "A look at the live page; a check of what git would commit",
-   "status": "Completed",
-   "notes": "",
-   "verification": "Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.",
-   "estimate": 10,
-   "spent": 13
-  },
-  {
-   "id": 65,
-   "phase": 4,
-   "title": "One super simple chat box",
-   "description": "Owner's request: only one chat box section, made super simple.",
-   "priority": "High",
-   "category": "Interface",
-   "depends": [],
-   "acceptance": "One box to type in; the chat page is one column",
-   "testing": "web typecheck and tests; a picture of it running",
-   "status": "Testing",
-   "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon."
-  },
-  {
-   "id": 66,
-   "phase": 4,
-   "title": "Picture, sound and video previews show in a real browser",
-   "description": "Previews were blocked by the browser since 0.1.5.",
-   "priority": "",
-   "category": "",
-   "depends": [],
-   "acceptance": "A made video plays and its pictures load.",
-   "testing": "Real browser at 127.0.0.1, fresh build.",
-   "status": "Testing",
-   "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app."
-  },
-  {
-   "id": 67,
-   "phase": 8,
-   "title": "Release 0.1.23: a request for work is not answered with the tool list",
-   "description": "A reply that ran nothing may not say work was done.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Published as a required update.",
-   "testing": "Full local run, both GitHub checks, anonymous download check.",
-   "status": "Completed",
-   "verification": "Published 2026-12-29 as a required update. Anonymous download: the app's feed shows v0.1.23; installer size and checksum match.",
-   "notes": "The start-up check failed once on a 2-second limit in the test itself and was re-run.",
-   "estimate": 30
-  },
-  {
-   "id": 68,
-   "phase": 8,
-   "title": "Asked to make a script, bot, extension or mod, it writes the files",
-   "description": "Recognises make requests and writes code into a new folder.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "A plain request leaves files in the workspace.",
-   "testing": "make-requests tests; then the real model.",
-   "status": "Completed",
-   "verification": "2026-12-29, real model on an isolated copy: 'make me a snake game' built a page that answered; the script request wrote rename_png.py."
-  },
-  {
-   "id": 69,
-   "phase": 8,
-   "title": "It finds files and folders by name",
-   "description": "Search looked only inside files; 'where is my ...' was answered without looking.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "BP_Kat and the CatfightUE folder are found.",
-   "testing": "find-files tests; then the real model.",
-   "status": "Completed",
-   "verification": "2026-12-29 on qwen3-4b, isolated copy: 'where is BP_Kat' found the file in 7 s; 'find the CatfightUE folder' found it in 4 s."
-  },
-  {
-   "id": 70,
-   "phase": 8,
-   "title": "'Start working on my game' is answered from the project's folders",
-   "description": "It promised work and opened nothing.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Lists what is there and asks for one change.",
-   "testing": "history-replays tests; then the running service.",
-   "status": "Completed",
-   "verification": "2026-12-29, isolated copy: the owner's sentence listed CatfightUE and catfight-game."
-  },
-  {
-   "id": 71,
-   "phase": 8,
-   "title": "Asking for a run-down gets the app's own list",
-   "description": "The model made one up, with a fake phone number.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "The real list is shown.",
-   "testing": "history-replays tests; then the running service.",
-   "status": "Completed",
-   "verification": "2026-12-29, isolated copy: the owner's wording gave the built-in list."
-  },
-  {
-   "id": 72,
-   "phase": 8,
-   "title": "A brief too long to read at once is kept, with a way on",
-   "description": "A very long paste must not end in a template or be lost.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Saved in the workspace and the reply says how to go through it.",
-   "testing": "history-replays test with a stand-in engine; then the real model.",
-   "status": "Testing",
-   "verification": "Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix."
-  },
-  {
-   "id": 73,
-   "phase": 8,
-   "title": "Underscores in names are not turned into italics",
-   "description": "search_memory showed as searchmemory.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Names show as typed.",
-   "testing": "Shared package tests (330 pass).",
-   "status": "Completed",
-   "verification": "Shared package tests: 330 passed."
-  },
-  {
-   "id": 74,
-   "phase": 8,
-   "title": "A script request writes the script instead of asking what the app should do",
-   "description": "Found on the real model 2026-12-29: qwen2.5-coder answered 'What should the app do?' and wrote nothing.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "The same sentence leaves a script file.",
-   "testing": "Replay on the real model.",
-   "status": "Completed",
-   "verification": "Real model: the same sentence wrote python-script/rename_png.py; run on two png files it renamed them 01_ and 02_.",
-   "estimate": 25
-  },
-  {
-   "id": 75,
-   "phase": 8,
-   "title": "Try every fix on the owner's real model",
-   "description": "The sentences from the owner's history, sent to an isolated copy.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Each one does what was asked, or says plainly what it cannot do.",
-   "testing": "Isolated service, real engine, throwaway workspace.",
-   "status": "Completed",
-   "verification": "Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).",
-   "estimate": 40,
-   "spent": 2066
-  },
-  {
-   "id": 76,
-   "phase": 8,
-   "title": "Release 0.1.24 to every copy",
-   "description": "Required update with the make, find and history fixes. Approved by the owner 2026-12-29.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [
-    67,
-    74,
-    75
-   ],
-   "acceptance": "Published and downloadable.",
-   "testing": "Full local run, both GitHub checks, anonymous download check.",
-   "status": "Completed",
-   "verification": "Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.",
-   "estimate": 55,
-   "spent": 73,
-   "notes": ""
-  },
-  {
-   "id": 77,
-   "phase": 9,
-   "title": "Project made buildable: brief saved, missing content added",
-   "description": "Git history started; template character, input and level packs restored.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [],
-   "acceptance": "The project compiles and loses nothing.",
-   "testing": "Git commits in CatfightUE; compile.",
-   "status": "Completed",
-   "verification": "Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29."
-  },
-  {
-   "id": 78,
-   "phase": 9,
-   "title": "Fighter, camera, opponent, block, dodge and controller code",
-   "description": "C++ for the first playable round.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [],
-   "acceptance": "A round can be played with a controller.",
-   "testing": "Compiled; the automated match test is task 80.",
-   "status": "Completed",
-   "verification": "The compiled fighter code ran in the match test, which passed."
-  },
-  {
-   "id": 79,
-   "phase": 9,
-   "title": "Nightclub arena and Kat's fighter",
-   "description": "Editor script makes the Blueprints and the arena.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [],
-   "acceptance": "The arena opens with both fighters in it.",
-   "testing": "Headless editor run.",
-   "status": "Completed",
-   "verification": "Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.",
-   "estimate": 60,
-   "notes": "Not yet seen rendered; that is the screenshot task (81).",
-   "spent": 629
-  },
-  {
-   "id": 80,
-   "phase": 9,
-   "title": "Automated match test",
-   "description": "Simulated controller input plays a round.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [
-    79
-   ],
-   "acceptance": "The test passes.",
-   "testing": "Headless, no graphics card.",
-   "status": "Completed",
-   "verification": "Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.",
-   "estimate": 30
-  },
-  {
-   "id": 81,
-   "phase": 9,
-   "title": "Real screenshot from Unreal",
-   "description": "A picture of the arena as it runs.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [
-    80
-   ],
-   "acceptance": "Screenshot shown to the owner.",
-   "testing": "Graphics-card run.",
-   "status": "Completed",
-   "verification": "Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.",
-   "spent": 254
-  },
-  {
-   "id": 82,
-   "phase": 8,
-   "title": "The local model cannot write a multi-part game change (the CATFIGHT pause)",
-   "description": "On this card the model reads about 13,000 words-worth at once and runs out while rewriting a game file.",
-   "priority": "High",
-   "category": "Assistant",
-   "depends": [],
-   "acceptance": "Escape pauses and resumes the fight, with a test.",
-   "testing": "The owner's sentence on the real model.",
-   "status": "Backlog",
-   "verification": "",
-   "notes": "The app is honest about it in 0.1.24; it does not fix it."
-  },
-  {
-   "id": 83,
-   "phase": 10,
-   "title": "Update the website version on Nexus Forge",
-   "description": "Owner's request, 2026-12-29.",
-   "priority": "Low",
-   "category": "Website",
-   "depends": [],
-   "acceptance": "nfgcord.com shows what the owner expects.",
-   "testing": "Look at the live site.",
-   "status": "Backlog",
-   "verification": "",
-   "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
-  },
-  {
-   "id": 84,
-   "phase": 9,
-   "title": "CATFIGHT: pause the match",
-   "description": "Start on the Xbox controller, Escape or P on the keyboard.",
-   "priority": "Medium",
-   "category": "Game",
-   "depends": [
-    80
-   ],
-   "acceptance": "The match freezes and carries on; nothing stays held afterwards.",
-   "testing": "Headless match test beside the game, no graphics card.",
-   "status": "Completed",
-   "verification": "Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.",
-   "estimate": 20,
-   "spent": 1442
-  },
-  {
-   "id": 85,
-   "phase": 9,
-   "title": "CATFIGHT: dress the arena",
-   "description": "Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [
-    81
-   ],
-   "acceptance": "Seen in a real picture from Unreal.",
-   "testing": "Headless match test, then the game window.",
-   "status": "Completed",
-   "verification": "Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.",
-   "estimate": 30,
-   "spent": 982
-  },
-  {
-   "id": 86,
-   "phase": 9,
-   "title": "CATFIGHT: health bars and round score",
-   "description": "Faces, health bars, round score, K.O. and a pause screen using your art.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [
-    84
-   ],
-   "acceptance": "Bars follow health and the score follows knockouts.",
-   "testing": "Headless match test, then the game window.",
-   "status": "Completed",
-   "verification": "Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.",
-   "estimate": 20
-  },
-  {
-   "id": 87,
-   "phase": 9,
-   "title": "CATFIGHT: use your pictures in the game",
-   "description": "Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.",
-   "priority": "High",
-   "category": "Game",
-   "depends": [
-    81
-   ],
-   "acceptance": "Seen in a real picture from Unreal.",
-   "testing": "Headless match test, then the game window.",
-   "status": "Completed",
-   "verification": "The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.",
-   "estimate": 20
-  },
-  {
-   "phase": 9,
-   "priority": "High",
-   "category": "Game",
-   "testing": "Headless match test, then the game window.",
-   "id": 88,
-   "title": "CATFIGHT: a ready-fight countdown",
-   "description": "The rival attacks while the game is still settling in, so a player can start a match already hurt.",
-   "depends": [
-    86
-   ],
-   "acceptance": "Nobody can be hit before FIGHT shows.",
-   "status": "Completed",
-   "verification": "Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.",
-   "estimate": 10,
-   "spent": 722
-  },
-  {
-   "phase": 9,
-   "category": "Game",
-   "testing": "Headless match test, then the game window.",
-   "priority": "High",
-   "id": 89,
-   "title": "CATFIGHT: title screen, menus and best of 3",
-   "description": "Title with your art, round timer, winner screen, rematch, pause menu.",
-   "acceptance": "A whole match can be played and replayed.",
-   "estimate": 15,
-   "depends": [
-    86
-   ],
-   "status": "Completed",
-   "verification": "The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built."
-  },
-  {
-   "phase": 9,
-   "category": "Game",
-   "testing": "Headless match test, then the game window.",
-   "priority": "High",
-   "id": 90,
-   "title": "CATFIGHT: fighting-game screen and impact",
-   "description": "New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.",
-   "acceptance": "Seen in real pictures from Unreal.",
-   "estimate": 10,
-   "depends": [
-    86
-   ],
-   "status": "Completed",
-   "verification": "New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture."
-  },
-  {
-   "phase": 9,
-   "category": "Game",
-   "testing": "Headless match test, then the game window.",
-   "priority": "High",
-   "id": 91,
-   "title": "CATFIGHT: music, hit sounds and announcer",
-   "description": "Made on this PC; no downloads or keys.",
-   "acceptance": "Sounds are in the game.",
-   "estimate": 8,
-   "depends": [
-    86
-   ],
-   "status": "Completed",
-   "verification": "20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test."
-  },
-  {
-   "phase": 9,
-   "category": "Game",
-   "testing": "Headless match test, then the game window.",
-   "priority": "High",
-   "id": 92,
-   "title": "CATFIGHT: crowd and lighting",
-   "description": "Spectators behind the ring, screens clear of the bars.",
-   "acceptance": "Seen in real pictures from Unreal.",
-   "estimate": 7,
-   "depends": [
-    86
-   ],
-   "status": "Completed",
-   "verification": "37 spectators behind the ring, seen in real pictures from four sides."
-  },
-  {
-   "id": 93,
-   "phase": 9,
-   "title": "AETHQORIN: build, test and open an Unreal game",
-   "description": "Ask the app to build your game, run its checks or open it, and get a true result back.",
-   "priority": "High",
-   "category": "App",
-   "depends": [
-    88
-   ],
-   "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
-   "testing": "npm test, then a real run.",
-   "status": "In Progress",
-   "verification": "Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.",
-   "estimate": 60,
-   "spent": 3560
-  },
-  {
-   "id": 94,
-   "phase": 9,
-   "title": "AETHQORIN: change game settings by asking",
-   "description": "Round time, rounds to win and health kept in one settings file the app can edit.",
-   "priority": "High",
-   "category": "App",
-   "depends": [
-    88
-   ],
-   "acceptance": "A number changed from chat shows up in the game.",
-   "testing": "npm test, then a real run.",
-   "status": "Testing",
-   "verification": "2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.",
-   "estimate": 30,
-   "spent": 429
-  },
-  {
-   "id": 95,
-   "phase": 9,
-   "title": "A scheduled run could run a project's code with nobody watching",
-   "description": "With machine access on, a scheduled 'run the tests' or 'build <game>' ran.",
-   "priority": "Critical",
-   "category": "App",
-   "depends": [],
-   "acceptance": "A scheduled run is refused and says why.",
-   "testing": "tests/scheduled-runs-run-no-code.test.ts",
-   "status": "Testing",
-   "verification": "2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled \"Check the build\" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.",
-   "estimate": 15,
-   "spent": 83
-  }
- ],
- "knownIssues": [
-  "The three reference screenshots were not in the message.",
-  "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
-  "No CPU temperature or disk activity reading yet.",
-  "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
-  "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
- ],
- "earlier": [
-  {
-   "title": "Your decision: the app will NOT start itself at Windows sign-in",
-   "status": "Completed",
-   "notes": ""
-  },
-  {
-   "title": "Voice, game development, project notes, Projects screen merged (#255, #256)",
-   "status": "Completed",
-   "notes": ""
-  },
-  {
-   "title": "Package a project into a checked zip merged (#257)",
-   "status": "Completed",
-   "notes": "read back by Python zipfile and Windows Expand-Archive"
-  },
-  {
-   "title": "Godot 4.3 downloaded and checked",
-   "status": "Completed",
-   "notes": "57.4 MB, SHA-512 matches; the game scaffold opened, ran 120 frames, no errors; a broken copy was reported, so the check means something"
-  },
-  {
-   "title": "git push tool built: held for a yes, never forced, never touches a password",
-   "status": "Completed",
-   "notes": "10 tests on real repositories with a bare repo as the remote"
-  },
-  {
-   "title": "Privacy and AI texts now name a push (version 2026-12-11, fingerprints re-pinned)",
-   "status": "Completed",
-   "notes": ""
-  },
-  {
-   "title": "Local checks on the push branch: build, lint, typecheck, bundle pass",
-   "status": "Completed",
-   "notes": "web 447, shared 329, desktop 75, api 3216 of 3217 - the one failure was an old date test (Christmas has passed); fixed"
-  },
-  {
-   "title": "Live app running (isolated, your installed app untouched)",
-   "status": "Completed",
-   "notes": "API port 4414, web port 3214; the API first failed to start because I used the wrong entry file, found and fixed"
-  },
-  {
-   "title": "Live app shown: Tools screen has Push (Reaches outside, Asks first), 82 tools",
-   "status": "Completed",
-   "notes": "Found and fixed: the Push card said \"works in the workspace\" - now says it needs the internet (test added)"
-  },
-  {
-   "title": "Privacy text shown live: section 4 lists \"Pushing commits\", version 2026-12-11",
-   "status": "Completed",
-   "notes": ""
-  },
-  {
-   "title": "Full local check passed on the final commit; branch pushed; pull request #258 opened",
-   "status": "Completed",
-   "notes": "build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed"
-  },
-  {
-   "title": "#258 (git push tool) merged after verify and packaged passed",
-   "status": "Completed",
-   "notes": "merge commit 6d29826"
-  },
-  {
-   "title": "Release 0.1.19: version, release note, release PR, tag, publish",
-   "status": "Completed",
-   "notes": "Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file."
-  },
-  {
-   "title": "Real-model test: a request for every module and model kind",
-   "status": "Completed",
-   "notes": "2026-12-28: 21 requests, 17 passed first time. Fixed and passed on retest: project note went to general memory; \"turn this into an audio file: ...\" never offered the voice tool; writing out a recording failed when the model added a save folder nobody asked for. The fourth was my own check being too strict (list files answered correctly). Also found and fixed a 37 s freeze of the whole service.",
-   "estimate": 30
-  },
-  {
-   "title": "Engine: stays the app's own, not Ollama",
-   "status": "Completed",
-   "notes": "You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys."
-  },
-  {
-   "title": "Audit D:\\trhai-integration against master",
-   "status": "Completed",
-   "notes": "found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes"
-  },
-  {
-   "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
-   "status": "Testing",
-   "notes": "2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.",
-   "estimate": 60
-  },
-  {
-   "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
-   "status": "Completed",
-   "notes": "83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed."
-  },
-  {
-   "title": "3. Permissions and machine access checked against your levels",
-   "status": "Completed",
-   "notes": "2 real holes found and fixed: a \"yes, but change X\" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed."
-  },
-  {
-   "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
-   "status": "Backlog",
-   "notes": "next: use the detector to build and test YOUR existing projects",
-   "estimate": 60
-  },
-  {
-   "title": "5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL)",
-   "status": "Completed",
-   "notes": "new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed."
-  },
-  {
-   "title": "6. Unreal read-only inspection bridge",
-   "status": "Completed",
-   "notes": "Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.",
-   "estimate": 20
-  },
-  {
-   "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
-   "status": "Completed",
-   "notes": "2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.",
-   "estimate": 20
-  },
-  {
-   "title": "8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview",
-   "status": "Backlog",
-   "notes": "Separate permission from inspection. Only after 6 and 7 are verified.",
-   "estimate": 180
-  },
-  {
-   "title": "9. Real-time execution view with stop, pause, resume and inspect",
-   "status": "Backlog",
-   "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.",
-   "estimate": 90
-  },
-  {
-   "title": "10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB)",
-   "status": "In Progress",
-   "notes": "Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.",
-   "estimate": 45
-  },
-  {
-   "title": "11. One master tracker with the six statuses and a session-end note",
-   "status": "Backlog",
-   "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.",
-   "estimate": 10
-  },
-  {
-   "title": "12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta",
-   "status": "Backlog",
-   "notes": "Voice has never been tried on a real microphone (needs your OK).",
-   "estimate": 120
-  }
- ]
+  "initiative": "AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul",
+  "updated": "2026-12-29",
+  "phases": [
+    "Foundation",
+    "Startup experience",
+    "Command center",
+    "Global application UI",
+    "Design system",
+    "Performance",
+    "Verification",
+    "Make and find anything you ask (0.1.23 and 0.1.24)",
+    "CATFIGHT in Unreal (CatfightUE)",
+    "Nexus Forge website (nfgcord.com)"
+  ],
+  "statuses": [
+    "Backlog",
+    "Ready",
+    "In Progress",
+    "Blocked",
+    "Testing",
+    "Completed"
+  ],
+  "tasks": [
+    {
+      "id": 1,
+      "phase": 1,
+      "title": "Audit the application architecture",
+      "description": "Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.",
+      "priority": "High",
+      "category": "Audit",
+      "depends": [],
+      "acceptance": "Each part named with its files and what it really does",
+      "testing": "Facts checked against the code",
+      "status": "Testing",
+      "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
+      "verification": "2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).",
+      "estimate": 15
+    },
+    {
+      "id": 2,
+      "phase": 1,
+      "title": "Audit the Work Board",
+      "description": "Find the existing board and how tasks are stored.",
+      "priority": "High",
+      "category": "Audit",
+      "depends": [],
+      "acceptance": "Known where the board lives; no duplicate made",
+      "testing": "Search of the code and docs",
+      "status": "Completed",
+      "notes": "The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.",
+      "verification": "Searched api, web, shared and docs: only build_app's kanban feature matched."
+    },
+    {
+      "id": 3,
+      "phase": 1,
+      "title": "Inventory routes and pages",
+      "description": "List every page, what it is backed by, and what is missing.",
+      "priority": "High",
+      "category": "Audit",
+      "depends": [
+        1
+      ],
+      "acceptance": "Every page listed with its data source and gaps",
+      "testing": "Open each page",
+      "status": "Testing",
+      "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
+      "verification": "2026-12-28: every page, its data and its gaps in docs/31.",
+      "estimate": 10,
+      "spent": 337
+    },
+    {
+      "id": 4,
+      "phase": 1,
+      "title": "Audit the design system",
+      "description": "Colours, type, spacing, panels, buttons, states across all pages.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        3
+      ],
+      "acceptance": "Differences listed with the page and component",
+      "testing": "Screens of each page in both themes",
+      "status": "Testing",
+      "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
+      "verification": "2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.",
+      "estimate": 15
+    },
+    {
+      "id": 5,
+      "phase": 1,
+      "title": "Set the upgrade architecture",
+      "description": "Decide the shared tokens and components the redesign builds on.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        4
+      ],
+      "acceptance": "One written set of tokens and shared parts",
+      "testing": "Review against three pages",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.",
+      "estimate": 15
+    },
+    {
+      "id": 6,
+      "phase": 1,
+      "title": "Find performance bottlenecks",
+      "description": "Measure what the interface costs while idle and while busy.",
+      "priority": "Medium",
+      "category": "Performance",
+      "depends": [
+        1
+      ],
+      "acceptance": "Numbers for CPU, GPU and memory per screen",
+      "testing": "Measured on this PC at below-normal priority",
+      "status": "Testing",
+      "notes": "Existing guards: motion-budget and frame-rate tests.",
+      "verification": "2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.",
+      "estimate": 25,
+      "spent": 1029
+    },
+    {
+      "id": 7,
+      "phase": 2,
+      "title": "Redesign the startup screen",
+      "description": "A power-on screen in the AETHQORIN identity.",
+      "priority": "Critical",
+      "category": "Startup",
+      "depends": [
+        5
+      ],
+      "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
+      "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.",
+      "estimate": 15
+    },
+    {
+      "id": 8,
+      "phase": 2,
+      "title": "Report the real startup lifecycle",
+      "description": "Waiting, initializing, running, completed, failed, degraded per real stage.",
+      "priority": "Critical",
+      "category": "Startup",
+      "depends": [
+        1
+      ],
+      "acceptance": "Every stage comes from a real request; failures say what is affected",
+      "testing": "Boot tests for each outcome",
+      "status": "Testing",
+      "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
+      "verification": "2026-12-29: merged and released since (the earlier note said it was on a branch).",
+      "estimate": 10
+    },
+    {
+      "id": 9,
+      "phase": 2,
+      "title": "Add service health checks to startup",
+      "description": "Check voice, transcription, telemetry, scheduler and tools.",
+      "priority": "High",
+      "category": "Startup",
+      "depends": [
+        8
+      ],
+      "acceptance": "Each optional service reported, never assumed",
+      "testing": "Boot tests with each one down",
+      "status": "Testing",
+      "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
+      "verification": "2026-12-29: merged and released since.",
+      "estimate": 10
+    },
+    {
+      "id": 10,
+      "phase": 2,
+      "title": "Startup failure and retry",
+      "description": "A retry control and a plain reason when something fails.",
+      "priority": "High",
+      "category": "Startup",
+      "depends": [
+        8
+      ],
+      "acceptance": "Retry reruns only what failed",
+      "testing": "Stop the service and retry",
+      "status": "Testing",
+      "notes": "Try again and Continue without it, on the branch.",
+      "verification": "2026-12-29: Try again and Continue without it are merged and released.",
+      "estimate": 10
+    },
+    {
+      "id": 11,
+      "phase": 2,
+      "title": "Startup to dashboard transition",
+      "description": "Smooth hand-over without restarting anything.",
+      "priority": "Medium",
+      "category": "Startup",
+      "depends": [
+        7
+      ],
+      "acceptance": "No reload, no repeated initialization",
+      "testing": "Watch it in the running app",
+      "status": "Testing",
+      "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
+      "verification": "2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.",
+      "estimate": 15,
+      "spent": 14
+    },
+    {
+      "id": 12,
+      "phase": 3,
+      "title": "Redesign the main dashboard",
+      "description": "Layout, panels and atmosphere of Home.",
+      "priority": "Critical",
+      "category": "Dashboard",
+      "depends": [
+        5
+      ],
+      "acceptance": "Readable at Full HD to 4K; no overlap",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
+      "verification": "2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.",
+      "estimate": 25,
+      "spent": 281
+    },
+    {
+      "id": 13,
+      "phase": 3,
+      "title": "Upgrade the holographic centerpiece",
+      "description": "Layered rings, particles and depth, within a frame budget.",
+      "priority": "Critical",
+      "category": "Dashboard",
+      "depends": [
+        5,
+        6
+      ],
+      "acceptance": "Looks richer without costing more than it does now",
+      "testing": "Frame-rate and motion-budget tests",
+      "status": "Testing",
+      "notes": "A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.",
+      "verification": "Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.",
+      "estimate": 15
+    },
+    {
+      "id": 14,
+      "phase": 3,
+      "title": "Show the real AI state",
+      "description": "Standing by, listening, thinking, executing, responding, complete, error, interrupted.",
+      "priority": "Critical",
+      "category": "Dashboard",
+      "depends": [
+        1
+      ],
+      "acceptance": "Each state comes from the app lifecycle and looks different",
+      "testing": "State tests and a live run",
+      "status": "Testing",
+      "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
+      "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.",
+      "estimate": 10
+    },
+    {
+      "id": 15,
+      "phase": 3,
+      "title": "Upgrade System Vitals",
+      "description": "CPU, RAM, GPU, disk, network and uptime with history and warnings.",
+      "priority": "High",
+      "category": "Telemetry",
+      "depends": [
+        5
+      ],
+      "acceptance": "Unknown readings say unavailable; detail view opens",
+      "testing": "Telemetry tests and comparison with Windows",
+      "status": "Testing",
+      "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
+      "verification": "2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.",
+      "estimate": 15,
+      "spent": 7
+    },
+    {
+      "id": 16,
+      "phase": 3,
+      "title": "Upgrade Health monitoring",
+      "description": "Online, offline, initializing, degraded, error, disabled per service, with last check.",
+      "priority": "High",
+      "category": "Monitoring",
+      "depends": [
+        1
+      ],
+      "acceptance": "A service is healthy only if a real request succeeds",
+      "testing": "Tests with services down",
+      "status": "Testing",
+      "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
+      "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.",
+      "estimate": 20,
+      "spent": 273
+    },
+    {
+      "id": 17,
+      "phase": 3,
+      "title": "Upgrade Live Activity",
+      "description": "Real events with timestamps and expandable detail.",
+      "priority": "High",
+      "category": "Dashboard",
+      "depends": [
+        1
+      ],
+      "acceptance": "Only events from the existing feed",
+      "testing": "Run a tool and see it",
+      "status": "Testing",
+      "notes": "Home lists what ran before this launch under \"Earlier\", from the service record. A finished tool is no longer shown as still running while the reply is written.",
+      "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.",
+      "estimate": 5
+    },
+    {
+      "id": 18,
+      "phase": 3,
+      "title": "Upgrade the Tasks panel",
+      "description": "To do, running, completed, failed, blocked.",
+      "priority": "Medium",
+      "category": "Dashboard",
+      "depends": [
+        1
+      ],
+      "acceptance": "Opens, details, history all from the task stores",
+      "testing": "Task tests and a live run",
+      "status": "Testing",
+      "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
+      "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.",
+      "estimate": 15,
+      "spent": 59
+    },
+    {
+      "id": 19,
+      "phase": 3,
+      "title": "Upgrade Upcoming operations",
+      "description": "Schedules, automations, reminders.",
+      "priority": "Medium",
+      "category": "Dashboard",
+      "depends": [
+        1
+      ],
+      "acceptance": "From the scheduler and calendar only",
+      "testing": "Scheduler tests",
+      "status": "Testing",
+      "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
+      "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.",
+      "estimate": 10,
+      "spent": 14
+    },
+    {
+      "id": 20,
+      "phase": 3,
+      "title": "Upgrade the Modules panel",
+      "description": "What is available and working.",
+      "priority": "Medium",
+      "category": "Dashboard",
+      "depends": [
+        16
+      ],
+      "acceptance": "Each module reports its real state",
+      "testing": "Tests",
+      "status": "Testing",
+      "notes": "",
+      "verification": "Six rows from real readings, \"checking\" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).",
+      "estimate": 4,
+      "spent": 48
+    },
+    {
+      "id": 21,
+      "phase": 4,
+      "title": "Redesign the sidebar",
+      "description": "Collapsible, expandable groups, badges, tooltips, keyboard.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
+      "verification": "Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.",
+      "estimate": 6,
+      "spent": 185
+    },
+    {
+      "id": 22,
+      "phase": 4,
+      "title": "Upgrade the header",
+      "description": "Identity, page, search, status, model, voice, notices, time, account.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Has all but the identity mark and fuller voice controls.",
+      "verification": "Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.",
+      "estimate": 7,
+      "spent": 256
+    },
+    {
+      "id": 23,
+      "phase": 4,
+      "title": "Improve the command palette",
+      "description": "Find pages, projects, files, tasks, tools, settings, commands.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        3
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "CommandPalette.tsx exists.",
+      "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
+      "estimate": 5,
+      "spent": 112
+    },
+    {
+      "id": 24,
+      "phase": 4,
+      "title": "Upgrade AI Chat",
+      "description": "Layout, code, tool steps, streaming, attachments, stop, regenerate.",
+      "priority": "Critical",
+      "category": "Interface",
+      "depends": [
+        5,
+        14
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Show understood, tool, permission, result, verification.",
+      "verification": "Tool steps in words (seen: \"Looking through your files\"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.",
+      "estimate": 4,
+      "spent": 291
+    },
+    {
+      "id": 25,
+      "phase": 4,
+      "title": "Upgrade Voice",
+      "description": "Microphone, recognition, speech, devices, audio activity.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Input and output stay separate states.",
+      "verification": "2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.",
+      "estimate": 30,
+      "spent": 69
+    },
+    {
+      "id": 26,
+      "phase": 4,
+      "title": "Upgrade Memory",
+      "description": "Browse, search, sources, manage.",
+      "priority": "Medium",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.",
+      "estimate": 20,
+      "spent": 96
+    },
+    {
+      "id": 27,
+      "phase": 4,
+      "title": "Upgrade Files",
+      "description": "Browse, search, view, open, processing state.",
+      "priority": "Medium",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.",
+      "estimate": 20,
+      "spent": 67
+    },
+    {
+      "id": 28,
+      "phase": 4,
+      "title": "Upgrade Browser",
+      "description": "Sessions, navigation, page information.",
+      "priority": "Medium",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Security limits unchanged.",
+      "verification": "2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.",
+      "estimate": 20,
+      "spent": 29
+    },
+    {
+      "id": 29,
+      "phase": 4,
+      "title": "Upgrade the Code workspace",
+      "description": "Project, files, terminal output, builds, tests, git, health.",
+      "priority": "Critical",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "inspect_project (on a branch) feeds the project panel.",
+      "verification": "2026-12-29: inspect_project is merged and released and feeds the project panel.",
+      "estimate": 45,
+      "spent": 119
+    },
+    {
+      "id": 30,
+      "phase": 4,
+      "title": "Upgrade Tools",
+      "description": "Description, availability, permission, history, errors.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.",
+      "estimate": 20,
+      "spent": 14
+    },
+    {
+      "id": 31,
+      "phase": 4,
+      "title": "Upgrade Automation",
+      "description": "Schedules, history, enable, retry.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.",
+      "estimate": 25,
+      "spent": 83
+    },
+    {
+      "id": 32,
+      "phase": 4,
+      "title": "Unreal Engine panel",
+      "description": "Connection, project, selection, results; read-only marked.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "Bridge app side is on a branch; never run in an editor.",
+      "verification": "2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.",
+      "estimate": 35,
+      "spent": 93
+    },
+    {
+      "id": 33,
+      "phase": 4,
+      "title": "Upgrade Business",
+      "description": "Layout and usability of what exists.",
+      "priority": "Low",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.",
+      "estimate": 15,
+      "spent": 289
+    },
+    {
+      "id": 34,
+      "phase": 4,
+      "title": "Upgrade Growth",
+      "description": "Layout and usability of what exists.",
+      "priority": "Low",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.",
+      "estimate": 15
+    },
+    {
+      "id": 35,
+      "phase": 4,
+      "title": "Upgrade Music video",
+      "description": "Layout and usability of what exists.",
+      "priority": "Low",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.",
+      "estimate": 15,
+      "spent": 25
+    },
+    {
+      "id": 36,
+      "phase": 4,
+      "title": "Upgrade System and Network",
+      "description": "Detail pages for hardware and connections.",
+      "priority": "Medium",
+      "category": "Interface",
+      "depends": [
+        5,
+        15
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.",
+      "estimate": 20,
+      "spent": 82
+    },
+    {
+      "id": 37,
+      "phase": 4,
+      "title": "Upgrade Settings and Permissions",
+      "description": "Machine access, levels and pending approvals made plain.",
+      "priority": "Critical",
+      "category": "Interface",
+      "depends": [
+        5
+      ],
+      "acceptance": "Every control does something real; loading and error states; permissions respected",
+      "testing": "web lint, typecheck and web tests; a picture of it running",
+      "status": "Testing",
+      "notes": "No rule is loosened.",
+      "verification": "2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.",
+      "estimate": 35
+    },
+    {
+      "id": 38,
+      "phase": 5,
+      "title": "Unified component styling",
+      "description": "One style for panels, buttons, inputs, status, dialogs.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        5
+      ],
+      "acceptance": "No page restyles a shared part",
+      "testing": "Screens of every page",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.",
+      "estimate": 30,
+      "spent": 97
+    },
+    {
+      "id": 39,
+      "phase": 5,
+      "title": "Responsive layouts",
+      "description": "Full HD, 1440p, 4K, small windows.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        12
+      ],
+      "acceptance": "No overlap, clipping or sideways scroll",
+      "testing": "Each size checked",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
+      "estimate": 35,
+      "spent": 235
+    },
+    {
+      "id": 40,
+      "phase": 5,
+      "title": "Dashboard customization",
+      "description": "Move, hide, restore, resize, remembered.",
+      "priority": "Medium",
+      "category": "Design",
+      "depends": [
+        12
+      ],
+      "acceptance": "Preferences survive a restart",
+      "testing": "home-layout tests",
+      "status": "Testing",
+      "notes": "Move, pin, hide and expand exist; free resizing does not.",
+      "verification": "2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).",
+      "estimate": 20,
+      "spent": 92
+    },
+    {
+      "id": 41,
+      "phase": 5,
+      "title": "Accessibility",
+      "description": "Keyboard, contrast, labels, reduced motion.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        31
+      ],
+      "acceptance": "No regression against what exists",
+      "testing": "contrast, focus and dialog tests",
+      "status": "Testing",
+      "notes": "An accessibility pass was merged earlier (PR #147).",
+      "verification": "2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).",
+      "estimate": 30,
+      "spent": 51
+    },
+    {
+      "id": 42,
+      "phase": 5,
+      "title": "Interaction feedback",
+      "description": "Every action shows that it happened.",
+      "priority": "Medium",
+      "category": "Design",
+      "depends": [
+        31
+      ],
+      "acceptance": "No silent buttons",
+      "testing": "Manual pass",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.",
+      "estimate": 20,
+      "spent": 54
+    },
+    {
+      "id": 43,
+      "phase": 5,
+      "title": "Loading and error states",
+      "description": "Consistent on every page.",
+      "priority": "High",
+      "category": "Design",
+      "depends": [
+        31
+      ],
+      "acceptance": "No blank or stuck page",
+      "testing": "Tests with the API down",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.",
+      "estimate": 30,
+      "spent": 370
+    },
+    {
+      "id": 44,
+      "phase": 6,
+      "title": "Optimize animations",
+      "description": "Pause when hidden; reduce when busy.",
+      "priority": "High",
+      "category": "Performance",
+      "depends": [
+        6,
+        13
+      ],
+      "acceptance": "Idle cost lower or equal to today",
+      "testing": "motion-budget tests and measurement",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.",
+      "estimate": 20
+    },
+    {
+      "id": 45,
+      "phase": 6,
+      "title": "Optimize telemetry updates",
+      "description": "No repeated polling.",
+      "priority": "Medium",
+      "category": "Performance",
+      "depends": [
+        6,
+        15
+      ],
+      "acceptance": "One source feeds every panel",
+      "testing": "Request count measured",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.",
+      "estimate": 15
+    },
+    {
+      "id": 46,
+      "phase": 6,
+      "title": "Reduce rendering",
+      "description": "Panels redraw only when their data changes.",
+      "priority": "Medium",
+      "category": "Performance",
+      "depends": [
+        6
+      ],
+      "acceptance": "Fewer redraws when idle",
+      "testing": "Profiler",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.",
+      "estimate": 20
+    },
+    {
+      "id": 47,
+      "phase": 6,
+      "title": "Memory efficiency",
+      "description": "No growth over a long session.",
+      "priority": "Medium",
+      "category": "Performance",
+      "depends": [
+        6
+      ],
+      "acceptance": "Flat memory over an hour",
+      "testing": "Measured",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).",
+      "estimate": 20,
+      "spent": 9
+    },
+    {
+      "id": 48,
+      "phase": 6,
+      "title": "Performance under AI load",
+      "description": "The screen stays usable while a model works.",
+      "priority": "High",
+      "category": "Performance",
+      "depends": [
+        44
+      ],
+      "acceptance": "Responsive during generation",
+      "testing": "Real model run",
+      "status": "Testing",
+      "notes": "Started 2026-12-28: you said to start the blocked tasks.",
+      "verification": "2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.",
+      "estimate": 20,
+      "spent": 3330
+    },
+    {
+      "id": 49,
+      "phase": 7,
+      "title": "Verify: TypeScript checks",
+      "description": "TypeScript checks verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Typecheck clean",
+      "testing": "Run it and keep the result",
+      "status": "Completed",
+      "notes": "",
+      "verification": "2026-12-28: type checks passed in the full local run.",
+      "estimate": 5
+    },
+    {
+      "id": 50,
+      "phase": 7,
+      "title": "Verify: Existing automated tests",
+      "description": "Existing automated tests verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "All suites pass",
+      "testing": "Run it and keep the result",
+      "status": "Completed",
+      "notes": "",
+      "verification": "2026-12-28: every existing test passed in the full local run (0 failures).",
+      "estimate": 10
+    },
+    {
+      "id": 51,
+      "phase": 7,
+      "title": "Verify: Add UI tests",
+      "description": "Add UI tests verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "New logic covered",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.",
+      "estimate": 30
+    },
+    {
+      "id": 52,
+      "phase": 7,
+      "title": "Verify: Startup and shutdown",
+      "description": "Startup and shutdown verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "No processes left behind",
+      "testing": "Run it and keep the result",
+      "status": "Completed",
+      "notes": "",
+      "verification": "2026-12-28: GitHub's packaged check on the merged version (30ba7cc): the built app starts its service and web server, clears the startup checks, and closing the window stops both. Same again after installing the Setup over 0.1.19.",
+      "estimate": 15
+    },
+    {
+      "id": 53,
+      "phase": 7,
+      "title": "Verify: All navigation routes",
+      "description": "All navigation routes verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Each page opens",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: all 18 pages opened and walked in the preview.",
+      "estimate": 15
+    },
+    {
+      "id": 54,
+      "phase": 7,
+      "title": "Verify: Real telemetry",
+      "description": "Real telemetry verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Readings match Windows",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.",
+      "estimate": 10
+    },
+    {
+      "id": 55,
+      "phase": 7,
+      "title": "Verify: Tool execution visibility",
+      "description": "Tool execution visibility verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "A real run shows each step",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: tool runs seen in Live activity with their outcome.",
+      "estimate": 10
+    },
+    {
+      "id": 56,
+      "phase": 7,
+      "title": "Verify: Voice states",
+      "description": "Voice states verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Each state seen",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "The real-microphone part needs your OK.",
+      "verification": "2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.",
+      "estimate": 15
+    },
+    {
+      "id": 57,
+      "phase": 7,
+      "title": "Verify: Permission controls",
+      "description": "Permission controls verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "No restricted action runs without approval",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.",
+      "estimate": 15
+    },
+    {
+      "id": 58,
+      "phase": 7,
+      "title": "Verify: Unreal integration",
+      "description": "Unreal integration verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Inspection answers from a real editor",
+      "testing": "Run it and keep the result",
+      "status": "Completed",
+      "notes": "Started 2026-12-28: you said to start the blocked tasks.",
+      "verification": "2026-12-28: end to end on a throwaway project (real editor, real model, real plugin). Level actors answered. Selection, large levels and your own project were not tried.",
+      "estimate": 40,
+      "spent": 307
+    },
+    {
+      "id": 59,
+      "phase": 7,
+      "title": "Verify: Responsive layouts",
+      "description": "Responsive layouts verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "All sizes pass",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.",
+      "estimate": 15
+    },
+    {
+      "id": 60,
+      "phase": 7,
+      "title": "Verify: Full regression",
+      "description": "Full regression verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Build, lint, typecheck, tests, packaged check",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.",
+      "estimate": 20
+    },
+    {
+      "id": 61,
+      "phase": 7,
+      "title": "Verify: Final screenshots",
+      "description": "Final screenshots verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Before and after of each screen",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "Your three reference screenshots did not arrive.",
+      "verification": "2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.",
+      "estimate": 15
+    },
+    {
+      "id": 62,
+      "phase": 7,
+      "title": "Verify: Record verified results",
+      "description": "Record verified results verified on the finished overhaul.",
+      "priority": "High",
+      "category": "Verification",
+      "depends": [],
+      "acceptance": "Board matches what was proved",
+      "testing": "Run it and keep the result",
+      "status": "Testing",
+      "notes": "",
+      "verification": "2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.",
+      "estimate": 10
+    },
+    {
+      "id": 63,
+      "phase": 1,
+      "title": "Upgrade the Work Board: live stopwatch and time estimates",
+      "description": "A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.",
+      "priority": "High",
+      "category": "Work Board",
+      "depends": [
+        2
+      ],
+      "acceptance": "Clocks tick on the open page; nothing ticks when nothing is being worked on",
+      "testing": "Start and stop on a copy of the board; a look at the live page",
+      "status": "Completed",
+      "notes": "",
+      "verification": "Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.",
+      "estimate": 20,
+      "spent": 335
+    },
+    {
+      "id": 64,
+      "phase": 1,
+      "title": "Work Board: show your Claude plan limits for the week and month",
+      "description": "Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.",
+      "priority": "High",
+      "category": "Work Board",
+      "depends": [
+        63
+      ],
+      "acceptance": "Shows what the app reports, with when it was read; nothing about the account is committed",
+      "testing": "A look at the live page; a check of what git would commit",
+      "status": "Completed",
+      "notes": "",
+      "verification": "Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.",
+      "estimate": 10,
+      "spent": 13
+    },
+    {
+      "id": 65,
+      "phase": 4,
+      "title": "One super simple chat box",
+      "description": "Owner's request: only one chat box section, made super simple.",
+      "priority": "High",
+      "category": "Interface",
+      "depends": [],
+      "acceptance": "One box to type in; the chat page is one column",
+      "testing": "web typecheck and tests; a picture of it running",
+      "status": "Testing",
+      "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon."
+    },
+    {
+      "id": 66,
+      "phase": 4,
+      "title": "Picture, sound and video previews show in a real browser",
+      "description": "Previews were blocked by the browser since 0.1.5.",
+      "priority": "",
+      "category": "",
+      "depends": [],
+      "acceptance": "A made video plays and its pictures load.",
+      "testing": "Real browser at 127.0.0.1, fresh build.",
+      "status": "Testing",
+      "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app."
+    },
+    {
+      "id": 67,
+      "phase": 8,
+      "title": "Release 0.1.23: a request for work is not answered with the tool list",
+      "description": "A reply that ran nothing may not say work was done.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Published as a required update.",
+      "testing": "Full local run, both GitHub checks, anonymous download check.",
+      "status": "Completed",
+      "verification": "Published 2026-12-29 as a required update. Anonymous download: the app's feed shows v0.1.23; installer size and checksum match.",
+      "notes": "The start-up check failed once on a 2-second limit in the test itself and was re-run.",
+      "estimate": 30
+    },
+    {
+      "id": 68,
+      "phase": 8,
+      "title": "Asked to make a script, bot, extension or mod, it writes the files",
+      "description": "Recognises make requests and writes code into a new folder.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "A plain request leaves files in the workspace.",
+      "testing": "make-requests tests; then the real model.",
+      "status": "Completed",
+      "verification": "2026-12-29, real model on an isolated copy: 'make me a snake game' built a page that answered; the script request wrote rename_png.py."
+    },
+    {
+      "id": 69,
+      "phase": 8,
+      "title": "It finds files and folders by name",
+      "description": "Search looked only inside files; 'where is my ...' was answered without looking.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "BP_Kat and the CatfightUE folder are found.",
+      "testing": "find-files tests; then the real model.",
+      "status": "Completed",
+      "verification": "2026-12-29 on qwen3-4b, isolated copy: 'where is BP_Kat' found the file in 7 s; 'find the CatfightUE folder' found it in 4 s."
+    },
+    {
+      "id": 70,
+      "phase": 8,
+      "title": "'Start working on my game' is answered from the project's folders",
+      "description": "It promised work and opened nothing.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Lists what is there and asks for one change.",
+      "testing": "history-replays tests; then the running service.",
+      "status": "Completed",
+      "verification": "2026-12-29, isolated copy: the owner's sentence listed CatfightUE and catfight-game."
+    },
+    {
+      "id": 71,
+      "phase": 8,
+      "title": "Asking for a run-down gets the app's own list",
+      "description": "The model made one up, with a fake phone number.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "The real list is shown.",
+      "testing": "history-replays tests; then the running service.",
+      "status": "Completed",
+      "verification": "2026-12-29, isolated copy: the owner's wording gave the built-in list."
+    },
+    {
+      "id": 72,
+      "phase": 8,
+      "title": "A brief too long to read at once is kept, with a way on",
+      "description": "A very long paste must not end in a template or be lost.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Saved in the workspace and the reply says how to go through it.",
+      "testing": "history-replays test with a stand-in engine; then the real model.",
+      "status": "Testing",
+      "verification": "Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix."
+    },
+    {
+      "id": 73,
+      "phase": 8,
+      "title": "Underscores in names are not turned into italics",
+      "description": "search_memory showed as searchmemory.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Names show as typed.",
+      "testing": "Shared package tests (330 pass).",
+      "status": "Completed",
+      "verification": "Shared package tests: 330 passed."
+    },
+    {
+      "id": 74,
+      "phase": 8,
+      "title": "A script request writes the script instead of asking what the app should do",
+      "description": "Found on the real model 2026-12-29: qwen2.5-coder answered 'What should the app do?' and wrote nothing.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "The same sentence leaves a script file.",
+      "testing": "Replay on the real model.",
+      "status": "Completed",
+      "verification": "Real model: the same sentence wrote python-script/rename_png.py; run on two png files it renamed them 01_ and 02_.",
+      "estimate": 25
+    },
+    {
+      "id": 75,
+      "phase": 8,
+      "title": "Try every fix on the owner's real model",
+      "description": "The sentences from the owner's history, sent to an isolated copy.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Each one does what was asked, or says plainly what it cannot do.",
+      "testing": "Isolated service, real engine, throwaway workspace.",
+      "status": "Completed",
+      "verification": "Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).",
+      "estimate": 40,
+      "spent": 2066
+    },
+    {
+      "id": 76,
+      "phase": 8,
+      "title": "Release 0.1.24 to every copy",
+      "description": "Required update with the make, find and history fixes. Approved by the owner 2026-12-29.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [
+        67,
+        74,
+        75
+      ],
+      "acceptance": "Published and downloadable.",
+      "testing": "Full local run, both GitHub checks, anonymous download check.",
+      "status": "Completed",
+      "verification": "Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.",
+      "estimate": 55,
+      "spent": 73,
+      "notes": ""
+    },
+    {
+      "id": 77,
+      "phase": 9,
+      "title": "Project made buildable: brief saved, missing content added",
+      "description": "Git history started; template character, input and level packs restored.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [],
+      "acceptance": "The project compiles and loses nothing.",
+      "testing": "Git commits in CatfightUE; compile.",
+      "status": "Completed",
+      "verification": "Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29."
+    },
+    {
+      "id": 78,
+      "phase": 9,
+      "title": "Fighter, camera, opponent, block, dodge and controller code",
+      "description": "C++ for the first playable round.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [],
+      "acceptance": "A round can be played with a controller.",
+      "testing": "Compiled; the automated match test is task 80.",
+      "status": "Completed",
+      "verification": "The compiled fighter code ran in the match test, which passed."
+    },
+    {
+      "id": 79,
+      "phase": 9,
+      "title": "Nightclub arena and Kat's fighter",
+      "description": "Editor script makes the Blueprints and the arena.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [],
+      "acceptance": "The arena opens with both fighters in it.",
+      "testing": "Headless editor run.",
+      "status": "Completed",
+      "verification": "Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.",
+      "estimate": 60,
+      "notes": "Not yet seen rendered; that is the screenshot task (81).",
+      "spent": 629
+    },
+    {
+      "id": 80,
+      "phase": 9,
+      "title": "Automated match test",
+      "description": "Simulated controller input plays a round.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [
+        79
+      ],
+      "acceptance": "The test passes.",
+      "testing": "Headless, no graphics card.",
+      "status": "Completed",
+      "verification": "Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.",
+      "estimate": 30
+    },
+    {
+      "id": 81,
+      "phase": 9,
+      "title": "Real screenshot from Unreal",
+      "description": "A picture of the arena as it runs.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [
+        80
+      ],
+      "acceptance": "Screenshot shown to the owner.",
+      "testing": "Graphics-card run.",
+      "status": "Completed",
+      "verification": "Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.",
+      "spent": 254
+    },
+    {
+      "id": 82,
+      "phase": 8,
+      "title": "The local model cannot write a multi-part game change (the CATFIGHT pause)",
+      "description": "On this card the model reads about 13,000 words-worth at once and runs out while rewriting a game file.",
+      "priority": "High",
+      "category": "Assistant",
+      "depends": [],
+      "acceptance": "Escape pauses and resumes the fight, with a test.",
+      "testing": "The owner's sentence on the real model.",
+      "status": "Backlog",
+      "verification": "",
+      "notes": "The app is honest about it in 0.1.24; it does not fix it."
+    },
+    {
+      "id": 83,
+      "phase": 10,
+      "title": "Update the website version on Nexus Forge",
+      "description": "Owner's request, 2026-12-29.",
+      "priority": "Low",
+      "category": "Website",
+      "depends": [],
+      "acceptance": "nfgcord.com shows what the owner expects.",
+      "testing": "Look at the live site.",
+      "status": "Backlog",
+      "verification": "",
+      "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
+    },
+    {
+      "id": 84,
+      "phase": 9,
+      "title": "CATFIGHT: pause the match",
+      "description": "Start on the Xbox controller, Escape or P on the keyboard.",
+      "priority": "Medium",
+      "category": "Game",
+      "depends": [
+        80
+      ],
+      "acceptance": "The match freezes and carries on; nothing stays held afterwards.",
+      "testing": "Headless match test beside the game, no graphics card.",
+      "status": "Completed",
+      "verification": "Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.",
+      "estimate": 20,
+      "spent": 1442
+    },
+    {
+      "id": 85,
+      "phase": 9,
+      "title": "CATFIGHT: dress the arena",
+      "description": "Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [
+        81
+      ],
+      "acceptance": "Seen in a real picture from Unreal.",
+      "testing": "Headless match test, then the game window.",
+      "status": "Completed",
+      "verification": "Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.",
+      "estimate": 30,
+      "spent": 982
+    },
+    {
+      "id": 86,
+      "phase": 9,
+      "title": "CATFIGHT: health bars and round score",
+      "description": "Faces, health bars, round score, K.O. and a pause screen using your art.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [
+        84
+      ],
+      "acceptance": "Bars follow health and the score follows knockouts.",
+      "testing": "Headless match test, then the game window.",
+      "status": "Completed",
+      "verification": "Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.",
+      "estimate": 20
+    },
+    {
+      "id": 87,
+      "phase": 9,
+      "title": "CATFIGHT: use your pictures in the game",
+      "description": "Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.",
+      "priority": "High",
+      "category": "Game",
+      "depends": [
+        81
+      ],
+      "acceptance": "Seen in a real picture from Unreal.",
+      "testing": "Headless match test, then the game window.",
+      "status": "Completed",
+      "verification": "The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.",
+      "estimate": 20
+    },
+    {
+      "phase": 9,
+      "priority": "High",
+      "category": "Game",
+      "testing": "Headless match test, then the game window.",
+      "id": 88,
+      "title": "CATFIGHT: a ready-fight countdown",
+      "description": "The rival attacks while the game is still settling in, so a player can start a match already hurt.",
+      "depends": [
+        86
+      ],
+      "acceptance": "Nobody can be hit before FIGHT shows.",
+      "status": "Completed",
+      "verification": "Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.",
+      "estimate": 10,
+      "spent": 722
+    },
+    {
+      "phase": 9,
+      "category": "Game",
+      "testing": "Headless match test, then the game window.",
+      "priority": "High",
+      "id": 89,
+      "title": "CATFIGHT: title screen, menus and best of 3",
+      "description": "Title with your art, round timer, winner screen, rematch, pause menu.",
+      "acceptance": "A whole match can be played and replayed.",
+      "estimate": 15,
+      "depends": [
+        86
+      ],
+      "status": "Completed",
+      "verification": "The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built."
+    },
+    {
+      "phase": 9,
+      "category": "Game",
+      "testing": "Headless match test, then the game window.",
+      "priority": "High",
+      "id": 90,
+      "title": "CATFIGHT: fighting-game screen and impact",
+      "description": "New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.",
+      "acceptance": "Seen in real pictures from Unreal.",
+      "estimate": 10,
+      "depends": [
+        86
+      ],
+      "status": "Completed",
+      "verification": "New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture."
+    },
+    {
+      "phase": 9,
+      "category": "Game",
+      "testing": "Headless match test, then the game window.",
+      "priority": "High",
+      "id": 91,
+      "title": "CATFIGHT: music, hit sounds and announcer",
+      "description": "Made on this PC; no downloads or keys.",
+      "acceptance": "Sounds are in the game.",
+      "estimate": 8,
+      "depends": [
+        86
+      ],
+      "status": "Completed",
+      "verification": "20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test."
+    },
+    {
+      "phase": 9,
+      "category": "Game",
+      "testing": "Headless match test, then the game window.",
+      "priority": "High",
+      "id": 92,
+      "title": "CATFIGHT: crowd and lighting",
+      "description": "Spectators behind the ring, screens clear of the bars.",
+      "acceptance": "Seen in real pictures from Unreal.",
+      "estimate": 7,
+      "depends": [
+        86
+      ],
+      "status": "Completed",
+      "verification": "37 spectators behind the ring, seen in real pictures from four sides."
+    },
+    {
+      "id": 93,
+      "phase": 9,
+      "title": "AETHQORIN: build, test and open an Unreal game",
+      "description": "Ask the app to build your game, run its checks or open it, and get a true result back.",
+      "priority": "High",
+      "category": "App",
+      "depends": [
+        88
+      ],
+      "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
+      "testing": "npm test, then a real run.",
+      "status": "In Progress",
+      "verification": "Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.",
+      "estimate": 60,
+      "spent": 3560
+    },
+    {
+      "id": 94,
+      "phase": 9,
+      "title": "AETHQORIN: change game settings by asking",
+      "description": "Round time, rounds to win and health kept in one settings file the app can edit.",
+      "priority": "High",
+      "category": "App",
+      "depends": [
+        88
+      ],
+      "acceptance": "A number changed from chat shows up in the game.",
+      "testing": "npm test, then a real run.",
+      "status": "Testing",
+      "verification": "2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.",
+      "estimate": 30,
+      "spent": 429
+    },
+    {
+      "id": 95,
+      "phase": 9,
+      "title": "A scheduled run could run a project's code with nobody watching",
+      "description": "With machine access on, a scheduled 'run the tests' or 'build <game>' ran.",
+      "priority": "Critical",
+      "category": "App",
+      "depends": [],
+      "acceptance": "A scheduled run is refused and says why.",
+      "testing": "tests/scheduled-runs-run-no-code.test.ts",
+      "status": "Testing",
+      "verification": "2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled \"Check the build\" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.",
+      "estimate": 15,
+      "spent": 83
+    },
+    {
+      "id": 96,
+      "phase": 9,
+      "title": "Everyday questions about game settings were not understood",
+      "description": "Found in a real-model try: \"what can I change in my game settings?\" was answered from memory. \"What can you do\" still said it does not run or test anything.",
+      "priority": "Medium",
+      "category": "App",
+      "depends": [
+        94
+      ],
+      "acceptance": "Those wordings are answered from the settings file, and the list says what it can do with Unreal games.",
+      "testing": "tests/game-settings.test.ts",
+      "status": "Testing",
+      "verification": "2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.",
+      "estimate": 15
+    },
+    {
+      "id": 97,
+      "phase": 9,
+      "title": "Try making a game and a website on the real model",
+      "description": "The run with OBS open stopped itself at 1.3 GB of spare memory after the first half. The second half was not sent.",
+      "priority": "High",
+      "category": "App",
+      "depends": [],
+      "acceptance": "The messages in the second batch give working results on the real model.",
+      "testing": "Real-model run of the second batch.",
+      "status": "Blocked",
+      "verification": "2026-12-30: needs about 6 GB of spare memory; 7.3 GB free with OBS open leaves too little margin.",
+      "estimate": 20
+    }
+  ],
+  "knownIssues": [
+    "The three reference screenshots were not in the message.",
+    "D:\\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.",
+    "No CPU temperature or disk activity reading yet.",
+    "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
+    "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\"."
+  ],
+  "earlier": [
+    {
+      "title": "Your decision: the app will NOT start itself at Windows sign-in",
+      "status": "Completed",
+      "notes": ""
+    },
+    {
+      "title": "Voice, game development, project notes, Projects screen merged (#255, #256)",
+      "status": "Completed",
+      "notes": ""
+    },
+    {
+      "title": "Package a project into a checked zip merged (#257)",
+      "status": "Completed",
+      "notes": "read back by Python zipfile and Windows Expand-Archive"
+    },
+    {
+      "title": "Godot 4.3 downloaded and checked",
+      "status": "Completed",
+      "notes": "57.4 MB, SHA-512 matches; the game scaffold opened, ran 120 frames, no errors; a broken copy was reported, so the check means something"
+    },
+    {
+      "title": "git push tool built: held for a yes, never forced, never touches a password",
+      "status": "Completed",
+      "notes": "10 tests on real repositories with a bare repo as the remote"
+    },
+    {
+      "title": "Privacy and AI texts now name a push (version 2026-12-11, fingerprints re-pinned)",
+      "status": "Completed",
+      "notes": ""
+    },
+    {
+      "title": "Local checks on the push branch: build, lint, typecheck, bundle pass",
+      "status": "Completed",
+      "notes": "web 447, shared 329, desktop 75, api 3216 of 3217 - the one failure was an old date test (Christmas has passed); fixed"
+    },
+    {
+      "title": "Live app running (isolated, your installed app untouched)",
+      "status": "Completed",
+      "notes": "API port 4414, web port 3214; the API first failed to start because I used the wrong entry file, found and fixed"
+    },
+    {
+      "title": "Live app shown: Tools screen has Push (Reaches outside, Asks first), 82 tools",
+      "status": "Completed",
+      "notes": "Found and fixed: the Push card said \"works in the workspace\" - now says it needs the internet (test added)"
+    },
+    {
+      "title": "Privacy text shown live: section 4 lists \"Pushing commits\", version 2026-12-11",
+      "status": "Completed",
+      "notes": ""
+    },
+    {
+      "title": "Full local check passed on the final commit; branch pushed; pull request #258 opened",
+      "status": "Completed",
+      "notes": "build, lint, typecheck, all four test suites, bundle and bundle check all exit 0, on the exact tree that was pushed"
+    },
+    {
+      "title": "#258 (git push tool) merged after verify and packaged passed",
+      "status": "Completed",
+      "notes": "merge commit 6d29826"
+    },
+    {
+      "title": "Release 0.1.19: version, release note, release PR, tag, publish",
+      "status": "Completed",
+      "notes": "Published 2026-12-28 and marked Latest: installer, portable, block map, checksums and the update file."
+    },
+    {
+      "title": "Real-model test: a request for every module and model kind",
+      "status": "Completed",
+      "notes": "2026-12-28: 21 requests, 17 passed first time. Fixed and passed on retest: project note went to general memory; \"turn this into an audio file: ...\" never offered the voice tool; writing out a recording failed when the model added a save folder nobody asked for. The fourth was my own check being too strict (list files answered correctly). Also found and fixed a 37 s freeze of the whole service.",
+      "estimate": 30
+    },
+    {
+      "title": "Engine: stays the app's own, not Ollama",
+      "status": "Completed",
+      "notes": "You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys."
+    },
+    {
+      "title": "Audit D:\\trhai-integration against master",
+      "status": "Completed",
+      "notes": "found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes"
+    },
+    {
+      "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
+      "status": "Testing",
+      "notes": "2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.",
+      "estimate": 60
+    },
+    {
+      "title": "2. Tool registry audit: every tool has handler, schema, permission, tests, log",
+      "status": "Completed",
+      "notes": "83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed."
+    },
+    {
+      "title": "3. Permissions and machine access checked against your levels",
+      "status": "Completed",
+      "notes": "2 real holes found and fixed: a \"yes, but change X\" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed."
+    },
+    {
+      "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
+      "status": "Backlog",
+      "notes": "next: use the detector to build and test YOUR existing projects",
+      "estimate": 60
+    },
+    {
+      "title": "5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL)",
+      "status": "Completed",
+      "notes": "new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed."
+    },
+    {
+      "title": "6. Unreal read-only inspection bridge",
+      "status": "Completed",
+      "notes": "Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.",
+      "estimate": 20
+    },
+    {
+      "title": "7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor)",
+      "status": "Completed",
+      "notes": "2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.",
+      "estimate": 20
+    },
+    {
+      "title": "8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview",
+      "status": "Backlog",
+      "notes": "Separate permission from inspection. Only after 6 and 7 are verified.",
+      "estimate": 180
+    },
+    {
+      "title": "9. Real-time execution view with stop, pause, resume and inspect",
+      "status": "Backlog",
+      "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.",
+      "estimate": 90
+    },
+    {
+      "title": "10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB)",
+      "status": "In Progress",
+      "notes": "Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.",
+      "estimate": 45
+    },
+    {
+      "title": "11. One master tracker with the six statuses and a session-end note",
+      "status": "Backlog",
+      "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.",
+      "estimate": 10
+    },
+    {
+      "title": "12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta",
+      "status": "Backlog",
+      "notes": "Voice has never been tried on a real microphone (needs your OK).",
+      "estimate": 120
+    }
+  ]
 }
