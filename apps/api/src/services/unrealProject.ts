@@ -40,11 +40,15 @@ export type GameProcess = { pid: number | undefined; exited: () => boolean; stop
 
 const keptOutput = 400_000;
 
-const realRunner: UnrealRunner = {
+// The arguments are quoted here, as Unreal and cmd want them, so Node must not quote again - and
+// then it does not quote the program either, which under "Program Files" would split in two.
+const asWritten = (program: string) => ({ windowsVerbatimArguments: true, argv0: `"${program}"` });
+
+export const realUnrealRunner: UnrealRunner = {
   run(program, args, { cwd, timeoutMs }) {
     return new Promise((resolve) => {
       const child = spawn(program, args, {
-        cwd, env: childEnvironment(), windowsHide: true, windowsVerbatimArguments: true, stdio: ["ignore", "pipe", "pipe"]
+        cwd, env: childEnvironment(), windowsHide: true, ...asWritten(program), stdio: ["ignore", "pipe", "pipe"]
       });
       // Compilers use every core: below normal, so the PC stays usable (politeProcess.ts).
       lowerPriority(child.pid);
@@ -71,7 +75,7 @@ const realRunner: UnrealRunner = {
   open(program, args, { cwd }) {
     // Its own window, so no windowsHide; its own life, so closing the app does not close the game.
     const child = spawn(program, args, {
-      cwd, env: childEnvironment(), windowsVerbatimArguments: true, stdio: "ignore", detached: true
+      cwd, env: childEnvironment(), ...asWritten(program), stdio: "ignore", detached: true
     });
     let gone = false;
     child.on("error", () => { gone = true; });
@@ -82,12 +86,12 @@ const realRunner: UnrealRunner = {
   }
 };
 
-let runner: UnrealRunner = realRunner;
+let runner: UnrealRunner = realUnrealRunner;
 
 /** Test seam: stand in for Unreal. Returns a function that puts the real one back. */
 export function useUnrealRunner(replacement: UnrealRunner): () => void {
   runner = replacement;
-  return () => { runner = realRunner; games.clear(); };
+  return () => { runner = realUnrealRunner; games.clear(); };
 }
 
 const safeName = /^[A-Za-z0-9_]+$/;
@@ -250,6 +254,10 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
       .filter((line) => /LogAutomationController: Error:|Fatal error/i.test(line))
       .map((line) => line.replace(/^\[[^\]]*\]\[[^\]]*\]/, ""))
       .slice(0, 8);
+    // A test that was started and never finished is the one that hung or crashed: name it.
+    for (const [, name] of text.matchAll(/Test Started\. Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
+      if (!passed.includes(name) && !failed.includes(name)) failed.push(`${name} (started and never finished)`);
+    }
     // Nothing reported is not a pass: say what the engine said instead.
     if (passed.length + failed.length === 0 && errors.length === 0) errors.push(...lastLines(text, 6));
     return { ran: true, built: true, passed, failed, errors, timedOut: result.timedOut };

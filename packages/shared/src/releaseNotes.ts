@@ -81,6 +81,18 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.25",
+    date: "2026-12-30",
+    title: "Build, test and open your Unreal game from chat",
+    required: true,
+    notes: [
+      "Say \"build\" and the folder name of an Unreal project in your workspace, and it compiles the project and runs its automation tests, then says what passed or failed.",
+      "Say \"open my game\" and it builds the project if needed and opens the game in its own window.",
+      "It asks before building, unless machine access is on, and does not start Unreal when less than 6 GB of memory is free.",
+      "It needs Unreal Engine installed on your PC. It does not write new game features by doing this."
+    ]
+  },
+  {
     version: "0.1.24",
     date: "2026-12-29",
     title: "Making and finding things, and honest answers about what changed",

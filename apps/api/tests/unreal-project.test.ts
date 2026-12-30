@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -11,7 +11,7 @@ process.env.ASCEND_WORKSPACE = workspace;
 process.env.TRHAI_UNREAL_ROOT = path.join(workspace, "..", "no-engine");
 process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
 
-const { memoryShortage, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
+const { memoryShortage, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
 const { detectTestCommand, runProjectTests, describeTestRun } = await import("../src/services/testRunner.js");
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
@@ -107,8 +107,23 @@ test("a failed test, a failed build and a locked file are each said for what the
   assert.match(broken.said, /^The build of MyFighter FAILED: the code did not compile[\s\S]*error C2065/);
   assert.equal(broken.runs, 1, "no tests are run on a build that failed");
   assert.match((await say({ code: 6, output: "LINK : fatal error LNK1104: cannot open file 'x.dll'" })).said, /still open/);
+  const hung = await say({ code: 0, output: "" },
+    `${results("Success")}LogAutomationController: Display: Test Started. Name={Stuck} Path={MyFighter.Stuck}\n`);
+  assert.match(hung.said, /^Tests FAILED: 1 passed, 1 failed[\s\S]*MyFighter\.Stuck \(started and never finished\)/);
   // An engine that reported nothing did not pass.
   assert.doesNotMatch((await say({ code: 0, output: "" }, "LogInit: nothing here\n")).said, /passed: the command|All tests passed|built without errors/);
+});
+
+test("a program installed where the path has spaces is started whole, with its quoted arguments", { skip: process.platform !== "win32" }, async () => {
+  // Node itself lives under "Program Files" on most PCs; a copy in a folder with a space makes sure of it here.
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), "trhai-spaces-")), "Program Files");
+  mkdirSync(folder, { recursive: true });
+  const program = path.join(folder, "node.exe");
+  copyFileSync(process.execPath, program);
+  const result = await realUnrealRunner.run(program,
+    ["-e", "\"console.log(JSON.stringify(process.argv.slice(1)))\"", "\"two words\""], { cwd: folder, timeoutMs: 30_000 });
+  assert.equal(result.code, 0, result.output);
+  assert.deepEqual(JSON.parse(result.output), ["two words"]);
 });
 
 test("short of memory, Unreal is not started", () => {
