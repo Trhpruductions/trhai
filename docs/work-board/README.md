@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-20 of 83 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 0 · Blocked: 1 · Testing: 60 · Completed: 20. Updated 2026-12-29.
+22 of 84 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 60 · Completed: 22. Updated 2026-12-29.
 
-Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 4 of 5 | 0 | 0 | 1 |
+| CATFIGHT in Unreal (CatfightUE) | 6 of 6 | 0 | 0 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -891,16 +891,25 @@ Simulated controller input plays a round.
 - Verification: Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.
 - Time: estimated 30 m.
 
-#### 81. Real screenshot from Unreal (Blocked)
+#### 81. Real screenshot from Unreal (Completed)
 
 A picture of the arena as it runs.
 
 - Priority: High. Category: Game. Depends on: 80.
 - Accepted when: Screenshot shown to the owner..
 - Tested by: Graphics-card run..
-- Verification: not yet
-- Time: not estimated.
-- Notes: Owner said yes on 2026-12-30. Waiting for Diablo IV and OBS to close: the graphics card had about 1 GB of 8 free.
+- Verification: Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.
+- Time: not estimated, 4 m counted.
+
+#### 84. CATFIGHT: pause the match (Completed)
+
+Start on the Xbox controller, Escape or P on the keyboard.
+
+- Priority: Medium. Category: Game. Depends on: 80.
+- Accepted when: The match freezes and carries on; nothing stays held afterwards..
+- Tested by: Headless match test beside the game, no graphics card..
+- Verification: Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.
+- Time: estimated 20 m, 24 m counted.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 

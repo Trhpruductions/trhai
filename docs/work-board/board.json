@@ -1355,9 +1355,9 @@
       ],
       "acceptance": "Screenshot shown to the owner.",
       "testing": "Graphics-card run.",
-      "status": "Blocked",
-      "verification": "",
-      "notes": "Owner said yes on 2026-12-30. Waiting for Diablo IV and OBS to close: the graphics card had about 1 GB of 8 free."
+      "status": "Completed",
+      "verification": "Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.",
+      "spent": 254
     },
     {
       "id": 82,
@@ -1386,6 +1386,23 @@
       "status": "Backlog",
       "verification": "",
       "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
+    },
+    {
+      "id": 84,
+      "phase": 9,
+      "title": "CATFIGHT: pause the match",
+      "description": "Start on the Xbox controller, Escape or P on the keyboard.",
+      "priority": "Medium",
+      "category": "Game",
+      "depends": [
+        80
+      ],
+      "acceptance": "The match freezes and carries on; nothing stays held afterwards.",
+      "testing": "Headless match test beside the game, no graphics card.",
+      "status": "Completed",
+      "verification": "Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.",
+      "estimate": 20,
+      "spent": 1442
     }
   ],
   "knownIssues": [
