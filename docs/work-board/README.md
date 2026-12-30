@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-25 of 88 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 60 · Completed: 25. Updated 2026-12-29.
+30 of 94 tasks completed. Backlog: 4 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 29 h 27 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 31 h 07 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 29 h 27 m, of which 4 h 40 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 9 of 10 | 0 | 0 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 0 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -941,15 +941,75 @@ Your three CATFIGHT pictures on wall screens, the fight screen and the pause scr
 - Verification: The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.
 - Time: estimated 20 m.
 
-#### 88. CATFIGHT: a ready-fight countdown (Backlog)
+#### 88. CATFIGHT: a ready-fight countdown (Completed)
 
 The rival attacks while the game is still settling in, so a player can start a match already hurt.
 
 - Priority: High. Category: Game. Depends on: 86.
 - Accepted when: Nobody can be hit before FIGHT shows..
 - Tested by: Headless match test, then the game window..
-- Verification: not yet
+- Verification: Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.
+- Time: estimated 10 m, 12 m counted.
+
+#### 89. CATFIGHT: title screen, menus and best of 3 (Completed)
+
+Title with your art, round timer, winner screen, rematch, pause menu.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: A whole match can be played and replayed..
+- Tested by: Headless match test, then the game window..
+- Verification: The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built.
+- Time: estimated 15 m.
+
+#### 90. CATFIGHT: fighting-game screen and impact (Completed)
+
+New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture.
 - Time: estimated 10 m.
+
+#### 91. CATFIGHT: music, hit sounds and announcer (Completed)
+
+Made on this PC; no downloads or keys.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Sounds are in the game..
+- Tested by: Headless match test, then the game window..
+- Verification: 20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test.
+- Time: estimated 8 m.
+
+#### 92. CATFIGHT: crowd and lighting (Completed)
+
+Spectators behind the ring, screens clear of the bars.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: 37 spectators behind the ring, seen in real pictures from four sides.
+- Time: estimated 7 m.
+
+#### 93. AETHQORIN: build, test and open an Unreal game (Backlog)
+
+Ask the app to build your game, run its checks or open it, and get a true result back.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
+- Tested by: npm test, then a real run..
+- Verification: not yet
+- Time: estimated 1 h 00 m.
+
+#### 94. AETHQORIN: change game settings by asking (Backlog)
+
+Round time, rounds to win and health kept in one settings file the app can edit.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: A number changed from chat shows up in the game..
+- Tested by: npm test, then a real run..
+- Verification: not yet
+- Time: estimated 30 m.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 

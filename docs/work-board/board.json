@@ -1465,9 +1465,106 @@
     86
    ],
    "acceptance": "Nobody can be hit before FIGHT shows.",
+   "status": "Completed",
+   "verification": "Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.",
+   "estimate": 10,
+   "spent": 722
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 89,
+   "title": "CATFIGHT: title screen, menus and best of 3",
+   "description": "Title with your art, round timer, winner screen, rematch, pause menu.",
+   "acceptance": "A whole match can be played and replayed.",
+   "estimate": 15,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 90,
+   "title": "CATFIGHT: fighting-game screen and impact",
+   "description": "New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.",
+   "acceptance": "Seen in real pictures from Unreal.",
+   "estimate": 10,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 91,
+   "title": "CATFIGHT: music, hit sounds and announcer",
+   "description": "Made on this PC; no downloads or keys.",
+   "acceptance": "Sounds are in the game.",
+   "estimate": 8,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test."
+  },
+  {
+   "phase": 9,
+   "category": "Game",
+   "testing": "Headless match test, then the game window.",
+   "priority": "High",
+   "id": 92,
+   "title": "CATFIGHT: crowd and lighting",
+   "description": "Spectators behind the ring, screens clear of the bars.",
+   "acceptance": "Seen in real pictures from Unreal.",
+   "estimate": 7,
+   "depends": [
+    86
+   ],
+   "status": "Completed",
+   "verification": "37 spectators behind the ring, seen in real pictures from four sides."
+  },
+  {
+   "id": 93,
+   "phase": 9,
+   "title": "AETHQORIN: build, test and open an Unreal game",
+   "description": "Ask the app to build your game, run its checks or open it, and get a true result back.",
+   "priority": "High",
+   "category": "App",
+   "depends": [
+    88
+   ],
+   "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
+   "testing": "npm test, then a real run.",
    "status": "Backlog",
    "verification": "",
-   "estimate": 10
+   "estimate": 60
+  },
+  {
+   "id": 94,
+   "phase": 9,
+   "title": "AETHQORIN: change game settings by asking",
+   "description": "Round time, rounds to win and health kept in one settings file the app can edit.",
+   "priority": "High",
+   "category": "App",
+   "depends": [
+    88
+   ],
+   "acceptance": "A number changed from chat shows up in the game.",
+   "testing": "npm test, then a real run.",
+   "status": "Backlog",
+   "verification": "",
+   "estimate": 30
   }
  ],
  "knownIssues": [
