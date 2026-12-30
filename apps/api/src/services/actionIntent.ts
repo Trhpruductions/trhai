@@ -14,7 +14,8 @@
 // act on. Not certainty about what the user wants — only enough to know that
 // answering with prose alone would be a failure.
 
-import { normalizeSpelling } from "./spelling.js";
+import { normalizeSpelling } from "./spelling.js";
+import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
 
 export type ActionKind =
   /** Reading, listing or searching files. */
@@ -233,7 +234,7 @@ export function clarificationFor(kind: ActionKind): string {
 
 const negations = [" do not ", " don't ", " dont ", " never ", " without ", " no need to ", " not to ", " avoid ", " stop "];
 
-function negatedBefore(text: string, verb: string): boolean {
+export function negatedBefore(text: string, verb: string): boolean {
   const at = text.startsWith(verb) ? 0 : text.indexOf(` ${verb}`) + 1;
   if (at < 0) return false;
   let before = text.slice(Math.max(0, at - 40), at);
@@ -960,6 +961,21 @@ const asksForContents =
  */
 const keepsInANamedFile = /\b(save|export)\b[^.?!\n]{0,60}?\b(?:to|as|in|into)\s+\S*\.[a-z0-9]{1,6}\b/;
 
+/**
+ * Whether a request asks for one of the person's own files, folders or projects to be found or opened: a looking word,
+ * and either something named like a file ("BP_Kat", "notes.txt", "catfight-game") or "my/the ... project, folder, game".
+ */
+export function asksWhereItIs(message: string): boolean {
+  const text = (message ?? "").trim();
+  const looking = /^(?:(?:can|could|would|will) you |please |hey |ok(?:ay)? )*(?:where(?:'s| is| are| did you (?:put|save))|find|locate|search (?:(?:my|the) (?:files|computer|pc|workspace) )?for|look for|do you see)\b/i
+    .exec(text) ?? /^(?:can|could) you (?:see|find)\b/i.exec(text) ?? /^search (?:my|the) (?:files|computer|pc|workspace)\b/i.exec(text);
+  if (!looking || /https?:\/\//i.test(text)) return false;
+  const rest = text.slice(looking[0].length);
+  const namedLikeAFile = /\b[\w-]*[A-Za-z0-9](?:_[A-Za-z0-9]+)+\b|\b[\w-]+\.(?:uproject|uasset|umap|txt|md|json|js|ts|py|cpp|h|cs|png|jpg|mp3|mp4|docx|xlsx|pptx|pdf|zip|exe|lua)\b|\b[a-z0-9]+-[a-z0-9]+-(?:game|app)\b|\b[a-z0-9]+-(?:game|app)\b/i.test(rest);
+  const theirs = /\b(?:my|the|our|that)\b(?:\s+[\w-]+){0,3}?\s*\b(?:project|folder|file|files|game|app|site|website|code|script|assets?|blueprint|level|map|mod|document|video|picture|song)\b/i.test(rest);
+  return namedLikeAFile || theirs;
+}
+
 export function classifyIntent(message: string): IntentVerdict {
   const text = normalizeSpelling((message ?? "").trim().toLowerCase());
 
@@ -1023,6 +1039,18 @@ export function classifyIntent(message: string): IntentVerdict {
       hasTarget: true,
       reason: "asks for a read-only Unreal inspection",
       expects: ["unreal_inspect"]
+    };
+  }
+
+  // "where is BP_Kat?", "can you find my catfight project": only looking answers these. Filed as questions, they were
+  // answered from nothing - "I can't find it" about files that were there.
+  if (asksWhereItIs(message)) {
+    return {
+      action: true,
+      kind: "read",
+      hasTarget: true,
+      reason: "asks where something of theirs is",
+      expects: ["search_files", "list_files", "run_app"]
     };
   }
 
@@ -1098,6 +1126,20 @@ export function classifyIntent(message: string): IntentVerdict {
       hasTarget: targeted,
       reason: `"${matched.trim()}" acts on this machine`,
       expects: group.expects
+    };
+  }
+
+  // "make a website for my bakery", "write me a python script": no verb above claims these, and filed as talk,
+  // a reply that only talked about them was taken as the answer. See makeRequests.ts.
+  const making = makeKindOf(message);
+  if (making) {
+    return {
+      action: true,
+      kind: "generate",
+      // The thing to make is named in the request; asking "what should it do?" threw the model's work away.
+      hasTarget: saysWhatToMake(message),
+      reason: "asks to make something",
+      expects: making === "engine-game" ? ["game_project"] : ["build_app"]
     };
   }
 

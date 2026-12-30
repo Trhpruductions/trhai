@@ -12,6 +12,7 @@
 import { analyzeRequest, isContinuationRequest, looksDeclarative, type RequestAnalysis } from "./requestAnalysis.js";
 import { statesForgotten, type ForgottenFact } from "./factWording.js";
 import { asksForWork } from "./workRequests.js";
+import { startOnProjectReply } from "./startProject.js";
 import { classifyIntent } from "./actionIntent.js";
 import { actionAskedFor } from "./requiredAction.js";
 import { selectRelevantMemories, type ScorableMemory, type ScoredMemory } from "./memoryRelevance.js";
@@ -114,7 +115,7 @@ export type ComposedReply = {
   /** What the composer decided to do — surfaced for telemetry and tests. */
   strategy:
     | "answer" | "no-answer" | "plan" | "clarify" | "acknowledge" | "clarify-build"
-    | "not-saved" | "smalltalk" | "capability" | "cannot";
+    | "not-saved" | "smalltalk" | "capability" | "cannot" | "project-start";
   /**
    * For a build request, the text the plan should actually be built from — the
    * original request merged with any clarifying answer. Absent when the turn was
@@ -388,6 +389,8 @@ const capabilityPattern = new RegExp([
   // than the whole message.
   String.raw`\bwhat\s+you\s+(?:can|could)\s+do\b`,
   String.raw`\bwhat\s+you(?:'re|\s+are)\s+able\s+to\s+do\b`,
+  // "a full run down of that you can do", as typed: a list or summary of it, "what" or not.
+  String.raw`\b(?:run[\s-]?down|list|summary|overview)\s+of\s+(?:(?:what|that|all|everything)\s+){0,2}you\s+(?:can|could)\s+do\b`,
   // "your tools", "your permissions", "your limitations" — a possessive
   // naming one of the assistant's own attributes is a strong, low-risk
   // signal on its own, wherever in the message it falls.
@@ -462,6 +465,8 @@ export function buildCapabilityReply(localModel?: string): string {
     "What I can actually do:",
     "- Build a working app from a description. \"Build a task tracker where projects have many tasks\" produces a real REST API with storage, validation and tests.",
     "- Render a short motion-graphics video locally. It scripts, narrates, renders and encodes on this machine, with no cloud renderer or API key.",
+    "- Find your files and folders, by name or by what is in them.",
+    "- Write scripts, bots, browser extensions and mods as files. I do not run or test those for you.",
     "- Remember what you tell me. Just say it — I pick the facts out myself.",
     "- Text someone from your phone through Phone Link, or email them from your own account. You see every message and say yes before it goes.",
     "- Answer from your documents. Add them under Knowledge and I'll quote the relevant passage back with its source.",
@@ -518,6 +523,9 @@ export function composeReply(input: ComposerInput): ComposedReply {
   if (capabilityPattern.test(message) && !asksForWork(message)) {
     return { text: buildCapabilityReply(), strategy: "capability", groundedOn: [], groundedOnHistory: 0 };
   }
+
+  const started = startOnProjectReply(message);
+  if (started) return { text: started, strategy: "project-start", groundedOn: [], groundedOnHistory: 0 };
 
   if (greetingPattern.test(message)) {
     return {

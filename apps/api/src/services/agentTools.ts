@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
+import { addedAfterReturn } from "./editReport.js";
 import { normalizeSpelling } from "./spelling.js";
 import { matchMemories, type FactMatch } from "./factWording.js";
 import { selectRelevantMemories, type ScorableMemory } from "./memoryRelevance.js";
@@ -24,7 +25,8 @@ import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
 import { noteStepFile, noteStepItem, type StepItem } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
-import { authorPrompt, findAppFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { authorPrompt, codePrompt, findAppFault, findCodeFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { makeKindOf, wantsAnInstalledApp } from "./makeRequests.js";
 import { verifyBuiltProject } from "./buildVerification.js";
 import { describeConfirmationNeeded, requiresConfirmation } from "./toolPermissions.js";
 import {
@@ -721,10 +723,10 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "build_app",
       description:
-        "Actually build a small working app from a plain description and write it to the "
-        + "workspace. It produces a runnable REST server with a web UI, then starts it and runs "
-        + "its own tests before reporting back, so the result you see is verified, not assumed. "
-        + "Use this when the user wants something built, not just described.",
+        "Actually build what was asked for and write it to the workspace. A website, web app or game that "
+        + "runs in a browser is built, started and checked before reporting back. A script, bot, browser "
+        + "extension or game mod has its files written, and is reported as not run or tested. "
+        + "Use this when the user wants something made, not just described.",
       parameters: {
         type: "object",
         properties: {
@@ -971,17 +973,17 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "search_files",
       description:
-        "Find which files contain some text, with the matching lines. Use this to find where a "
-        + "function, word or setting is defined or used, anywhere on this machine. Searches "
-        + "recursively, skipping node_modules and .git.",
+        "Find files and folders by name, and which files contain some text, with the matching lines. Use this "
+        + "whenever you need to find something: a file, a folder, a project, or where a word or setting is used. "
+        + "Searches recursively, skipping node_modules, .git and build output.",
       parameters: {
         type: "object",
         properties: {
-          directory: { type: "string", description: "The folder to search, as a workspace path or a full path." },
-          pattern: { type: "string", description: "The text to look for. Plain text, matched case-insensitively." },
+          directory: { type: "string", description: "The folder to search, as a workspace path or a full path. Omit for the whole workspace." },
+          pattern: { type: "string", description: "The name or text to look for. Plain text, matched case-insensitively." },
           extension: { type: "string", description: "Only files with this extension, like ts or js. Optional." }
         },
-        required: ["directory", "pattern"]
+        required: ["pattern"]
       }
     }
   },
@@ -2248,8 +2250,16 @@ function titledFromRequest<T extends { title: string }>(spec: T, request?: strin
  * HTTP 200 and rendered its own UI was described in words that gave no reason
  * to believe any of it.
  */
+/** What the check printed, as the end of a sentence that already says it passed. */
+function checkSaid(output: string): string {
+  const said = verifiedDetail(output);
+  return said === "its own checks passed" ? "." : `: ${said}`;
+}
+
 export function verifiedDetail(output: string): string {
-  return output === "no output" ? "its own checks passed, without printing anything" : output;
+  // The port a check ran on is closed again by now; quoted, it read as where the app is running.
+  const said = output.replace(/^.*\b(?:running|listening)\b.*(?:\bport\b|https?:\/\/).*$/gim, "").trim();
+  return said === "no output" || said === "" ? "its own checks passed" : said;
 }
 
 /** Offered only when the request is about dates; see looksLikeDateMath. */
@@ -2910,17 +2920,27 @@ export function appNamedIn(candidates: string[], request: string | undefined): s
   return candidates.includes(match) ? match : null;
 }
 
-const searchSkipped = new Set(["node_modules", ".git", "dist", ".next", "build", "coverage", ".cache"]);
+// Unreal's build output is skipped with the rest: its copies of every name bury the real file.
+const searchSkipped = new Set(["node_modules", ".git", "dist", ".next", "build", "coverage", ".cache", "Binaries", "Intermediate", "DerivedDataCache"]);
+const searchMaxNames = 30;
+const searchMaxEntries = 30_000;
 const searchMaxMatches = 60;
 const searchMaxFiles = 4000;
 const searchMaxFileBytes = 512_000;
 
-/** A recursive, case-insensitive plain-text search; see the search_files tool. */
+/** Letters and digits only, so "catfight game" finds catfight-game and "BP Kat" finds BP_Kat.uasset. */
+const bareName = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/**
+ * A recursive, case-insensitive search, of the names of files and folders and of the text inside files; see the
+ * search_files tool. Names too, because asked to find BP_Kat or a project's folder, a search of contents alone came
+ * back with nothing while both were there.
+ */
 export function searchFiles(
   root: string,
   pattern: string,
   extension: string | null
-): { kind: "missing" } | { kind: "ok"; matches: Array<{ file: string; line: number; text: string }>; truncated: boolean } {
+): { kind: "missing" } | { kind: "ok"; names: string[]; matches: Array<{ file: string; line: number; text: string }>; truncated: boolean } {
   let stat;
   try {
     stat = statSync(root);
@@ -2930,12 +2950,15 @@ export function searchFiles(
   if (!stat.isDirectory()) return { kind: "missing" };
 
   const needle = pattern.toLowerCase();
+  const named = bareName(pattern);
+  const names: string[] = [];
   const matches: Array<{ file: string; line: number; text: string }> = [];
   let visited = 0;
+  let seen = 0;
   let truncated = false;
 
   const walk = (directory: string): void => {
-    if (truncated || visited > searchMaxFiles) return;
+    if (truncated || seen > searchMaxEntries) return;
     let entries: string[];
     try {
       entries = readdirSync(directory);
@@ -2952,11 +2975,16 @@ export function searchFiles(
       } catch {
         continue;
       }
+      seen += 1;
+      if (named && names.length < searchMaxNames && bareName(entry).includes(named)
+        && (!extension || entry.toLowerCase().endsWith(`.${extension}`))) {
+        names.push(entryStat.isDirectory() ? `${full}${path.sep}` : full);
+      }
       if (entryStat.isDirectory()) {
         walk(full);
         continue;
       }
-      if (!entryStat.isFile() || entryStat.size > searchMaxFileBytes) continue;
+      if (!entryStat.isFile() || entryStat.size > searchMaxFileBytes || visited > searchMaxFiles) continue;
       if (extension && !entry.toLowerCase().endsWith(`.${extension}`)) continue;
       visited += 1;
       let text: string;
@@ -2978,7 +3006,7 @@ export function searchFiles(
     }
   };
   walk(root);
-  return { kind: "ok", matches, truncated };
+  return { kind: "ok", names, matches, truncated };
 }
 
 /**
@@ -3076,6 +3104,65 @@ function describeSeveral(tool: string, fact: string, candidates: ScorableMemory[
  * A launch failure is not a build failure: the files are good, so this says
  * how to run it by hand rather than turning a successful build into an error.
  */
+/**
+ * The files of a script, a bot, a browser extension or a game mod, written into a new folder. Nothing here is run: there is
+ * no Discord, game or browser to run it in, and the reply says so rather than passing written off as working.
+ */
+async function writeCodeProject(description: string, title: string, context: ToolContext): Promise<ToolResult> {
+  if (!context.authorApp) {
+    return { ok: false, content: "Writing that needs the local model, and no model is available. Start the model and ask again." };
+  }
+  const { sessionId } = context;
+  const asked = context.request?.trim() || description;
+
+  let files: AuthoredFile[] | null = null;
+  let lastFault = "";
+  for (let attempt = 1; attempt <= 3 && !files; attempt += 1) {
+    const writing = beginEvent(sessionId, "create", `Writing the code${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+    const authored = await context.authorApp(codePrompt(asked), context.cancel);
+    if (!authored.ok) {
+      lastFault = authored.reason;
+      endEvent(sessionId, writing, "failed", lastFault);
+      if (context.cancel?.aborted) return { ok: false, content: `${stoppedBeforeFinishing} Nothing was written.` };
+      continue;
+    }
+    const parsed = parseAuthoredFiles(authored.text, "code");
+    const fault = parsed.ok ? findCodeFault(parsed.files) : parsed.reason;
+    if (!parsed.ok || fault) {
+      lastFault = fault ?? "it could not be read";
+      endEvent(sessionId, writing, "failed", lastFault);
+      continue;
+    }
+    files = parsed.files;
+    endEvent(sessionId, writing, "ok", `${files.length} files`);
+  }
+  if (!files) {
+    return { ok: false, content: `I could not write that. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
+  }
+
+  // A new folder every time: an earlier project of the same name is never written over.
+  const name = slugify(title, "project", 60);
+  let folder = name;
+  for (let n = 2; existsSync(resolveInWorkspace(folder) ?? ""); n += 1) folder = `${name}-${n}`;
+
+  const written: string[] = [];
+  for (const file of files) {
+    const result = writeWorkspaceFile(`${folder}/${file.path}`, file.content);
+    if (!result.ok) {
+      return { ok: false, content: `Could not finish: ${result.reason} ${written.length} of ${files.length} files were written to ${folder}/.` };
+    }
+    written.push(result.path);
+  }
+  noteProjectTouched(sessionId, written[0]);
+
+  const readme = files.some((file) => /^readme\.md$/i.test(file.path)) ? ` ${folder}/README.md says what is needed to run it.` : "";
+  return {
+    ok: true,
+    content: `Wrote ${files.length} files to ${folder}/ in the workspace: ${files.map((file) => file.path).join(", ")}. `
+      + `They have NOT been run or tested.${readme}`
+  };
+}
+
 async function launchLine(context: ToolContext, project: string): Promise<string | null> {
   if (!context.launchApp) return null;
   const started = await context.launchApp(project);
@@ -4102,6 +4189,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const spec = titledFromRequest(planProject(description), context.request);
 
+      // A script, a bot, an extension or a mod is not a web app: its files are written, and said to be untested.
+      if (makeKindOf(context.request ?? description) === "code-project") {
+        return writeCodeProject(description, spec.title, context);
+      }
+
       // Which of the two templates this is, or neither.
       //
       // It used to be neither question nor choice: every request became a
@@ -4303,11 +4395,14 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const built = archetype === "authored"
         ? "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
-          + written.length + " files. Startup smoke check passed: " + verifiedDetail(verification.output)
+          + written.length + " files. Startup smoke check passed" + checkSaid(verification.output)
         : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
           + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);
-      return { ok: true, content: `${built}\n\n${liveLine ?? runLine}` };
+      const where = wantsAnInstalledApp(context.request ?? "")
+        ? "\n\nThis is an app that runs in a web browser on this PC, not an installed phone or desktop app."
+        : "";
+      return { ok: true, content: `${built}${where}\n\n${liveLine ?? runLine}` };
     }
 
     case "run_app": {
@@ -4511,7 +4606,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       // The workspace listing answers a missing folder with no entries, the same as an empty one.
       if (entries === null || (entries.length === 0 && !existsSync(verdict.path))) {
-        return { ok: false, content: `There is no folder at ${directory}.` };
+        // Said with where a folder of that name is, so a wrong path is corrected instead of reported as not there.
+        const named = searchFiles(resolveInWorkspace(".")!, path.basename(directory.replace(/[\\/]+$/, "")), null);
+        const folders = named.kind === "ok" ? named.names.filter((name) => name.endsWith(path.sep)).slice(0, 5) : [];
+        const there = folders.length > 0 ? ` A folder by that name is here: ${folders.join(", ")}` : "";
+        return { ok: false, content: `There is no folder at ${directory}.${there}` };
       }
       if (entries.length === 0) {
         // Read, and nothing in it: that is an answer, not a failed step.
@@ -4558,9 +4657,10 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     }
 
     case "search_files": {
-      const directory = requireString(call.arguments.directory);
+      // No folder named means the workspace: refused for want of one, the search was reported as not working.
+      const directory = requireString(call.arguments.directory) ?? ".";
       const pattern = requireString(call.arguments.pattern);
-      if (!directory || !pattern) return { ok: false, content: "search_files needs a directory and a pattern." };
+      if (!pattern) return { ok: false, content: "search_files needs a pattern: the name or text to look for." };
       const extension = requireString(call.arguments.extension)?.replace(/^\./, "").toLowerCase() ?? null;
 
       const verdict = resolveForAccess(directory, {
@@ -4572,12 +4672,19 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const found = searchFiles(verdict.path, pattern, extension);
       if (found.kind === "missing") return { ok: false, content: `There is no folder at "${directory}".` };
-      if (found.matches.length === 0) {
-        return { ok: false, content: `Nothing under ${directory} contains "${pattern}"${extension ? ` in .${extension} files` : ""}.` };
+      if (found.matches.length === 0 && found.names.length === 0) {
+        // Looked for in the wrong folder, it may still be in the workspace: say where rather than only "nothing".
+        const elsewhere = resolveInWorkspace(".") === verdict.path ? null : searchFiles(resolveInWorkspace(".")!, pattern, extension);
+        const there = elsewhere?.kind === "ok" && elsewhere.names.length > 0
+          ? ` By that name there is, in the workspace:\n${elsewhere.names.slice(0, 10).join("\n")}`
+          : "";
+        return { ok: false, content: `Nothing under ${directory} is named or contains "${pattern}"${extension ? ` among .${extension} files` : ""}.${there}` };
       }
+      const byName = found.names.length > 0 ? `Named "${pattern}":\n${found.names.join("\n")}` : "";
       const lines = found.matches.map((match) => `${match.file}:${match.line}: ${match.text}`);
       const note = found.truncated ? `\n[first ${found.matches.length} matches shown]` : "";
-      return { ok: true, content: lines.join("\n") + note };
+      const inside = lines.length > 0 ? `${byName ? "\n\nContaining it:\n" : ""}${lines.join("\n")}${note}` : "";
+      return { ok: true, content: byName + inside };
     }
 
     case "read_file": {
@@ -5128,6 +5235,15 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           ? ` What you are rewriting reads like this in the file now. Call edit_file again with exactly these lines as old_text:\n${real}`
           : "";
         return { ok: false, content: `${edited.reason} Nothing was changed.${help}` };
+      }
+
+      const dead = addedAfterReturn(target, current.content, edited.content);
+      if (dead) {
+        return {
+          ok: false,
+          content: `Your new code would sit after "${dead}", where it can never run. Nothing was changed. Put it above that line: `
+            + `call edit_file with old_text set to "${dead}" and new_text holding your code first and then "${dead}".`
+        };
       }
 
       const written = writeFileAt(writeVerdict.path, edited.content);

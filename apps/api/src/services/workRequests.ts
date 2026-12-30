@@ -26,12 +26,14 @@ export function isNotANewWebApp(request: string): boolean {
 const promisesWork = new RegExp(
   `\\bi(?:'ll| will| am going to|'m going to)\\s+(?:now\\s+)?(?:(?:start|begin|continue)\\s+)?(?:working on|build(?:ing)?|rebuild(?:ing)?|develop(?:ing)?)\\b[^.!?\\n]{0,60}?\\b${workThing}\\b`, "i");
 const claimsToHaveLooked = /\bi(?:'ve| have)\s+(?:already\s+)?(?:reviewed|inspected|examined|analy[sz]ed|looked (?:at|through|over))\b[^.!?\n]{0,60}?\b(?:project|workspace|code|codebase|files|repository)\b/i;
+/** "I built a simple app called Trim Scratch", from a turn that made nothing. */
+const claimsToHaveMade = /\bi(?:'ve| have)?\s+(?:(?:just|already|now|successfully)\s+)?(?:built|created|made|developed|generated|set up)\s+(?:a|an|the|your)\s+(?:(?!about\b|for\b|on\b|of\b)[\w'"-]+\s+){0,3}(?:app|application|game|website|site|file|project|script|program|tool)\b/i;
 const anOffer = /\bif you(?:'d| would)?\b|\bwould you like\b|\bshall i\b|\bonce you\b|\bwant me to\b|\?\s*$/i;
 
 /** Work promised or a look reported, in a reply from a turn that ran no tool at all. */
 export function claimsWorkNothingDid(text: string, toolsRun: number): boolean {
   if (toolsRun > 0) return false;
-  return (text ?? "").split(/(?<=[.!?])\s+/).some((sentence) => (promisesWork.test(sentence) || claimsToHaveLooked.test(sentence)) && !anOffer.test(sentence));
+  return (text ?? "").split(/(?<=[.!?])\s+/).some((sentence) => (promisesWork.test(sentence) || claimsToHaveLooked.test(sentence) || claimsToHaveMade.test(sentence)) && !anOffer.test(sentence));
 }
 
 export const correctionForUnstartedWork = "You have not opened, read or changed anything: you ran no tool. Either call a tool now "

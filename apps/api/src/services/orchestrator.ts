@@ -15,9 +15,10 @@ import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
-import { workspaceRoot } from "./workspace.js";
+import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { readdirSync } from "node:fs";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
+import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -258,6 +259,17 @@ export type OrchestratorResult = {
 };
 
 const modelRouter = new ModelRouter();
+
+/** A request this long is a brief, worth keeping as a file when the model could not take it in. */
+const longRequest = 6000;
+
+function keepLongRequest(message: string): string {
+  if (message.length <= longRequest) return "";
+  const name = `briefs/brief-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.md`;
+  if (!writeWorkspaceFile(name, message).ok) return "";
+  return ` Your message is saved as ${name} in the workspace, so nothing is lost. `
+    + `Ask me to "summarize ${name}" (I read that in parts), then give me one step from it at a time.`;
+}
 
 export async function runAssistantOrchestrator(
   input: OrchestratorInput
@@ -864,13 +876,16 @@ async function answerTurn(
     // was replaced by "1. Clarify the end state for the short checklist..."
     // with nothing to say the model had run out of time. Any part already
     // answered from the user's own notes is still given.
-    if (!attempt.ok && attempt.kind === "failed" && !deterministicBuild) {
+    // A long brief is not a build the composer can stand in for: its four-step template said nothing about it.
+    if (!attempt.ok && attempt.kind === "failed" && (!deterministicBuild || effectiveMessage.length > longRequest)) {
       const answered = isPartialAnswer ? modelReply.output : "";
       // Not where trying again would be refused the same way.
       const again = attempt.final ? "" : " Try again in a moment.";
-      const text = answered
+      // A brief too long to read in one go is kept rather than lost, and there is a next step that works on it.
+      const kept = keepLongRequest(effectiveMessage);
+      const text = (answered
         ? `${answered}\n\nI couldn't finish the rest. ${attempt.reason}${again}`
-        : `I couldn't finish that. ${attempt.reason}${again}`;
+        : `I couldn't finish that. ${attempt.reason}${again}`) + kept;
       return {
         model: "memory",
         assistantMessage: text,
@@ -936,7 +951,11 @@ async function answerTurn(
       const heldMessage = nowPending && generated.awaitingConfirmation && sendingTools.has(nowPending.tool)
         ? describeHeldMessage(nowPending.tool, nowPending.arguments, describeEmailAccount(), linkedPhone(input.messaging ?? {}))
         : null;
-      const text = heldMessage ?? generated.text;
+      // A long brief the model could not act on is kept, with a next step, rather than ending at "nothing was done".
+      const briefNotTaken = effectiveMessage.length > longRequest
+        && (generated.actionAudit?.outcome === "no-tool-failure" || generated.text === nothingWasStarted);
+      const kept = briefNotTaken ? keepLongRequest(effectiveMessage) : "";
+      const text = heldMessage ?? (kept ? `That is more than I can act on in one go, so nothing was started.${kept}` : generated.text);
       return {
         model: generated.model,
         assistantMessage: text,

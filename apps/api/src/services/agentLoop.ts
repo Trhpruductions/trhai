@@ -31,7 +31,9 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
+import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
 import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { editFrom, editReport, type CodeEdit } from "./editReport.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -1528,6 +1530,9 @@ export function unrealReplyContradicts(reply: string, result: string): boolean {
   return false;
 }
 
+/** An order that is itself for the notes: "update the README", "add this to notes.txt". */
+const asksForNotes = /\b(?:add|update|write|change|edit|fix|append|put)\b[^.?!\n]{0,40}\b(?:readme|notes?|documentation|docs?|[\w-]+\.(?:md|txt))\b/i;
+
 export async function runAgent(
   config: LocalModelConfig,
   question: string,
@@ -1706,6 +1711,9 @@ export async function runAgent(
   let toldToEnd = !writtenInParts(lengthWanted);
 
   const toolsUsed: ToolOutcome[] = [];
+  const filesWritten: string[] = [];
+  const codeEdits: CodeEdit[] = [];
+  let correctedNotesOnly = false;
   let awaitingConfirmation: { tool: string; arguments: Record<string, unknown> } | undefined;
 
   // Whether this turn was an order or a question, decided before generating.
@@ -1723,6 +1731,7 @@ export async function runAgent(
     console.log(`[agent] question=${JSON.stringify(question.slice(0, 400))} intent=${JSON.stringify(intent)} impliedFile=${JSON.stringify(context.impliedFile ?? null)} there=${JSON.stringify(place?.place ?? null)}`);
   }
   let forcedRetry = false;
+  let madeForTheModel = false;
   let correctedContradiction = false;
   let correctedMutationClaim = false;
   let correctedUnstartedWork = false;
@@ -2030,7 +2039,7 @@ export async function runAgent(
         // Saying" instead of editing the file.
         // And a request with no verb the classifier knows only when it names
         // something to build: see wantsSomethingBuilt.
-        scaffolding: !askedAQuestion && !namedAFileToWrite
+        scaffolding: !askedAQuestion && !namedAFileToWrite && makeKindOf(question) !== "engine-game"
           && (intent.kind === "generate" || (intent.kind === undefined && wantsSomethingBuilt(question))),
         // A calculator is only in reach when there is a sum to do.
         arithmetic: looksArithmetic(question),
@@ -2085,7 +2094,7 @@ export async function runAgent(
         // The user's own goals, flashcards and career log, when the request is about them; see wantsGrowth.
         growth: wantsGrowth(question),
         // A game made with the person - the design document, a first project, the next step - when the request is about it; see wantsGameDev.
-        gameDev: wantsGameDev(question),
+        gameDev: wantsGameDev(question) || makeKindOf(question) === "engine-game",
         unrealRead: wantsUnrealRead(question),
         // What a project is and how it is built, when that is asked; see wantsProjectInspected.
         inspection: wantsProjectInspected(question),
@@ -2384,6 +2393,15 @@ export async function runAgent(
     }
     if (firstTurnToolCalls === null) firstTurnToolCalls = calls.length;
 
+    // Asked to make something, and the model only talked or pasted the code into the chat: the maker is run on the
+    // request itself. "write me a python script" got the script in prose, which was then thrown away for a question.
+    const asked = context.request ?? question;
+    if (calls.length === 0 && offerTools && !madeForTheModel && context.authorApp && intent.action && intent.kind === "generate" && toolActivity.nothingRan
+      && offeredNames.has("build_app") && makeKindOf(asked) && saysWhatToMake(asked)) {
+      madeForTheModel = true;
+      calls.push({ name: "build_app", arguments: { description: asked } });
+    }
+
     if (calls.length === 0) {
       // Its own instructions repeated back, instead of an answer: told once,
       // with the question, and then given up on rather than shown. A change
@@ -2596,6 +2614,32 @@ export async function runAgent(
       // not do the work.
       // A held confirmation is a decision waiting on the user, not a failure
       // to act, and is left to the notice below.
+      // A change to a project's code, and all that was written is its notes. Live, asked to add a pause, the model
+      // ticked a line into DEVELOPMENT_STATE.md, pasted code into the reply and said the game could now pause.
+      if (changing && !awaitingConfirmation && filesWritten.length > 0 && filesWritten.every((file) => /\.(?:md|txt)$/i.test(file))
+        && !asksForNotes.test(own)) {
+        const notes = [...new Set(filesWritten)].join(", ");
+        if (!correctedNotesOnly) {
+          correctedNotesOnly = true;
+          spendCorrection();
+          messages.push({
+            role: "user",
+            content: `You only wrote to ${notes}. The change asked for is in the code, and the code is unchanged. Read the code file and call edit_file on it now. Do not put code in your reply, and do not write to the notes again.`
+          });
+          continue;
+        }
+        return {
+          ok: true,
+          text: `The code in ${changing} is NOT changed, so what you asked for is not there. I only wrote to ${notes}. `
+            + "My model could not make this change in one go. Ask for one small step, naming the file, "
+            + `for example: "in ${changing}, show me the function that handles key presses".`,
+          model: typeof response.model === "string" ? response.model : config.model,
+          toolsUsed,
+          notDone: true,
+          actionAudit: auditFor("tool-called")
+        };
+      }
+
       if (intent.kind === "write" && intent.hasTarget && !awaitingConfirmation
         && !toolsUsed.some((used) => used.ok && changesSomething(used.name))
         // An edit that missed is tried once more, even where the reply owns up: the file is still unchanged.
@@ -2939,6 +2983,17 @@ export async function runAgent(
         };
       }
 
+      // A change to a project's code is reported from the edits, not from the model's account of them. See editReport.ts.
+      if (changing && codeEdits.length > 0 && !awaitingConfirmation) {
+        return {
+          ok: true,
+          text: withMutationResults(editReport(changing, codeEdits, own), mutationResults),
+          model: typeof response.model === "string" ? response.model : config.model,
+          toolsUsed,
+          actionAudit: auditFor("tool-called")
+        };
+      }
+
       return {
         ok: true,
         // A held call the reply does not mention is a decision the user cannot
@@ -3278,6 +3333,11 @@ export async function runAgent(
       } else {
         // Already marked executed above. A tool that ran and failed still ran.
         toolsUsed.push({ name: call.name, ok: result.ok });
+        if (result.ok && (call.name === "edit_file" || call.name === "write_file")) {
+          filesWritten.push(String(call.arguments.path ?? ""));
+          const edit = editFrom(call.name, call.arguments);
+          if (edit) codeEdits.push(edit);
+        }
         // Counted only when it worked: a refused first attempt must not block
         // the corrected second one.
         if (result.ok && oncePerTurn.has(call.name)) madeThisTurn.add(call.name);
@@ -3296,6 +3356,14 @@ export async function runAgent(
       });
       if (process.env.ASSIST_DEBUG) {
         console.log(`[agent]   ${call.name} -> ${result.ok ? "ok" : "failed"}: ${JSON.stringify(result.content.slice(0, 200))}`);
+      }
+
+      // Files written to be run by the owner are reported by what wrote them. Asked to describe the script it had
+      // just saved, the model showed a different one, with instructions that did not fit the file.
+      // The same where the maker was run for the model: its words came before the work and say nothing about it.
+      if (call.name === "build_app" && !result.needsConfirmation
+        && (madeForTheModel || (result.ok && makeKindOf(context.request ?? question) === "code-project"))) {
+        return { ok: true, text: result.content, model: typeof response.model === "string" ? response.model : config.model, toolsUsed, actionAudit: auditFor("tool-called") };
       }
 
       // A refusal is not a mutation result. Appending it printed an
