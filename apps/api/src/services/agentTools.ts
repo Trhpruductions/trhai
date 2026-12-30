@@ -38,7 +38,7 @@ import {
   resolveInWorkspace,
   workspaceRelative,
   workspaceRoot,
-  writeFileAt,
+  moveFileAt, writeFileAt,
   writeWorkspaceFile
 } from "./workspace.js";
 import { elisionIn, fileView, fitsOneRead, maxToolResultTokens, shortenToTokens } from "./contextBudget.js";
@@ -1071,6 +1071,24 @@ export const toolDefinitions: ToolDefinition[] = [
           new_text: { type: "string", description: "What to put in place of old_text." }
         },
         required: ["path"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "move_file",
+      description:
+        "Rename or move a file or a folder. Use this, never write_file with the same contents, to give something "
+        + "a new name or place. It does not write over anything that is already at the new path. Afterwards, change "
+        + "any line that imports or includes the old name.",
+      parameters: {
+        type: "object",
+        properties: {
+          from: { type: "string", description: "The file or folder as it is now: a workspace path, or a full path when machine access is on." },
+          to: { type: "string", description: "Its new path, the whole of it, not just the new name." }
+        },
+        required: ["from", "to"]
       }
     }
   },
@@ -2215,7 +2233,7 @@ const scaffoldingTools = new Set(["build_app", "plan_app"]);
  * the port" is an ordinary thing to ask.
  */
 const machineChangingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app", "change_database"
+  "write_file", "edit_file", "move_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app", "run_command", "run_app", "change_database"
 ]);
 
 /**
@@ -2283,7 +2301,7 @@ const dateTools = new Set(["days_between", "shift_date"]);
  * A question does not write files, documents or apps, though.
  */
 const writingTools = new Set([
-  "write_file", "edit_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
+  "write_file", "edit_file", "move_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file", "plan_app",
   "write_document", "update_document", "delete_document", "remember", "forget", "pin_memory", "add_schedule", "change_schedule",
   "add_task", "complete_task", "remove_task", "add_event", "remove_event", ...businessToolNames, ...growthToolNames, ...gameToolNames, ...projectToolNames, "package_project", "git_commit", "git_branch", "git_init", "change_database"
 ]);
@@ -2293,7 +2311,9 @@ const writingTools = new Set([
  * document. "save a document called Meeting Notes" was writing a Meeting
  * Notes.txt file instead; with these off, write_document is what is left.
  */
-const fileWritingTools = new Set(["write_file", "edit_file"]);
+const fileWritingTools = new Set(["write_file", "edit_file", "move_file"]);
+/** Offered when the request is to rename or move a file, or writes the code of a task; see asksToMoveAFile. */
+const moveTools = new Set(["move_file"]);
 
 /**
  * Offered only when the user asks for something to be kept. "run its smoke
@@ -2411,7 +2431,7 @@ export function availableTools(
     web?: boolean; time?: boolean; writes?: boolean; memory?: boolean; render?: boolean; files?: boolean;
     schedules?: boolean; tests?: boolean; video?: boolean; musicVideo?: boolean; documents?: boolean; status?: boolean; launch?: boolean;
     messaging?: boolean; summaries?: boolean; readers?: boolean; images?: boolean; fileMaking?: boolean; spreadsheets?: boolean;
-    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; unrealRead?: boolean; inspection?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean;
+    presentations?: boolean; media?: boolean; speech?: boolean; tasks?: boolean; calendar?: boolean; business?: boolean; growth?: boolean; gameDev?: boolean; unrealRead?: boolean; inspection?: boolean; projectNotes?: boolean; packaging?: boolean; pictureEdits?: boolean; transcripts?: boolean; pictures?: boolean; git?: boolean; databases?: boolean; audit?: boolean; moves?: boolean;
   } = {}
 ): ToolDefinition[] {
   const allowScaffolding = options.scaffolding ?? true;
@@ -2530,6 +2550,7 @@ export function availableTools(
     // Only when the request is about git; see asksAboutGit.
     if (!allowGit && gitTools.has(name)) return false;
     if (!allowDatabases && databaseTools.has(name)) return false;
+    if (options.moves === false && moveTools.has(name)) return false;
     return true;
   }).sort((a, b) => (offerOrder.get(a.function.name) ?? 0) - (offerOrder.get(b.function.name) ?? 0));
 }
@@ -4822,6 +4843,23 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           end: lineArgument(call.arguments.end_line)
         }, !result.truncated);
       }
+    }
+
+    case "move_file": {
+      const from = requireString(call.arguments.from) ?? requireString(call.arguments.path);
+      const to = requireString(call.arguments.to) ?? requireString(call.arguments.new_path);
+      if (!from || !to) return { ok: false, content: "move_file needs from and to. Nothing was moved." };
+      const granted = commandsArmed() && !context.unattended;
+      const source = resolveForAccess(from, { granted, intent: "write", insideWorkspace: resolveInWorkspace });
+      if (!source.ok) return { ok: false, content: `${source.reason} Nothing was moved.` };
+      const target = resolveForAccess(to, { granted, intent: "write", insideWorkspace: resolveInWorkspace });
+      if (!target.ok) return { ok: false, content: `${target.reason} Nothing was moved.` };
+      if (source.path === resolveInWorkspace(".")) return { ok: false, content: "The workspace itself is not moved. Nothing was moved." };
+      const moved = moveFileAt(source.path, target.path);
+      if (!moved.ok) return { ok: false, content: `${moved.reason} Nothing was moved.` };
+      noteProjectTouched(context.sessionId, to);
+      noteFileTouched(context.sessionId, to);
+      return { ok: true, content: `Moved ${from} to ${to}.`, path: to };
     }
 
     case "write_file": {

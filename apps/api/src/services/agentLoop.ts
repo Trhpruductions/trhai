@@ -32,7 +32,7 @@ import {
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
 import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
-import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, asksToMoveAFile, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { editFrom, editReport, type CodeEdit } from "./editReport.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
@@ -589,7 +589,7 @@ const mutatingTools = new Set([
   // "Design written!" said nothing of which sections were still open; the tool's own line names them.
   "game_project", "project_notes", "package_project",
   "remember", "forget", "write_document", "update_document", "delete_document",
-  "pin_memory", "write_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file",
+  "pin_memory", "write_file", "move_file", "build_app", "change_app", "make_video", "make_music_video", "make_document", "make_spreadsheet", "make_presentation", "convert_media", "edit_image", "speak_to_file", "make_picture", "transcribe_file",
   // "I added the schedule for you." said nothing about when. The tool's
   // own line - Scheduled "Build Check": Every weekday at 8:00 AM - is what
   // the user needs to check it against what they asked.
@@ -701,7 +701,7 @@ const selfLoggingTools = new Set(["build_app", "change_app", "make_video", "run_
 
 /** Which kind of work a tool represents, for the activity list's dot colour. */
 export function executionKindForTool(tool: string): ExecutionKind {
-  if (tool === "write_file" || tool === "write_document" || tool === "update_document") return "write";
+  if (tool === "write_file" || tool === "move_file" || tool === "write_document" || tool === "update_document") return "write";
   if (tool === "plan_app") return "plan";
   if (tool === "test") return "test";
   // Everything else is the assistant looking something up — a file, a memory,
@@ -1807,7 +1807,9 @@ export async function runAgent(
   // and write_file, kept "improving" the file every round until the round
   // limit; twice it replaced the whole file. Asking it to stop did not hold
   // for the web tools either. Removing the choice does.
-  const changeBudget = intent.action && intent.kind === "write"
+  // A development task has as many files as it has: it is checked afterwards, and can be undone.
+  const toolRounds = context.developmentStep ? maxToolRounds * 2 : maxToolRounds;
+  const changeBudget = intent.action && intent.kind === "write" && !context.developmentStep
     ? changesAskedFor(context.request ?? question)
     : null;
   let settledChanges = 0;
@@ -1960,7 +1962,7 @@ export async function runAgent(
   // Whether a tool has run since the model was last asked, so the screen can be told it has finished.
   let toolRan = false;
 
-  for (let round = 0; round <= maxToolRounds + correctionRounds + partRounds; round += 1) {
+  for (let round = 0; round <= toolRounds + correctionRounds + partRounds; round += 1) {
     // On the last round, or the round after fetch_url failed, tools are
     // withheld, which forces an answer rather than another attempt at
     // something the model was not going to conclude on.
@@ -1973,7 +1975,7 @@ export async function runAgent(
     // what it gathered. And none once the order's changes are made: see
     // changeBudget.
     // None at all when asked only to write (writingOnly, declines.ts).
-    const offerTools = !context.writingOnly && partRounds === 0 && round < maxToolRounds + correctionRounds && !fetchUrlFailed
+    const offerTools = !context.writingOnly && partRounds === 0 && round < toolRounds + correctionRounds && !fetchUrlFailed
       && webGathersDone < maxWebGathers && !orderComplete();
 
     // What this turn actually offers, decided once and used twice: sent to
@@ -2020,6 +2022,7 @@ export async function runAgent(
         // them too: stop_app is not among them, so it stays in reach while
         // run_app and build_app do not - which is what stops "stop the notes
         // app" from stopping it and then restarting it.
+        moves: Boolean(context.developmentStep) || asksToMoveAFile(question),
         changes: wantsTranscript(question) || asksToChangeADatabase(question) || (intent.kind !== "read" && !wantsToStopAnApp(question) && !reshapesAnEarlierReply(question)),
         // A question keeps run_command - the machine answers "is anything
         // listening on port 4000?" - and loses everything that writes.

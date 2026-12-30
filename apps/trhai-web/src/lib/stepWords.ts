@@ -25,6 +25,7 @@ const sentences: Record<string, string> = {
   shift_time: "Working out the time",
   write_file: "Writing a file",
   edit_file: "Editing a file",
+  move_file: "Renaming or moving a file",
   write_document: "Writing a document",
   update_document: "Updating a document",
   make_document: "Making a document",
@@ -126,7 +127,7 @@ const quickTools = new Set(["calculate", "current_datetime", "list_tasks", "list
 
 const webTools = new Set(["web_search", "fetch_url"]);
 const makeTools = new Set([
-  "write_file", "edit_file", "write_document", "update_document", "make_document", "make_spreadsheet", "make_presentation",
+  "write_file", "edit_file", "move_file", "write_document", "update_document", "make_document", "make_spreadsheet", "make_presentation",
   "make_picture", "make_video", "make_music_video", "build_app", "change_app", "plan_app", "speak_to_file", "convert_media"
 ]);
 const lookTools = new Set(["read_file", "search_files", "summarize_document", "look_at_image", "transcribe_file", "git_status", "git_log", "git_diff"]);

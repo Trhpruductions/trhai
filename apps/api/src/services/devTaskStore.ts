@@ -47,6 +47,10 @@ export type DevTask = {
   steps: DevStep[];
   createdAt: string;
   updatedAt: string;
+  /** Everything it changed has been put back. */
+  undone?: boolean;
+  /** A project that did not exist: its folder is made when the writing starts. */
+  fresh?: boolean;
 };
 
 export const maxDevTasks = 100;
@@ -121,13 +125,14 @@ function touch(task: DevTask, now: Date): DevTask {
 
 export function createDevTask(
   key: string,
-  input: { goal: string; project: string; steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] },
+  input: { goal: string; project: string; fresh?: boolean; steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] },
   now = new Date()
 ): DevTask {
   load();
   if (input.steps.length === 0) throw new Error("a development task needs at least one step");
   const at = now.toISOString();
   const task: DevTask = {
+    ...(input.fresh ? { fresh: true } : {}),
     id: randomUUID(),
     goal: clamp(input.goal),
     project: input.project,
@@ -239,6 +244,14 @@ export function stopDevTask(key: string, id: string, now = new Date()): DevTask 
   const task = getDevTask(key, id);
   if (!task || finished(task)) return null;
   task.state = "stopped";
+  return touch(task, now);
+}
+
+export function markDevTaskUndone(key: string, id: string, now = new Date()): DevTask | null {
+  const task = getDevTask(key, id);
+  if (!task) return null;
+  task.undone = true;
+  if (task.state !== "done") task.state = "stopped";
   return touch(task, now);
 }
 

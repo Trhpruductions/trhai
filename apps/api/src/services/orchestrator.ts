@@ -1187,9 +1187,13 @@ function devChange(input: OrchestratorInput): DevChange {
     const request = step.repair
       ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
         + "Fix the code so they pass. Do not change the tests."
-      : `Change the ${task.project} project: ${task.goal}. `
-        + "Read the files you need, then write the change into the project's own files."
-        + (step.problem ? " Do not change the tests. This is what fails now." : "");
+      : task.fresh
+        ? `Change the ${task.project} project: ${task.goal}. It is new and empty. Write every file it needs with write_file, `
+          + `one file at a time, each path starting with ${task.project}/. Include a package.json whose test script runs a `
+          + "small check file that exits with an error when the project does not work."
+        : `Change the ${task.project} project: ${task.goal}. `
+          + "Read the files you need, then write the change into the project's own files."
+          + (step.problem ? " Do not change the tests. This is what fails now." : "");
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       {
         ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,

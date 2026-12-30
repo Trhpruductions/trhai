@@ -161,6 +161,8 @@ export const toolPermissions: Record<string, PermissionLevel> = {
   // Targeted rather than wholesale, so if anything it is the safer of the two:
   // it changes the text it was given and cannot silently drop the rest of a file.
   edit_file: 2,
+  // Renames or moves; never writes over anything, and goes back with "undo that".
+  move_file: 2,
   build_app: 2,
   // Rewrites an app build_app wrote, in its own folder; data untouched.
   change_app: 2,

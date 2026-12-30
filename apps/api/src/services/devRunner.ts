@@ -3,7 +3,7 @@
 // A step is done only when what it did can be seen to have worked: a build that compiled, tests that
 // passed. Anything else is a failure with its reason, and the task waits there.
 
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import {
@@ -13,6 +13,7 @@ import {
 import { detectProject } from "./projectDetect.js";
 import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
+import { noteChangesOf, takeSnapshot } from "./taskSnapshot.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -43,6 +44,7 @@ function projectFolder(project: string): string | null {
 }
 
 async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise<StepOutcome> {
+  if (task.fresh && !task.undone && task.project === path.basename(task.project)) mkdirSync(path.join(workspaceRoot(), task.project), { recursive: true });
   const folder = projectFolder(task.project);
   if (!folder) return { ok: false, result: `There is no folder called ${task.project} in the workspace any more.` };
 
@@ -60,7 +62,13 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
 
   if (step.kind === "test") {
     const found = detectTestCommand(folder);
-    if (!found.ok) return { ok: false, result: `${task.project} could not be built or tested: ${found.reason}.` };
+    if (!found.ok) {
+      return {
+        ok: false, result: `${task.project} could not be built or tested: ${found.reason}.`,
+        // A new project is not finished until something checks it.
+        ...(task.fresh ? { problem: `Nothing checks this project yet: ${found.reason}. Add a package.json whose test script runs a small check file, one that exits with an error when the project does not do what was asked.` } : {})
+      };
+    }
     const run = await runProjectTests(folder, found.command);
     const passed = run.ran && !run.problem && !run.timedOut && run.exitCode === 0 && (run.counts?.failed ?? 0) === 0;
     let said = describeTestRun(task.project, found.command, run).content;
@@ -104,6 +112,17 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
   }
 
   if (!change) return { ok: false, result: "There is no way to write the change from here." };
+  // A copy first: without a way back, nothing is changed.
+  try {
+    takeSnapshot(task.id, task.project, folder);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { ok: false, result: `A copy of ${task.project} as it is now could not be kept (${reason}), so nothing was changed.` };
+  }
+  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, change));
+}
+
+async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string, change: DevChange): Promise<StepOutcome> {
   // Unless tests are what was asked for, the ones already there are left as they are.
   if (/\b(?:tests?|specs?)\b/i.test(task.goal)) return change(task, step);
   const checks = readChecks(folder);
@@ -160,11 +179,12 @@ export function devTaskReport(task: DevTask): string {
     return `${index + 1}. ${step.title}: ${state}.${said}`;
   });
   const stuck = repairsMade(task) >= maxRepairs && task.steps.some((step) => step.kind === "test" && step.state === "failed" && !step.superseded);
-  const after = task.state === "done" ? "All steps are done."
+  const after = task.undone ? "Since undone: the project is as it was before this task."
+    : task.state === "done" ? "All steps are done."
     : task.state === "failed" ? "The same step failed three times, so I have stopped."
       : task.state === "stopped" ? "Stopped."
         : stuck
-          ? `I tried to fix it ${maxRepairs} times and it still fails, so I have stopped there. The changes are still in the files. Fix the rest yourself, or say "undo that" to take back the last change, then say "continue" to check again.`
+          ? `I tried to fix it ${maxRepairs} times and it still fails, so I have stopped there. The changes are still in the files. Fix the rest yourself, then say "continue" to check again, or say "undo the task" to put the project back as it was.`
           : "Say \"continue\" to carry on from where it is.";
   return [`${task.goal} (${task.project})`, ...lines, after].join("\n");
 }

@@ -84,6 +84,23 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
   return null;
 }
 
+const freshProject = new RegExp(`${lead}(?:start|create|make|build|set up|begin)\\s+(?:me\\s+)?(?:a\\s+)?(?:brand[- ])?new\\s+(?:[\\w.+#]+\\s+){0,3}?project\\s+`
+  + String.raw`(?:called|named)\s+["']?([A-Za-z0-9][\w -]{0,38}?)["']?\s*(?:[,:.]\s*|\s+(?=(?:that|which|to|with|for)\b))([\s\S]+?)\s*$`, "i");
+
+/**
+ * "Start a new project called dice that rolls two dice": the folder it is to have and what it is to
+ * do. Only for the word "project", so "build me a calculator" stays with the app builder.
+ */
+export function newProjectRequest(message: string): { name: string; purpose: string } | null {
+  const text = (message ?? "").trim();
+  if (!text || text.length > 1200 || text.includes("```")) return null;
+  const found = freshProject.exec(text);
+  if (!found) return null;
+  const name = found[1].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const purpose = found[2].replace(/^(?:(?:that|which)\s+|it\s+should\s+|to\s+)/i, "").replace(/[.!\s]+$/, "");
+  return name.length >= 2 && purpose.length >= 5 ? { name, purpose } : null;
+}
+
 export function devRequest(message: string, folders: ProjectFolders): DevRequest | null {
   const text = (message ?? "").trim();
   if (!text || text.length > 600 || text.includes("```")) return null;

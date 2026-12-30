@@ -1,16 +1,19 @@
 // Development tasks from the chat: a request to build something becomes a saved task, and "yes",
 // "continue", "what remains" and "cancel" act on it. The steps are run by devRunner.ts.
 
+import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import path from "node:path";
-import { devRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
+import { readChangeJournal } from "./changeJournal.js";
+import { devRequest, newProjectRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
 import { alreadyThere, indexProject, type AlreadyThere } from "./projectIndex.js";
 import { devTaskReport, runDevTask, type DevChange } from "./devRunner.js";
 import {
-  approveDevTask, createDevTask, getDevTask, listDevTasks, openDevTask, stopDevTask,
+  approveDevTask, createDevTask, getDevTask, listDevTasks, markDevTaskUndone, openDevTask, stopDevTask,
   type DevStepKind, type DevTask
 } from "./devTaskStore.js";
 import { clearPendingConfirmation, getPendingConfirmation, isDecline, recordPendingConfirmation, type PendingConfirmation } from "./pendingConfirmation.js";
 import { isContinuationRequest } from "./requestAnalysis.js";
+import { changedByTask, restoreSnapshot } from "./taskSnapshot.js";
 import { detectTestCommand } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
 
@@ -48,6 +51,49 @@ const pauseWords = /^(?:please\s+)?pause (?:the |this |that )?(?:development|dev
 const statusWords = /^(?:(?:so|and|ok|okay)[, ]+)?(?:what are you (?:currently )?(?:working on|doing)(?: right now| now)?|what(?:'s| is) (?:left|remaining|still to do)|what remains|did you finish(?: it| that)?|are you (?:done|finished)|(?:show (?:me )?)?(?:the )?(?:development )?task status|show (?:me )?(?:the )?development task)[\s?.!]*$/i;
 const resumeWords = /^(?:please\s+)?(?:continue|resume|carry on with|keep (?:going|working) on|go on with) (?:the |this |that |my )?(?:[\w-]+ )?(?:development(?: task)?|dev task|task)[\s.!]*$/i;
 
+const politeStart = String.raw`^(?:(?:please|ok|okay|so|now|actually)[, ]+)*`;
+const undoTaskWords = new RegExp(`${politeStart}(?:(?:undo|revert|roll back|take back) (?:(?:the|this|that|my|your) )?(?:(?:whole|entire|last) )?(?:development )?task`
+  + String.raw`|(?:undo|revert|roll back) (?:everything|it all|all of (?:it|that)|(?:all )?(?:of )?(?:the |your |those |these )?changes)(?: you (?:just )?(?:made|did))?)(?: please)?[\s.!]*$`, "i");
+const undoThatWords = new RegExp(`${politeStart}(?:undo|revert|take back)(?: (?:that|it|this))?(?: please)?[\\s.!]*$`, "i");
+
+/** The newest task whose changes are still in the files. */
+const stillChanged = (sessionId: string): DevTask | null =>
+  [...listDevTasks(sessionId)].reverse().find((task) => !task.undone && changedByTask(task.id).length > 0) ?? null;
+
+/** "Undo that" right after a task means the task, unless some other file has been written since. */
+function meantByUndoThat(sessionId: string, now: number): DevTask | null {
+  const task = stillChanged(sessionId);
+  if (!task || now - Date.parse(task.updatedAt) >= recent) return null;
+  const last = readChangeJournal().at(-1);
+  if (!last || last.at < task.createdAt) return task;
+  const ours = new Set(changedByTask(task.id).map((file) => path.resolve(workspaceRoot(), task.project, file).toLowerCase()));
+  return ours.has(path.resolve(last.path).toLowerCase()) ? task : null;
+}
+
+function undo(context: DevChatContext, task: DevTask): DevChatAnswer {
+  const done = restoreSnapshot(task.id, path.join(workspaceRoot(), task.project), task.goal, task.createdAt);
+  if (!done) return say(`I no longer have the copy of ${task.project} from before "${task.goal}", so nothing was changed.`, "failed");
+  if (done.restored.length + done.removed.length > 0 || done.left.length === 0) markDevTaskUndone(context.sessionId, task.id);
+  // A project the task made, with nothing left in it, was not there before.
+  if (task.fresh) removeIfEmpty(path.join(workspaceRoot(), task.project));
+  if (getPendingConfirmation(context.sessionId)?.tool === "dev_task") clearPendingConfirmation(context.sessionId);
+  const lines = [
+    done.restored.length + done.removed.length > 0 ? `Undone: ${task.goal} (${task.project}).` : null,
+    done.restored.length > 0 ? `Put back as it was: ${done.restored.join(", ")}.` : null,
+    done.removed.length > 0 ? `Taken out, because the task made it: ${done.removed.join(", ")}.` : null,
+    done.left.length > 0 ? `Left as it is, because it changed again after the task: ${done.left.join(", ")}.` : null
+  ];
+  return say(lines.filter(Boolean).join("\n") || "There was nothing left to put back.", done.restored.length + done.removed.length > 0 ? "dev-task" : "failed");
+}
+
+/** Takes away a folder that holds nothing but empty folders. */
+function removeIfEmpty(folder: string): void {
+  try {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) if (entry.isDirectory()) removeIfEmpty(path.join(folder, entry.name));
+    if (readdirSync(folder).length === 0) rmdirSync(folder);
+  } catch { /* in use, or already gone: an empty folder left behind harms nothing */ }
+}
+
 const say = (text: string, strategy: DevChatAnswer["strategy"] = "dev-task"): DevChatAnswer => ({ text, strategy });
 const projectKind = (folder: string, folders: ProjectFolders): string => (folders.unreal.includes(folder) ? `${folder} (Unreal)` : folder);
 
@@ -66,10 +112,20 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   const open = openDevTask(sessionId);
   const held = getPendingConfirmation(sessionId);
 
+  if (undoTaskWords.test(text)) {
+    const task = stillChanged(sessionId);
+    if (task) return undo(context, task);
+    return listDevTasks(sessionId).length > 0 ? say("No development task has changes left to undo.") : null;
+  }
+  if (undoThatWords.test(text)) {
+    const task = meantByUndoThat(sessionId, now);
+    if (task) return undo(context, task);
+  }
+
   if (open && cancelWords.test(text)) {
     stopDevTask(sessionId, open.id);
     if (held?.tool === "dev_task") clearPendingConfirmation(sessionId);
-    return say(`Cancelled: ${open.goal} (${open.project}). Changes already made stay; say "undo that" to take back the last one.`);
+    return say(`Cancelled: ${open.goal} (${open.project}). ${changedByTask(open.id).length > 0 ? `Changes already made stay; say "undo the task" to take them back.` : "Nothing was changed."}`);
   }
   if (held?.tool === "dev_task" && isDecline(text)) {
     stopDevTask(sessionId, String(held.arguments.id ?? ""));
@@ -106,6 +162,8 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   }
 
   if (!context.mayStart) return null;
+  const fresh = newProjectRequest(text);
+  if (fresh) return startNew(context, fresh.name, fresh.purpose);
   const request = devRequest(text, context.folders);
   if (!request) return null;
   const candidates = request.candidates.length > 1 && context.activeProject && request.candidates.includes(context.activeProject)
@@ -127,7 +185,6 @@ const asksForANewThing = (verb: DevVerb, feature: string): boolean =>
   && (verb === "implement" || /^(?:me\s+)?(?:a|an)\b/i.test(feature));
 
 function start(context: DevChatContext, verb: DevVerb, feature: string, project: string): Promise<DevChatAnswer> | DevChatAnswer {
-  const { sessionId } = context;
   const checkable = detectTestCommand(path.join(workspaceRoot(), project)).ok;
   const goal = `${verb} ${feature}`;
   const steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] = [
@@ -142,13 +199,34 @@ function start(context: DevChatContext, verb: DevVerb, feature: string, project:
     ...(checkable ? [{ kind: "test" as const, title: "Build and test the change" }] : []),
     { kind: "record", title: "Note it in the project" }
   ];
+  // Building a second one of something is worse than asking, so this asks even with machine access on.
+  const found = asksForANewThing(verb, feature) ? alreadyThere(indexProject(path.join(workspaceRoot(), project)), feature) : null;
+  return begin(context, { goal, project, steps }, Boolean(found) || (checkable && !context.machineAccess), found);
+}
+
+function startNew(context: DevChatContext, name: string, purpose: string): Promise<DevChatAnswer> | DevChatAnswer {
+  if (existsSync(path.join(workspaceRoot(), name))) {
+    return say(`There is already a folder called ${name}. Ask for the change instead, for example "add ... to ${name}", or give the new project another name.`, "failed");
+  }
+  return begin(context, {
+    goal: `make a new project: ${purpose}`.slice(0, 200), project: name, fresh: true,
+    steps: [
+      { kind: "change", title: "Write the project" },
+      { kind: "test", title: "Check it works" },
+      { kind: "record", title: "Note it in the project" }
+    ]
+  }, !context.machineAccess, null);
+}
+
+function begin(
+  context: DevChatContext, input: Parameters<typeof createDevTask>[1], ask: boolean, found: AlreadyThere | null
+): Promise<DevChatAnswer> | DevChatAnswer {
+  const { sessionId } = context;
   // One open task at a time, so "continue" and "what remains" mean one thing.
   const earlier = openDevTask(sessionId);
   if (earlier) stopDevTask(sessionId, earlier.id);
-  // Building a second one of something is worse than asking, so this asks even with machine access on.
-  const found = asksForANewThing(verb, feature) ? alreadyThere(indexProject(path.join(workspaceRoot(), project)), feature) : null;
-  const task = createDevTask(sessionId, { goal, project, steps });
-  if (found || (checkable && !context.machineAccess)) return askForYes(context, task, earlier, found);
+  const task = createDevTask(sessionId, input);
+  if (ask) return askForYes(context, task, earlier, found);
   approveDevTask(sessionId, task.id);
   const answer = run(context, task.id);
   return earlier ? answer.then((said) => ({ ...said, text: `The unfinished task "${earlier.goal}" is set aside.\n\n${said.text}` })) : answer;
@@ -162,7 +240,9 @@ function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | n
     `I made a development task for ${task.project} and saved it. Nothing is changed yet.`,
     ...task.steps.map((step) => `${step.id}. ${step.title}`),
     replaced ? `The unfinished task "${replaced.goal}" is set aside.` : null,
-    detectTestCommand(path.join(workspaceRoot(), task.project)).ok
+    task.fresh
+      ? `It makes the folder ${task.project}, writes the files in it and runs their check, which runs the new code on this PC. Say yes to start, or no to leave it.`
+      : detectTestCommand(path.join(workspaceRoot(), task.project)).ok
       ? "It edits files in the project and runs its build and tests, which run the project's own code on this PC and can take several minutes. Say yes to start, or no to leave it."
       : "It edits files in the project. Say yes to start, or no to leave it.",
     found ? "If that is what you meant, say no. Say yes to build it anyway." : null
@@ -185,5 +265,8 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
     : last.steps.some((step) => step.kind === "test")
       ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
       : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
-  return say(`${devTaskReport(last)}${unchecked}`, failed ? "failed" : "dev-task");
+  const back = changedByTask(last.id).length > 0 && !/undo the task/.test(devTaskReport(last))
+    ? `\nSay "undo the task" to put ${last.project} back as it was before.`
+    : "";
+  return say(`${devTaskReport(last)}${unchecked}${back}`, failed ? "failed" : "dev-task");
 }

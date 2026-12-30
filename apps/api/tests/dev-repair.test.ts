@@ -118,7 +118,7 @@ test("a model that rewrites the test to pass has it put back", async () => {
   assert.match(read("cheat-app/check.js"), /require\('\.\/greet\.js'\)/);
   // The message offers "undo that": it has to reach the change that is still in the files.
   const undone = await runAssistantOrchestrator({ mode: "general", sessionId: "repair-cheat-app", userMessage: "undo that" });
-  assert.match(undone.assistantMessage, /Undone: .*greet\.js/, undone.assistantMessage);
+  assert.match(undone.assistantMessage, /Put back as it was: greet\.js\./, undone.assistantMessage);
   assert.equal(read("cheat-app/greet.js"), "exports.hello = () => 'hello';\n");
 });
 

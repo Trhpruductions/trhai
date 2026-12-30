@@ -11,8 +11,11 @@ import { dataRoot } from "./dataDirectory.js";
 export type ChangeRecord = {
   id: string;
   at: string;
-  kind: "write" | "edit";
+  kind: "write" | "edit" | "move";
+  /** Where it is now. */
   path: string;
+  /** On a move: where it was. */
+  from?: string;
   beforeHash: string | null;
   afterHash: string;
   beforeText: string | null;

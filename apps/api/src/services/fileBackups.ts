@@ -145,7 +145,27 @@ export function backupsHeld(): { copies: number; bytes: number; newestAt: number
       continue;
     }
   }
-  return { copies: backups.length, bytes, newestAt: backups[0] ? Date.parse(backups[0].at) : null };
+  let copies = backups.length;
+  let newestAt = backups[0] ? Date.parse(backups[0].at) : null;
+  // The copies of projects kept before development tasks changed them (taskSnapshot.ts).
+  const walk = (folder: string): void => {
+    let entries;
+    try { entries = readdirSync(folder, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name !== "manifest.json") {
+        try {
+          const info = statSync(full);
+          copies += 1;
+          bytes += info.size;
+          newestAt = Math.max(newestAt ?? 0, info.mtimeMs);
+        } catch { continue; }
+      }
+    }
+  };
+  walk(path.join(backupsRoot(), "tasks"));
+  return { copies, bytes, newestAt };
 }
 
 /** Remove every copy. For erasing a whole copy of the app's data. */

@@ -174,7 +174,7 @@ export function dataInventory(): { directory: string; keyFile: string; workspace
   if (backups.copies > 0) {
     files.push({
       name: `${backupsFolderName}/`,
-      about: `${backups.copies} cop${backups.copies === 1 ? "y" : "ies"} of files outside the workspace, each kept from just before AETHQORIN changed it, for ${keepDays} days`,
+      about: `${backups.copies} cop${backups.copies === 1 ? "y" : "ies"} of files outside the workspace, or of projects before a development task, each kept from just before AETHQORIN changed them, for ${keepDays} days`,
       bytes: backups.bytes,
       modifiedAt: backups.newestAt ?? 0,
       encrypted: false
