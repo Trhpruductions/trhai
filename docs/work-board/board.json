@@ -1563,9 +1563,10 @@
    ],
    "acceptance": "A number changed from chat shows up in the game.",
    "testing": "npm test, then a real run.",
-   "status": "Backlog",
-   "verification": "",
-   "estimate": 30
+   "status": "Testing",
+   "verification": "2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.",
+   "estimate": 30,
+   "spent": 429
   }
  ],
  "knownIssues": [

@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 94 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
+30 of 94 tasks completed. Backlog: 2 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 61 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 30 h 08 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 01 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 30 h 08 m, of which 5 h 00 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 1 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 1 | 1 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
 
 ### Known issues
@@ -1001,15 +1001,15 @@ Ask the app to build your game, run its checks or open it, and get a true result
 - Verification: Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.
 - Time: estimated 1 h 00 m, 59 m counted.
 
-#### 94. AETHQORIN: change game settings by asking (Backlog)
+#### 94. AETHQORIN: change game settings by asking (Testing)
 
 Round time, rounds to win and health kept in one settings file the app can edit.
 
 - Priority: High. Category: App. Depends on: 88.
 - Accepted when: A number changed from chat shows up in the game..
 - Tested by: npm test, then a real run..
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.
+- Time: estimated 30 m, 7 m counted.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 
