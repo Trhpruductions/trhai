@@ -81,6 +81,19 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.22",
+    date: "2026-12-29",
+    title: "Ask what was said in an earlier chat, and old chats are kept instead of deleted",
+    required: true,
+    notes: [
+      "Ask what you said in an earlier chat and your saved chats are searched and quoted with the date. Before, only saved memories were read.",
+      "Fixed: asking for something and to be told how it went, such as running the tests and saying how many passed, was split into two jobs and the second was answered with something unrelated.",
+      "Very old chats are no longer deleted to make room. They are moved to an archive on this PC, and are searched, exported and erased along with the rest.",
+      "Home now lists calendar events with your scheduled items, shows recently finished tasks, and has a Retry button on a health check that fails.",
+      "A required update like this one can be put off 30 minutes, up to four times. A copy on 0.1.10 or 0.1.11 still needs 0.1.12 or a later version installed once by hand from this page; the portable build never updates itself, so download the new one."
+    ]
+  },
+  {
     version: "0.1.21",
     date: "2026-12-29",
     title: "No more long wait after a break, and changes you ask for are not reported done when they are not",

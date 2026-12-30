@@ -262,6 +262,14 @@
 .os-todo-peek { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; width: 100%; }
 .os-todo-peek li { display: flex; gap: var(--os-2); align-items: center; font-size: var(--os-fs-sm); overflow-wrap: anywhere; }
 
+.os-recent-tasks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; width: 100%; }
+.os-recent-tasks button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--os-2); align-items: center; padding: 4px 6px; border: 0; border-radius: var(--os-r-md); background: transparent; color: var(--os-text); font: inherit; font-size: var(--os-fs-sm); text-align: left; cursor: pointer; }
+.os-recent-tasks button:hover { background: rgba(128, 168, 255, 0.08); }
+.os-recent-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-recent-meta { font-size: var(--os-fs-xs); color: var(--os-text-3); }
+.os-recent-detail { display: grid; gap: 4px; padding: var(--os-2) var(--os-3); font-size: var(--os-fs-xs); overflow-wrap: anywhere; }
+.os-recent-detail p { margin: 0; }
+
 .os-upcoming { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
 .os-upcoming li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name chip" "when chip" "action action"; column-gap: var(--os-2); align-items: center; }
 .os-upcoming-name { grid-area: name; font-size: var(--os-fs-sm); color: var(--os-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

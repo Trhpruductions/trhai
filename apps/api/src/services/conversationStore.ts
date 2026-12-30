@@ -5,6 +5,7 @@ import { dataFile } from "./dataDirectory.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 import { recordPersistFailure, recordPersistSuccess } from "./persistenceHealth.js";
 import { evictableKey } from "./storeEviction.js";
+import { createMonthlyArchive } from "./monthlyArchive.js";
 
 // Conversation storage, keyed the same way as memory: `user:<id>` when signed in,
 // the anonymous session id otherwise. That is what makes a conversation follow an
@@ -75,7 +76,7 @@ export type ConversationSummary = {
  * keeping more costs disk, not prompt.
  */
 export const maxTurnsPerKey = 5000;
-/** Conversations kept per key; past it the least recently used unpinned one goes. Was 300. */
+/** Conversations kept per key; past it the least recently used unpinned one moves to the archive. Was 300. */
 export const maxConversationsPerKey = 3000;
 /** Keys kept at all, so anonymous callers cannot grow the file forever. */
 export const maxTrackedConversations = 500;
@@ -91,6 +92,24 @@ const persistenceEnabled = process.env.ASSIST_CONVERSATION_PERSIST !== "off";
 let loaded = false;
 
 const conversationsByKey = new Map<string, StoredConversation[]>();
+
+// What no longer fits the store is moved here, never dropped (the owner, 2026-12-08: "remember everything").
+type ArchivedTurn = { conversationId: string; title: string; turn: StoredTurn };
+
+const archive = createMonthlyArchive<ArchivedTurn>({
+  root: process.env.ASSIST_CONVERSATION_ARCHIVE_DIR ?? path.join(path.dirname(conversationFilePath), "conversation-archive"),
+  label: "conversation archive",
+  persist: persistenceEnabled,
+  isEntry: (value): value is ArchivedTurn => {
+    const entry = value as Partial<ArchivedTurn> | null;
+    return Boolean(entry) && typeof entry?.conversationId === "string" && typeof entry.title === "string" && isStoredTurn(entry.turn);
+  },
+  monthOf: (entry) => entry.turn.createdAt.slice(0, 7)
+});
+
+function moveToArchive(key: string, conversation: StoredConversation, turns: StoredTurn[]): void {
+  if (turns.length) archive.add(key, turns.map((turn) => ({ conversationId: conversation.id, title: conversation.title, turn })));
+}
 
 /**
  * Ids come from the client (a new chat is named before its first message is
@@ -242,6 +261,7 @@ function keep(key: string, list: StoredConversation[]): void {
   while (list.length > maxConversationsPerKey) {
     const stale = list.filter((conversation) => !conversation.pinned).sort(newestFirst).pop();
     if (!stale) break;
+    moveToArchive(key, stale, stale.turns);
     list.splice(list.indexOf(stale), 1);
   }
   conversationsByKey.delete(key);
@@ -250,6 +270,7 @@ function keep(key: string, list: StoredConversation[]): void {
   while (conversationsByKey.size > maxTrackedConversations) {
     const oldest = evictableKey(conversationsByKey.keys());
     if (oldest === undefined) return;
+    for (const conversation of conversationsByKey.get(oldest) ?? []) moveToArchive(oldest, conversation, conversation.turns);
     conversationsByKey.delete(oldest);
   }
 }
@@ -352,8 +373,10 @@ export function appendTurn(
     ...(provenance?.routing ? { routing: { kind: provenance.routing.kind, reason: provenance.routing.reason } } : {})
   };
 
-  // Oldest turns fall off first once the cap is reached.
-  conversation.turns = [...conversation.turns, turn].slice(-maxTurnsPerKey);
+  // Past the cap the oldest turns move to the archive.
+  const turns = [...conversation.turns, turn];
+  moveToArchive(key, conversation, turns.slice(0, Math.max(0, turns.length - maxTurnsPerKey)));
+  conversation.turns = turns.slice(-maxTurnsPerKey);
   conversation.updatedAt = turn.createdAt;
   if (role === "user") {
     if (conversation.titledBy === "auto" && conversation.title === untitled) conversation.title = titleFrom(trimmed);
@@ -431,13 +454,36 @@ export function listConversations(
 }
 
 /**
- * Every saved conversation of `key`, archived ones too, with its turns - for searching what was said
- * before (search_conversation). Newest first.
+ * Every conversation of `key` with all that was ever said in it: the ones in the store, with any older
+ * turns put back in front, and the ones moved out of the store altogether. For searching what was said
+ * before (search_conversation) and for a copy of the person's data. Newest first.
  */
-export function savedConversations(key: string): Array<{ id: string; title: string; updatedAt: string; turns: StoredTurn[] }> {
-  return listFor(key)
-    .map((conversation) => ({ id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt, turns: [...conversation.turns] }))
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+export function savedConversations(key: string): Array<{
+  id: string; title: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean; model?: string; turns: StoredTurn[];
+}> {
+  const older = new Map<string, ArchivedTurn[]>();
+  for (const entry of archive.all(key)) {
+    const held = older.get(entry.conversationId);
+    if (held) held.push(entry);
+    else older.set(entry.conversationId, [entry]);
+  }
+  const before = (id: string) => (older.get(id) ?? []).map((entry) => entry.turn);
+  const kept = listFor(key).map((conversation) => {
+    const turns = [...before(conversation.id), ...conversation.turns];
+    older.delete(conversation.id);
+    return {
+      id: conversation.id, title: conversation.title, createdAt: conversation.createdAt, updatedAt: conversation.updatedAt,
+      pinned: conversation.pinned, archived: conversation.archived, ...(conversation.model ? { model: conversation.model } : {}), turns
+    };
+  });
+  const moved = [...older.entries()].map(([id, entries]) => {
+    const turns = entries.map((entry) => entry.turn).sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    return {
+      id, title: entries[entries.length - 1].title, createdAt: turns[0].createdAt, updatedAt: turns[turns.length - 1].createdAt,
+      pinned: false, archived: true, turns
+    };
+  });
+  return [...kept, ...moved].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
 export function getConversation(key: string, conversationId: string): (ConversationSummary & { turns: StoredTurn[] }) | null {
@@ -477,6 +523,7 @@ export function deleteConversation(key: string, conversationId: string): boolean
   const index = list.findIndex((entry) => entry.id === conversationId);
   if (index === -1) return false;
   list.splice(index, 1);
+  archive.remove(key, (entry) => entry.conversationId === conversationId);
   keep(key, list);
   saveToDisk();
   return true;
@@ -500,7 +547,8 @@ export function clearConversation(key: string, conversationId?: string): number 
  * For erasing a person's data (privacy.ts): not an archive, not a flag.
  */
 export function eraseConversations(key: string): number {
-  const count = listFor(key).length;
+  const count = savedConversations(key).length;
+  archive.erase(key);
   if (count === 0) return 0;
   conversationsByKey.delete(key);
   saveToDisk();
@@ -511,6 +559,7 @@ export function eraseConversations(key: string): number {
 export function resetConversations(): void {
   loaded = true;
   conversationsByKey.clear();
+  archive.clear();
   saveToDisk();
 }
 

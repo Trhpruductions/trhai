@@ -10,7 +10,7 @@ import {
 import { redactAuditSubject } from "./audit.js";
 import { forgetAccountInInvitations } from "./invitations.js";
 import { countActivity, eraseActivity, eraseMachineActivity, listActivity } from "./activityRecord.js";
-import { eraseConversations, getConversation, listConversations, type StoredTurn } from "./conversationStore.js";
+import { eraseConversations, savedConversations, type StoredTurn } from "./conversationStore.js";
 import { dataFile } from "./dataDirectory.js";
 import { describeEmailAccount, removeEmailAccount } from "./emailAccount.js";
 import { listConnections, removeAllConnections } from "./databaseConnections.js";
@@ -238,14 +238,7 @@ export const notInExport: string[] = [
 
 export function buildExport(subject: Subject, options: { wholeCopy: boolean }, at: Date = new Date()): PersonalDataExport {
   const { key, account } = subject;
-  const summaries = [...listConversations(key), ...listConversations(key, { archived: true })];
-  const conversations = summaries
-    .map((summary) => getConversation(key, summary.id))
-    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
-    .map((entry) => ({
-      id: entry.id, title: entry.title, createdAt: entry.createdAt, updatedAt: entry.updatedAt,
-      pinned: entry.pinned, archived: entry.archived, ...(entry.model ? { model: entry.model } : {}), turns: entry.turns
-    }));
+  const conversations = savedConversations(key);
 
   return {
     format: "trhai-personal-data/1",
@@ -304,7 +297,7 @@ export type HeldCounts = {
 export function heldBy(subject: Subject, options: { wholeCopy: boolean }): HeldCounts {
   const { key } = subject;
   return {
-    conversations: listConversations(key).length + listConversations(key, { archived: true }).length,
+    conversations: savedConversations(key).length,
     memories: listSessionMemories(key).length,
     documents: listDocuments(key).length,
     todos: listTasks(key).length,

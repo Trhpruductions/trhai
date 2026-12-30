@@ -27,3 +27,19 @@ test("a run in progress and a run that went wrong are both said", () => {
 test("the switched-off ones are counted", () => {
   assert.equal(pausedCount([{ id: "a", enabled: false }, { id: "b", enabled: true }]), 1);
 });
+
+test("what is on the calendar is listed among the schedules, soonest first", () => {
+  // Local times, as the calendar keeps them.
+  const local = (day: number, hour: number) => `2026-12-${day}T${String(hour).padStart(2, "0")}:00`;
+  const at = Date.parse(local(28, 12));
+  const event = (id: string, startsAt: string, allDay = false) => ({ id, title: id, startsAt, allDay, notes: "", createdAt: "" });
+  const rows = upcomingRows(
+    [{ id: "stretch", enabled: true, nextDueAt: new Date(Date.parse(local(28, 15))).toISOString() }],
+    at,
+    [event("dentist", local(28, 13)), event("party", local(29, 0), true), event("gone", local(27, 9)), event("today", local(28, 0), true)]
+  );
+  assert.deepEqual(rows.map((row) => row.id), ["event:today", "event:dentist", "stretch", "event:party"]);
+  assert.deepEqual(rows.map((row) => row.chip), ["today", "in 1 h", "in 3 h", "tomorrow"]);
+  assert.equal(rows[1].note, "Calendar");
+});
+
