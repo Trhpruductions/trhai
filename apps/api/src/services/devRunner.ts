@@ -5,16 +5,24 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { missingPackage, repairNote } from "./buildErrors.js";
 import {
-  finishDevStep, getDevTask, nextDevStep, startDevStep,
+  addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
 } from "./devTaskStore.js";
 import { detectProject } from "./projectDetect.js";
 import { addItem, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
+import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
 
-export type StepOutcome = { ok: boolean; result: string; files?: string[] };
+export type StepOutcome = {
+  ok: boolean;
+  result: string;
+  files?: string[];
+  /** A failed check that changing the code could put right: what to tell whoever changes it. */
+  problem?: string;
+};
 
 /** Makes the change a task is for. It is the caller's, because writing code takes the model. */
 export type DevChange = (task: DevTask, step: DevStep) => Promise<StepOutcome>;
@@ -49,7 +57,23 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     if (!found.ok) return { ok: false, result: `${task.project} could not be built or tested: ${found.reason}.` };
     const run = await runProjectTests(folder, found.command);
     const passed = run.ran && !run.problem && !run.timedOut && run.exitCode === 0 && (run.counts?.failed ?? 0) === 0;
-    return { ok: passed, result: describeTestRun(task.project, found.command, run).content };
+    const said = describeTestRun(task.project, found.command, run).content;
+    // A run that could not start, or ran out of time, says nothing about the code.
+    if (!run.ran || run.timedOut) return { ok: false, result: said };
+    if (passed) return { ok: true, result: step.diagnose ? `${said}\nNothing fails now, so the fix cannot be checked by this alone.` : said };
+    // A build refused for something outside the code (the game is still open, say) prints no lines.
+    if (run.problem && run.tail.length === 0) return { ok: false, result: said };
+    // Looking for what fails: finding it is the step done.
+    const output = run.output ?? run.tail.join("\n");
+    const missing = missingPackage(output);
+    if (missing) return { ok: false, result: `${said}\nA package it needs, ${missing}, is not installed. I do not install packages without your yes.` };
+    const problem = repairNote(folder, {
+      ...(run.problem ? { build: run.problem } : {}),
+      failedTests: run.failures,
+      output,
+      checks: [...readChecks(folder).files.keys()]
+    });
+    return { ok: step.diagnose === true, result: said, problem };
   }
 
   if (step.kind === "record") {
@@ -69,7 +93,19 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     return { ok: true, result: `Noted in ${task.project}'s record.` };
   }
 
-  return change ? change(task, step) : { ok: false, result: "There is no way to write the change from here." };
+  if (!change) return { ok: false, result: "There is no way to write the change from here." };
+  // Unless tests are what was asked for, the ones already there are left as they are.
+  if (/\b(?:tests?|specs?)\b/i.test(task.goal)) return change(task, step);
+  const checks = readChecks(folder);
+  if (changedChecks(folder, checks).length > 0) return change(task, step);
+  const outcome = await change(task, step);
+  const undone = restoreChecks(folder, checks);
+  if (undone.length === 0) return outcome;
+  const note = `It tried to change ${undone.join(" and ")}, which checks the work, so that was put back.`;
+  const files = outcome.files?.filter((file) => !undone.some((check) => file === `${task.project}/${check}`));
+  // Nothing left after putting it back is no change at all.
+  if (files && files.length === 0) return { ok: false, result: note };
+  return { ...outcome, ...(files ? { files } : {}), result: `${outcome.result}\n${note}` };
 }
 
 /** Runs the next step of a task that has had its yes. Null when there is none to run. */
@@ -100,20 +136,25 @@ export async function runDevTask(key: string, id: string, options: DevRunOptions
     if (!task || task.state !== "ready" || !next || options.cancel?.aborted) return task;
     options.onStep?.(next);
     const outcome = await runNextDevStep(key, id, options.change);
-    if (!outcome || !outcome.ok) return getDevTask(key, id);
+    if (!outcome) return getDevTask(key, id);
+    // A failed check after a change goes back to the code, a limited number of times.
+    if (!outcome.ok && !(outcome.problem && options.change && addRepair(key, id, outcome.step.id, outcome.problem))) return getDevTask(key, id);
   }
 }
 
 /** What the person is told: every step and how it went, and what to say next. */
 export function devTaskReport(task: DevTask): string {
-  const lines = task.steps.map((step) => {
+  const lines = task.steps.map((step, index) => {
     const said = step.result ? `\n${step.result.split("\n").map((line) => `   ${line}`).join("\n")}` : "";
     const state = step.state === "done" ? "done" : step.state === "failed" ? "FAILED" : step.state === "interrupted" ? "interrupted" : step.state === "running" ? "running" : "not started";
-    return `${step.id}. ${step.title}: ${state}.${said}`;
+    return `${index + 1}. ${step.title}: ${state}.${said}`;
   });
+  const stuck = repairsMade(task) >= maxRepairs && task.steps.some((step) => step.kind === "test" && step.state === "failed" && !step.superseded);
   const after = task.state === "done" ? "All steps are done."
     : task.state === "failed" ? "The same step failed three times, so I have stopped."
       : task.state === "stopped" ? "Stopped."
-        : "Say \"continue\" to carry on from where it is.";
+        : stuck
+          ? `I tried to fix it ${maxRepairs} times and it still fails, so I have stopped there. The changes are still in the files. Fix the rest yourself, or say "undo that" to take back the last change, then say "continue" to check again.`
+          : "Say \"continue\" to carry on from where it is.";
   return [`${task.goal} (${task.project})`, ...lines, after].join("\n");
 }

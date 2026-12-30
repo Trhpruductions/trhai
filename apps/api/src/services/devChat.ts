@@ -121,10 +121,14 @@ function start(context: DevChatContext, verb: "implement" | "fix", feature: stri
   const { sessionId } = context;
   const checkable = detectTestCommand(path.join(workspaceRoot(), project)).ok;
   const goal = `${verb} ${feature}`;
-  const steps: { kind: DevStepKind; title: string }[] = [
+  const steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] = [
     { kind: "look", title: "Look at the project" },
-    // For a fix, failing now is the point; for anything new, know it worked before touching it.
-    ...(checkable && verb !== "fix" ? [{ kind: "test" as const, title: "Check it builds and passes before changing anything" }] : []),
+    // For a fix, what fails now is what the model is given; for anything new, know it worked before touching it.
+    ...(checkable
+      ? [verb === "fix"
+        ? { kind: "test" as const, title: "Build and test it, to see what fails now", diagnose: true }
+        : { kind: "test" as const, title: "Check it builds and passes before changing anything" }]
+      : []),
     { kind: "change", title: goal.charAt(0).toUpperCase() + goal.slice(1) },
     ...(checkable ? [{ kind: "test" as const, title: "Build and test the change" }] : []),
     { kind: "record", title: "Note it in the project" }
@@ -155,11 +159,11 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
   const task = await runDevTask(context.sessionId, id, {
     change: context.change,
     ...(context.cancel ? { cancel: context.cancel } : {}),
-    onStep: (step) => context.onProgress?.(`${step.id}. ${step.title}...\n`)
+    onStep: (step) => context.onProgress?.(`${step.title}...\n`)
   });
   const last = task ?? getDevTask(context.sessionId, id);
   if (!last) return say("That task is gone, so nothing was run.", "failed");
-  const failed = last.steps.some((step) => step.state === "failed");
+  const failed = last.steps.some((step) => step.state === "failed" && !step.superseded);
   // Passing tests say what they test and no more: asked for a footer, a model put it at the top of
   // the page and every test still passed.
   const unchecked = last.state !== "done" ? ""

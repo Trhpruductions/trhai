@@ -26,6 +26,14 @@ export type DevStep = {
   result?: string;
   /** The project files it changed, from the record of what the tools wrote. */
   files?: string[];
+  /** What fails, as it is given to the model that changes the code. */
+  problem?: string;
+  /** A change made because a check failed after an earlier one. */
+  repair?: boolean;
+  /** A check run to find out what fails, before a fix: failing is not a failure of the task. */
+  diagnose?: boolean;
+  /** A failed check that a repair and a later check answer for. It stays on record. */
+  superseded?: boolean;
 };
 
 export type DevTaskState = "waiting-for-yes" | "ready" | "done" | "failed" | "stopped";
@@ -44,6 +52,8 @@ export type DevTask = {
 export const maxDevTasks = 100;
 /** A step that fails this many times ends the task: the same thing again is not going to work. */
 export const maxStepTries = 3;
+/** How often a task goes back to the code after a failed check, before it asks for help. */
+export const maxRepairs = 2;
 const maxText = 4000;
 
 const filePath = (): string => process.env.ASSIST_DEV_TASK_FILE ?? dataFile("dev-tasks.json");
@@ -111,7 +121,7 @@ function touch(task: DevTask, now: Date): DevTask {
 
 export function createDevTask(
   key: string,
-  input: { goal: string; project: string; steps: { kind: DevStepKind; title: string }[] },
+  input: { goal: string; project: string; steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] },
   now = new Date()
 ): DevTask {
   load();
@@ -122,7 +132,9 @@ export function createDevTask(
     goal: clamp(input.goal),
     project: input.project,
     state: "waiting-for-yes",
-    steps: input.steps.map((step, index) => ({ id: index + 1, kind: step.kind, title: clamp(step.title), state: "waiting", tries: 0 })),
+    steps: input.steps.map((step, index) => ({
+      id: index + 1, kind: step.kind, title: clamp(step.title), state: "waiting", tries: 0, ...(step.diagnose ? { diagnose: true } : {})
+    })),
     createdAt: at,
     updatedAt: at
   };
@@ -151,8 +163,32 @@ export function openDevTask(key: string): DevTask | null {
   return listDevTasks(key).reverse().find((task) => !finished(task)) ?? null;
 }
 
+const settled = (step: DevStep): boolean => step.state === "done" || step.superseded === true;
+
 export function nextDevStep(task: DevTask): DevStep | null {
-  return task.steps.find((step) => step.state !== "done") ?? null;
+  return task.steps.find((step) => !settled(step)) ?? null;
+}
+
+export const repairsMade = (task: DevTask): number => task.steps.filter((step) => step.repair).length;
+
+/**
+ * After a check that failed on a change: go back to the code, then check again. False when this is
+ * not such a failure, or the task has had its repairs.
+ */
+export function addRepair(key: string, id: string, stepId: number, problem: string, now = new Date()): boolean {
+  const task = getDevTask(key, id);
+  const at = task?.steps.findIndex((step) => step.id === stepId) ?? -1;
+  if (!task || task.state !== "ready" || at < 0 || repairsMade(task) >= maxRepairs) return false;
+  const failed = task.steps[at];
+  // A check that failed before anything was changed is not this task's to repair.
+  if (failed.kind !== "test" || failed.state !== "failed" || !task.steps.slice(0, at).some((step) => step.kind === "change")) return false;
+  const last = Math.max(...task.steps.map((step) => step.id));
+  failed.superseded = true;
+  task.steps.splice(at + 1, 0,
+    { id: last + 1, kind: "change", title: `Fix what failed, attempt ${repairsMade(task) + 1} of ${maxRepairs}`, state: "waiting", tries: 0, problem: clamp(problem), repair: true },
+    { id: last + 2, kind: "test", title: "Build and test again", state: "waiting", tries: 0 });
+  touch(task, now);
+  return true;
 }
 
 /** The person's yes: from here its steps may be run. */
@@ -176,17 +212,24 @@ export function startDevStep(key: string, id: string, stepId: number, now = new 
   return step;
 }
 
-export function finishDevStep(key: string, id: string, stepId: number, outcome: { ok: boolean; result: string; files?: string[] }, now = new Date()): DevTask | null {
+export function finishDevStep(
+  key: string, id: string, stepId: number, outcome: { ok: boolean; result: string; files?: string[]; problem?: string }, now = new Date()
+): DevTask | null {
   const task = getDevTask(key, id);
   const step = task?.steps.find((candidate) => candidate.id === stepId);
   if (!task || !step || step.state !== "running") return null;
   step.state = outcome.ok ? "done" : "failed";
   step.result = clamp(outcome.result);
+  // What a look at the failures found goes to the change that is to fix them.
+  if (step.diagnose && outcome.problem) {
+    const change = task.steps.find((candidate) => candidate.kind === "change" && candidate.state !== "done");
+    if (change) change.problem = clamp(outcome.problem);
+  }
   // Kept across tries: a second try that changes nothing does not unchange the first one's files.
   if (outcome.files?.length) step.files = [...new Set([...(step.files ?? []), ...outcome.files])];
   // A task stopped while this step ran stays stopped.
   if (task.state === "ready") {
-    if (task.steps.every((candidate) => candidate.state === "done")) task.state = "done";
+    if (task.steps.every(settled)) task.state = "done";
     else if (!outcome.ok && step.tries >= maxStepTries) task.state = "failed";
   }
   return touch(task, now);

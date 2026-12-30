@@ -40,6 +40,8 @@ export type TestRun =
     ran: true; exitCode: number | null; timedOut: boolean; counts: TestCounts | null; failures: string[]; tail: string[]; seconds: number;
     /** A build that failed before any test could run, in words. */
     problem?: string;
+    /** The end of what it printed, long enough to hold the error itself; `tail` is what is shown. */
+    output?: string;
   };
 
 /** npm's own placeholder for a project with no tests: it fails by design, and is not a test command. */
@@ -275,7 +277,7 @@ export async function runProjectTests(dir: string, command: TestCommand, timeout
       const tail = clean.split("\n").map((line) => line.trimEnd()).filter((line) => line.trim()).slice(-12);
       resolve({
         ran: true, exitCode: code, timedOut,
-        counts: parseTestCounts(clean), failures: failedTestNames(clean), tail,
+        counts: parseTestCounts(clean), failures: failedTestNames(clean), tail, output: clean.slice(-8000),
         seconds: Math.round((Date.now() - started) / 100) / 10
       });
     });

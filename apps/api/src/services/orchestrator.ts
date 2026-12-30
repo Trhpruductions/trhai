@@ -1179,9 +1179,13 @@ async function resolveDevTask(input: OrchestratorInput, approving: PendingConfir
  * whatever the reply says.
  */
 function devChange(input: OrchestratorInput): DevChange {
-  return async (task) => {
-    const request = `Change the ${task.project} project: ${task.goal}. `
-      + "Read the files you need, then write the change into the project's own files.";
+  return async (task, step) => {
+    const request = step.repair
+      ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
+        + `Fix the code so they pass. Do not change the tests.\n\n${step.problem}`
+      : `Change the ${task.project} project: ${task.goal}. `
+        + "Read the files you need, then write the change into the project's own files."
+        + (step.problem ? ` Do not change the tests. This is what fails now.\n\n${step.problem}` : "");
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       { ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined }
     ));
@@ -1190,7 +1194,9 @@ function devChange(input: OrchestratorInput): DevChange {
       .map((file) => resolveInWorkspace(file.path) ?? path.resolve(file.path))
       .filter((file) => file.startsWith(folder))
       .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"));
-    if (result.ok && result.awaitingConfirmation) {
+    // Wanting to run the tests itself needs no yes of its own: the next step runs them.
+    const testsItself = result.ok && changed.length > 0 && ["run_tests", "run_command", "run_app"].includes(result.awaitingConfirmation?.tool ?? "");
+    if (result.ok && result.awaitingConfirmation && !testsItself) {
       // Held in the same way any request holds it, so a yes runs exactly what was shown.
       const pending = { ...result.awaitingConfirmation, request };
       recordPendingConfirmation(input.sessionId!, pending);
