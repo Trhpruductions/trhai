@@ -66,6 +66,27 @@ test("a brief too long for the model to take in is saved, and there is a way on"
   }
 });
 
+test("a brief whose answer runs past the length limit is saved too", async () => {
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+  const engine = await fakeEngine({
+    models: ["qwen3-vl-4b-abliterated"],
+    reply: () => ({ message: { content: "1. Project connection" }, done_reason: "length" })
+  });
+  const previous = process.env.TRHAI_ENGINE_URL;
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const brief = `# My game\n\n${"Build the arena and keep the combat responsive. ".repeat(200)}`;
+    const result = await runAssistantOrchestrator({ userMessage: brief, sessionId: "brief-long-reply", history: [], memoryContext: [], mode: "assist" } as never);
+    const saved = /saved as (briefs\/brief-[\d-]+\.md)/.exec(result.assistantMessage);
+    assert.ok(saved, result.assistantMessage);
+    assert.equal(readFileSync(path.join(root, saved[1]), "utf8").trim(), brief.trim());
+  } finally {
+    if (previous === undefined) delete process.env.TRHAI_ENGINE_URL; else process.env.TRHAI_ENGINE_URL = previous;
+    await engine.close();
+  }
+});
+
 test("asked for a script, a model that only pastes code still leaves the file written", async () => {
   const { fakeEngine } = await import("./helpers/fakeEngine.js");
   const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");

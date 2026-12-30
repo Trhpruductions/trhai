@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-7 of 66 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 0 · Testing: 59 · Completed: 7. Updated 2026-12-28.
+16 of 82 tasks completed. Backlog: 2 · Ready: 1 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 16. Updated 2026-12-29.
 
-Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 32 h 02 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -15,6 +15,8 @@ Estimated working time left: about 29 h 17 m, of which 4 h 40 m is checking befo
 | Design system | 0 of 6 | 6 | 0 | 0 |
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
+| Make and find anything you ask (0.1.23 and 0.1.24) | 8 of 11 | 1 | 1 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 1 of 5 | 1 | 0 | 1 |
 
 ### Known issues
 
@@ -730,6 +732,173 @@ Record verified results verified on the finished overhaul.
 - Tested by: Run it and keep the result.
 - Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
 - Time: estimated 10 m.
+
+### Phase 8: Make and find anything you ask (0.1.23 and 0.1.24)
+
+#### 67. Release 0.1.23: a request for work is not answered with the tool list (Completed)
+
+A reply that ran nothing may not say work was done.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Published as a required update..
+- Tested by: Full local run, both GitHub checks, anonymous download check..
+- Verification: Published 2026-12-29 as a required update. Anonymous download: the app's feed shows v0.1.23; installer size and checksum match.
+- Time: estimated 30 m.
+- Notes: The start-up check failed once on a 2-second limit in the test itself and was re-run.
+
+#### 68. Asked to make a script, bot, extension or mod, it writes the files (Completed)
+
+Recognises make requests and writes code into a new folder.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: A plain request leaves files in the workspace..
+- Tested by: make-requests tests; then the real model..
+- Verification: 2026-12-29, real model on an isolated copy: 'make me a snake game' built a page that answered; the script request wrote rename_png.py.
+- Time: not estimated.
+
+#### 69. It finds files and folders by name (Completed)
+
+Search looked only inside files; 'where is my ...' was answered without looking.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: BP_Kat and the CatfightUE folder are found..
+- Tested by: find-files tests; then the real model..
+- Verification: 2026-12-29 on qwen3-4b, isolated copy: 'where is BP_Kat' found the file in 7 s; 'find the CatfightUE folder' found it in 4 s.
+- Time: not estimated.
+
+#### 70. 'Start working on my game' is answered from the project's folders (Completed)
+
+It promised work and opened nothing.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Lists what is there and asks for one change..
+- Tested by: history-replays tests; then the running service..
+- Verification: 2026-12-29, isolated copy: the owner's sentence listed CatfightUE and catfight-game.
+- Time: not estimated.
+
+#### 71. Asking for a run-down gets the app's own list (Completed)
+
+The model made one up, with a fake phone number.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: The real list is shown..
+- Tested by: history-replays tests; then the running service..
+- Verification: 2026-12-29, isolated copy: the owner's wording gave the built-in list.
+- Time: not estimated.
+
+#### 72. A brief too long to read at once is kept, with a way on (Testing)
+
+A very long paste must not end in a template or be lost.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Saved in the workspace and the reply says how to go through it..
+- Tested by: history-replays test with a stand-in engine; then the real model..
+- Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
+- Time: not estimated.
+
+#### 73. Underscores in names are not turned into italics (Completed)
+
+search_memory showed as searchmemory.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Names show as typed..
+- Tested by: Shared package tests (330 pass)..
+- Verification: Shared package tests: 330 passed.
+- Time: not estimated.
+
+#### 74. A script request writes the script instead of asking what the app should do (Completed)
+
+Found on the real model 2026-12-29: qwen2.5-coder answered 'What should the app do?' and wrote nothing.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: The same sentence leaves a script file..
+- Tested by: Replay on the real model..
+- Verification: Real model: the same sentence wrote python-script/rename_png.py; run on two png files it renamed them 01_ and 02_.
+- Time: estimated 25 m.
+
+#### 75. Try every fix on the owner's real model (Completed)
+
+The sentences from the owner's history, sent to an isolated copy.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Each one does what was asked, or says plainly what it cannot do..
+- Tested by: Isolated service, real engine, throwaway workspace..
+- Verification: Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).
+- Time: estimated 40 m, 34 m counted.
+
+#### 76. Release 0.1.24 to every copy (In Progress)
+
+Required update with the make, find and history fixes. Approved by the owner 2026-12-29.
+
+- Priority: High. Category: Assistant. Depends on: 67, 74, 75.
+- Accepted when: Published and downloadable..
+- Tested by: Full local run, both GitHub checks, anonymous download check..
+- Verification: not yet
+- Time: estimated 55 m, under a minute counted.
+
+#### 82. The local model cannot write a multi-part game change (the CATFIGHT pause) (Backlog)
+
+On this card the model reads about 13,000 words-worth at once and runs out while rewriting a game file.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Escape pauses and resumes the fight, with a test..
+- Tested by: The owner's sentence on the real model..
+- Verification: not yet
+- Time: not estimated.
+- Notes: The app is honest about it in 0.1.24; it does not fix it.
+
+### Phase 9: CATFIGHT in Unreal (CatfightUE)
+
+#### 77. Project made buildable: brief saved, missing content added (Completed)
+
+Git history started; template character, input and level packs restored.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: The project compiles and loses nothing..
+- Tested by: Git commits in CatfightUE; compile..
+- Verification: Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29.
+- Time: not estimated.
+
+#### 78. Fighter, camera, opponent, block, dodge and controller code (Testing)
+
+C++ for the first playable round.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: A round can be played with a controller..
+- Tested by: Compiled; the automated match test is task 80..
+- Verification: Compiled with no errors on 2026-12-29. Not yet run in a level.
+- Time: not estimated.
+
+#### 79. Nightclub arena and Kat's fighter (Ready)
+
+Editor script makes the Blueprints and the arena.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: The arena opens with both fighters in it..
+- Tested by: Headless editor run..
+- Verification: not yet
+- Time: estimated 1 h 00 m.
+
+#### 80. Automated match test (Backlog)
+
+Simulated controller input plays a round.
+
+- Priority: High. Category: Game. Depends on: 79.
+- Accepted when: The test passes..
+- Tested by: Headless, no graphics card..
+- Verification: not yet
+- Time: estimated 30 m.
+
+#### 81. Real screenshot from Unreal (Blocked)
+
+A picture of the arena as it runs.
+
+- Priority: High. Category: Game. Depends on: 80.
+- Accepted when: Screenshot shown to the owner..
+- Tested by: Graphics-card run..
+- Verification: not yet
+- Time: not estimated.
+- Notes: Needs the owner's OK for this graphics-card run (not covered by the model test).
 
 ## Earlier work on this board
 
