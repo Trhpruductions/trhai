@@ -1083,7 +1083,9 @@ async function resolveRunTests(
   if (!sessionId) return null;
   const context = {
     memories: [], knowledge: [], sessionId,
-    ...(input.listApps ? { listApps: input.listApps } : {})
+    ...(input.listApps ? { listApps: input.listApps } : {}),
+    // Without this a scheduled "run the tests" ran them whenever machine access was on.
+    ...(input.unattended ? { unattended: true } : {})
   };
 
   if (approving?.tool === "run_tests") {
@@ -1160,7 +1162,7 @@ async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: str
   if (!sessionId) return null;
   const asked = unrealRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
   if (!asked) return null;
-  const context = { memories: [], knowledge: [], sessionId };
+  const context = { memories: [], knowledge: [], sessionId, ...(input.unattended ? { unattended: true } : {}) };
   if (asked.action === "build") return startProjectTests(sessionId, context, effectiveMessage, asked.project);
   const result = await runTool(
     { name: "run_app", arguments: { project: asked.project } },
