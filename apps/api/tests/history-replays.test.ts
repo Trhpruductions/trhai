@@ -176,3 +176,22 @@ test("saying it built an app when nothing ran is caught", async () => {
   assert.equal(claimsWorkNothingDid("I've written a poem about your project.", 0), false);
   assert.equal(claimsWorkNothingDid("I built a simple app for you.", 1), false);
 });
+
+test("when the maker is run for a model that only acknowledged, its words are not shown", async () => {
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+  const engine = await fakeEngine({ models: ["qwen2.5-coder-7b-abliterated"], reply: () => ({ message: { content: "Got it - I'll keep that in mind." } }) });
+  const previous = process.env.TRHAI_ENGINE_URL;
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const result = await runAssistantOrchestrator({
+      userMessage: "make me a browser extension that hides ads", sessionId: "ack", history: [], memoryContext: [], mode: "assist",
+      authorApp: async () => ({ ok: true, text: "=== FILE: manifest.json\n{\"manifest_version\": 3, \"name\": \"Hide\", \"version\": \"1\"}\n" })
+    } as never);
+    assert.doesNotMatch(result.assistantMessage, /keep that in mind/);
+    assert.match(result.assistantMessage, /manifest\.json/);
+  } finally {
+    if (previous === undefined) delete process.env.TRHAI_ENGINE_URL; else process.env.TRHAI_ENGINE_URL = previous;
+    await engine.close();
+  }
+});

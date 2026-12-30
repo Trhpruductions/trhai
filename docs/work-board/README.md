@@ -4,7 +4,7 @@
 
 16 of 82 tasks completed. Backlog: 2 · Ready: 1 · In Progress: 1 · Blocked: 1 · Testing: 61 · Completed: 16. Updated 2026-12-29.
 
-Estimated working time left: about 32 h 02 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 32 h 01 m, of which 5 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -834,7 +834,7 @@ Required update with the make, find and history fixes. Approved by the owner 202
 - Accepted when: Published and downloadable..
 - Tested by: Full local run, both GitHub checks, anonymous download check..
 - Verification: not yet
-- Time: estimated 55 m, under a minute counted.
+- Time: estimated 55 m, 1 m counted.
 
 #### 82. The local model cannot write a multi-part game change (the CATFIGHT pause) (Backlog)
 

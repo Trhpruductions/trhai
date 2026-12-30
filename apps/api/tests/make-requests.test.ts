@@ -79,7 +79,7 @@ test("asked for a script, build_app writes its files and says they have not been
     "=== FILE: README.md", "# Rename photos", "Run: python rename.py"
   ].join("\n");
   const context: ToolContext = {
-    userId: "make-test", sessionId: "make-test", memories: [], request,
+    sessionId: "make-test", memories: [], knowledge: [], request,
     authorApp: async () => ({ ok: true, text: reply })
   };
 
@@ -97,7 +97,7 @@ test("asked for a script, build_app writes its files and says they have not been
 test("code left unfinished is not written", async () => {
   const request = "create a discord bot that welcomes people";
   const context: ToolContext = {
-    userId: "make-test", sessionId: "make-test-2", memories: [], request,
+    sessionId: "make-test-2", memories: [], knowledge: [], request,
     authorApp: async () => ({ ok: true, text: "=== FILE: bot.py\n# your code here\n=== FILE: README.md\n# Bot" })
   };
   const result = await runTool({ name: "build_app", arguments: { description: request } }, context);

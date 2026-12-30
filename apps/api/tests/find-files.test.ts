@@ -6,7 +6,7 @@ import { classifyIntent } from "../src/services/actionIntent.js";
 import { runTool, type ToolContext } from "../src/services/agentTools.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 
-const context: ToolContext = { userId: "find-test", sessionId: "find-test", memories: [] };
+const context: ToolContext = { sessionId: "find-test", memories: [], knowledge: [] };
 const root = workspaceRoot();
 const put = (file: string, content: string) => {
   mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

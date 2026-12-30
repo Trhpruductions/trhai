@@ -2396,7 +2396,7 @@ export async function runAgent(
     // Asked to make something, and the model only talked or pasted the code into the chat: the maker is run on the
     // request itself. "write me a python script" got the script in prose, which was then thrown away for a question.
     const asked = context.request ?? question;
-    if (calls.length === 0 && offerTools && !madeForTheModel && intent.action && intent.kind === "generate" && toolActivity.nothingRan
+    if (calls.length === 0 && offerTools && !madeForTheModel && context.authorApp && intent.action && intent.kind === "generate" && toolActivity.nothingRan
       && offeredNames.has("build_app") && makeKindOf(asked) && saysWhatToMake(asked)) {
       madeForTheModel = true;
       calls.push({ name: "build_app", arguments: { description: asked } });
@@ -3360,7 +3360,9 @@ export async function runAgent(
 
       // Files written to be run by the owner are reported by what wrote them. Asked to describe the script it had
       // just saved, the model showed a different one, with instructions that did not fit the file.
-      if (call.name === "build_app" && result.ok && !result.needsConfirmation && makeKindOf(context.request ?? question) === "code-project") {
+      // The same where the maker was run for the model: its words came before the work and say nothing about it.
+      if (call.name === "build_app" && !result.needsConfirmation
+        && (madeForTheModel || (result.ok && makeKindOf(context.request ?? question) === "code-project"))) {
         return { ok: true, text: result.content, model: typeof response.model === "string" ? response.model : config.model, toolsUsed, actionAudit: auditFor("tool-called") };
       }
 
