@@ -1672,8 +1672,7 @@
    "testing": "Named when the task starts.",
    "status": "In Progress",
    "verification": "2026-12-30: the store and the runner for look, build/test and record are written and pass 9 tests. Not yet reachable from chat.",
-   "spent": 162,
-   "since": "2026-12-30T17:52:07.171Z"
+   "spent": 174
   },
   {
    "id": 102,
