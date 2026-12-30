@@ -70,6 +70,7 @@ import {
 } from "./memoryRequests.js";
 import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWording.js";
 import { savedConversations } from "./conversationStore.js";
+import { parseChatRecall, recallReply } from "./chatRecall.js";
 import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
@@ -398,6 +399,10 @@ async function answerTurn(
 
   const recap = resolveLastAsk(input, approving, effectiveMessage);
   if (recap) return recap;
+
+  // "what code word did I mention in an earlier chat?" - searched here; see chatRecall.ts.
+  const recalled = resolveChatRecall(input, approving, effectiveMessage);
+  if (recalled) return recalled;
 
   const schedules = resolveListSchedules(input, approving, effectiveMessage);
   if (schedules) return schedules;
@@ -2062,6 +2067,24 @@ function resolveLastAsk(
   return deterministicResult(effectiveMessage, previous
     ? `You asked: "${previous.content.trim()}"`
     : "That is the first thing you have asked me in this conversation.", "recap");
+}
+
+/** A question about an earlier chat, answered with a quote from the saved chats. */
+function resolveChatRecall(
+  input: OrchestratorInput,
+  approving: PendingConfirmation | null,
+  effectiveMessage: string
+): OrchestratorResult | null {
+  if (approving || !input.sessionId) return null;
+  const question = parseChatRecall(effectiveMessage);
+  if (!question) return null;
+
+  // Less what the user asked to forget, as for search_conversation.
+  const conversations = savedConversations(input.sessionId).map((saved) => ({
+    title: saved.title, turns: withoutForgotten(saved.turns, input.forgottenFacts ?? [])
+  }));
+  const text = recallReply(question, conversations, effectiveMessage);
+  return text ? deterministicResult(effectiveMessage, text, "recall") : null;
 }
 
 /** At most this many saved memories are listed back when a name matches none. */

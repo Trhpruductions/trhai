@@ -79,6 +79,22 @@ function splitAtAnd(piece: string): string[] {
   return halves;
 }
 
+// "Run the tests and tell me how many passed" is one thing: the second half asks for what the
+// first one found, and there is nothing for it to report on its own. Split in two on 0.1.21, the
+// tests ran and then "tell me how many passed" was answered out of saved memory. "Tell me what
+// time it is" names its own subject, so it stays a step.
+const reportsOnTheStepBefore = /^(?:please\s+)?(?:(?:tell|show|let)\s+(?:me|us)(?:\s+know)?|report(?:\s+back)?)\s+(?:(?:how\s+many|which(?:\s+ones)?|what|whether|if|how)\b.{0,60}?\b(?:pass(?:es|ed)?|fail(?:s|ed)?|happen(?:s|ed)?|work(?:s|ed)?|broke|breaks|went|goes|found|returned|returns|printed|prints|succeed(?:s|ed)?)\b|(?:the\s+)?(?:results?|output|errors?)\b)/i;
+
+/** Puts a piece that only reports on the one before it back with it. */
+function keepReportsWithTheirStep(pieces: string[]): string[] {
+  const kept: string[] = [];
+  for (const piece of pieces) {
+    if (kept.length > 0 && reportsOnTheStepBefore.test(piece)) kept[kept.length - 1] = `${kept[kept.length - 1]} and ${piece}`;
+    else kept.push(piece);
+  }
+  return kept;
+}
+
 /**
  * The steps a request asks for, in order; empty when it is one thing (the ordinary path takes it).
  * Never more than maxPlanSteps: a longer list is one request to be talked through, not a plan.
@@ -108,6 +124,7 @@ export function planSteps(request: string): string[] {
     pieces = pieces.flatMap(splitAtAnd);
   }
 
+  pieces = keepReportsWithTheirStep(pieces);
   if (pieces.length < 2 || pieces.length > maxPlanSteps) return [];
   if (!pieces.every(standsAlone)) return [];
   if (!plainly) {

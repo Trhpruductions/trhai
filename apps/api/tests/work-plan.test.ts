@@ -22,6 +22,16 @@ const { notDoneReply } = await import("../src/services/requiredAction.js");
 
 test.after(() => rmSync(workspace, { recursive: true, force: true }));
 
+test("a half that only reports on the first stays with it", () => {
+  for (const one of [
+    "Run the tests in the catfight-game project and tell me how many passed.",
+    "run the tests and then tell me if they worked",
+    "build the project, then let me know what failed",
+    "1. run the tests 2. show me the results"
+  ]) assert.deepEqual(planSteps(one), [], one);
+  assert.deepEqual(planSteps("list my files and tell me what time it is"), ["list my files", "tell me what time it is"]);
+});
+
 test("a request with several things in order is split into steps, and one thing is not", () => {
   assert.deepEqual(planSteps("list my files, then add buy milk to my to-do list, then what's on my to-do list?"),
     ["list my files", "add buy milk to my to-do list", "what's on my to-do list?"]);
