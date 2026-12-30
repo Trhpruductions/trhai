@@ -81,6 +81,18 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.26",
+    date: "2026-12-30",
+    title: "Change your Unreal game's settings by asking",
+    required: true,
+    notes: [
+      "Ask \"what can I change in my game?\" to see the settings your Unreal project keeps in Config/DefaultGame.ini under its own classes.",
+      "Say \"set the round time to 60\" and it changes that one line and says the old and new value. The Files page can undo it.",
+      "A value outside the range the file gives is refused.",
+      "It changes settings your game already reads from that file. It does not add new ones to your game."
+    ]
+  },
+  {
     version: "0.1.25",
     date: "2026-12-30",
     title: "Build, test and open your Unreal game from chat",
