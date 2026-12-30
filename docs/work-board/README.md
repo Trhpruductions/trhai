@@ -4,7 +4,7 @@
 
 30 of 94 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
 
-Estimated working time left: about 30 h 52 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 08 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -998,8 +998,8 @@ Ask the app to build your game, run its checks or open it, and get a true result
 - Priority: High. Category: App. Depends on: 88.
 - Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
 - Tested by: npm test, then a real run..
-- Verification: Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.
-- Time: estimated 1 h 00 m, 15 m counted.
+- Verification: Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.
+- Time: estimated 1 h 00 m, 59 m counted.
 
 #### 94. AETHQORIN: change game settings by asking (Backlog)
 

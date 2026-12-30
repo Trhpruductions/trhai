@@ -1547,9 +1547,9 @@
    "acceptance": "Each works from chat on CatfightUE without touching the installed app until a release you approve.",
    "testing": "npm test, then a real run.",
    "status": "In Progress",
-   "verification": "Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.",
+   "verification": "Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.",
    "estimate": 60,
-   "spent": 928
+   "spent": 3560
   },
   {
    "id": 94,

@@ -19,7 +19,8 @@ import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
-import { unrealProject, unrealRequest } from "./unrealProject.js";
+import { isUnrealGameOpen, unrealProject, unrealRequest } from "./unrealProject.js";
+import { gameSettingRequest, gameSettingsFile, readGameSettings, refusedValue, settingsList, withSetting } from "./gameSettings.js";
 import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
@@ -75,7 +76,7 @@ import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWordi
 import { savedConversations } from "./conversationStore.js";
 import { parseChatRecall, recallReply } from "./chatRecall.js";
 import { isNotANewWebApp } from "./workRequests.js";
-import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
+import { activeProject, noteProjectTouched, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
@@ -344,7 +345,9 @@ async function answerTurn(
 
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
   // steps below, which would take "build and open it" apart and lose what "it" was.
-  const unreal = !approving && !resuming ? await resolveUnrealGame(input, effectiveMessage) : null;
+  const unreal = !approving && !resuming
+    ? resolveGameSettings(input, effectiveMessage) ?? await resolveUnrealGame(input, effectiveMessage)
+    : null;
   if (unreal) return unreal;
 
   // Several things asked for in order are done as steps, each its own turn through everything
@@ -1111,6 +1114,40 @@ async function resolveRunTests(
 /** The workspace folders that hold an Unreal project. */
 function unrealFolders(): string[] {
   return workspaceFolders().filter((folder) => unrealProject(path.join(workspaceRoot(), folder)) !== null);
+}
+
+/**
+ * "set the round time to 60", "what can I change in my game?": read from and written to the game's
+ * own settings file, one line at a time and recorded so it can be undone. See gameSettings.ts.
+ */
+function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string): OrchestratorResult | null {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const games = unrealFolders()
+    .map((project) => ({ project, settings: readGameSettings(path.join(workspaceRoot(), project)) }))
+    .filter((game) => game.settings.length > 0);
+  const asked = gameSettingRequest(effectiveMessage, games, activeProject(sessionId));
+  if (!asked) return null;
+  const say = (text: string, strategy = "game") => deterministicResult(effectiveMessage, text, strategy);
+  if (asked.action === "list") {
+    const settings = games.find((game) => game.project === asked.project)!.settings;
+    return say(`In ${asked.project} you can change:\n${settingsList(settings)}\nFor example: set ${settings[0].label} to ${settings[0].value}.`);
+  }
+  if (asked.action === "unknown") {
+    return say(`${asked.project} has no setting called "${asked.name}". It has:\n${settingsList(asked.settings)}`, "failed");
+  }
+  const { project, setting, value } = asked;
+  const named = setting.label.charAt(0).toUpperCase() + setting.label.slice(1);
+  const refused = refusedValue(setting, value);
+  if (refused) return say(`Nothing was changed: ${refused}.`, "failed");
+  if (setting.value.toLowerCase() === value.toLowerCase()) return say(`${named} in ${project} is already ${value}.`);
+  const dir = path.join(workspaceRoot(), project);
+  const changed = withSetting(dir, setting, value);
+  const written = changed === null ? null : writeWorkspaceFile(`${project}/${gameSettingsFile}`, changed);
+  if (!written?.ok) return say(`Nothing was changed: ${gameSettingsFile} in ${project} could not be written.`, "failed");
+  noteProjectTouched(sessionId, `${project}/${gameSettingsFile}`);
+  const open = isUnrealGameOpen(dir) ? " The game is open now, so close it and open it again." : " It counts from the next time the game starts.";
+  return say(`${named} in ${project} is now ${value} (it was ${setting.value}).${open}`);
 }
 
 /**

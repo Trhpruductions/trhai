@@ -315,6 +315,12 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
   }
 }
 
+/** Whether a game this app opened is still running. */
+export function isUnrealGameOpen(dir: string): boolean {
+  const game = games.get(path.resolve(dir).toLowerCase());
+  return Boolean(game && !game.exited());
+}
+
 /** Closes a game this app opened. Returns whether one was open. */
 export function stopUnrealGame(dir: string): boolean {
   const key = path.resolve(dir).toLowerCase();
