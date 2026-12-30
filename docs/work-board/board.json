@@ -1376,7 +1376,7 @@
    "testing": "The owner's sentence on the real model.",
    "status": "Backlog",
    "verification": "",
-   "notes": "The app is honest about it in 0.1.24; it does not fix it."
+   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured."
   },
   {
    "id": 83,
@@ -1876,9 +1876,10 @@
    ],
    "acceptance": "The project is as it was.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
-   "estimate": 40
+   "status": "Completed",
+   "verification": "2026-12-30: full run 3,357 passed, 0 failed, 2 skipped. Real run on qwen3-4b: a task undone, the file back exactly. Does not cover node_modules, build folders, Unreal Content, or files over 5 MB.",
+   "estimate": 60,
+   "spent": 1777
   },
   {
    "id": 115,
@@ -1921,8 +1922,8 @@
    "depends": [],
    "acceptance": "Both work and can be undone.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2026-12-30: rename and move refuse to write over anything and undo (automated tests; real run renamed a file and took it back). The copy before a big change is the task copy.",
    "estimate": 40
   },
   {
@@ -1937,8 +1938,8 @@
    ],
    "acceptance": "An empty folder becomes a working project, proved by its own test.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": ""
+   "status": "Completed",
+   "verification": "2026-12-30: qwen3-4b turned an empty folder into a dice roller with its own passing check in 190 s. Asked for with the words \"new project called ...\". Proven on a very small program only."
   },
   {
    "id": 119,

@@ -2,17 +2,17 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-39 of 122 tasks completed. Backlog: 10 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 39. Updated 2026-12-30.
+42 of 122 tasks completed. Backlog: 7 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 70 · Completed: 42. Updated 2026-12-30.
 
-Estimated working time left: about 37 h 22 m, of which 6 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 35 h 42 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
-| Priority 2: Read build errors and fix them | 1 of 3 | 1 | 0 | 0 |
+| Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
-| Priority 4: Write and change code safely | 0 of 3 | 0 | 0 | 0 |
+| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 0 of 5 | 2 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
@@ -139,15 +139,15 @@ For Unreal, C++, JavaScript and Python output.
 - Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
 - Time: estimated 45 m.
 
-#### 114. Undo everything a task changed (Backlog)
+#### 114. Undo everything a task changed (Completed)
 
 One request puts back each file the task wrote.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: The project is as it was..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
-- Time: estimated 40 m.
+- Verification: 2026-12-30: full run 3,357 passed, 0 failed, 2 skipped. Real run on qwen3-4b: a task undone, the file back exactly. Does not cover node_modules, build folders, Unreal Content, or files over 5 MB.
+- Time: estimated 1 h 00 m, 30 m counted.
 
 ### Priority 3: Find the right files
 
@@ -192,26 +192,26 @@ Smaller steps, the right files and error repair are how to find out how far they
 - Tested by: The owner's sentence on the real model..
 - Verification: not yet
 - Time: not estimated.
-- Notes: The app is honest about it in 0.1.24; it does not fix it.
+- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.
 
-#### 117. Rename and move files, and keep a copy before a big change (Backlog)
+#### 117. Rename and move files, and keep a copy before a big change (Completed)
 
 Missing tools found by the audit.
 
 - Priority: Medium. Category: App. Depends on: nothing.
 - Accepted when: Both work and can be undone..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: rename and move refuse to write over anything and undo (automated tests; real run renamed a file and took it back). The copy before a big change is the task copy.
 - Time: estimated 40 m.
 
-#### 118. Start a new project from nothing as a task (Backlog)
+#### 118. Start a new project from nothing as a task (Completed)
 
 A website, app, bot or script, built step by step and checked.
 
 - Priority: High. Category: App. Depends on: 102.
 - Accepted when: An empty folder becomes a working project, proved by its own test..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-30: qwen3-4b turned an empty folder into a dice roller with its own passing check in 190 s. Asked for with the words "new project called ...". Proven on a very small program only.
 - Time: not estimated.
 
 ### Priority 5: Unreal Engine development
