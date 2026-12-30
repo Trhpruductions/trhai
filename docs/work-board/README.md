@@ -1033,14 +1033,14 @@ Found in a real-model try: "what can I change in my game settings?" was answered
 
 #### 97. Try making a game and a website on the real model (Blocked)
 
-The run with OBS open stopped itself at 1.3 GB of spare memory after the first half. The second half was not sent.
+The run with OBS open stopped itself at 1.3 GB of spare memory. The second half now runs on the processor, leaving the graphics card to OBS.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: The messages in the second batch give working results on the real model..
 - Tested by: Real-model run of the second batch..
-- Verification: 2026-12-30: needs about 6 GB of spare memory; 7.3 GB free with OBS open leaves too little margin.
-- Time: estimated 20 m.
-- Notes: Blocker: the model needs about 6 GB of spare memory, and with OBS open there is too little. Runs when OBS is closed.
+- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched; stopped by the owner before it finished.
+- Time: estimated 30 m, 2 m counted.
+- Notes: Waiting for the owner to say what they want made. They did not want a snake game.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 
