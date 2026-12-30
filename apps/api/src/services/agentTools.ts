@@ -24,7 +24,8 @@ import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
 import { noteStepFile, noteStepItem, type StepItem } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
-import { authorPrompt, findAppFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { authorPrompt, codePrompt, findAppFault, findCodeFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { makeKindOf, wantsAnInstalledApp } from "./makeRequests.js";
 import { verifyBuiltProject } from "./buildVerification.js";
 import { describeConfirmationNeeded, requiresConfirmation } from "./toolPermissions.js";
 import {
@@ -721,10 +722,10 @@ export const toolDefinitions: ToolDefinition[] = [
     function: {
       name: "build_app",
       description:
-        "Actually build a small working app from a plain description and write it to the "
-        + "workspace. It produces a runnable REST server with a web UI, then starts it and runs "
-        + "its own tests before reporting back, so the result you see is verified, not assumed. "
-        + "Use this when the user wants something built, not just described.",
+        "Actually build what was asked for and write it to the workspace. A website, web app or game that "
+        + "runs in a browser is built, started and checked before reporting back. A script, bot, browser "
+        + "extension or game mod has its files written, and is reported as not run or tested. "
+        + "Use this when the user wants something made, not just described.",
       parameters: {
         type: "object",
         properties: {
@@ -3076,6 +3077,65 @@ function describeSeveral(tool: string, fact: string, candidates: ScorableMemory[
  * A launch failure is not a build failure: the files are good, so this says
  * how to run it by hand rather than turning a successful build into an error.
  */
+/**
+ * The files of a script, a bot, a browser extension or a game mod, written into a new folder. Nothing here is run: there is
+ * no Discord, game or browser to run it in, and the reply says so rather than passing written off as working.
+ */
+async function writeCodeProject(description: string, title: string, context: ToolContext): Promise<ToolResult> {
+  if (!context.authorApp) {
+    return { ok: false, content: "Writing that needs the local model, and no model is available. Start the model and ask again." };
+  }
+  const { sessionId } = context;
+  const asked = context.request?.trim() || description;
+
+  let files: AuthoredFile[] | null = null;
+  let lastFault = "";
+  for (let attempt = 1; attempt <= 3 && !files; attempt += 1) {
+    const writing = beginEvent(sessionId, "create", `Writing the code${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+    const authored = await context.authorApp(codePrompt(asked), context.cancel);
+    if (!authored.ok) {
+      lastFault = authored.reason;
+      endEvent(sessionId, writing, "failed", lastFault);
+      if (context.cancel?.aborted) return { ok: false, content: `${stoppedBeforeFinishing} Nothing was written.` };
+      continue;
+    }
+    const parsed = parseAuthoredFiles(authored.text, "code");
+    const fault = parsed.ok ? findCodeFault(parsed.files) : parsed.reason;
+    if (!parsed.ok || fault) {
+      lastFault = fault ?? "it could not be read";
+      endEvent(sessionId, writing, "failed", lastFault);
+      continue;
+    }
+    files = parsed.files;
+    endEvent(sessionId, writing, "ok", `${files.length} files`);
+  }
+  if (!files) {
+    return { ok: false, content: `I could not write that. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
+  }
+
+  // A new folder every time: an earlier project of the same name is never written over.
+  const name = slugify(title, "project", 60);
+  let folder = name;
+  for (let n = 2; existsSync(resolveInWorkspace(folder) ?? ""); n += 1) folder = `${name}-${n}`;
+
+  const written: string[] = [];
+  for (const file of files) {
+    const result = writeWorkspaceFile(`${folder}/${file.path}`, file.content);
+    if (!result.ok) {
+      return { ok: false, content: `Could not finish: ${result.reason} ${written.length} of ${files.length} files were written to ${folder}/.` };
+    }
+    written.push(result.path);
+  }
+  noteProjectTouched(sessionId, written[0]);
+
+  const readme = files.some((file) => /^readme\.md$/i.test(file.path)) ? ` ${folder}/README.md says what is needed to run it.` : "";
+  return {
+    ok: true,
+    content: `Wrote ${files.length} files to ${folder}/ in the workspace: ${files.map((file) => file.path).join(", ")}. `
+      + `They have NOT been run or tested.${readme}`
+  };
+}
+
 async function launchLine(context: ToolContext, project: string): Promise<string | null> {
   if (!context.launchApp) return null;
   const started = await context.launchApp(project);
@@ -4102,6 +4162,11 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const spec = titledFromRequest(planProject(description), context.request);
 
+      // A script, a bot, an extension or a mod is not a web app: its files are written, and said to be untested.
+      if (makeKindOf(context.request ?? description) === "code-project") {
+        return writeCodeProject(description, spec.title, context);
+      }
+
       // Which of the two templates this is, or neither.
       //
       // It used to be neither question nor choice: every request became a
@@ -4307,7 +4372,10 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
           + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);
-      return { ok: true, content: `${built}\n\n${liveLine ?? runLine}` };
+      const where = wantsAnInstalledApp(context.request ?? "")
+        ? "\n\nThis is an app that runs in a web browser on this PC, not an installed phone or desktop app."
+        : "";
+      return { ok: true, content: `${built}${where}\n\n${liveLine ?? runLine}` };
     }
 
     case "run_app": {

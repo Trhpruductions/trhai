@@ -31,6 +31,7 @@ import {
   correctionFor, inventsAReading, narratesRetrievalOnly, noChangeWasMade, pendingConfirmationNotice,
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
+import { makeKindOf } from "./makeRequests.js";
 import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
@@ -2030,7 +2031,7 @@ export async function runAgent(
         // Saying" instead of editing the file.
         // And a request with no verb the classifier knows only when it names
         // something to build: see wantsSomethingBuilt.
-        scaffolding: !askedAQuestion && !namedAFileToWrite
+        scaffolding: !askedAQuestion && !namedAFileToWrite && makeKindOf(question) !== "engine-game"
           && (intent.kind === "generate" || (intent.kind === undefined && wantsSomethingBuilt(question))),
         // A calculator is only in reach when there is a sum to do.
         arithmetic: looksArithmetic(question),
@@ -2085,7 +2086,7 @@ export async function runAgent(
         // The user's own goals, flashcards and career log, when the request is about them; see wantsGrowth.
         growth: wantsGrowth(question),
         // A game made with the person - the design document, a first project, the next step - when the request is about it; see wantsGameDev.
-        gameDev: wantsGameDev(question),
+        gameDev: wantsGameDev(question) || makeKindOf(question) === "engine-game",
         unrealRead: wantsUnrealRead(question),
         // What a project is and how it is built, when that is asked; see wantsProjectInspected.
         inspection: wantsProjectInspected(question),

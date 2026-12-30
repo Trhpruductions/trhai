@@ -14,7 +14,8 @@
 // act on. Not certainty about what the user wants — only enough to know that
 // answering with prose alone would be a failure.
 
-import { normalizeSpelling } from "./spelling.js";
+import { normalizeSpelling } from "./spelling.js";
+import { makeKindOf } from "./makeRequests.js";
 
 export type ActionKind =
   /** Reading, listing or searching files. */
@@ -233,7 +234,7 @@ export function clarificationFor(kind: ActionKind): string {
 
 const negations = [" do not ", " don't ", " dont ", " never ", " without ", " no need to ", " not to ", " avoid ", " stop "];
 
-function negatedBefore(text: string, verb: string): boolean {
+export function negatedBefore(text: string, verb: string): boolean {
   const at = text.startsWith(verb) ? 0 : text.indexOf(` ${verb}`) + 1;
   if (at < 0) return false;
   let before = text.slice(Math.max(0, at - 40), at);
@@ -1098,6 +1099,19 @@ export function classifyIntent(message: string): IntentVerdict {
       hasTarget: targeted,
       reason: `"${matched.trim()}" acts on this machine`,
       expects: group.expects
+    };
+  }
+
+  // "make a website for my bakery", "write me a python script": no verb above claims these, and filed as talk,
+  // a reply that only talked about them was taken as the answer. See makeRequests.ts.
+  const making = makeKindOf(message);
+  if (making) {
+    return {
+      action: true,
+      kind: "generate",
+      hasTarget,
+      reason: "asks to make something",
+      expects: making === "engine-game" ? ["game_project"] : ["build_app"]
     };
   }
 

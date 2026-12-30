@@ -39,6 +39,13 @@ export const allowedExtensions = [".js", ".mjs", ".json", ".html", ".css", ".md"
  */
 export const fileMarker = "=== FILE:";
 
+export type AuthorKind = "app" | "code";
+export const codeExtensions = [
+  ...allowedExtensions, ".py", ".lua", ".java", ".cs", ".cpp", ".c", ".h", ".hpp", ".ts", ".jsx", ".tsx", ".gd", ".rs", ".go",
+  ".rb", ".php", ".kt", ".swift", ".sh", ".ps1", ".bat", ".ahk", ".toml", ".yml", ".yaml", ".cfg", ".ini", ".xml", ".mcmeta",
+  ".gradle", ".properties", ".sql", ".svg"
+];
+
 /** Caps, so a runaway generation cannot fill the workspace. */
 export const maxFiles = 12;
 export const maxFileBytes = 64 * 1024;
@@ -79,6 +86,9 @@ export function authorPrompt(description: string): string {
     "- Include a package.json with a start script and a smoke script.",
     "- Include a README.md saying what it is and how to run it.",
     "- The app must actually do what was asked. Do not produce a generic CRUD API.",
+    ...(/\b(?:game|platformer|shooter|puzzle|snake|pong|tetris|flappy|arcade)\b/i.test(description)
+      ? ["- It is a game: draw it on a canvas, playable with the keyboard and by touch, with a score and a way to restart."]
+      : []),
     "",
     "Output format - follow it exactly:",
     "",
@@ -114,7 +124,7 @@ function extractJsonArray(text: string): string | null {
 }
 
 /** Whether a path is safe to write under the workspace. */
-export function isSafePath(candidate: string): boolean {
+export function isSafePath(candidate: string, extensions: readonly string[] = allowedExtensions): boolean {
   if (typeof candidate !== "string" || candidate.trim().length === 0) return false;
   // Backslashes are normalised first so a Windows-style path cannot smuggle a
   // traversal past a check that only looks for forward slashes.
@@ -130,7 +140,7 @@ export function isSafePath(candidate: string): boolean {
 
   const dot = normalised.lastIndexOf(".");
   if (dot === -1) return false;
-  return allowedExtensions.includes(normalised.slice(dot).toLowerCase());
+  return extensions.includes(normalised.slice(dot).toLowerCase());
 }
 
 /**
@@ -140,7 +150,7 @@ export function isSafePath(candidate: string): boolean {
  * places for one of them to fall behind, and the path rules are the part that
  * decides whether model output can be written outside the folder it belongs in.
  */
-function validateFiles(candidates: Array<{ path: unknown; content: unknown }>): AuthorParse {
+function validateFiles(candidates: Array<{ path: unknown; content: unknown }>, kind: AuthorKind = "app"): AuthorParse {
   if (candidates.length === 0) return { ok: false, reason: "The model returned no files." };
   if (candidates.length > maxFiles) {
     return { ok: false, reason: `The model returned ${candidates.length} files; the limit is ${maxFiles}.` };
@@ -154,7 +164,7 @@ function validateFiles(candidates: Array<{ path: unknown; content: unknown }>): 
     if (typeof path !== "string" || typeof content !== "string") {
       return { ok: false, reason: "A file was missing its path or its contents." };
     }
-    if (!isSafePath(path)) {
+    if (!isSafePath(path, kind === "code" ? codeExtensions : allowedExtensions)) {
       return { ok: false, reason: `Refused an unsafe or unsupported path: ${path}` };
     }
 
@@ -178,14 +188,14 @@ function validateFiles(candidates: Array<{ path: unknown; content: unknown }>): 
 
   // An app with no way to start it is not an app. Refusing costs the user a
   // retry; writing it costs them a folder that cannot run.
-  if (!files.some((file) => file.path === "server.js" || file.path === "index.js")) {
+  if (kind === "app" && !files.some((file) => file.path === "server.js" || file.path === "index.js")) {
     return { ok: false, reason: "The generated app had no server.js to run." };
   }
 
   return { ok: true, files };
 }
 
-function parseJsonFiles(text: string): AuthorParse {
+function parseJsonFiles(text: string, kind: AuthorKind): AuthorParse {
   const json = extractJsonArray(text);
   if (!json) return { ok: false, reason: "The model did not return a file list." };
 
@@ -207,7 +217,7 @@ function parseJsonFiles(text: string): AuthorParse {
   return validateFiles(parsed.map((entry) => ({
     path: (entry as { path?: unknown }).path,
     content: (entry as { content?: unknown }).content
-  })));
+  })), kind);
 }
 
 /**
@@ -218,7 +228,7 @@ function parseJsonFiles(text: string): AuthorParse {
  * if the model added them anyway - that is cosmetic damage to an otherwise
  * correct reply, and refusing over it would throw away a good generation.
  */
-function parseDelimitedFiles(text: string): AuthorParse {
+function parseDelimitedFiles(text: string, kind: AuthorKind): AuthorParse {
   const lines = text.split(/\r?\n/);
   const collected: Array<{ path: string; lines: string[] }> = [];
 
@@ -245,7 +255,7 @@ function parseDelimitedFiles(text: string): AuthorParse {
     return { path: entry.path, content: body };
   });
 
-  return validateFiles(candidates);
+  return validateFiles(candidates, kind);
 }
 
 /**
@@ -256,9 +266,61 @@ function parseDelimitedFiles(text: string): AuthorParse {
  * produce it correctly, and refusing a correct reply for being in the other
  * shape would be pedantry at the user's expense.
  */
-export function parseAuthoredFiles(text: string): AuthorParse {
-  if (text.includes(fileMarker)) return parseDelimitedFiles(text);
-  return parseJsonFiles(text);
+export function parseAuthoredFiles(text: string, kind: AuthorKind = "app"): AuthorParse {
+  if (text.includes(fileMarker)) return parseDelimitedFiles(text, kind);
+  return parseJsonFiles(text, kind);
+}
+
+/**
+ * A script, a bot, a browser extension or a game mod: code for something this app cannot run, so it is written and
+ * said to be untested. No server, and more kinds of file than the browser app.
+ */
+export function codePrompt(description: string): string {
+  return [
+    "You are writing the source files of a small project that will be saved to disk. It will not be run for you.",
+    "",
+    `The user asked for: ${description}`,
+    "",
+    "Rules:",
+    "- Use the language and platform the request names, or the one it clearly needs.",
+    "- Write complete, working code. No placeholders, no TODO, no \"your code here\".",
+    "- Never put a real password, token or key in a file. Read it from an environment variable or a settings file and say which.",
+    "- Include README.md: what it is, what must be installed, and the exact steps to run or install it.",
+    "",
+    "Output format - follow it exactly:",
+    "",
+    `${fileMarker} path/of/file`,
+    "the entire contents of that file, verbatim",
+    `${fileMarker} path/of/next/file`,
+    "the entire contents of that file, verbatim",
+    "",
+    "Write nothing before the first marker and nothing after the last file.",
+    "Do not wrap files in code fences. Paths must be relative, with no leading slash and no '..'."
+  ].join("\n");
+}
+
+/** What can be told about code without running it: there is some, it is not left unfinished, and what can be parsed parses. */
+export function findCodeFault(files: AuthoredFile[]): string | null {
+  const code = files.filter((file) => !/\.(?:md|txt)$/i.test(file.path));
+  if (code.length === 0) return "there was no code in it, only text";
+
+  for (const file of code) {
+    if (/\b(?:your (?:code|logic) (?:goes )?here|TODO: implement|implement (?:this|me) here)\b/i.test(file.content)) {
+      return `${file.path} was left unfinished`;
+    }
+    if (/\.json$/i.test(file.path)) {
+      try {
+        JSON.parse(file.content);
+      } catch {
+        return `${file.path} is not valid JSON`;
+      }
+    }
+    // Only a plain script can be parsed this way; a module with import or export lines cannot.
+    if (/\.js$/i.test(file.path) && !/^\s*(?:import|export)\b/m.test(file.content) && !compiles(file.content)) {
+      return `${file.path} does not parse as JavaScript`;
+    }
+  }
+  return null;
 }
 
 /**
