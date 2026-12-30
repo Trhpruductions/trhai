@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
+import { addedAfterReturn } from "./editReport.js";
 import { normalizeSpelling } from "./spelling.js";
 import { matchMemories, type FactMatch } from "./factWording.js";
 import { selectRelevantMemories, type ScorableMemory } from "./memoryRelevance.js";
@@ -5228,6 +5229,15 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           ? ` What you are rewriting reads like this in the file now. Call edit_file again with exactly these lines as old_text:\n${real}`
           : "";
         return { ok: false, content: `${edited.reason} Nothing was changed.${help}` };
+      }
+
+      const dead = addedAfterReturn(target, current.content, edited.content);
+      if (dead) {
+        return {
+          ok: false,
+          content: `Your new code would sit after "${dead}", where it can never run. Nothing was changed. Put it above that line: `
+            + `call edit_file with old_text set to "${dead}" and new_text holding your code first and then "${dead}".`
+        };
       }
 
       const written = writeFileAt(writeVerdict.path, edited.content);

@@ -18,6 +18,7 @@ import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealI
 import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { readdirSync } from "node:fs";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
+import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
 import { answerArithmeticQuestion } from "./arithmeticQuestion.js";
@@ -950,7 +951,11 @@ async function answerTurn(
       const heldMessage = nowPending && generated.awaitingConfirmation && sendingTools.has(nowPending.tool)
         ? describeHeldMessage(nowPending.tool, nowPending.arguments, describeEmailAccount(), linkedPhone(input.messaging ?? {}))
         : null;
-      const text = heldMessage ?? generated.text;
+      // A long brief the model could not act on is kept, with a next step, rather than ending at "nothing was done".
+      const briefNotTaken = effectiveMessage.length > longRequest
+        && (generated.actionAudit?.outcome === "no-tool-failure" || generated.text === nothingWasStarted);
+      const kept = briefNotTaken ? keepLongRequest(effectiveMessage) : "";
+      const text = heldMessage ?? (kept ? `That is more than I can act on in one go, so nothing was started.${kept}` : generated.text);
       return {
         model: generated.model,
         assistantMessage: text,

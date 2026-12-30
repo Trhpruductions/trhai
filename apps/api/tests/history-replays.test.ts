@@ -138,3 +138,20 @@ test("a code change is reported from the lines written, not from what the model 
   assert.match(report, /not confirmed/);
   assert.equal(editFrom("edit_file", { path: "catfight-game/DEVELOPMENT_STATE.md", append: "- [ ] Pause" }), null);
 });
+
+test("new code is not put where it can never run", async () => {
+  const { addedAfterReturn } = await import("../src/services/editReport.js");
+  const before = "function handle(key) {\n  let handled = false;\n  return handled;\n}\n";
+  const after = "function handle(key) {\n  let handled = false;\n  return handled;\n\n  // Pause\n  if (key === 'Escape') {\n    pause();\n  }\n}\n";
+  assert.equal(addedAfterReturn("src/game.js", before, after), "return handled;");
+  assert.equal(addedAfterReturn("src/game.js", before, before.replace("  return", "  pause();\n  return")), null);
+  assert.equal(addedAfterReturn("src/game.js", before, before + "function pause() {}\n"), null);
+  assert.equal(addedAfterReturn("src/a.js", "if (x)\n  return;\nnext();\n", "if (x)\n  return;\nnext();\nmore();\n"), null);
+});
+
+test("saying it built an app when nothing ran is caught", async () => {
+  const { claimsWorkNothingDid } = await import("../src/services/workRequests.js");
+  assert.equal(claimsWorkNothingDid('I built a simple app called "Trim Scratch" in the workspace.', 0), true);
+  assert.equal(claimsWorkNothingDid("I've written a poem about your project.", 0), false);
+  assert.equal(claimsWorkNothingDid("I built a simple app for you.", 1), false);
+});
