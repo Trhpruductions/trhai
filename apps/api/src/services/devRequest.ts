@@ -1,0 +1,99 @@
+// "Add a pause menu to CATFIGHT": whether a message asks for something to be built in a project that
+// is here, and which project.
+//
+// Narrow on purpose. It takes a building verb, a thing, and a project named after "to", "in", "for"
+// and the like. Anything else stays with whatever answered it before: a request that names a file is a
+// precise edit, and one that names no project is not a task for a project.
+
+import { mentionsScheduling, wantsTodo } from "./actionIntent.js";
+
+export type DevRequest = {
+  /** "implement" or "fix". */
+  verb: "implement" | "fix";
+  /** What is to be built or fixed, in the person's words. */
+  feature: string;
+  /** The folders the named project could be. More than one has to be asked about. */
+  candidates: string[];
+};
+
+const lead = String.raw`^(?:(?:hey|ok|okay|so|now)[, ]+)?(?:please\s+)?`
+  + String.raw`(?:(?:can|could|will|would) you\s+(?:please\s+)?|i (?:want|need)(?: you)? to\s+|i(?:'d| would) like (?:you )?to\s+|let'?s\s+)?`
+  + String.raw`(?:(?:start|begin)\s+)?`;
+const verbs = "(build|building|add|adding|create|creating|implement|implementing|make|making|develop|developing|fix|fixing)";
+const joins = /\s+(?:for|to|in|into|on|inside)\s+/gi;
+
+/** "add a pause menu to my catfight game": the verb, and everything after it. */
+const thingFirst = new RegExp(`${lead}${verbs}\\s+([^\\n]+?)\\s*[.?!]*$`, "i");
+/** "in catfight, add a pause menu" */
+const projectFirst = new RegExp(`^(?:in|for|on)\\s+([^,\\n]{2,50}),\\s*${lead.slice(1)}${verbs}\\s+(.+?)\\s*[.?!]*$`, "i");
+
+/** Things the app already does another way, or that are not code in a project. */
+const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b/i;
+/** Words that say nothing about which project: "my catfight game" is "catfight". */
+const kind = /\s+(?:game|project|app|folder|website|site)$/i;
+/** Endings a folder's name has that people leave out: "CatfightUE", "catfight-game". */
+const folderEnding = /(?:ue5?|game|app|project|website|site)$/;
+
+const bare = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+export type ProjectFolders = {
+  /** Every folder of the workspace. */
+  all: readonly string[];
+  /** Those that hold an Unreal project. */
+  unreal: readonly string[];
+};
+
+/** The folders a name could mean. An exact name wins over one that only starts the same way. */
+export function projectsNamed(target: string, folders: ProjectFolders): string[] {
+  const here = folders.all.filter((folder) => !/backup/i.test(folder));
+  const said = target.trim().replace(/^(?:(?:my|the|our)\s+)/i, "");
+  const short = said.replace(kind, "");
+  // "my game", "the game": the Unreal projects, or else folders called a game.
+  if (/^game$/i.test(said)) {
+    const unreal = here.filter((folder) => folders.unreal.includes(folder));
+    return unreal.length > 0 ? unreal : here.filter((folder) => bare(folder).includes("game"));
+  }
+  const names = [bare(said), bare(short)].filter((name) => name.length >= 3);
+  for (const name of names) {
+    const exact = here.filter((folder) => bare(folder) === name);
+    if (exact.length > 0) return exact;
+  }
+  // "my todo list" is the person's own list, not the folder todo-list-app, so leaving the ending off
+  // only finds a folder when the name is one word.
+  if (/\s/.test(short)) return [];
+  return here.filter((folder) => names.includes(bare(folder).replace(folderEnding, ""))).sort();
+}
+
+/** The verb, the thing and the project, when the sentence names a project that is here. */
+function splitRequest(text: string, folders: ProjectFolders): { verb: string; feature: string; candidates: string[] } | null {
+  const inProject = projectFirst.exec(text);
+  if (inProject) {
+    const candidates = projectsNamed(inProject[1], folders);
+    return candidates.length > 0 ? { verb: inProject[2], feature: inProject[3], candidates } : null;
+  }
+  const first = thingFirst.exec(text);
+  if (!first) return null;
+  const [, verb, rest] = first;
+  // "a button to delete the list to calculator" has two places to split; the project comes last.
+  for (const join of [...rest.matchAll(joins)].reverse()) {
+    const candidates = projectsNamed(rest.slice(join.index + join[0].length), folders);
+    if (candidates.length > 0) return { verb, feature: rest.slice(0, join.index), candidates };
+  }
+  return null;
+}
+
+export function devRequest(message: string, folders: ProjectFolders): DevRequest | null {
+  const text = (message ?? "").trim();
+  if (!text || text.length > 600 || text.includes("```")) return null;
+  // A file named is an exact edit, which the model makes directly.
+  if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text)) return null;
+  if (wantsTodo(text) || mentionsScheduling(text)) return null;
+
+  const found = splitRequest(text, folders);
+  if (!found) return null;
+
+  const feature = found.feature.trim();
+  if (/^(?:it|that|this|them|sure)$/i.test(feature) || notCode.test(feature)) return null;
+  const { candidates } = found;
+  return { verb: /^fix/i.test(found.verb) ? "fix" : "implement", feature, candidates };
+}

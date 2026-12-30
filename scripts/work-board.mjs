@@ -56,7 +56,7 @@ const md = [`# Work board`, ``, `## ${board.initiative}`, ``, `${done} of ${boar
   ...phases.map((phase) => `| ${phase.name} | ${phase.done} of ${phase.tasks.length} | ${count(phase.tasks, "Testing")} | ${count(phase.tasks, "In Progress")} | ${count(phase.tasks, "Blocked")} |`),
   ``, `### Known issues`, ``, ...board.knownIssues.map((issue) => `- ${issue}`), ``];
 for (const [index, phase] of phases.entries()) {
-  md.push(`### Phase ${index + 1}: ${phase.name}`, ``);
+  md.push(`### ${phase.name}`, ``);
   for (const task of phase.tasks) {
     md.push(`#### ${task.id}. ${task.title} (${task.status})`, ``, task.description, ``,
       `- Priority: ${task.priority}. Category: ${task.category}. Depends on: ${task.depends.join(", ") || "nothing"}.`,

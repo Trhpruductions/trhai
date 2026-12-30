@@ -14,7 +14,17 @@ import { addItem, readProjectRecord, writeProjectRecord } from "./projectRecord.
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
 
-export type StepOutcome = { ok: boolean; result: string };
+export type StepOutcome = { ok: boolean; result: string; files?: string[] };
+
+/** Makes the change a task is for. It is the caller's, because writing code takes the model. */
+export type DevChange = (task: DevTask, step: DevStep) => Promise<StepOutcome>;
+
+export type DevRunOptions = {
+  change?: DevChange;
+  onStep?: (step: DevStep) => void;
+  /** The turn's Stop: no further step is started. */
+  cancel?: AbortSignal;
+};
 
 /** The folder a task works on: one folder of the workspace, never a path that leads elsewhere. */
 function projectFolder(project: string): string | null {
@@ -23,7 +33,7 @@ function projectFolder(project: string): string | null {
   return existsSync(folder) ? folder : null;
 }
 
-async function doStep(task: DevTask, step: DevStep): Promise<StepOutcome> {
+async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise<StepOutcome> {
   const folder = projectFolder(task.project);
   if (!folder) return { ok: false, result: `There is no folder called ${task.project} in the workspace any more.` };
 
@@ -49,18 +59,19 @@ async function doStep(task: DevTask, step: DevStep): Promise<StepOutcome> {
       version: 1 as const, name: task.project, purpose: "", stack: "",
       done: [], open: [], issues: [], decisions: [], created: today, updated: today
     };
-    const added = addItem(record, "done", `${today}: ${task.goal}`, today);
+    const checked = task.steps.some((candidate) => candidate.kind === "test");
+    const added = addItem(record, "done", `${today}: ${task.goal}${checked ? "" : " (not checked: nothing here can build or test it)"}`, today);
     if ("refused" in added) return { ok: true, result: added.refused };
     record.updated = today;
     writeProjectRecord(folder, record);
     return { ok: true, result: `Noted in ${task.project}'s record.` };
   }
 
-  return { ok: false, result: "Making a change is not something a task can do yet." };
+  return change ? change(task, step) : { ok: false, result: "There is no way to write the change from here." };
 }
 
 /** Runs the next step of a task that has had its yes. Null when there is none to run. */
-export async function runNextDevStep(key: string, id: string): Promise<(StepOutcome & { step: DevStep }) | null> {
+export async function runNextDevStep(key: string, id: string, change?: DevChange): Promise<(StepOutcome & { step: DevStep }) | null> {
   const task = getDevTask(key, id);
   const next = task && nextDevStep(task);
   if (!task || !next) return null;
@@ -68,7 +79,7 @@ export async function runNextDevStep(key: string, id: string): Promise<(StepOutc
   if (!step) return null;
   let outcome: StepOutcome;
   try {
-    outcome = await doStep(task, step);
+    outcome = await doStep(task, step, change);
   } catch (error) {
     outcome = { ok: false, result: `It stopped with an error: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -80,13 +91,13 @@ export async function runNextDevStep(key: string, id: string): Promise<(StepOutc
  * Runs steps until the task is done or one fails. A failed step is not tried again by itself:
  * the same thing again gives the same answer. Saying "continue" tries it once more.
  */
-export async function runDevTask(key: string, id: string, onStep?: (step: DevStep) => void): Promise<DevTask | null> {
+export async function runDevTask(key: string, id: string, options: DevRunOptions = {}): Promise<DevTask | null> {
   for (;;) {
     const task = getDevTask(key, id);
     const next = task && nextDevStep(task);
-    if (!task || task.state !== "ready" || !next) return task;
-    onStep?.(next);
-    const outcome = await runNextDevStep(key, id);
+    if (!task || task.state !== "ready" || !next || options.cancel?.aborted) return task;
+    options.onStep?.(next);
+    const outcome = await runNextDevStep(key, id, options.change);
     if (!outcome || !outcome.ok) return getDevTask(key, id);
   }
 }

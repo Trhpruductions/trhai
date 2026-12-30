@@ -175,6 +175,9 @@ export function describePendingAction(pending: PendingConfirmation): {
     // Commits leaving the PC: the project and the remote it names, so a yes is to this push and nothing else.
     case "git_push":
       return { verb: "Push this project's commits to its remote", target: `${argument("repository") || "the project in hand"}${argument("remote") ? ` (${argument("remote")})` : ""}` };
+    // What will be built and where, so a yes is to that task and nothing else.
+    case "dev_task":
+      return { verb: "Start this development task", target: `${argument("goal")} in ${argument("project")}` };
     // The folder and the exact command, so a yes is to that command and nothing else.
     case "run_tests":
       return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}` };

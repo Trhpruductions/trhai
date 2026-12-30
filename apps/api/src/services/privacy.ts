@@ -24,6 +24,7 @@ import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonF
 import { listSchedules, resetSchedules } from "./scheduleStore.js";
 import { clearTask, getTask } from "./taskStore.js";
 import { clearFinishedTasks, countFinishedTasks, listFinishedTasks } from "./taskHistory.js";
+import { eraseDevTasks, listDevTasks } from "./devTaskStore.js";
 import { listTasks, resetTasks } from "./taskListStore.js";
 import { listEvents, resetCalendar } from "./calendarStore.js";
 import { countBusinessRecords, readBook, resetBusiness } from "./businessStore.js";
@@ -209,6 +210,8 @@ export type PersonalDataExport = {
   growth: ReturnType<typeof readGrowth>;
   currentWork: ReturnType<typeof getTask>;
   finishedWork: ReturnType<typeof listFinishedTasks>;
+  /** Development tasks: what was asked to be built, each step, and what came of it. */
+  developmentTasks: ReturnType<typeof listDevTasks>;
   /** Which tools ran for the person and when, without what they were given or returned; with the schedules' runs where the whole copy is theirs. */
   activity: ReturnType<typeof listActivity>;
   /** What the copy of AETHQORIN holds that is not kept under a person's key; present only where it is theirs to take. */
@@ -261,6 +264,7 @@ export function buildExport(subject: Subject, options: { wholeCopy: boolean }, a
     growth: readGrowth(key),
     currentWork: getTask(key),
     finishedWork: listFinishedTasks(key, { everything: true }),
+    developmentTasks: listDevTasks(key),
     activity: listActivity(key, { includeMachine: options.wholeCopy, everything: true }),
     thisCopy: options.wholeCopy
       ? {
@@ -440,6 +444,7 @@ export function eraseSubject(subject: Subject, scope: EraseScope, at: Date = new
     attempt("growth records", () => { removed.growthRecords = countGrowthRecords(key); resetGrowth(key); return `${removed.growthRecords} removed`; });
     attempt("current work", () => { removed.currentWork = clearTask(key) ? 1 : 0; return removed.currentWork ? "removed" : "none"; });
     attempt("finished work", () => { removed.finishedWork = clearFinishedTasks(key); return `${removed.finishedWork} removed`; });
+    attempt("development tasks", () => { removed.developmentTasks = eraseDevTasks(key); return `${removed.developmentTasks} removed; the project files themselves were not touched`; });
     attempt("run trace", () => { clearEvents(key); return "cleared"; });
     attempt("activity record", () => { removed.activity = eraseActivity(key); return `${removed.activity} entries removed`; });
   }

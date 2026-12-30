@@ -24,6 +24,8 @@ export type DevStep = {
   tries: number;
   /** What came of the last try, in words. Never written before the try has ended. */
   result?: string;
+  /** The project files it changed, from the record of what the tools wrote. */
+  files?: string[];
 };
 
 export type DevTaskState = "waiting-for-yes" | "ready" | "done" | "failed" | "stopped";
@@ -174,12 +176,14 @@ export function startDevStep(key: string, id: string, stepId: number, now = new 
   return step;
 }
 
-export function finishDevStep(key: string, id: string, stepId: number, outcome: { ok: boolean; result: string }, now = new Date()): DevTask | null {
+export function finishDevStep(key: string, id: string, stepId: number, outcome: { ok: boolean; result: string; files?: string[] }, now = new Date()): DevTask | null {
   const task = getDevTask(key, id);
   const step = task?.steps.find((candidate) => candidate.id === stepId);
   if (!task || !step || step.state !== "running") return null;
   step.state = outcome.ok ? "done" : "failed";
   step.result = clamp(outcome.result);
+  // Kept across tries: a second try that changes nothing does not unchange the first one's files.
+  if (outcome.files?.length) step.files = [...new Set([...(step.files ?? []), ...outcome.files])];
   // A task stopped while this step ran stays stopped.
   if (task.state === "ready") {
     if (task.steps.every((candidate) => candidate.state === "done")) task.state = "done";

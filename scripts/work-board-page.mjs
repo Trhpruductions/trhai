@@ -188,7 +188,7 @@ ${waiting ? `<h2>Waiting on you</h2><div class="panel"><ul>${waiting}</ul></div>
 <h2>Milestones</h2><div class="panel">${phases.map((phase) => `<div class="phase"><span>${e(phase.name)}</span>${bar(phase.tasks)}<span class="sub">${phase.done}/${phase.tasks.length} · ${phase.left ? `~${words(phase.left)}` : "—"}</span></div>`).join("")}</div>
 <h2>Known issues</h2><div class="panel"><ul>${board.knownIssues.map((issue) => `<li>${e(issue)}</li>`).join("")}</ul></div>
 <div class="filters">${filters}<input type="search" placeholder="Find a task" aria-label="Find a task"></div>
-<div class="list">${phases.map((phase, index) => `<section><h2>Phase ${index + 1}: ${e(phase.name)}</h2>${phase.tasks.map((task) => card(task, "t", task.id, now)).join("")}</section>`).join("")}
+<div class="list">${phases.map((phase, index) => `<section><h2>${e(phase.name)}</h2>${phase.tasks.map((task) => card(task, "t", task.id, now)).join("")}</section>`).join("")}
 <section><h2>Earlier work</h2>${board.earlier.map((item, n) => card(item, "e", n, now)).join("")}</section></div>`;
 
   // Of what the board says, not of the drawing: a running clock changes the drawing every second,

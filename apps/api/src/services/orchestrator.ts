@@ -15,11 +15,14 @@ import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
-import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { commandsArmed } from "./commandRunner.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
 import { answerAboutItself } from "./aboutItself.js";
+import { answerDevTask } from "./devChat.js";
+import type { DevChange } from "./devRunner.js";
 import { isUnrealGameOpen, unrealProject, unrealRequest } from "./unrealProject.js";
 import { gameSettingRequest, gameSettingsFile, readGameSettings, refusedValue, settingsList, withSetting } from "./gameSettings.js";
 import { nothingWasStarted } from "./workRequests.js";
@@ -321,6 +324,11 @@ async function answerTurn(
       });
     }
   }
+
+  // Building something in a project here is a saved task with checked steps (devChat.ts). Before
+  // "continue" is read below, because a task in hand is what it means.
+  const developing = await resolveDevTask(input, approving);
+  if (developing) return developing;
 
   // A continuation carries no content of its own — "do it" is two words with
   // nothing to act on. What it means is entirely in the task it refers back
@@ -1132,6 +1140,67 @@ async function resolveRunTests(
   if (!named && !(bareRunTests.test(effectiveMessage.trim()) && activeProject(sessionId))) return null;
 
   return startProjectTests(sessionId, context, effectiveMessage, named);
+}
+
+async function resolveDevTask(input: OrchestratorInput, approving: PendingConfirmation | null): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  // A timer starts no task, and a step of a plan or of a task is its own work.
+  if (!sessionId || input.unattended || input.partOfPlan) return null;
+  const unreal = unrealFolders();
+  const games = unreal
+    .map((project) => ({ project, settings: readGameSettings(path.join(workspaceRoot(), project)) }))
+    .filter((game) => game.settings.length > 0);
+  const answer = await answerDevTask({
+    sessionId,
+    message: input.userMessage,
+    approving,
+    folders: { all: workspaceFolders(), unreal },
+    activeProject: activeProject(sessionId),
+    machineAccess: commandsArmed(),
+    mayStart: gameSettingRequest(input.userMessage, games, activeProject(sessionId)) === null,
+    otherWorkAt: getResumableTask(sessionId)?.updatedAt ?? null,
+    change: devChange(input),
+    ...(input.onToken ? { onProgress: input.onToken } : {}),
+    ...(input.cancel ? { cancel: input.cancel } : {})
+  });
+  if (!answer) return null;
+  return deterministicResult(
+    input.userMessage,
+    answer.text,
+    answer.strategy,
+    answer.confirm ? { tool: answer.confirm.tool, ...describePendingAction(answer.confirm) } : undefined
+  );
+}
+
+/**
+ * The step of a development task that writes code, given straight to the model with the project
+ * named, so its code comes with it. Not through the chat's shortcuts: "a button to delete the score"
+ * read by them is a request to delete something. Done only if files in that project were written,
+ * whatever the reply says.
+ */
+function devChange(input: OrchestratorInput): DevChange {
+  return async (task) => {
+    const request = `Change the ${task.project} project: ${task.goal}. `
+      + "Read the files you need, then write the change into the project's own files.";
+    const { result, files } = await watchingStep(() => answerWithLocalModel(
+      { ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined }
+    ));
+    const folder = path.join(workspaceRoot(), task.project) + path.sep;
+    const changed = files
+      .map((file) => resolveInWorkspace(file.path) ?? path.resolve(file.path))
+      .filter((file) => file.startsWith(folder))
+      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"));
+    if (result.ok && result.awaitingConfirmation) {
+      // Held in the same way any request holds it, so a yes runs exactly what was shown.
+      const pending = { ...result.awaitingConfirmation, request };
+      recordPendingConfirmation(input.sessionId!, pending);
+      const { verb, target } = describePendingAction({ ...pending, askedAt: Date.now() });
+      return { ok: false, files: changed, result: `It wants to ${verb.toLowerCase()} (${target}), which needs its own yes. Answer that, then say "continue".` };
+    }
+    if (!result.ok) return { ok: false, files: changed, result: result.reason };
+    if (changed.length === 0) return { ok: false, result: `No file in ${task.project} was changed. It answered: ${firstLine(result.text, 300)}` };
+    return { ok: true, files: changed, result: `Changed: ${changed.join(", ")}` };
+  };
 }
 
 /** The workspace folders that hold an Unreal project. */
