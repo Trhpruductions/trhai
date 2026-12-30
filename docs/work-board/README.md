@@ -900,7 +900,7 @@ A picture of the arena as it runs.
 - Tested by: Graphics-card run..
 - Verification: not yet
 - Time: not estimated.
-- Notes: Arena is built. The screenshot uses the graphics card: waiting for the owner's OK with the game and OBS closed.
+- Notes: Owner said yes on 2026-12-30. Waiting for Diablo IV and OBS to close: the graphics card had about 1 GB of 8 free.
 
 ### Phase 10: Nexus Forge website (nfgcord.com)
 
