@@ -33,6 +33,7 @@ import {
 } from "./contradictedClaims.js";
 import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
 import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { editFrom, editReport, type CodeEdit } from "./editReport.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
 import { createToolActivity, type ToolActivity } from "./toolActivity.js";
@@ -1711,6 +1712,7 @@ export async function runAgent(
 
   const toolsUsed: ToolOutcome[] = [];
   const filesWritten: string[] = [];
+  const codeEdits: CodeEdit[] = [];
   let correctedNotesOnly = false;
   let awaitingConfirmation: { tool: string; arguments: Record<string, unknown> } | undefined;
 
@@ -2981,6 +2983,17 @@ export async function runAgent(
         };
       }
 
+      // A change to a project's code is reported from the edits, not from the model's account of them. See editReport.ts.
+      if (changing && codeEdits.length > 0 && !awaitingConfirmation) {
+        return {
+          ok: true,
+          text: withMutationResults(editReport(changing, codeEdits, own), mutationResults),
+          model: typeof response.model === "string" ? response.model : config.model,
+          toolsUsed,
+          actionAudit: auditFor("tool-called")
+        };
+      }
+
       return {
         ok: true,
         // A held call the reply does not mention is a decision the user cannot
@@ -3320,7 +3333,11 @@ export async function runAgent(
       } else {
         // Already marked executed above. A tool that ran and failed still ran.
         toolsUsed.push({ name: call.name, ok: result.ok });
-        if (result.ok && (call.name === "edit_file" || call.name === "write_file")) filesWritten.push(String(call.arguments.path ?? ""));
+        if (result.ok && (call.name === "edit_file" || call.name === "write_file")) {
+          filesWritten.push(String(call.arguments.path ?? ""));
+          const edit = editFrom(call.name, call.arguments);
+          if (edit) codeEdits.push(edit);
+        }
         // Counted only when it worked: a refused first attempt must not block
         // the corrected second one.
         if (result.ok && oncePerTurn.has(call.name)) madeThisTurn.add(call.name);

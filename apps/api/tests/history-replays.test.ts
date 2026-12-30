@@ -123,3 +123,18 @@ test("a change to the code that only reached the notes is said to be not made", 
     await engine.close();
   }
 });
+
+test("a code change is reported from the lines written, not from what the model says about them", async () => {
+  const { editReport, editFrom } = await import("../src/services/editReport.js");
+  const edit = editFrom("edit_file", {
+    path: "catfight-game/src/game.js",
+    old_text: "function updateGame(game, dt) {",
+    new_text: "function updateGame(game, dt) {\n  if (game.state === 'paused') return;"
+  })!;
+  const report = editReport("catfight-game", [edit], "Add a pause on Escape. Add a test for it, run the tests.");
+  assert.match(report, /1 line added/);
+  assert.match(report, /game\.state === 'paused'/);
+  assert.match(report, /No test was added/);
+  assert.match(report, /not confirmed/);
+  assert.equal(editFrom("edit_file", { path: "catfight-game/DEVELOPMENT_STATE.md", append: "- [ ] Pause" }), null);
+});
