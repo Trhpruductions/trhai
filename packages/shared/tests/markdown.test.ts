@@ -329,3 +329,14 @@ test("a table is announced, not read cell by cell", () => {
   assert.equal(speakableText("Done.\n\n| name | city |\n| --- | --- |\n| Ada | London |\n| Grace | New York |\n\n2 rows."), "Done. (a table of 2 rows: name, city) 2 rows.");
   assert.equal(speakableText("| only |\n|---|\n| one |"), "(a table of 1 row: only)");
 });
+
+test("an underscore inside a name is part of the name", () => {
+  for (const text of ["search_memory, search_documents and list_files", "open BP_Kat_2.uasset", "a__b__c"]) {
+    const shown = speakableText(text);
+    assert.equal(shown, text);
+  }
+  assert.deepEqual(parseInline("search_memory"), [{ kind: "text", text: "search_memory" }]);
+  assert.equal(parseInline("an _emphasised_ word")[1]?.kind, "italic");
+  assert.equal(parseInline("__strong__ start")[0]?.kind, "bold");
+  assert.equal(parseInline("_a_name_ here")[0]?.kind, "italic");
+});

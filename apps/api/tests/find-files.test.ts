@@ -49,10 +49,10 @@ test("text inside files is still found", async () => {
 
 test("asking where something of theirs is starts a search, and other questions do not", () => {
   const looks = ["where is BP_Kat", "where is my catfight game", "find my catfight project", "find the CatfightUE folder", "can you find BP_Kat",
-    "look for the catfight-game folder", "where did you put my snake game", "open my catfight game", "locate CatfightUE.uproject",
+    "look for the catfight-game folder", "where did you put my snake game", "locate CatfightUE.uproject",
     "do you see my game files", "search my files for the combat code"];
   const talk = ["where is Paris", "find a good recipe for dinner", "where is the best place to learn unreal", "where did the romans come from",
-    "open a new chat", "find out how rockets work"];
+    "open a new chat", "open my todo app", "find out how rockets work"];
   assert.deepEqual(looks.filter((ask) => !classifyIntent(ask).action), []);
   assert.deepEqual(talk.filter((ask) => classifyIntent(ask).action), []);
 });

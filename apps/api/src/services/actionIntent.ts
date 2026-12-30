@@ -967,7 +967,7 @@ const keepsInANamedFile = /\b(save|export)\b[^.?!\n]{0,60}?\b(?:to|as|in|into)\s
  */
 export function asksWhereItIs(message: string): boolean {
   const text = (message ?? "").trim();
-  const looking = /^(?:(?:can|could|would|will) you |please |hey |ok(?:ay)? )*(?:where(?:'s| is| are| did you (?:put|save))|find|locate|search (?:(?:my|the) (?:files|computer|pc|workspace) )?for|look for|open|do you see)\b/i
+  const looking = /^(?:(?:can|could|would|will) you |please |hey |ok(?:ay)? )*(?:where(?:'s| is| are| did you (?:put|save))|find|locate|search (?:(?:my|the) (?:files|computer|pc|workspace) )?for|look for|do you see)\b/i
     .exec(text) ?? /^(?:can|could) you (?:see|find)\b/i.exec(text) ?? /^search (?:my|the) (?:files|computer|pc|workspace)\b/i.exec(text);
   if (!looking || /https?:\/\//i.test(text)) return false;
   const rest = text.slice(looking[0].length);

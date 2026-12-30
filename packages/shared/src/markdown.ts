@@ -124,7 +124,14 @@ export function parseInline(text: string): Inline[] {
 
     for (const [marker, kind] of [["**", "bold"], ["__", "bold"], ["*", "italic"], ["_", "italic"]] as const) {
       if (!rest.startsWith(marker)) continue;
-      const close = findClosing(text, marker, index + marker.length);
+      // An underscore inside a word is part of the word: "search_memory" and "BP_Kat" were shown as
+      // "searchmemory" and "BPKat", with what lay between two of them in italics.
+      const underscore = marker.startsWith("_");
+      if (underscore && letterOrDigit.test(text.slice(0, index).replace(/_+$/, "").slice(-1))) continue;
+      let close = findClosing(text, marker, index + marker.length);
+      while (underscore && close !== -1 && letterOrDigit.test(text.slice(close).replace(/^_+/, "").slice(0, 1))) {
+        close = findClosing(text, marker, close + 1);
+      }
       if (close === -1) continue;
 
       flush();
@@ -143,6 +150,8 @@ export function parseInline(text: string): Inline[] {
   flush();
   return out;
 }
+
+const letterOrDigit = /[\p{L}\p{N}]/u;
 
 const orderedItem = /^(\d+)[.)]\s+(.*)$/;
 const unorderedItem = /^[-*+]\s+(.*)$/;
