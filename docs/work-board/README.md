@@ -2,9 +2,9 @@
 
 ## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
 
-30 of 99 tasks completed. Backlog: 2 · Ready: 2 · In Progress: 1 · Blocked: 0 · Testing: 64 · Completed: 30. Updated 2026-12-30.
+31 of 106 tasks completed. Backlog: 7 · Ready: 2 · In Progress: 2 · Blocked: 0 · Testing: 64 · Completed: 31. Updated 2026-12-30.
 
-Estimated working time left: about 33 h 08 m, of which 5 h 20 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 33 h 18 m, of which 5 h 40 m is checking before pull requests. 0 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,8 +16,9 @@ Estimated working time left: about 33 h 08 m, of which 5 h 20 m is checking befo
 | Performance | 0 of 5 | 5 | 0 | 0 |
 | Verification | 4 of 14 | 10 | 0 | 0 |
 | Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 21 | 4 | 1 | 0 |
+| CATFIGHT in Unreal (CatfightUE) | 14 of 21 | 4 | 2 | 0 |
 | Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
+| Local development environment (directive of 2026-12-30) | 1 of 7 | 0 | 0 | 0 |
 
 ### Known issues
 
@@ -1042,7 +1043,7 @@ The run with OBS open stopped itself at 1.3 GB of spare memory. The second half 
 - Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
 - Time: estimated 30 m, 2 m counted.
 
-#### 98. Everyday requests should do the job, not give a non-answer (Ready)
+#### 98. Everyday requests should do the job, not give a non-answer (In Progress)
 
 Run the kind of things the owner types and fix every answer that dodges.
 
@@ -1050,7 +1051,7 @@ Run the kind of things the owner types and fix every answer that dodges.
 - Accepted when: The everyday requests are answered with the thing asked or a plain reason..
 - Tested by: A replay test of those requests..
 - Verification: not yet
-- Time: estimated 1 h 30 m.
+- Time: estimated 1 h 30 m, 9 m counted.
 
 #### 99. The work board was frozen, cramped and out of date (In Progress)
 
@@ -1074,6 +1075,78 @@ Owner's request, 2026-12-29.
 - Verification: not yet
 - Time: not estimated.
 - Notes: Set aside by the owner 2026-12-29: "dont worry about nfgcord".
+
+### Phase 11: Local development environment (directive of 2026-12-30)
+
+#### 100. Audit what the app already does against the directive (Completed)
+
+What works, partly works, is missing or broken, and the order to build in.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A written gap report that names files..
+- Tested by: Named when the task starts..
+- Verification: 2026-12-30: written to docs/32-development-environment-audit.md, read from the code on branch local/fixes.
+- Time: not estimated, 2 m counted.
+
+#### 101. Phase 1: a development task that is split into steps and survives a restart (Ready)
+
+Goal to steps, saved state, checkpoints, resume.
+
+- Priority: Critical. Category: App. Depends on: 100.
+- Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
+
+#### 102. Phase 2: change, build, read the errors and fix, with a retry limit (Backlog)
+
+The loop around file changes and builds, with rollback.
+
+- Priority: High. Category: App. Depends on: 101.
+- Accepted when: A broken change is reported or repaired, never called done..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
+
+#### 103. Phase 3: project index and per-project memory (Backlog)
+
+Find the files that matter without loading the project.
+
+- Priority: High. Category: App. Depends on: 102.
+- Accepted when: The model is given the right files for a question in CatfightUE..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
+
+#### 104. Phase 4: Unreal development bridge, separate from the read-only one (Backlog)
+
+C++ classes, supported editor actions, logs and tests.
+
+- Priority: High. Category: App. Depends on: 103.
+- Accepted when: A new C++ class is added to CatfightUE and builds..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
+
+#### 105. Phase 5 and 6: run a long task with approvals, shown on a development dashboard (Backlog)
+
+Real progress only: steps done and verified.
+
+- Priority: Medium. Category: App. Depends on: 104.
+- Accepted when: The dashboard matches what happened on disk..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
+
+#### 106. Phase 7: one real CATFIGHT feature from request to verified build (Backlog)
+
+The proof the directive asks for.
+
+- Priority: Critical. Category: App. Depends on: 105.
+- Accepted when: The feature is in the game, it builds and its test passes..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: not estimated.
 
 ## Earlier work on this board
 
