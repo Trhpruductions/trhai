@@ -189,7 +189,8 @@ try {
   if (healthy) check("the app keeps its data in the profile it was given", existsSync(path.join(root, "profile", "data")), `no data folder under ${path.join(root, "profile")}: --user-data-dir was not honoured`);
 
   const served = await answers(`${webBase}/`, 120);
-  const html = served ? await served.text() : "";
+  // Asked for again with time to arrive: the two seconds answers() allows covered the body too, and a slow runner ran past them.
+  const html = served ? await (await fetch(`${webBase}/`, { signal: AbortSignal.timeout(30000) })).text() : "";
   check("the packaged app starts its own web server and it serves the app's page", Boolean(served) && /AETHQORIN/.test(html), served ? "the page does not carry the app's name" : whyNot(120));
 
   if (served) {
