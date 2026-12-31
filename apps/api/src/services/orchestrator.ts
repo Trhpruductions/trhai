@@ -17,6 +17,7 @@ import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { commandsArmed } from "./commandRunner.js";
+import { checkTurnPages } from "./turnPageCheck.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
@@ -285,6 +286,18 @@ function keepLongRequest(message: string): string {
 }
 
 export async function runAssistantOrchestrator(
+  input: OrchestratorInput
+): Promise<OrchestratorResult> {
+  // A step of a task or of a plan is checked by the turn it belongs to.
+  if (input.developmentStep || input.partOfPlan) return recordedTurn(input);
+  const since = new Date().toISOString();
+  const result = await recordedTurn(input);
+  const pages = await checkTurnPages(since);
+  if (!pages) return result;
+  return { ...result, assistantMessage: [pages.warning, result.assistantMessage, pages.note].filter(Boolean).join("\n\n") };
+}
+
+async function recordedTurn(
   input: OrchestratorInput
 ): Promise<OrchestratorResult> {
   const sessionId = input.sessionId;

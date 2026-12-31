@@ -2200,11 +2200,11 @@
    "depends": [],
    "acceptance": "Any edit to a page is opened and reported the same way before it is called done.",
    "testing": "A one-off edit on the real model, then look at the page.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2026-12-31: a broken single edit is reported as not done and a good one says the page was opened, in a real browser with a stand-in model, and on the installed app's own program. Full suite 3393 of 3395, 2 skipped.",
    "estimate": 8,
-   "notes": "",
-   "since": ""
+   "notes": "A one-off edit is reported, not repaired; \"undo that\" takes it back.",
+   "spent": 847
   }
  ],
  "knownIssues": [

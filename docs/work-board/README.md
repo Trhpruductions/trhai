@@ -2,14 +2,14 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-100 of 133 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 100. Updated 2026-12-31.
+101 of 133 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 101. Updated 2026-12-31.
 
-Estimated working time left: about 26 h 38 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 30 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
-| Priority 1: Development tasks from chat | 7 of 8 | 0 | 0 | 0 |
+| Priority 1: Development tasks from chat | 8 of 8 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
@@ -181,15 +181,16 @@ Found 2026-12-31: asked for a "todos left" line, the coder wrote one that shows 
 - Time: estimated 10 m, 17 m counted.
 - Notes: In the installed app since 2026-12-31 (file swap, version still 0.1.26); the public download does not have it. Covers change jobs (with a task list), not one-off file edits (133).
 
-#### 133. Check the page after a one-off file edit too (Backlog)
+#### 133. Check the page after a one-off file edit too (Completed)
 
 The page check runs for change jobs. A single edit asked for by file name ("add a button to index.html in calculator") and apps from the builder are not opened.
 
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: Any edit to a page is opened and reported the same way before it is called done..
 - Tested by: A one-off edit on the real model, then look at the page..
-- Verification: not yet
-- Time: estimated 8 m.
+- Verification: 2026-12-31: a broken single edit is reported as not done and a good one says the page was opened, in a real browser with a stand-in model, and on the installed app's own program. Full suite 3393 of 3395, 2 skipped.
+- Time: estimated 8 m, 14 m counted.
+- Notes: A one-off edit is reported, not repaired; "undo that" takes it back.
 
 ### Priority 2: Read build errors and fix them
 

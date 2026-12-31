@@ -8,7 +8,7 @@ delete process.env.TRHAI_PAGE_BROWSER;
 const { checkPage, compare, pageBrowser } = await import("../src/services/pageOpen.js");
 const { workspaceRoot } = await import("../src/services/workspace.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
-const { disarmCommands } = await import("../src/services/commandRunner.js");
+const { armCommandsFor, disarmCommands } = await import("../src/services/commandRunner.js");
 const { fakeEngine } = await import("./helpers/fakeEngine.js");
 
 const none = !pageBrowser() && "no Edge or Chrome on this PC";
@@ -150,5 +150,34 @@ test("a page that still looks wrong is not called done, and can be taken back", 
     assert.match((await ask("undo the task")).assistantMessage, /Put back as it was: public\/index\.html/);
   } finally {
     await close();
+  }
+});
+
+// One edit asked for in chat, with no task and no list of steps.
+test("a single edit that breaks the page is not passed off as done; a good one says the page was opened", { skip: none, timeout: 120_000 }, async () => {
+  project("one-off-app", { "index.html": "<!doctype html><title>Sum</title><p>Sum</p><script>window.ready = true;</script>" });
+  armCommandsFor(60_000);
+  let next = "";
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"],
+    reply: (request) => (request.messages?.some((message) => message.role === "tool")
+      ? { message: { content: "Done, the button is in." } }
+      : { message: { content: "", tool_calls: [{ function: { name: "write_file", arguments: { path: "one-off-app/index.html", content: next } } }] } })
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  const ask = (userMessage: string) => runAssistantOrchestrator({ mode: "general", sessionId: "one-off", userMessage });
+  try {
+    next = `<!doctype html><title>Sum</title><p>Sum</p><button id="go">Go</button><script>document.getElementById("gone").onclick = null;</script>`;
+    const broke = await ask("write the file one-off-app/index.html with a go button");
+    assert.match(broke.assistantMessage, /^I opened one-off-app's page and it is not right:\n- When the page is opened: TypeError[\s\S]*this is not done/);
+
+    next = `<!doctype html><title>Sum</title><p>Sum</p><button id="go">Go</button><script>document.getElementById("go").onclick = () => {};</script>`;
+    const worked = await ask("write the file one-off-app/index.html again with a working go button");
+    assert.match(worked.assistantMessage, /I opened the page: it loads with no new errors\./);
+    assert.doesNotMatch(worked.assistantMessage, /not right/);
+  } finally {
+    disarmCommands();
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
   }
 });

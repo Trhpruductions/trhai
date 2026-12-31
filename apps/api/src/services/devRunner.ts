@@ -10,7 +10,7 @@ import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
 import { notBuiltWords, unrealProject } from "./unrealProject.js";
 import { pageProblems } from "./pageCheck.js";
-import { checkPage } from "./pageOpen.js";
+import { checkPage, serverScript } from "./pageOpen.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -190,7 +190,9 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
     const examine = async () => {
       const read = broken();
       if (read.length > 0) return { wrong: read, doubts: [] as string[], note: "" };
-      const page = await checkPage(snapshotBefore(task.id), folder, { mayRun });
+      // A server the project had before is one the person said yes to; one this change wrote is not.
+      const was = snapshotBefore(task.id);
+      const page = await checkPage(was, folder, { mayRun: mayRun || (existsSync(was) && serverScript(was) !== null) });
       return { wrong: page.broken.map((problem) => `- ${problem}`), doubts: page.doubts.map((doubt) => `- ${doubt}`), note: page.note };
     };
     let seen = await examine();

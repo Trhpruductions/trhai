@@ -61,7 +61,7 @@ export function pageBrowser(env: NodeJS.ProcessEnv = process.env): string | null
 }
 
 /** Every file of a folder that a page or its server could want, by its path from the folder. */
-function filesOf(folder: string): string[] {
+export function filesOf(folder: string): string[] {
   const found: string[] = [];
   let total = 0;
   const walk = (prefix: string, depth: number): void => {
@@ -426,12 +426,13 @@ function copyOf(from: string, packages: string): { folder: string; remove: () =>
 }
 
 /** Opens a project's page as `source` has it. A string says why it could not be opened. */
-async function openOne(browser: Browser, source: string, packages: string, mayRun: boolean, known: string[] | null): Promise<Seen | { failed: string; server: boolean } | null> {
+async function openOne(browser: Browser, source: string, packages: string, mayRun: boolean, known: string[] | null, wanted?: string): Promise<Seen | { failed: string; server: boolean } | null> {
   const copy = copyOf(source, packages);
   let served: ChildProcess | null = null;
   let own: Server | null = null;
   try {
-    const page = mainPage(filesOf(copy.folder));
+    const files = filesOf(copy.folder);
+    const page = wanted && files.includes(wanted) ? wanted : mainPage(files);
     if (!page) return null;
     const script = serverScript(copy.folder);
     if (!script && needsBuild(copy.folder, page)) return { failed: "it has to be built before it can be opened", server: false };
@@ -486,23 +487,30 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   return { broken: broken.map((error) => `When the page is opened: ${error}`), doubts, note };
 }
 
+const lookedAt = new Map<string, string>();
+
+/** Whether a folder's page has been checked since a time, so one turn does not check it twice. */
+export const checkedSince = (folder: string, since: string): boolean => (lookedAt.get(path.resolve(folder)) ?? "") >= since;
+
 /**
  * Opens the page of `folder` as it was (`before`) and as it is, and compares them. Never throws: a
  * check that cannot be made says so and finds nothing wrong.
  */
-export async function checkPage(before: string, folder: string, options: { mayRun: boolean }): Promise<PageCheck> {
-  if (!existsSync(folder) || mainPage(filesOf(folder)) === null) return nothing;
+export async function checkPage(before: string, folder: string, options: { mayRun: boolean; page?: string }): Promise<PageCheck> {
+  if (!existsSync(folder)) return nothing;
+  const files = filesOf(folder);
+  if (mainPage(files) === null && !(options.page && files.includes(options.page))) return nothing;
   const program = pageBrowser();
   if (!program) return { ...nothing, note: "I could not open the page to check it: there is no browser for that here." };
-  // A server the project did not have before was written by this change, and nobody has said it may run.
-  const mayRun = options.mayRun || (existsSync(before) && serverScript(before) !== null);
+  lookedAt.set(path.resolve(folder), new Date().toISOString());
+  const { mayRun, page } = options;
   const packages = path.join(folder, "node_modules");
   let browser: Browser | null = null;
   try {
     browser = Browser.start(program);
-    const old = existsSync(before) ? await openOne(browser, before, packages, mayRun, null) : null;
+    const old = existsSync(before) ? await openOne(browser, before, packages, mayRun, null, page) : null;
     const was = old && !("failed" in old) ? old : null;
-    const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null);
+    const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null, page);
     if (!now) return nothing;
     if (!("failed" in now)) return compare(was, now);
     // A server that stopped starting is the change's doing only if it started before.
