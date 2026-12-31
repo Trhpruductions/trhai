@@ -1,0 +1,148 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+// The other tests run with no browser; these are about what the browser sees.
+delete process.env.TRHAI_PAGE_BROWSER;
+const { checkPage, compare, pageBrowser } = await import("../src/services/pageOpen.js");
+const { workspaceRoot } = await import("../src/services/workspace.js");
+const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+const { disarmCommands } = await import("../src/services/commandRunner.js");
+const { fakeEngine } = await import("./helpers/fakeEngine.js");
+
+const none = !pageBrowser() && "no Edge or Chrome on this PC";
+
+const project = (name: string, files: Record<string, string>): string => {
+  const folder = path.join(workspaceRoot(), name);
+  for (const [relative, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(folder, relative)), { recursive: true });
+    writeFileSync(path.join(folder, relative), text);
+  }
+  return folder;
+};
+
+const server = `import { createServer } from "node:http";
+import { readFileSync, writeFileSync } from "node:fs";
+createServer((request, response) => {
+  if (request.url === "/todos") {
+    writeFileSync("asked.txt", "yes");
+    return response.end(JSON.stringify(["Buy milk", "Call the bank", "Wash the car"]));
+  }
+  if (request.url !== "/") return response.writeHead(404).end();
+  response.writeHead(200, { "content-type": "text/html" }).end(readFileSync("public/index.html"));
+}).listen(process.env.PORT ?? 4400);
+`;
+const page = (extra: string, script: string) => `<!doctype html><title>Todos</title><ul id="list"></ul>${extra}<script>
+  async function draw() {
+    const todos = await (await fetch("/todos")).json();
+    for (const todo of todos) document.getElementById("list").append(Object.assign(document.createElement("li"), { textContent: todo }));
+    ${script}
+  }
+  draw();
+</script>`;
+const todos = (name: string, index: string) => project(name, { "package.json": `{"type":"module"}`, "server.js": server, "public/index.html": index });
+
+test("a count worked out before the list arrives is not passed off as done; one drawn with the list is", { skip: none, timeout: 90_000 }, async () => {
+  const before = todos("count-before", page("", ""));
+  const early = todos("count-early", page(`<p id="count"></p>`, "").replace("draw();\n", `draw();\n  document.getElementById("count").textContent = "Todos left: " + document.querySelectorAll("li").length;\n`));
+  const wrong = await checkPage(before, early, { mayRun: true });
+  assert.deepEqual(wrong.broken, []);
+  assert.match(wrong.doubts.join(), /says "Todos left: 0".*3 rows/);
+
+  const late = todos("count-late", page(`<p id="count"></p>`, `document.getElementById("count").textContent = "Todos left: " + todos.length;`));
+  const right = await checkPage(before, late, { mayRun: true });
+  assert.deepEqual([right.broken, right.doubts], [[], []]);
+  assert.match(right.note, /loads with no new errors\. New on it: "Todos left: 3"/);
+  // It ran on a copy: what the server wrote is not in the project.
+  assert.equal(existsSync(path.join(late, "asked.txt")), false);
+});
+
+test("an error on opening, or on using a new button, is found; one that was there before is not", { skip: none, timeout: 90_000 }, async () => {
+  const before = project("error-before", { "index.html": `<p>Hello</p><script>missingBefore();</script>` });
+  const opens = project("error-opens", { "index.html": `<p>Hello</p><script>missingBefore();</script><script>document.querySelector("#gone").remove();</script>` });
+  const found = await checkPage(before, opens, { mayRun: false });
+  assert.equal(found.broken.length, 1);
+  assert.match(found.broken[0], /TypeError/);
+
+  const pressed = project("error-pressed", { "index.html": `<p>Hello</p><button id="go">Go</button><script>missingBefore();</script><script>document.getElementById("go").onclick = () => clearEverything();</script>` });
+  assert.match((await checkPage(before, pressed, { mayRun: false })).broken.join(), /clearEverything is not defined/);
+});
+
+test("a server the change wrote is not started without a yes, and the packages of the project are left alone", { skip: none, timeout: 90_000 }, async () => {
+  const before = project("new-server-before", { "public/index.html": "<p>Hi</p>" });
+  const after = todos("new-server-after", page("", ""));
+  writeFileSync(path.join(after, "marker.txt"), "here");
+  mkdirSync(path.join(after, "node_modules", "kept"), { recursive: true });
+  writeFileSync(path.join(after, "node_modules", "kept", "index.js"), "kept");
+  const held = await checkPage(before, after, { mayRun: false });
+  assert.match(held.note, /could not open the page.*not said yes/);
+  await checkPage(before, after, { mayRun: true });
+  assert.equal(readFileSync(path.join(after, "node_modules", "kept", "index.js"), "utf8"), "kept");
+  assert.equal(existsSync(path.join(after, "asked.txt")), false);
+});
+
+test("nothing is opened that has no page, and a page that needs building is said to", { skip: none, timeout: 60_000 }, async () => {
+  const empty = project("no-page-before", { "keep.txt": "" });
+  const api = project("no-page", { "server.js": server });
+  assert.deepEqual(await checkPage(empty, api, { mayRun: true }), { broken: [], doubts: [], note: "" });
+  const built = project("to-build", { "index.html": `<div id="root"></div><script type="module" src="/main.jsx"></script>`, "main.jsx": "export default 1;" });
+  assert.match((await checkPage(empty, built, { mayRun: true })).note, /has to be built/);
+});
+
+test("what only the internet would have given is not called broken", () => {
+  const seen = { errors: [] as string[], lines: ["Hello"], rows: 0, controls: [] as string[], offline: false };
+  const result = compare(seen, { ...seen, errors: ["ReferenceError: axios is not defined"], offline: true });
+  assert.deepEqual(result.broken, []);
+  assert.match(result.note, /could not check it/);
+  // Money and clock noughts are not a count of nothing.
+  assert.deepEqual(compare(seen, { ...seen, rows: 3, lines: ["Hello", "Total: $0.00", "0:00 left"] }).doubts, []);
+});
+
+// The whole job from chat, with a stand-in for the model and a real browser.
+const early = page(`<p id="count"></p>`, "").replace("draw();\n", `draw();\n  document.getElementById("count").textContent = "Todos left: " + document.querySelectorAll("li").length;\n`);
+const late = page(`<p id="count"></p>`, `document.getElementById("count").textContent = "Todos left: " + todos.length;`);
+
+const job = async (name: string, rewrites: (asked: string) => string) => {
+  todos(name, page("", ""));
+  disarmCommands();
+  const prompts: string[] = [];
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"],
+    reply: (request) => {
+      if (request.messages?.some((message) => message.role === "tool")) return { message: { content: "Done." } };
+      const asked = request.messages?.map((message) => message.content).join("\n") ?? "";
+      prompts.push(asked);
+      return { message: { content: "", tool_calls: [{ function: { name: "write_file", arguments: { path: `${name}/public/index.html`, content: rewrites(asked) } } }] } };
+    }
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  const ask = (userMessage: string) => runAssistantOrchestrator({ mode: "general", sessionId: name, userMessage });
+  const close = async () => { delete process.env.TRHAI_ENGINE_URL; await engine.close(); };
+  const asked = await ask(`add a count of the todos left to ${name}`);
+  return { asked, done: await ask("yes"), ask, close, prompts };
+};
+
+test("a change that opens wrong is sent back, and is done once the page is right", { skip: none, timeout: 120_000 }, async () => {
+  const { asked, done, close, prompts } = await job("tally-fixed-app", (prompt) => (/says "Todos left: 0"/.test(prompt) ? late : early));
+  try {
+    assert.match(asked.assistantMessage, /starts its server to open the page[\s\S]*Say yes/);
+    assert.ok(prompts.some((prompt) => /says "Todos left: 0"/.test(prompt)), "what the page said goes back to the model");
+    assert.match(done.assistantMessage, /I opened the page: it loads with no new errors\. New on it: "Todos left: 3"[\s\S]*All steps are done\./);
+    assert.match(done.assistantMessage, /shows it loads, not that it does what you asked/);
+  } finally {
+    await close();
+  }
+});
+
+test("a page that still looks wrong is not called done, and can be taken back", { skip: none, timeout: 120_000 }, async () => {
+  const { done, ask, close } = await job("tally-stuck-app", () => early);
+  try {
+    assert.equal(done.strategy, "failed", done.assistantMessage);
+    assert.match(done.assistantMessage, /something looks wrong[\s\S]*Todos left: 0[\s\S]*not calling this done/);
+    assert.doesNotMatch(done.assistantMessage, /All steps are done/);
+    assert.match((await ask("undo the task")).assistantMessage, /Put back as it was: public\/index\.html/);
+  } finally {
+    await close();
+  }
+});

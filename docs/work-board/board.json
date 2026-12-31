@@ -2184,10 +2184,11 @@
    "depends": [],
    "acceptance": "After a change to a page, the app opens it and reports errors or an unchanged result instead of only \"not checked\".",
    "testing": "The same request on the real model, then look at the page.",
-   "status": "Backlog",
+   "status": "In Progress",
    "verification": "",
    "estimate": 10,
-   "notes": ""
+   "notes": "",
+   "since": "2026-12-31T22:08:35.333Z"
   }
  ],
  "knownIssues": [

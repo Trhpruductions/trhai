@@ -10,6 +10,7 @@ import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
 import { notBuiltWords, unrealProject } from "./unrealProject.js";
 import { pageProblems } from "./pageCheck.js";
+import { checkPage } from "./pageOpen.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -17,7 +18,7 @@ import {
 import { detectProject } from "./projectDetect.js";
 import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
-import { noteChangesOf, takeSnapshot } from "./taskSnapshot.js";
+import { noteChangesOf, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -38,6 +39,8 @@ export type DevRunOptions = {
   onStep?: (step: DevStep) => void;
   /** The turn's Stop: no further step is started. */
   cancel?: AbortSignal;
+  /** Commands may run without their own yes, so a server the change wrote may be started to check it. */
+  machineAccess?: boolean;
 };
 
 /** The folder a task works on: one folder of the workspace, never a path that leads elsewhere. */
@@ -47,7 +50,7 @@ function projectFolder(project: string): string | null {
   return existsSync(folder) ? folder : null;
 }
 
-async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise<StepOutcome> {
+async function doStep(task: DevTask, step: DevStep, change?: DevChange, mayRun = false): Promise<StepOutcome> {
   if (task.fresh && !task.undone && task.project === path.basename(task.project)) mkdirSync(path.join(workspaceRoot(), task.project), { recursive: true });
   const folder = projectFolder(task.project);
   if (!folder) return { ok: false, result: `There is no folder called ${task.project} in the workspace any more.` };
@@ -136,7 +139,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
   }
   const { scaffold } = step;
   if (scaffold) return noteChangesOf(task.id, folder, async () => writeClass(task.project, folder, scaffold));
-  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!)));
+  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!, mayRun)));
 }
 
 function writeClass(project: string, folder: string, wanted: NonNullable<DevStep["scaffold"]>): StepOutcome {
@@ -165,9 +168,10 @@ function loggedProblem(folder: string): string {
 
 /**
  * A change that breaks the pages or scripts goes back to be repaired, twice at most. One that is
- * still broken is taken back out: a project that worked before is not left not working.
+ * still broken is taken back out: a project that worked before is not left not working. A page is
+ * also opened and looked at; what only looks wrong on it is left in place and not called done.
  */
-function keepingItWorking(folder: string, change: DevChange): DevChange {
+function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): DevChange {
   return async (task, step) => {
     if (unrealProject(folder)) return change(task, step);
     // Where there are tests, they say whether the code runs, and their failures come back with more to go
@@ -180,14 +184,30 @@ function keepingItWorking(folder: string, change: DevChange): DevChange {
     if (!outcome.ok) return outcome;
     const files = new Set(outcome.files ?? []);
     const broken = () => problems().filter((problem) => !before.has(problem.key)).map((problem) => `- ${problem.text}`);
-    let wrong = broken();
-    for (let attempt = 0; attempt < 2 && wrong.length > 0; attempt += 1) {
-      const again = await change(task, { ...step, problem: wrong.join("\n"), repair: true });
+    // What reading the files finds first; only files that read are worth opening.
+    const examine = async () => {
+      const read = broken();
+      if (read.length > 0) return { wrong: read, doubts: [] as string[], note: "" };
+      const page = await checkPage(snapshotBefore(task.id), folder, { mayRun });
+      return { wrong: page.broken.map((problem) => `- ${problem}`), doubts: page.doubts.map((doubt) => `- ${doubt}`), note: page.note };
+    };
+    let seen = await examine();
+    for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length > 0; attempt += 1) {
+      const again = await change(task, { ...step, problem: [...seen.wrong, ...seen.doubts].join("\n"), repair: true });
       for (const file of again.files ?? []) files.add(file);
-      wrong = broken();
+      seen = await examine();
       if (!again.ok) break;
     }
-    if (wrong.length === 0) return { ...outcome, files: [...files], result: `Changed: ${[...files].join(", ")}` };
+    const { wrong } = seen;
+    const changed = `Changed: ${[...files].join(", ")}`;
+    if (wrong.length === 0 && seen.doubts.length === 0) return { ...outcome, files: [...files], result: seen.note ? `${changed}\n${seen.note}` : changed };
+    if (wrong.length === 0) {
+      return {
+        ok: false,
+        files: [...files],
+        result: `${changed}\nI opened the page and something looks wrong:\n${seen.doubts.join("\n")}\nSo I am not calling this done. The change is still there: say "continue" for another go, or "undo the task" to take it out.`
+      };
+    }
     for (const [relative, content] of was) {
       const file = path.join(folder, relative);
       if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
@@ -220,7 +240,7 @@ async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string,
 }
 
 /** Runs the next step of a task that has had its yes. Null when there is none to run. */
-export async function runNextDevStep(key: string, id: string, change?: DevChange): Promise<(StepOutcome & { step: DevStep }) | null> {
+export async function runNextDevStep(key: string, id: string, change?: DevChange, mayRun = false): Promise<(StepOutcome & { step: DevStep }) | null> {
   const task = getDevTask(key, id);
   const next = task && nextDevStep(task);
   if (!task || !next) return null;
@@ -228,7 +248,7 @@ export async function runNextDevStep(key: string, id: string, change?: DevChange
   if (!step) return null;
   let outcome: StepOutcome;
   try {
-    outcome = await doStep(task, step, change);
+    outcome = await doStep(task, step, change, mayRun);
   } catch (error) {
     outcome = { ok: false, result: `It stopped with an error: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -246,7 +266,7 @@ export async function runDevTask(key: string, id: string, options: DevRunOptions
     const next = task && nextDevStep(task);
     if (!task || task.state !== "ready" || !next || options.cancel?.aborted) return task;
     options.onStep?.(next);
-    const outcome = await runNextDevStep(key, id, options.change);
+    const outcome = await runNextDevStep(key, id, options.change, options.machineAccess);
     if (!outcome) return getDevTask(key, id);
     // A failed check after a change goes back to the code, a limited number of times.
     if (!outcome.ok && !(outcome.problem && options.change && addRepair(key, id, outcome.step.id, outcome.problem))) return getDevTask(key, id);

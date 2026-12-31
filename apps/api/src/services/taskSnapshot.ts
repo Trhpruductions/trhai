@@ -10,7 +10,7 @@ import { backupsRoot } from "./fileBackups.js";
 import { projectRecordFile, readProjectRecord, writeProjectRecord, type ProjectCheck } from "./projectRecord.js";
 
 /** What a build or a package manager makes: not the person's work, and far too much to copy. */
-const skippedFolders = new Set(["node_modules", ".git", "Binaries", "Intermediate", "Saved", "DerivedDataCache", "Content", "dist", "build", "out", ".next", ".cache", "vendor", "coverage", "__pycache__"]);
+export const skippedFolders = new Set(["node_modules", ".git", "Binaries", "Intermediate", "Saved", "DerivedDataCache", "Content", "dist", "build", "out", ".next", ".cache", "vendor", "coverage", "__pycache__"]);
 const maxFileBytes = 5_000_000;
 const maxTotalBytes = 100_000_000;
 const maxFiles = 3000;
@@ -31,6 +31,9 @@ type Manifest = {
 export const snapshotsRoot = (): string => path.join(backupsRoot(), "tasks");
 const snapshotFolder = (id: string): string => path.join(snapshotsRoot(), id.replace(/[^\w-]/g, ""));
 const manifestFile = (id: string): string => path.join(snapshotFolder(id), "manifest.json");
+
+/** Where the project's files are kept as they were before the task. */
+export const snapshotBefore = (id: string): string => path.join(snapshotFolder(id), "before");
 
 /** Every file of the project with what it holds; a big one by its size and time, which is enough to see a change. */
 function scan(folder: string): Map<string, { hash: string; size: number }> {

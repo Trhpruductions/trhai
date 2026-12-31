@@ -9,6 +9,7 @@ import { unrealClassRequest, type UnrealClassRequest } from "./unrealClass.js";
 import { devRequest, newProjectRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
 import { alreadyThere, indexProject, type AlreadyThere } from "./projectIndex.js";
 import { devTaskReport, runDevTask, type DevChange } from "./devRunner.js";
+import { needsItsServer, openedWords } from "./pageOpen.js";
 import {
   approveDevTask, createDevTask, getDevTask, listDevTasks, markDevTaskUndone, openDevTask, stopDevTask,
   type DevStepKind, type DevTask
@@ -205,7 +206,9 @@ function start(context: DevChatContext, verb: DevVerb, feature: string, project:
   ];
   // Building a second one of something is worse than asking, so this asks even with machine access on.
   const found = asksForANewThing(verb, feature) ? alreadyThere(indexProject(path.join(workspaceRoot(), project)), feature) : null;
-  return begin(context, { goal, project, steps }, Boolean(found) || (checkable && !context.machineAccess), found);
+  // Checking the page of a project with a server of its own means starting that server.
+  const runs = checkable || needsItsServer(path.join(workspaceRoot(), project));
+  return begin(context, { goal, project, steps }, Boolean(found) || (runs && !context.machineAccess), found);
 }
 
 function startNew(context: DevChatContext, name: string, purpose: string): Promise<DevChatAnswer> | DevChatAnswer {
@@ -261,6 +264,8 @@ function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | n
       ? `It makes the folder ${task.project}, writes the files in it and runs their check, which runs the new code on this PC. Say yes to start, or no to leave it.`
       : detectTestCommand(path.join(workspaceRoot(), task.project)).ok
       ? "It edits files in the project and runs its build and tests, which run the project's own code on this PC and can take several minutes. Say yes to start, or no to leave it."
+      : needsItsServer(path.join(workspaceRoot(), task.project))
+      ? "It edits files in the project, then starts its server to open the page and check it, which runs the project's own code on this PC. Say yes to start, or no to leave it."
       : "It edits files in the project. Say yes to start, or no to leave it.",
     found ? "If that is what you meant, say no. Say yes to build it anyway." : null
   ];
@@ -270,6 +275,7 @@ function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | n
 async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> {
   const task = await runDevTask(context.sessionId, id, {
     change: context.change,
+    machineAccess: context.machineAccess,
     ...(context.cancel ? { cancel: context.cancel } : {}),
     onStep: (step) => context.onProgress?.(`${step.title}...\n`)
   });
@@ -283,6 +289,8 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
       ? "\nThe changed code compiles, but the game has not been rebuilt, so none of this is in it yet. Build it when more memory is free."
     : last.steps.some((step) => step.kind === "test")
       ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
+      : last.steps.some((step) => step.result?.includes(`${openedWords}:`))
+        ? "\nNothing in this project tests it. Opening the page shows it loads, not that it does what you asked. Try it yourself."
       : last.steps.some((step) => step.files?.some((file) => /\.(?:html?|m?js|cjs|json)$/i.test(file)))
         ? "\nNothing in this project tests it, so it is NOT checked that it does what you asked. I did check that its pages and scripts still read and match each other. Open it and try it."
         : "\nNothing in this project can build or test it, so the change is made but NOT checked.";

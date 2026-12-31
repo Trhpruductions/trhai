@@ -1,0 +1,502 @@
+// Opens a project's page in a browser nobody sees, before and after a change, and says what differs.
+//
+// Seen on 2026-12-31: asked for a "todos left" line, the model wrote one that says 0 with three todos
+// on the list. The files read and matched each other, so the task said "All steps are done".
+//
+// The page is opened from a copy of the project, so whatever it or its server writes is thrown away.
+// The browser is the one already on the PC (Edge, or Chrome), with a profile of its own, no graphics
+// card, and no way to the internet.
+
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { connect, createServer as createSocket } from "node:net";
+import os from "node:os";
+import path from "node:path";
+import type { Readable, Writable } from "node:stream";
+import { childEnvironment } from "./childEnv.js";
+import { skippedFolders } from "./taskSnapshot.js";
+
+/** What opening a page showed. */
+export type Seen = {
+  /** Script errors, errors it printed, and its own files or addresses that answered badly. */
+  errors: string[];
+  /** The text on it, line by line. */
+  lines: string[];
+  /** How many rows its tables and lists show. */
+  rows: number;
+  /** Its boxes and buttons, to tell the new ones. */
+  controls: string[];
+  /** It asked for something on the internet, which it was not given. */
+  offline: boolean;
+};
+
+export type PageCheck = {
+  /** What the change broke: enough to send it back. */
+  broken: string[];
+  /** What looks wrong without being an error. */
+  doubts: string[];
+  /** What to tell the person about a page with neither. Empty when there was no page to open. */
+  note: string;
+};
+
+export const openedWords = "I opened the page";
+
+const nothing: PageCheck = { broken: [], doubts: [], note: "" };
+const settleMs = 700;
+const loadMs = 10_000;
+
+/** The browser to open pages in, or null when there is none or it is switched off. */
+export function pageBrowser(env: NodeJS.ProcessEnv = process.env): string | null {
+  const set = env.TRHAI_PAGE_BROWSER?.trim();
+  if (set === "off") return null;
+  if (set) return existsSync(set) ? set : null;
+  const roots = [env["ProgramFiles(x86)"], env.ProgramFiles, env.LOCALAPPDATA].filter((root): root is string => Boolean(root));
+  const names = process.platform === "win32"
+    ? roots.flatMap((root) => [path.join(root, "Microsoft", "Edge", "Application", "msedge.exe"), path.join(root, "Google", "Chrome", "Application", "chrome.exe")])
+    : ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
+  return names.find((name) => existsSync(name)) ?? null;
+}
+
+/** Every file of a folder that a page or its server could want, by its path from the folder. */
+function filesOf(folder: string): string[] {
+  const found: string[] = [];
+  let total = 0;
+  const walk = (prefix: string, depth: number): void => {
+    let entries;
+    try {
+      entries = readdirSync(path.join(folder, prefix), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (found.length >= 3000) return;
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (depth < 8 && !skippedFolders.has(entry.name)) walk(relative, depth + 1);
+      } else if (entry.isFile()) {
+        try {
+          const { size } = statSync(path.join(folder, relative));
+          if (size > 5_000_000 || total + size > 100_000_000) continue;
+          total += size;
+          found.push(relative);
+        } catch { /* unreadable: the page could not have it either */ }
+      }
+    }
+  };
+  walk("", 0);
+  return found;
+}
+
+const readText = (file: string): string => {
+  try {
+    return readFileSync(file, "utf8").slice(0, 300_000);
+  } catch {
+    return "";
+  }
+};
+
+/** The program that serves the project's page, when it has one of its own. */
+export function serverScript(folder: string): string | null {
+  const serves = (relative: string): boolean => {
+    const text = readText(path.join(folder, relative));
+    return /\.listen\s*\(/.test(text) && /\bcreateServer\s*\(|\bexpress\s*\(/.test(text);
+  };
+  const scripts = filesOf(folder).filter((file) => /\.[cm]?js$/i.test(file) && !/(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\./i.test(file));
+  let started: string | undefined;
+  try {
+    const manifest = JSON.parse(readText(path.join(folder, "package.json")) || "{}") as { scripts?: { start?: string } };
+    started = /^node\s+(?:\.\/)?([^\s]+\.[cm]?js)\s*$/.exec(manifest.scripts?.start ?? "")?.[1];
+  } catch { /* a manifest that does not read names no server */ }
+  const order = [started, "server.js", "app.js", "index.js", ...scripts.filter((file) => file.split("/").length <= 2)];
+  return order.find((file): file is string => Boolean(file) && scripts.includes(file!) && serves(file!)) ?? null;
+}
+
+const mainPage = (files: string[]): string | null => {
+  const pages = files.filter((file) => /\.html?$/i.test(file));
+  return ["index.html", "public/index.html", "src/index.html"].find((page) => pages.includes(page))
+    ?? pages.find((page) => page.split("/").length <= 2) ?? null;
+};
+
+/** A page written for a build tool does not run as it stands: opening it would show nothing either way. */
+function needsBuild(folder: string, page: string): boolean {
+  if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']+\.(?:jsx|tsx?)["']/i.test(readText(path.join(folder, page)))) return true;
+  try {
+    const manifest = JSON.parse(readText(path.join(folder, "package.json")) || "{}") as { dependencies?: object; devDependencies?: object };
+    const used = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
+    return ["vite", "next", "react-scripts", "webpack", "parcel", "@angular/core"].some((name) => used.includes(name));
+  } catch {
+    return false;
+  }
+}
+
+/** Whether checking this project's page means starting a server the project wrote. */
+export const needsItsServer = (folder: string): boolean => mainPage(filesOf(folder)) !== null && serverScript(folder) !== null;
+
+const types: Record<string, string> = {
+  html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", cjs: "text/javascript",
+  css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+  webp: "image/webp", ico: "image/x-icon", wasm: "application/wasm", txt: "text/plain; charset=utf-8", mp3: "audio/mpeg", wav: "audio/wav"
+};
+
+function staticServer(folder: string): Promise<{ server: Server; port: number }> {
+  const server = createServer((request, response) => {
+    let asked = "";
+    try {
+      asked = decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname).replace(/^\/+/, "");
+    } catch { /* an address that does not read finds nothing */ }
+    const file = path.resolve(folder, asked || "index.html");
+    if (!file.startsWith(path.resolve(folder) + path.sep) || !existsSync(file) || !statSync(file).isFile()) {
+      response.writeHead(404).end("Not found");
+      return;
+    }
+    response.writeHead(200, { "content-type": types[path.extname(file).slice(1).toLowerCase()] ?? "application/octet-stream" });
+    response.end(readFileSync(file));
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve({ server, port: (server.address() as { port: number }).port }));
+  });
+}
+
+const freePort = (): Promise<number> => new Promise((resolve, reject) => {
+  const socket = createSocket();
+  socket.once("error", reject);
+  socket.listen(0, "127.0.0.1", () => {
+    const { port } = socket.address() as { port: number };
+    socket.close(() => resolve(port));
+  });
+});
+
+const listening = (port: number): Promise<boolean> => new Promise((resolve) => {
+  const socket = connect({ port, host: "localhost" });
+  const answer = (yes: boolean) => { socket.destroy(); resolve(yes); };
+  socket.setTimeout(500, () => answer(false));
+  socket.once("connect", () => answer(true));
+  socket.once("error", () => answer(false));
+});
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Ends a program started here, and whatever it started, then waits for it to be gone. */
+async function end(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null || !child.pid) return;
+  const gone = new Promise((resolve) => child.once("exit", resolve));
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true });
+  else child.kill("SIGKILL");
+  await Promise.race([gone, pause(3000)]);
+}
+
+const quietly = (pid: number | undefined): void => {
+  try {
+    if (pid) os.setPriority(pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch { /* it runs at the usual priority */ }
+};
+
+/** Starts the project's own server on a copy of it. It answers at the port given back, or says why not. */
+async function startServer(folder: string, script: string): Promise<{ child: ChildProcess; port: number } | { failed: string }> {
+  // A port written into the program is only believed when nothing else held it before this started:
+  // otherwise the page opened could be another program's.
+  const written: number[] = [];
+  for (const found of readText(path.join(folder, script)).matchAll(/(?:listen\s*\(\s*|(?:\|\||\?\?)\s*)(\d{4,5})\b/g)) {
+    const port = Number(found[1]);
+    if (port < 65_536 && !(await listening(port))) written.push(port);
+  }
+  const given = await freePort();
+  const child = spawn(process.execPath, [script], {
+    cwd: folder, env: { ...childEnvironment(), PORT: String(given) }, stdio: ["ignore", "ignore", "pipe"], windowsHide: true
+  });
+  quietly(child.pid);
+  let said = "";
+  child.stderr?.on("data", (chunk) => { said = `${said}${chunk}`.slice(-4000); });
+  child.on("error", (error) => { said += error.message; });
+  for (const started = Date.now(); Date.now() - started < 8000;) {
+    if (child.exitCode !== null) break;
+    for (const port of [given, ...written]) if (await listening(port)) return { child, port };
+    await pause(150);
+  }
+  const why = /^\w*Error(?: \[\w+\])?: .+$/m.exec(said)?.[0] ?? (child.exitCode !== null ? `it stopped with code ${child.exitCode}` : "it never answered");
+  await end(child);
+  return { failed: `${script} does not start: ${why.slice(0, 200)}` };
+}
+
+type Message = { id?: number; method?: string; params?: any; result?: any; error?: { message: string }; sessionId?: string };
+
+/** A browser driven over the two pipes it opens for that, so no port is opened for another program to use. */
+class Browser {
+  private next = 1;
+  private waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
+  private buffer = "";
+  onEvent: (message: Message) => void = () => {};
+
+  private constructor(private child: ChildProcess, private profile: string) {
+    const out = child.stdio[4] as Readable;
+    out.setEncoding("utf8");
+    out.on("data", (chunk: string) => {
+      this.buffer += chunk;
+      for (let at = this.buffer.indexOf("\0"); at >= 0; at = this.buffer.indexOf("\0")) {
+        const text = this.buffer.slice(0, at);
+        this.buffer = this.buffer.slice(at + 1);
+        const message = JSON.parse(text) as Message;
+        const asked = message.id ? this.waiting.get(message.id) : undefined;
+        if (!asked) { this.onEvent(message); continue; }
+        this.waiting.delete(message.id!);
+        if (message.error) asked.reject(new Error(message.error.message));
+        else asked.resolve(message.result);
+      }
+    });
+    const fail = () => {
+      for (const asked of this.waiting.values()) asked.reject(new Error("the browser closed"));
+      this.waiting.clear();
+    };
+    child.on("exit", fail);
+    child.on("error", fail);
+    (child.stdio[3] as Writable).on("error", fail);
+  }
+
+  static start(program: string): Browser {
+    const profile = mkdtempSync(path.join(os.tmpdir(), "trhai-browser-"));
+    const child = spawn(program, [
+      "--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profile}`, "--disable-gpu", "--mute-audio",
+      "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
+      // Every address but this PC's own goes nowhere: checking a page sends nothing out.
+      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1", "--no-proxy-server", "about:blank"
+    ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], env: childEnvironment(), windowsHide: true });
+    quietly(child.pid);
+    return new Browser(child, profile);
+  }
+
+  send(method: string, params: object = {}, sessionId?: string): Promise<any> {
+    const id = this.next++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error(`the browser did not answer ${method}`)); }, loadMs);
+      this.waiting.set(id, {
+        resolve: (value) => { clearTimeout(timer); resolve(value); },
+        reject: (error) => { clearTimeout(timer); reject(error); }
+      });
+      (this.child.stdio[3] as Writable).write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`);
+    });
+  }
+
+  async close(): Promise<void> {
+    const gone = new Promise((resolve) => this.child.once("exit", resolve));
+    if (this.child.exitCode === null) {
+      await this.send("Browser.close").catch(() => {});
+      await Promise.race([gone, pause(3000)]);
+    }
+    await end(this.child);
+    try {
+      rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch { /* Windows still holds a file of it; the temp folder keeps it */ }
+  }
+}
+
+// What is read off the page. Rows that hold a box are a form laid out as a table, not an entry.
+const readPage = `(() => {
+  const visible = (element) => element.getClientRects().length > 0;
+  const rows = [...document.querySelectorAll("tbody tr, ul > li, ol > li")].filter((row) =>
+    visible(row) && !row.closest("nav, header, footer") && !row.querySelector("input:not([type=checkbox]):not([type=radio]), select, textarea")
+    && (row.tagName !== "TR" || row.querySelector("td")));
+  return {
+    lines: (document.body?.innerText ?? "").split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter(Boolean).slice(0, 400),
+    rows: rows.length,
+    controls: [...document.querySelectorAll("input, select, textarea, button")].filter(visible).slice(0, 80)
+      .map((element) => [element.tagName.toLowerCase(), element.id, element.getAttribute("name") ?? "", element.getAttribute("placeholder") ?? "", element.tagName === "BUTTON" ? element.innerText.trim().slice(0, 40) : ""].join("|"))
+  };
+})()`;
+
+/** Types into, or presses, each box and button that was not there before. */
+const tryNew = (wanted: string[]): string => `(async () => {
+  const left = ${JSON.stringify(wanted)};
+  const mark = (element) => [element.tagName.toLowerCase(), element.id, element.getAttribute("name") ?? "", element.getAttribute("placeholder") ?? "", element.tagName === "BUTTON" ? element.innerText.trim().slice(0, 40) : ""].join("|");
+  for (const element of [...document.querySelectorAll("input, select, textarea, button")]) {
+    const at = left.indexOf(mark(element));
+    if (at < 0 || !element.isConnected) continue;
+    left.splice(at, 1);
+    if (element.tagName === "BUTTON" || /^(button|submit|checkbox|radio)$/.test(element.type)) element.click();
+    else {
+      if (element.tagName !== "SELECT") element.value = element.type === "number" ? "1" : "a";
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+})()`;
+
+/** Opens one address and reads it. Boxes and buttons not in `known` are tried as well, when it is given. */
+async function look(browser: Browser, url: string, known: string[] | null): Promise<Seen> {
+  const origin = new URL(url).origin;
+  const errors: string[] = [];
+  let offline = false;
+  let busy = 0;
+  let loaded = false;
+  let changedAt = Date.now();
+  const asked = new Map<string, string>();
+  const note = (text: string) => {
+    const short = text.split(origin).join("").replace(/\s+/g, " ").trim().slice(0, 240);
+    if (short && !errors.includes(short) && errors.length < 12) errors.push(short);
+  };
+
+  const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  browser.onEvent = ({ method, params, sessionId: from }) => {
+    if (from !== sessionId) return;
+    if (method === "Page.loadEventFired") loaded = true;
+    else if (method === "Page.javascriptDialogOpening") void browser.send("Page.handleJavaScriptDialog", { accept: false }, sessionId).catch(() => {});
+    else if (method === "Runtime.exceptionThrown") {
+      const details = params.exceptionDetails;
+      const what = String(details.exception?.description ?? details.text).split("\n")[0];
+      const file = String(details.url ?? "").split(origin).join("").replace(/^\//, "");
+      note(`${what}${file ? ` (${file}, line ${details.lineNumber + 1})` : ` (line ${details.lineNumber + 1} of the page)`}`);
+    } else if (method === "Runtime.consoleAPICalled" && params.type === "error") {
+      note(params.args.map((arg: any) => String(arg.value ?? arg.description ?? "")).join(" "));
+    } else if (method === "Network.requestWillBeSent") {
+      asked.set(params.requestId, params.request.url);
+      busy += 1;
+      if (/^https?:/i.test(params.request.url) && !/^https?:\/\/(?:localhost|127\.0\.0\.1)[:/]/i.test(params.request.url)) offline = true;
+    } else if (method === "Network.responseReceived") {
+      const { url: answered, status } = params.response;
+      if (status >= 400 && answered.startsWith(origin) && !answered.endsWith("/favicon.ico")) note(`${answered.slice(origin.length)} answers ${status}`);
+    } else if (method === "Network.loadingFinished" || method === "Network.loadingFailed") {
+      busy -= 1;
+    } else return;
+    changedAt = Date.now();
+  };
+  // Waits until the page has loaded and nothing has been asked for or answered for a moment.
+  const settle = async () => {
+    for (const started = Date.now(); Date.now() - started < loadMs;) {
+      await pause(100);
+      if (loaded && busy <= 0 && Date.now() - changedAt >= settleMs) return;
+    }
+  };
+
+  for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await browser.send(domain, {}, sessionId);
+  await browser.send("Page.navigate", { url }, sessionId);
+  await settle();
+  const read = async () => (await browser.send("Runtime.evaluate", { expression: readPage, returnByValue: true }, sessionId)).result.value as Pick<Seen, "lines" | "rows" | "controls">;
+  const first = await read();
+  if (known) {
+    const before = [...known];
+    const fresh = first.controls.filter((control) => {
+      const at = before.indexOf(control);
+      if (at < 0) return true;
+      before.splice(at, 1);
+      return false;
+    });
+    if (fresh.length > 0) {
+      await browser.send("Runtime.evaluate", { expression: tryNew(fresh), awaitPromise: true }, sessionId).catch(() => {});
+      changedAt = Date.now();
+      await settle();
+    }
+  }
+  await browser.send("Target.closeTarget", { targetId }).catch(() => {});
+  return { ...first, errors, offline };
+}
+
+/** A copy of the project to open, with the packages it has borrowed from the real one. */
+function copyOf(from: string, packages: string): { folder: string; remove: () => void } {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-open-"));
+  for (const relative of filesOf(from)) {
+    const to = path.join(folder, relative);
+    mkdirSync(path.dirname(to), { recursive: true });
+    copyFileSync(path.join(from, relative), to);
+  }
+  const link = path.join(folder, "node_modules");
+  if (existsSync(packages)) {
+    try { symlinkSync(packages, link, "junction"); } catch { /* without them the server says what is missing */ }
+  }
+  return {
+    folder,
+    remove: () => {
+      // The link goes first and by itself, so nothing is ever deleted through it.
+      try { unlinkSync(link); } catch { try { rmdirSync(link); } catch { /* there was none */ } }
+      if (existsSync(link)) return;
+      try {
+        rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+      } catch { /* still held: left in the temp folder */ }
+    }
+  };
+}
+
+/** Opens a project's page as `source` has it. A string says why it could not be opened. */
+async function openOne(browser: Browser, source: string, packages: string, mayRun: boolean, known: string[] | null): Promise<Seen | { failed: string; server: boolean } | null> {
+  const copy = copyOf(source, packages);
+  let served: ChildProcess | null = null;
+  let own: Server | null = null;
+  try {
+    const page = mainPage(filesOf(copy.folder));
+    if (!page) return null;
+    const script = serverScript(copy.folder);
+    if (!script && needsBuild(copy.folder, page)) return { failed: "it has to be built before it can be opened", server: false };
+    let url: string;
+    if (script) {
+      if (!mayRun) return { failed: `it needs its own server, ${script}, and starting that runs the project's code, which you have not said yes to`, server: false };
+      const started = await startServer(copy.folder, script);
+      if ("failed" in started) return { failed: started.failed, server: true };
+      served = started.child;
+      url = `http://localhost:${started.port}/`;
+    } else {
+      const started = await staticServer(copy.folder);
+      own = started.server;
+      url = `http://127.0.0.1:${started.port}/${page}`;
+    }
+    return await look(browser, url, known);
+  } finally {
+    if (served) await end(served);
+    if (own) { own.closeAllConnections(); own.close(); }
+    copy.remove();
+  }
+}
+
+// "Todos left: 0", "0 items remaining". Not "Total: $0.00" or "0:00 left".
+const none = /\b(?:left|remaining)\b\s*[:=]?\s*0(?![\d.,:])|(?<![\d.,:$£€])\b0\b(?![\d.,:])\s+(?:[a-z-]+\s+){0,2}(?:left|remaining)\b/i;
+
+const quoted = (lines: string[]): string => lines.slice(0, 3).map((line) => `"${line.slice(0, 60)}"`).join(", ");
+
+/** What differs between the page as it was and as it is. */
+export function compare(before: Seen | null, after: Seen): PageCheck {
+  const was = new Set(before?.errors ?? []);
+  const broken = after.errors.filter((error) => !was.has(error));
+  // An error on a page that could not fetch from the internet may be only for want of that.
+  if (after.offline && broken.length > 0) {
+    return { broken: [], doubts: [], note: `${openedWords}, but it loads things from the internet, which I do not fetch, so I could not check it. It reported: ${broken[0]}` };
+  }
+  const old = new Set(before?.lines ?? []);
+  const fresh = after.lines.filter((line) => !old.has(line));
+  const doubts = after.rows > 0
+    ? fresh.filter((line) => none.test(line)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${after.rows} ${after.rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`)
+    : [];
+  const same = before !== null && fresh.length === 0 && before.lines.length === after.lines.length && before.controls.join() === after.controls.join();
+  const note = `${openedWords}: it loads with no new errors.`
+    + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "");
+  return { broken: broken.map((error) => `When the page is opened: ${error}`), doubts, note };
+}
+
+/**
+ * Opens the page of `folder` as it was (`before`) and as it is, and compares them. Never throws: a
+ * check that cannot be made says so and finds nothing wrong.
+ */
+export async function checkPage(before: string, folder: string, options: { mayRun: boolean }): Promise<PageCheck> {
+  if (!existsSync(folder) || mainPage(filesOf(folder)) === null) return nothing;
+  const program = pageBrowser();
+  if (!program) return { ...nothing, note: "I could not open the page to check it: there is no browser for that here." };
+  // A server the project did not have before was written by this change, and nobody has said it may run.
+  const mayRun = options.mayRun || (existsSync(before) && serverScript(before) !== null);
+  const packages = path.join(folder, "node_modules");
+  let browser: Browser | null = null;
+  try {
+    browser = Browser.start(program);
+    const old = existsSync(before) ? await openOne(browser, before, packages, mayRun, null) : null;
+    const was = old && !("failed" in old) ? old : null;
+    const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null);
+    if (!now) return nothing;
+    if (!("failed" in now)) return compare(was, now);
+    // A server that stopped starting is the change's doing only if it started before.
+    if (now.server && was) return { ...nothing, broken: [`When the page is opened: ${now.failed}`] };
+    return { ...nothing, note: `I could not open the page to check it: ${now.failed}.` };
+  } catch (error) {
+    return { ...nothing, note: `I could not open the page to check it: ${error instanceof Error ? error.message : String(error)}.` };
+  } finally {
+    await browser?.close().catch(() => {});
+  }
+}
