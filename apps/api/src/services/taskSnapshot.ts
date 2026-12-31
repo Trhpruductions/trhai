@@ -26,6 +26,8 @@ type Manifest = {
   changed: Record<string, { before: string | null; after: string | null }>;
   /** The last result the project had before anything was changed. */
   check?: ProjectCheck;
+  /** What each file held when the step now running began. Still here afterwards only if it was cut off. */
+  running?: Record<string, string>;
 };
 
 export const snapshotsRoot = (): string => path.join(backupsRoot(), "tasks");
@@ -113,23 +115,67 @@ export function takeSnapshot(id: string, project: string, folder: string): void 
   prune(Date.now());
 }
 
+/** Notes each file that differs from what it was when a step began. */
+function noteSince(manifest: Manifest, folder: string, was: Record<string, string>): string[] {
+  const now = scan(folder);
+  const differing: string[] = [];
+  for (const relative of new Set([...Object.keys(was), ...now.keys()])) {
+    const after = now.get(relative)?.hash ?? null;
+    if ((was[relative] ?? null) === after) continue;
+    manifest.changed[relative] = { before: manifest.files[relative] ?? null, after };
+    differing.push(relative);
+  }
+  return differing;
+}
+
 /** Runs one step that changes the project, and notes what it changed, however the step ends. */
 export async function noteChangesOf<T>(id: string, folder: string, step: () => Promise<T>): Promise<T> {
-  const was = scan(folder);
+  const was = Object.fromEntries([...scan(folder)].map(([relative, info]) => [relative, info.hash]));
+  const started = readManifest(id);
+  if (started) {
+    // Written down first: a step the app is closed during never gets to say what it changed.
+    rmSync(path.join(snapshotFolder(id), "step"), { recursive: true, force: true });
+    for (const [relative, hash] of Object.entries(was)) {
+      // What an earlier step changed is not in the first copy, so it is kept here.
+      if (hash !== started.files[relative] && !hash.startsWith("big:")) copyInto(path.join(folder, relative), path.join(snapshotFolder(id), "step", relative));
+    }
+    writeManifest(id, { ...started, running: was });
+  }
   try {
     return await step();
   } finally {
     const manifest = readManifest(id);
     if (manifest) {
-      const now = scan(folder);
-      for (const relative of new Set([...was.keys(), ...now.keys()])) {
-        const after = now.get(relative)?.hash ?? null;
-        if ((was.get(relative)?.hash ?? null) === after) continue;
-        manifest.changed[relative] = { before: manifest.files[relative] ?? null, after };
-      }
+      noteSince(manifest, folder, was);
+      delete manifest.running;
       writeManifest(id, manifest);
     }
   }
+}
+
+/**
+ * Puts back what a step had half done when it was cut off, so the next try starts from where that
+ * one did. The half-done files are kept beside the snapshot. Returns the files put back.
+ */
+export function putBackUnfinished(id: string, folder: string): string[] {
+  const manifest = readManifest(id);
+  const was = manifest?.running;
+  if (!manifest || !was) return [];
+  const back: string[] = [];
+  for (const relative of noteSince(manifest, folder, was)) {
+    const target = path.join(folder, relative);
+    const hash = was[relative];
+    const kept = path.join(snapshotFolder(id), hash === manifest.files[relative] ? "before" : "step", relative);
+    if (hash !== undefined && !existsSync(kept)) continue;
+    if (existsSync(target)) copyInto(target, path.join(snapshotFolder(id), "cut-off", relative));
+    if (hash === undefined) rmSync(target, { force: true });
+    else copyInto(kept, target);
+    manifest.changed[relative] = { before: manifest.files[relative] ?? null, after: hash ?? null };
+    back.push(relative);
+  }
+  delete manifest.running;
+  writeManifest(id, manifest);
+  return back;
 }
 
 /** The files a task changed and has not put back, from its folder. */
@@ -143,6 +189,9 @@ export type Restored = { restored: string[]; removed: string[]; left: string[] }
 export function restoreSnapshot(id: string, folder: string, goal: string, since: string): Restored | null {
   const manifest = readManifest(id);
   if (!manifest) return null;
+  // What a cut-off step changed was never noted, and is the task's too.
+  if (manifest.running) noteSince(manifest, folder, manifest.running);
+  delete manifest.running;
   const result: Restored = { restored: [], removed: [], left: [] };
   const now = scan(folder);
   for (const [relative, change] of Object.entries(manifest.changed)) {

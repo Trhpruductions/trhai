@@ -18,7 +18,7 @@ import {
 import { detectProject } from "./projectDetect.js";
 import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
-import { noteChangesOf, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
+import { noteChangesOf, putBackUnfinished, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -137,9 +137,11 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange, mayRun =
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, result: `A copy of ${task.project} as it is now could not be kept (${reason}), so nothing was changed.` };
   }
+  const half = putBackUnfinished(task.id, folder);
   const { scaffold } = step;
   if (scaffold) return noteChangesOf(task.id, folder, async () => writeClass(task.project, folder, scaffold));
-  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!, mayRun)));
+  const outcome = await noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!, mayRun)));
+  return half.length === 0 ? outcome : { ...outcome, result: `The last try was cut off partway, so what it had half done to ${half.join(", ")} was put back first.\n${outcome.result}` };
 }
 
 function writeClass(project: string, folder: string, wanted: NonNullable<DevStep["scaffold"]>): StepOutcome {
