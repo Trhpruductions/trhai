@@ -90,6 +90,13 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
     const candidates = projectsNamed(rest.slice(join.index + join[0].length), folders);
     if (candidates.length > 0) return { verb, feature: rest.slice(0, join.index), candidates };
   }
+  // "add a line to todo-list-app that says how many are left": the folder's name written out, with more said
+  // after it. Only a name with a separator in it, which cannot be an ordinary word of the sentence.
+  for (const folder of folders.all.filter((name) => /[-_]/.test(name))) {
+    const named = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const middle = new RegExp(`^(.+?)\\s+(?:for|to|in|into|on|inside)\\s+(?:(?:my|the|our)\\s+)?${named}(?:\\s+(?:app|project|folder))?\\s*,?\\s+((?:that|which|so|showing|saying|where|with)\\b.+)$`, "i").exec(rest);
+    if (middle) return { verb, feature: `${middle[1]} ${middle[2]}`, candidates: [folder] };
+  }
   return null;
 }
 

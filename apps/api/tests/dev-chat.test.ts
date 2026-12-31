@@ -30,6 +30,8 @@ test("which messages ask for work on a project that is here", () => {
   assert.deepEqual(devRequest("Build a pause menu for CATFIGHT.", folders), { verb: "implement", feature: "a pause menu", candidates: ["CatfightUE", "catfight-game"] });
   assert.deepEqual(devRequest("Start building a pause menu for CatfightUE", folders)?.candidates, ["CatfightUE"]);
   assert.deepEqual(devRequest("can you add a countdown to my game?", folders)?.candidates, ["CatfightUE"]);
+  assert.deepEqual(devRequest("add a line under the list in todo-list-app that says how many todos are left", folders), { verb: "implement", feature: "a line under the list that says how many todos are left", candidates: ["todo-list-app"] });
+  assert.equal(devRequest("add milk to my list and say which todos are left", folders), null);
   assert.deepEqual(devRequest("In calculator, fix the divide by zero crash", folders), { verb: "fix", feature: "the divide by zero crash", candidates: ["calculator"] });
   for (const other of [
     "add milk to my todo list", "start building my game from scratch", "build CatfightUE", "open my game",
