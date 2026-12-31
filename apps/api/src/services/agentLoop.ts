@@ -1665,7 +1665,8 @@ export async function runAgent(
   // "now add a restart key", said about the project in hand, needs its code as much as naming it does.
   const working = changing ?? (!context.writingOnly && referredProject && classifyIntent(own).action ? referredProject : null);
   const brief = working
-    ? projectBrief(working, Math.min(9000, Math.floor(window * 0.4)), context.notes ? `${own}\n${context.notes}` : own)
+    // A step that was given the failing lines needs less of the rest of the project beside them.
+    ? projectBrief(working, Math.min(9000, Math.floor(window * (context.developmentStep && context.notes ? 0.2 : 0.4))), context.notes ? `${own}\n${context.notes}` : own)
     : null;
 
   // The request as the model reads it.

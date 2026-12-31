@@ -1,6 +1,6 @@
 {
  "initiative": "AETHQORIN: a local AI development environment that really builds things",
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "phases": [
   "Priority 0: Know the system",
   "Priority 1: Development tasks from chat",
@@ -2044,14 +2044,34 @@
    ],
    "acceptance": "The game opens and you are told it is the last built version.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
-   "estimate": 30
+   "status": "Testing",
+   "verification": "2026-12-31: tested with a stand-in: with too little memory the last built version is opened and named as that. Not yet opened for real.",
+   "estimate": 30,
+   "spent": 895,
+   "needsYou": true,
+   "notes": "Trying it for real opens your game on the graphics card, so it needs your yes."
+  },
+  {
+   "id": 125,
+   "phase": 6,
+   "title": "Check changed C++ when a whole game build does not fit",
+   "priority": "Critical",
+   "category": "App",
+   "description": "With your programs open a rebuild does not fit, so the app could neither check its own code nor finish a task. It compiles only the changed files, one at a time, away from your project.",
+   "depends": [
+    123
+   ],
+   "acceptance": "A compile error is found with its file and line, the game project is not touched, and nothing is called built that was not.",
+   "testing": "Automated tests and a real compile on a copy.",
+   "status": "Completed",
+   "verification": "2026-12-31: tests pass. Real compile on a copy of CatfightUE: two changed files compiled in 56 s; a deliberate mistake was reported with its file and line; your app's own model then fixed it from chat on the processor and said plainly the game was not rebuilt. The real project was not touched. The fix compiled but was untidy: it left the unused line and lost a tab on five lines.",
+   "estimate": 60,
+   "spent": 797
   }
  ],
  "knownIssues": [
-  "Rebuilding CatfightUE needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app stops itself and says so.",
-  "Reading a real Unreal compile error and repairing it has not been tried yet.",
+  "Rebuilding the whole CatfightUE game needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app now compiles only the changed files instead, and says the game itself was not rebuilt or tested.",
+  "The small model fixes a plain C++ compile error, but not tidily (a leftover line, wrong indentation). Harder errors have not been tried.",
   "A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.",
   "With machine access on, which is the default, a development task starts without asking first, as \"build my game\" already does.",
   "CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.",

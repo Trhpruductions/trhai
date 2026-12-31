@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -12,7 +12,8 @@ process.env.TRHAI_UNREAL_ROOT = path.join(workspace, "..", "no-engine");
 process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
 
 const { watchMemory } = await import("../src/services/spareMemory.js");
-const { memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
+const { changedSinceBuilt } = await import("../src/services/unrealCompileCheck.js");
+const { openUnrealGame: openUnrealGameNow, memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
 const { detectTestCommand, runProjectTests, describeTestRun } = await import("../src/services/testRunner.js");
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
@@ -223,5 +224,95 @@ test("the watch on spare memory speaks once when it falls below the floor", asyn
     assert.equal(calls, 1);
   } finally {
     stop();
+  }
+});
+
+test("when a whole build does not fit, the changed files are compiled in a copy, and nothing is called built", async () => {
+  const dir = project("Tight", {
+    "Tight.uproject": '{ "EngineAssociation": "5.8" }',
+    "Source/TightEditor.Target.cs": "// target",
+    "Source/Tight/Hud.h": "#pragma once",
+    "Source/Tight/Hud.cpp": '#include "Hud.h"',
+    "Source/Tight/Other.cpp": "// untouched",
+    "Content/Big.uasset": "content",
+    "Binaries/Win64/UnrealEditor-Tight.dll": "built"
+  });
+  const old = new Date(Date.now() - 3_600_000);
+  const made = new Date(Date.now() - 1_800_000);
+  for (const file of ["Source/TightEditor.Target.cs", "Source/Tight/Hud.h", "Source/Tight/Hud.cpp", "Source/Tight/Other.cpp"]) utimesSync(path.join(dir, file), old, old);
+  utimesSync(path.join(dir, "Binaries/Win64/UnrealEditor-Tight.dll"), made, made);
+  assert.deepEqual(changedSinceBuilt(dir), []);
+  writeFileSync(path.join(dir, "Source/Tight/Hud.h"), "#pragma once\n// changed");
+
+  const runs: { command: string; cwd: string; content: boolean }[] = [];
+  const compiledLine = "[1/1] Compile [x64] Hud.cpp";
+  let answer = { code: 0, output: compiledLine, timedOut: false };
+  const restore = useUnrealRunner({
+    spare: async () => 6 * 1024 ** 3,
+    async run(_program, args) {
+      const cwd = path.dirname(/-Project="([^"]+)"/.exec(args.join(" "))![1]);
+      runs.push({ command: args.join(" "), cwd, content: existsSync(path.join(cwd, "Content")) });
+      return args.join(" ").includes("-SingleFile")
+        ? { ...answer, output: answer.output.replace("COPY", cwd) }
+        : { code: 0, output: "", timedOut: false };
+    },
+    open: () => ({ pid: 1, exited: () => true, stop: () => {} })
+  });
+  process.env.TRHAI_UNREAL_MIN_FREE_GB = "9";
+  try {
+    const passed = await testUnreal(dir);
+    assert.ok(passed.ran && passed.built && passed.partial, JSON.stringify(passed));
+    assert.match(passed.partial, /changed files do compile: Source\/Tight\/Hud\.cpp\. The game itself has not been built or tested\./);
+    assert.equal(runs.length, 2, "the engine's headers, then the one file that includes the changed header");
+    assert.match(runs[1].command, /-MaxParallelActions=1 -NoPCH -NoSharedPCH -SingleFile="[^"]+Hud\.cpp"/);
+    assert.ok(runs.every((run) => run.cwd !== dir && !run.content), "in a copy without the content");
+    assert.ok(!existsSync(runs[0].cwd), "and the copy is gone afterwards");
+
+    answer = { code: 0, output: "", timedOut: false };
+    const passedOver = await testUnreal(dir);
+    assert.ok(!passedOver.ran && /did not reach every changed file/.test(passedOver.reason), "a file the compiler never compiled is not called compiled");
+
+    // "Not declared" may only be an include the shared header gives: looked at again with it.
+    answer = { code: 1, output: `${path.join("COPY", "Source", "Tight", "Hud.cpp")}(2,1): error C2065: 'GWhiteTexture': undeclared identifier`, timedOut: false };
+    runs.length = 0;
+    const still = await testUnreal(dir);
+    assert.ok(still.ran && !still.built, "it is still there with the header, so it is real");
+    assert.equal(runs.length, 3, "headers, the file, and the file again with the shared header");
+
+    answer = { code: 1, output: `${path.join("COPY", "Source", "Tight", "Hud.cpp")}(3,1): error C2143: syntax error`, timedOut: false };
+    runs.length = 0;
+    const failed = await testUnreal(dir);
+    assert.ok(failed.ran && !failed.built);
+    const line = failed.ran && !failed.built ? failed.lines[0] : "";
+    assert.match(line, /Hud\.cpp\(3,1\): error C2143/);
+    assert.ok(line.startsWith(dir), `the path is the game's, not the copy's: ${line}`);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("with no room to rebuild, the last built game is opened and said to be that", async () => {
+  const dir = path.join(workspace, "Tight");
+  const opened: string[][] = [];
+  const restore = useUnrealRunner({
+    spare: async () => 7 * 1024 ** 3,
+    run: async () => { throw new Error("nothing is built"); },
+    open: (_program, args) => {
+      opened.push(args);
+      const log = /-abslog="(.+)"$/.exec(args.find((arg) => arg.startsWith("-abslog=")) ?? "")?.[1];
+      if (log) writeFileSync(log, "LogInit: Display: Engine is initialized.\n");
+      return { pid: 1, exited: () => false, stop: () => {} };
+    }
+  });
+  delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+  try {
+    const result = await openUnrealGameNow(dir);
+    assert.ok(result.ok, JSON.stringify(result));
+    assert.match(result.ok ? result.note ?? "" : "", /last built version\. Your newest code changes \(Source\/Tight\/Hud\.h\) are not in it\./);
+    assert.equal(opened.length, 1);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
   }
 });

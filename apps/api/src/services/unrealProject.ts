@@ -5,7 +5,9 @@ import path from "node:path";
 import { childEnvironment } from "./childEnv.js";
 import { killTree } from "./buildVerification.js";
 import { lowerPriority } from "./politeProcess.js";
+import { freeTheCard } from "./pictureMaker.js";
 import { spareMemory, watchMemory } from "./spareMemory.js";
+import { builtLibraries, changedSinceBuilt, compileChanged } from "./unrealCompileCheck.js";
 
 // An Unreal project in the workspace: build it, run its automation tests, open the game.
 //
@@ -38,6 +40,8 @@ export type UnrealRunner = {
   open(program: string, args: string[], options: { cwd: string }): GameProcess;
   /** Bytes Windows can still hand out; free RAM when a stand-in does not say. */
   spare?(): Promise<number>;
+  /** Lets go of the loaded chat model, to make room. It loads again with the next question. */
+  makeRoom?(): Promise<void>;
 };
 
 export type GameProcess = { pid: number | undefined; exited: () => boolean; stop: () => void };
@@ -52,6 +56,11 @@ const gigabyte = 1024 ** 3;
 
 export const realUnrealRunner: UnrealRunner = {
   spare: spareMemory,
+  async makeRoom() {
+    await freeTheCard().catch(() => {});
+    // The model's process takes a moment to end, and the memory to come back.
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  },
   run(program, args, { cwd, timeoutMs }) {
     return new Promise((resolve) => {
       const child = spawn(program, args, {
@@ -219,6 +228,14 @@ function neverBuilt(dir: string): boolean {
 
 const spareNow = async (): Promise<number> => runner.spare ? runner.spare() : os.freemem();
 
+/** The spare, after letting the chat model go when there would not be room for a rebuild otherwise. */
+async function spareForUnreal(): Promise<number> {
+  const spare = await spareNow();
+  if (!runner.makeRoom || !memoryShortage(spare)) return spare;
+  await runner.makeRoom();
+  return spareNow();
+}
+
 const stoppedShort = (gigabytes: number) =>
   `Windows was down to ${gigabytes.toFixed(1)} GB of spare memory, so I stopped my own work before it could crash the programs that are open. `
   + "Nothing of yours was closed. Ask again when less is running";
@@ -251,8 +268,28 @@ export async function buildUnreal(project: UnrealProject, engine: string): Promi
 
 export type UnrealTestResult =
   | { ran: false; reason: string }
-  | { ran: true; built: true; passed: string[]; failed: string[]; errors: string[]; timedOut: boolean }
+  | { ran: true; built: true; passed: string[]; failed: string[]; errors: string[]; timedOut: boolean; partial?: string }
   | { ran: true; built: false; problem: string; lines: string[] };
+
+/** Said whenever only the changed files were compiled: nothing may read such a run as a built game. */
+export const notBuiltWords = "The game itself has not been built or tested.";
+
+/** A whole build does not fit: compile what changed, so an error is still found and nothing is claimed that was not done. */
+async function compileOnly(project: UnrealProject, engine: string, why: string): Promise<UnrealTestResult> {
+  const needed = Number(process.env.TRHAI_UNREAL_CHECK_MIN_FREE_GB ?? 4.5);
+  if (!project.editorTarget || (await spareForUnreal()) / gigabyte < needed) return { ran: false, reason: why };
+  const check = await compileChanged(project, engine, (program, args, options) => runner.run(program, args, options), buildTimeoutMs);
+  if (check.outcome === "failed") return { ran: true, built: false, problem: "the code did not compile", lines: check.lines };
+  if (check.outcome === "stopped") return { ran: false, reason: stoppedShort(check.shortOfMemory) };
+  if (check.outcome === "impossible") return { ran: false, reason: `${why}. Its changed files could not be checked either: ${check.reason}` };
+  const compiled = check.files.length > 0
+    ? `Its changed files do compile: ${check.files.join(", ")}.`
+    : "Nothing in its code has changed since it was last built.";
+  return {
+    ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false,
+    partial: `The whole game was not rebuilt, because there is not enough spare memory. ${compiled} ${notBuiltWords}`
+  };
+}
 
 const headless = ["-nullrhi", "-unattended", "-nosplash", "-nosound", "-nopause", "-DisablePlugins=AethqorinBridge"];
 
@@ -262,12 +299,12 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
   if (!project) return { ran: false, reason: "there is no .uproject file in it" };
   const engine = unrealEngineDir(project.association);
   if (!engine) return { ran: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
-  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir));
-  if (short) return { ran: false, reason: short };
+  const short = memoryShortage(await spareForUnreal(), Boolean(project.editorTarget) && neverBuilt(dir));
+  if (short) return compileOnly(project, engine, short);
 
   const build = await buildUnreal(project, engine);
   // Stopped for memory says nothing about the code, so it is not a failed build.
-  if (!build.ok) return build.memory ? { ran: false, reason: build.problem } : { ran: true, built: false, problem: build.problem, lines: build.lines };
+  if (!build.ok) return build.memory ? compileOnly(project, engine, build.problem) : { ran: true, built: false, problem: build.problem, lines: build.lines };
   if (project.tests.length === 0) return { ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false };
 
   const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-unreal-"));
@@ -303,7 +340,19 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
 
 const games = new Map<string, GameProcess & { log: string }>();
 
-export type OpenResult = { ok: true; alreadyOpen: boolean; loading: boolean } | { ok: false; reason: string };
+/** `note` says so when what was opened is the last built version, not a fresh build. */
+export type OpenResult = { ok: true; alreadyOpen: boolean; loading: boolean; note?: string } | { ok: false; reason: string };
+
+function lastBuiltNote(dir: string): string {
+  const changed = changedSinceBuilt(dir);
+  return "There is not enough spare memory to rebuild it, so this is the last built version. "
+    + (changed.length > 0
+      ? `Your newest code changes (${changed.slice(0, 3).join(", ")}${changed.length > 3 ? ` and ${changed.length - 3} more` : ""}) are not in it.`
+      : "No code has changed since it was built.");
+}
+
+const untouched = (before: Map<string, number>, after: Map<string, number>) =>
+  before.size > 0 && [...before].every(([name, made]) => after.get(name) === made);
 
 const openWaitMs = Number(process.env.TRHAI_UNREAL_OPEN_WAIT_MS ?? 3 * 60_000);
 
@@ -317,10 +366,21 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
   if (running && !running.exited()) return { ok: true, alreadyOpen: true, loading: false };
   const engine = unrealEngineDir(project.association);
   if (!engine) return { ok: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
-  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir), false);
+  const spare = await spareForUnreal();
+  const short = memoryShortage(spare, Boolean(project.editorTarget) && neverBuilt(dir), false);
   if (short) return { ok: false, reason: short };
-  const build = await buildUnreal(project, engine);
-  if (!build.ok) return { ok: false, reason: [`${build.problem}.`, ...build.lines].join("\n") };
+  const built = builtLibraries(dir);
+  let note: string | undefined;
+  // A rebuild that cannot fit would only be stopped part way, leaving the project's build files changed.
+  if (project.editorTarget && built.size > 0 && memoryShortage(spare)) {
+    note = lastBuiltNote(dir);
+  } else {
+    const build = await buildUnreal(project, engine);
+    if (!build.ok) {
+      if (!build.memory || !untouched(built, builtLibraries(dir))) return { ok: false, reason: [`${build.problem}.`, ...build.lines].join("\n") };
+      note = lastBuiltNote(dir);
+    }
+  }
 
   // One log per game, cleared first: an old "Engine is initialized" must not speak for this start.
   const log = path.join(os.tmpdir(), `trhai-unreal-${squash(project.name)}-game.log`);
@@ -344,9 +404,9 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
       return { ok: false, reason: "the game closed again while starting" };
     }
     if (existsSync(log) && /Engine is initialized|Bringing up level|Game Engine Initialized/i.test(readFileSync(log, "utf8"))) {
-      return { ok: true, alreadyOpen: false, loading: false };
+      return { ok: true, alreadyOpen: false, loading: false, ...(note ? { note } : {}) };
     }
-    if (Date.now() >= until) return { ok: true, alreadyOpen: false, loading: true };
+    if (Date.now() >= until) return { ok: true, alreadyOpen: false, loading: true, ...(note ? { note } : {}) };
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 }

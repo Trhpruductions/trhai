@@ -42,6 +42,8 @@ export type TestRun =
     problem?: string;
     /** The end of what it printed, long enough to hold the error itself; `tail` is what is shown. */
     output?: string;
+    /** Only part of the check could be run, in words. Such a run is not a built or tested project. */
+    partial?: string;
   };
 
 /** npm's own placeholder for a project with no tests: it fails by design, and is not a test command. */
@@ -298,7 +300,7 @@ async function runUnrealProject(dir: string): Promise<TestRun> {
   return {
     ran: true, exitCode: failed ? 1 : 0, timedOut: result.timedOut,
     counts: total > 0 ? { passed: result.passed.length, failed: result.failed.length, skipped: 0, total } : null,
-    failures: result.failed, tail: result.errors, seconds
+    failures: result.failed, tail: result.errors, seconds, ...(result.partial ? { partial: result.partial } : {})
   };
 }
 
@@ -309,6 +311,7 @@ export function describeTestRun(project: string, command: TestCommand, run: Test
   if (run.problem) {
     return { ok: true, content: [`The build of ${project} FAILED: ${run.problem} (${where}).`, ...run.tail].join("\n") };
   }
+  if (run.partial) return { ok: true, content: `${run.partial} (${project}, ${run.seconds}s)` };
   if (command.kind === "unreal" && run.exitCode === 0 && !run.counts) {
     return { ok: true, content: `${project} built without errors (${where}). It has no automation tests.` };
   }

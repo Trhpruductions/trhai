@@ -4456,9 +4456,10 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         noteProjectTouched(context.sessionId, `${game.project}/${game.project}.uproject`);
         return {
           ok: true,
-          content: opened.alreadyOpen ? `${game.project} is already open.`
+          content: (opened.alreadyOpen ? `${game.project} is already open.`
             : opened.loading ? `${game.project} is starting in its own window. It is still loading, which can take a few minutes the first time.`
-              : `${game.project} is open in its own window.`
+              : `${game.project} is open in its own window.`)
+            + (opened.note ? ` ${opened.note}` : "")
         };
       }
       const asked = appTheUserNamed(builtAppNames(context), requireString(call.arguments.project)?.replace(/[\\/]+$/, "") ?? null, context.request)

@@ -3,6 +3,7 @@
 
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import path from "node:path";
+import { notBuiltWords } from "./unrealProject.js";
 import { readChangeJournal } from "./changeJournal.js";
 import { unrealClassRequest, type UnrealClassRequest } from "./unrealClass.js";
 import { devRequest, newProjectRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
@@ -278,6 +279,8 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
   // Passing tests say what they test and no more: asked for a footer, a model put it at the top of
   // the page and every test still passed.
   const unchecked = last.state !== "done" ? ""
+    : last.steps.some((step) => step.result?.includes(notBuiltWords))
+      ? "\nThe changed code compiles, but the game has not been rebuilt, so none of this is in it yet. Build it when more memory is free."
     : last.steps.some((step) => step.kind === "test")
       ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
       : "\nNothing in this project can build or test it, so the change is made but NOT checked.";

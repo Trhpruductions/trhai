@@ -8,6 +8,7 @@ import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
+import { notBuiltWords } from "./unrealProject.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -115,7 +116,9 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
       done: [], open: [], issues: [], decisions: [], created: today, updated: today
     };
     const checked = task.steps.some((candidate) => candidate.kind === "test");
-    const added = addItem(record, "done", `${today}: ${task.goal}${checked ? "" : " (not checked: nothing here can build or test it)"}`, today);
+    const compiledOnly = task.steps.some((candidate) => candidate.result?.includes(notBuiltWords));
+    const caveat = !checked ? " (not checked: nothing here can build or test it)" : compiledOnly ? " (compiles; not built into the game or tested)" : "";
+    const added = addItem(record, "done", `${today}: ${task.goal}${caveat}`, today);
     if ("refused" in added) return { ok: true, result: added.refused };
     record.updated = today;
     writeProjectRecord(folder, record);

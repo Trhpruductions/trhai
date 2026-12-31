@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-43 of 124 tasks completed. Backlog: 6 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 72 · Completed: 43. Updated 2026-12-30.
+44 of 125 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 73 · Completed: 44. Updated 2026-12-31.
 
-Estimated working time left: about 45 h 28 m, of which 6 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Estimated working time left: about 45 h 28 m, of which 6 h 00 m is checking befo
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 1 of 7 | 4 | 0 | 0 |
+| Priority 5: Unreal Engine development | 2 of 8 | 5 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 0 |
 | Releases and your decisions | 0 of 3 | 0 | 0 | 2 |
@@ -23,8 +23,8 @@ Estimated working time left: about 45 h 28 m, of which 6 h 00 m is checking befo
 
 ### Known issues
 
-- Rebuilding CatfightUE needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app stops itself and says so.
-- Reading a real Unreal compile error and repairing it has not been tried yet.
+- Rebuilding the whole CatfightUE game needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app now compiles only the changed files instead, and says the game itself was not rebuilt or tested.
+- The small model fixes a plain C++ compile error, but not tidily (a leftover line, wrong indentation). Harder errors have not been tried.
 - A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.
 - With machine access on, which is the default, a development task starts without asking first, as "build my game" already does.
 - CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.
@@ -277,15 +277,26 @@ A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looke
 - Verification: 2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.
 - Time: estimated 30 m, 3 m counted.
 
-#### 124. Open the last built game when a rebuild does not fit (Backlog)
+#### 124. Open the last built game when a rebuild does not fit (Testing)
 
 "Open my game" builds first. With too little memory it could still open the last built version and say the newest changes are not in it.
 
 - Priority: Medium. Category: App. Depends on: 123.
 - Accepted when: The game opens and you are told it is the last built version..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
-- Time: estimated 30 m.
+- Verification: 2026-12-31: tested with a stand-in: with too little memory the last built version is opened and named as that. Not yet opened for real.
+- Time: estimated 30 m, 15 m counted.
+- Notes: Trying it for real opens your game on the graphics card, so it needs your yes.
+
+#### 125. Check changed C++ when a whole game build does not fit (Completed)
+
+With your programs open a rebuild does not fit, so the app could neither check its own code nor finish a task. It compiles only the changed files, one at a time, away from your project.
+
+- Priority: Critical. Category: App. Depends on: 123.
+- Accepted when: A compile error is found with its file and line, the game project is not touched, and nothing is called built that was not..
+- Tested by: Automated tests and a real compile on a copy..
+- Verification: 2026-12-31: tests pass. Real compile on a copy of CatfightUE: two changed files compiled in 56 s; a deliberate mistake was reported with its file and line; your app's own model then fixed it from chat on the processor and said plainly the game was not rebuilt. The real project was not touched. The fix compiled but was untidy: it left the unused line and lost a tab on five lines.
+- Time: estimated 1 h 00 m, 13 m counted.
 
 ### Priority 6: Work board and dashboard
 

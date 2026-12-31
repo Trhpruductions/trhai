@@ -1185,6 +1185,12 @@ async function resolveDevTask(input: OrchestratorInput, approving: PendingConfir
  */
 function devChange(input: OrchestratorInput): DevChange {
   return async (task, step) => {
+    // A small model writing a whole file back runs out of room, so with the failing lines in hand it
+    // is told to change only those. Said in the notes: in the request, the word "edit" was read as an
+    // order about this PC, the tools for that were offered too, and the request no longer fitted.
+    const notes = step.problem
+      ? `${step.problem}\n\nUse edit_file to replace only the lines that are wrong. Never write out a whole file that is already there.`
+      : undefined;
     const request = step.repair
       ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
         + "Fix the code so they pass. Do not change the tests."
@@ -1198,7 +1204,7 @@ function devChange(input: OrchestratorInput): DevChange {
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       {
         ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
-        developmentStep: true, ...(step.problem ? { modelNotes: step.problem } : {})
+        developmentStep: true, ...(notes ? { modelNotes: notes } : {})
       }
     ));
     const folder = path.join(workspaceRoot(), task.project) + path.sep;
