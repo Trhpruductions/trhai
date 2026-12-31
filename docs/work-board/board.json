@@ -1683,11 +1683,11 @@
    ],
    "acceptance": "Closing the app mid-task and reopening it carries on from the last finished step.",
    "testing": "Named when the task starts.",
-   "status": "Testing",
-   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.",
-   "spent": 174,
+   "status": "Completed",
+   "verification": "2026-12-31, real model, test copy: the service was closed while a change was under way. Reopened, \"what remains\" said which step was interrupted, and \"continue\" finished it.",
+   "spent": 561,
    "estimate": 15,
-   "since": "2026-12-31T21:53:32.026Z"
+   "notes": ""
   },
   {
    "id": 102,
@@ -1827,9 +1827,10 @@
    ],
    "acceptance": "Each says what is really saved.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; \"what remains\" also in the real run.",
-   "estimate": 10
+   "status": "Completed",
+   "verification": "2026-12-31, test copy: continue, what remains, pause and cancel each answered from the saved task; cancel changed nothing.",
+   "estimate": 10,
+   "notes": ""
   },
   {
    "id": 111,
@@ -2172,6 +2173,21 @@
    "estimate": 40,
    "notes": "",
    "spent": 6166
+  },
+  {
+   "id": 132,
+   "phase": 2,
+   "title": "Open a changed page before saying the change is done",
+   "description": "Found 2026-12-31: asked for a \"todos left\" line, the coder wrote one that shows 0 with three todos, twice. The app only checks that the files read and match; it never opens the page.",
+   "priority": "",
+   "category": "",
+   "depends": [],
+   "acceptance": "After a change to a page, the app opens it and reports errors or an unchanged result instead of only \"not checked\".",
+   "testing": "The same request on the real model, then look at the page.",
+   "status": "Backlog",
+   "verification": "",
+   "estimate": 10,
+   "notes": ""
   }
  ],
  "knownIssues": [

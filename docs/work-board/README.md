@@ -2,14 +2,14 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-97 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 26 · Completed: 97. Updated 2026-12-31.
+99 of 132 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 99. Updated 2026-12-31.
 
-Estimated working time left: about 26 h 52 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 40 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
-| Priority 1: Development tasks from chat | 4 of 6 | 2 | 0 | 0 |
+| Priority 1: Development tasks from chat | 6 of 7 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
@@ -110,15 +110,15 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 
 ### Priority 1: Development tasks from chat
 
-#### 101. Save a task, resume it, and count a step done only when its check passes (Testing)
+#### 101. Save a task, resume it, and count a step done only when its check passes (Completed)
 
 Goal to steps, saved state, checkpoints, resume.
 
 - Priority: Critical. Category: App. Depends on: 100.
 - Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
 - Tested by: Named when the task starts..
-- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.
-- Time: estimated 15 m, 3 m counted.
+- Verification: 2026-12-31, real model, test copy: the service was closed while a change was under way. Reopened, "what remains" said which step was interrupted, and "continue" finished it.
+- Time: estimated 15 m, 9 m counted.
 
 #### 108. Asking in chat to build something makes a saved task (Completed)
 
@@ -140,14 +140,14 @@ Look, check it builds, write the change, build and test, note it in the project.
 - Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. The page changed; its 9 checks passed before and after.
 - Time: not estimated.
 
-#### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Testing)
+#### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Completed)
 
 Answered from the saved task, not by the model.
 
 - Priority: High. Category: App. Depends on: 108.
 - Accepted when: Each says what is really saved..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; "what remains" also in the real run.
+- Verification: 2026-12-31, test copy: continue, what remains, pause and cancel each answered from the saved task; cancel changed nothing.
 - Time: estimated 10 m.
 
 #### 111. Saved tasks are listed, exported and erased with your other data (Completed)
@@ -169,6 +169,16 @@ A live copy of the app, one small feature, on the processor so your graphics car
 - Tested by: A live run in the browser pane..
 - Verification: Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.
 - Time: estimated 45 m, 9 m counted.
+
+#### 132. Open a changed page before saying the change is done (Backlog)
+
+Found 2026-12-31: asked for a "todos left" line, the coder wrote one that shows 0 with three todos, twice. The app only checks that the files read and match; it never opens the page.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: After a change to a page, the app opens it and reports errors or an unchanged result instead of only "not checked"..
+- Tested by: The same request on the real model, then look at the page..
+- Verification: not yet
+- Time: estimated 10 m.
 
 ### Priority 2: Read build errors and fix them
 
