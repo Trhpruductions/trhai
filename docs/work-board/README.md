@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 72 · Completed: 46. Updated 2026-12-31.
+47 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 72 · Completed: 47. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 13 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 43 h 13 m, of which 5 h 40 m is checking befo
 | Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
-| Releases and your decisions | 0 of 3 | 0 | 1 | 1 |
+| Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
 | App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
@@ -375,16 +375,15 @@ The run with OBS open stopped itself at 1.3 GB of spare memory. The second half 
 - Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
 - Time: estimated 30 m, 2 m counted.
 
-#### 122. Release 0.1.26 with today's fixes (In Progress)
+#### 122. Release 0.1.26 with today's fixes (Completed)
 
 Built and held on this PC.
 
 - Priority: High. Category: Release. Depends on: nothing.
 - Accepted when: Published only on your go..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app has not updated yet: it was closed.
 - Time: estimated 20 m, 15 m counted.
-- Notes: You said yes on 2026-12-31: release once the checks pass.
 
 ### CATFIGHT game built so far
 

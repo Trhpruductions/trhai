@@ -2011,9 +2011,8 @@
    "depends": [],
    "acceptance": "Published only on your go.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "In Progress",
-   "verification": "",
-   "notes": "You said yes on 2026-12-31: release once the checks pass.",
+   "status": "Completed",
+   "verification": "2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app has not updated yet: it was closed.",
    "estimate": 20,
    "spent": 894
   },
