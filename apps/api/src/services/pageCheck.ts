@@ -38,6 +38,10 @@ function inlineError(code: string, module: boolean, folder: string): string | nu
 
 type Script = { from: string; code: string };
 
+/** A class as a script asks for it: in a string, alone or after a dot. "location.search" is neither. */
+const asSelector = (name: string): RegExp =>
+  new RegExp(`["'\`](?:[^"'\`\\n]*\\.)?${name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![\\w-])[^"'\`\\n]*["'\`]`);
+
 /** The scripts a page runs: the ones written in it, and the project's own files it loads. */
 function scriptsOf(page: IndexedFile, files: Map<string, IndexedFile>): { inline: { code: string; module: boolean }[]; all: Script[] } {
   const inline: { code: string; module: boolean }[] = [];
@@ -102,14 +106,23 @@ export function pageProblems(folder: string): PageProblem[] {
         const id = match[1] ?? match[2];
         if (!ids.has(id)) add(`missing:${page.relative}#${id}`, `The script of ${page.relative} looks for id "${id}", but nothing on the page has that id.`);
       }
-      // A box nobody reads. Not in a form, which is sent as it is.
-      if (all.length > 0 && !/<form\b/i.test(page.text)) {
-        for (const match of page.text.matchAll(/<(input|select|textarea|button)\b([^>]*)>/gi)) {
-          const attributes = match[2];
-          const id = /\bid\s*=\s*["']([^"']+)["']/i.exec(attributes)?.[1];
-          if (!id || /\bon\w+\s*=/i.test(attributes) || /\btype\s*=\s*["']?(?:hidden|submit|reset)/i.test(attributes)) continue;
-          if (!code.includes(id)) add(`unused:${page.relative}#${id}`, `${page.relative} has a ${match[1].toLowerCase()} with id "${id}" that no script uses.`);
-        }
+      // A box nobody reads. One inside a form is sent with the form, so only those outside are looked at.
+      // Seen on 2026-12-31: asked for a search that filters a list, the model added the box and no script.
+      const forms = [...page.text.matchAll(/<form\b[\s\S]*?<\/form>/gi)].map((form) => [form.index, form.index + form[0].length]);
+      for (const match of all.length > 0 ? page.text.matchAll(/<(input|select|textarea|button)\b([^>]*)>/gi) : []) {
+        const [, tag, attributes] = match;
+        if (forms.some(([from, to]) => match.index > from && match.index < to)) continue;
+        if (/\bon\w+\s*=/i.test(attributes) || /\btype\s*=\s*["']?(?:hidden|submit|reset)/i.test(attributes)) continue;
+        const attribute = (name: string) => new RegExp(`(?<![\\w-])${name}\\s*=\\s*["']([^"']+)["']`, "i").exec(attributes)?.[1];
+        const classes = attribute("class")?.split(/\s+/).filter(Boolean) ?? [];
+        const marked = [attribute("id"), attribute("name")].filter((name): name is string => Boolean(name));
+        const names = [...marked, ...classes];
+        const read = names.length > 0
+          ? marked.some((name) => code.includes(name)) || classes.some((name) => asSelector(name).test(code))
+          : new RegExp(`querySelector(?:All)?\\([^)]*\\b${tag}\\b|getElementsByTagName`, "i").test(code);
+        if (read) continue;
+        const known = attribute("id") ? `with id "${attribute("id")}"` : names.length > 0 ? `marked "${names[0]}"` : "with no name";
+        add(`unused:${page.relative}#${tag.toLowerCase()}:${names[0] ?? "unnamed"}`, `${page.relative} has a ${tag.toLowerCase()} ${known} that no script uses, so it does nothing. Write the script that makes it work.`);
       }
       for (const match of code.matchAll(/\bfetch\(\s*["'`](\/[^"'`?#$]*)/g)) {
         const address = match[1];

@@ -65,7 +65,8 @@ export function projectsNamed(target: string, folders: ProjectFolders): string[]
   }
   // "my todo list" is the person's own list, not the folder todo-list-app, so leaving the ending off
   // only finds a folder when the name is one word.
-  if (/\s/.test(short)) return [];
+  // "my todo list project" is not the list: it says it is a project.
+  if (/\s/.test(short) && !/\sproject$/i.test(said)) return [];
   return here.filter((folder) => names.includes(bare(folder).replace(folderEnding, ""))).sort();
 }
 
@@ -109,12 +110,24 @@ export function newProjectRequest(message: string): { name: string; purpose: str
   return name.length >= 2 && purpose.length >= 5 ? { name, purpose } : null;
 }
 
+/**
+ * A project pointed at so there is no mistaking it: its folder's name written out ("todo-list-app"),
+ * or called a project. "add a search box that filters the todos" in one of those is about its code,
+ * whatever words it shares with the person's own to-do list.
+ */
+function namesAProjectOutright(text: string, folders: ProjectFolders): boolean {
+  const said = text.toLowerCase();
+  if (folders.all.some((folder) => /[-_]/.test(folder) && new RegExp(`(?<![\\w-])${folder.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(said))) return true;
+  const called = /\b(?:in|for|on|to)\s+(?:my|the|our)\s+([\w -]{2,40}?)\s+project\b/i.exec(text);
+  return called !== null && projectsNamed(`${called[1]} project`, folders).length > 0;
+}
+
 export function devRequest(message: string, folders: ProjectFolders): DevRequest | null {
   const text = (message ?? "").trim();
   if (!text || text.length > 600 || text.includes("```")) return null;
   // A file named is an exact edit, which the model makes directly.
   if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text)) return null;
-  if (wantsTodo(text) || mentionsScheduling(text)) return null;
+  if (!namesAProjectOutright(text, folders) && (wantsTodo(text) || mentionsScheduling(text))) return null;
 
   const found = splitRequest(text, folders);
   if (!found) return null;

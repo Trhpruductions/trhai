@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { devRequest } from "../src/services/devRequest.js";
 import { pageProblems } from "../src/services/pageCheck.js";
-import { filesInReply, onlyPartOf } from "../src/services/wholeFileChange.js";
+import { applyEdit, editsInReply, filesInReply, onlyPartOf } from "../src/services/wholeFileChange.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
@@ -85,4 +86,64 @@ test("a change that stays broken is taken back out", async () => {
   assert.equal(asked, 2, "once, then a try to mend it that sent the same back: no point in a third");
   assert.equal(read("broken-page/index.html"), before);
   assert.match(reply, /FAILED[\s\S]*put it back as it was/);
+});
+
+// Asked of the installed app on 2026-12-31: it ran add_task, and the project was not touched.
+test("a change to a project that shares words with the to-do list is work on the project", () => {
+  const folders = { all: ["todo-list-app", "tip-calculator", "calculator"], unreal: [] };
+  for (const message of [
+    "In my todo-list-app project, add a search box above the list that filters the todos as I type.",
+    "add a search box that filters the todos to todo-list-app",
+    "In my todo list project, add a count of the todos left"
+  ]) assert.deepEqual(devRequest(message, folders)?.candidates, ["todo-list-app"], message);
+  for (const message of ["add milk to my todo list", "add a task to my todo list to fix the calculator", "remind me to add a search box"]) {
+    assert.equal(devRequest(message, folders), null, message);
+  }
+});
+
+// Asked of the app's own model on 2026-12-31: a search box that filters a list. It added the box only.
+test("a box added with no script behind it is found out, even on a page with forms", () => {
+  project("listed-page");
+  const folder = path.join(root, "listed-page");
+  const listed = before.replace("<input id=\"a\"><input id=\"b\">", "<form><input name=\"title\"></form><input id=\"a\"><input id=\"b\">");
+  put("listed-page/index.html", listed);
+  assert.deepEqual(pageProblems(folder), []);
+  put("listed-page/index.html", listed.replace("<button", "<input type=\"text\" class=\"search\">\n<button"));
+  assert.match(pageProblems(folder).map((problem) => problem.text).join("\n"), /input marked "search" that no script uses/);
+  // The word "search" elsewhere in a script is not the box being used.
+  const boxed = listed.replace("<button", "<input type=\"text\" class=\"search\">\n<button");
+  put("listed-page/index.html", boxed.replace("<script>", "<script>const asked = location.search;"));
+  assert.equal(pageProblems(folder).length, 1);
+  put("listed-page/index.html", boxed.replace("<script>", "<script>document.querySelector('.search').oninput = () => {};"));
+  assert.deepEqual(pageProblems(folder), []);
+});
+
+test("edits are read out of a reply and made only where the lines are there once", () => {
+  const [edit] = editsInReply("=== public/app.js ===\n<<<<<<< FIND\nconst a = 1;\n=======\nconst a = 2;\n>>>>>>> END\n");
+  assert.deepEqual(edit, { path: "public/app.js", find: "const a = 1;", put: "const a = 2;" });
+  assert.deepEqual(editsInReply("=== a.js ===\n<<<<<<< FIND\nx\n=======\ny\n"), [], "cut off in the middle");
+  assert.deepEqual(applyEdit("  const a = 1;\nb();\n", edit), { text: "  const a = 2;\nb();\n" }, "as written, inside the line's indent");
+  assert.deepEqual(applyEdit("\tif (x) {\n\t\ty();\n\t}\n", { path: "a.js", find: "if (x) {\n  y();\n}", put: "z();" }), { text: "z();\n" });
+  assert.match(JSON.stringify(applyEdit("a();\na();\n", { path: "a.js", find: "a();", put: "b();" })), /2 times/);
+  assert.match(JSON.stringify(applyEdit("a();\n", { path: "a.js", find: "c();", put: "b();" })), /not in it/);
+});
+
+test("a project too big to write back is changed by edits to the file the request is about", async () => {
+  project("big-page");
+  const rows = Array.from({ length: 900 }, (_, at) => `<p>Row number ${at} of the list</p>`).join("\n");
+  put("big-page/index.html", before.replace("<body>", `<body>\n${rows}\n<h1>Old title</h1>`));
+  put("big-page/server.js", `import { createServer } from 'node:http';\n${"// handles the list of rows\n".repeat(900)}createServer((q, r) => r.end('ok')).listen(0);\n`);
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"], window: 32768,
+    reply: () => ({ message: { content: "=== index.html ===\n<<<<<<< FIND\n<h1>Old title</h1>\n=======\n<h1>New title</h1>\n>>>>>>> END\n" } })
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const reply = await runAssistantOrchestrator({ mode: "general", sessionId: "big", userMessage: "In my big-page project, change the title on the page to say New title." });
+    assert.match(read("big-page/index.html"), /New title/, reply.assistantMessage);
+    assert.match(JSON.stringify(engine.chats[0].messages), /Reply with edits only/);
+  } finally {
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
+  }
 });
