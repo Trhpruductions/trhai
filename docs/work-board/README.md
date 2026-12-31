@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-42 of 122 tasks completed. Backlog: 8 · Ready: 1 · In Progress: 0 · Blocked: 1 · Testing: 70 · Completed: 42. Updated 2026-12-30.
+43 of 123 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 72 · Completed: 43. Updated 2026-12-30.
 
-Estimated working time left: about 36 h 02 m, of which 6 h 00 m is checking before pull requests. 1 items waiting on the owner are not counted.
+Estimated working time left: about 44 h 12 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -13,10 +13,10 @@ Estimated working time left: about 36 h 02 m, of which 6 h 00 m is checking befo
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 0 of 5 | 2 | 0 | 0 |
+| Priority 5: Unreal Engine development | 1 of 6 | 4 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 0 |
-| Releases and your decisions | 0 of 3 | 0 | 0 | 1 |
+| Releases and your decisions | 0 of 3 | 0 | 0 | 2 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
 | App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
@@ -65,7 +65,7 @@ Goal to steps, saved state, checkpoints, resume.
 - Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
 - Tested by: Named when the task starts..
 - Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.
-- Time: not estimated, 3 m counted.
+- Time: estimated 15 m, 3 m counted.
 
 #### 108. Asking in chat to build something makes a saved task (Completed)
 
@@ -95,7 +95,7 @@ Answered from the saved task, not by the model.
 - Accepted when: Each says what is really saved..
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; "what remains" also in the real run.
-- Time: not estimated.
+- Time: estimated 10 m.
 
 #### 111. Saved tasks are listed, exported and erased with your other data (Testing)
 
@@ -105,7 +105,7 @@ Privacy screen, export file and erase.
 - Accepted when: They appear in the export and go on erase..
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.
-- Time: not estimated.
+- Time: estimated 10 m.
 
 #### 112. Run one real task on your real model and watch it (Completed)
 
@@ -191,7 +191,7 @@ Smaller steps, the right files and error repair are how to find out how far they
 - Accepted when: Escape pauses and resumes the fight, with a test..
 - Tested by: The owner's sentence on the real model..
 - Verification: not yet
-- Time: not estimated.
+- Time: estimated 1 h 00 m.
 - Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.
 
 #### 117. Rename and move files, and keep a copy before a big change (Completed)
@@ -244,27 +244,37 @@ Separate from the read-only bridge. Blueprints, levels and assets only as far as
 - Accepted when: Each action is tried in a real editor before it is claimed..
 - Tested by: Named when the task starts..
 - Verification: not yet
-- Time: not estimated.
+- Time: estimated 3 h 00 m.
 
-#### 119. Create an Unreal C++ class from chat (Backlog)
+#### 119. Create an Unreal C++ class from chat (Testing)
 
 From a template, added to the game and built.
 
 - Priority: High. Category: App. Depends on: 102.
 - Accepted when: The game compiles with it..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
-- Time: not estimated.
+- Verification: 2026-12-31: automated tests pass (chat request, build before and after, undo). Unreal's header checker accepted all 13 class shapes on a copy of CatfightUE. The C++ compile is not done yet: a from-scratch build of the copy needs more memory than was free.
+- Time: estimated 45 m, 13 m counted.
 
-#### 120. Read the Unreal log after a build or a run (Backlog)
+#### 120. Read the Unreal log after a build or a run (Completed)
 
 Say what went wrong in words.
 
 - Priority: High. Category: App. Depends on: 113.
 - Accepted when: A real failure is explained from the log..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-31: read your real CatfightUE log and found the GPU crash report of 12 December. Errors and repeats are counted in automated tests.
 - Time: estimated 40 m.
+
+#### 123. Unreal work never takes down the programs you have open (Testing)
+
+A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looked fine.
+
+- Priority: Critical. Category: Bug. Depends on: nothing.
+- Accepted when: A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed..
+- Tested by: Automated tests..
+- Verification: 2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only.
+- Time: estimated 30 m, 2 m counted.
 
 ### Priority 6: Work board and dashboard
 
@@ -286,7 +296,7 @@ Active project, request, step, files, build, tests, errors and what is waiting f
 - Accepted when: Everything on it comes from saved tasks..
 - Tested by: Named when the task starts..
 - Verification: not yet
-- Time: not estimated.
+- Time: estimated 2 h 00 m.
 
 #### 121. Your app's own development tasks shown live on this board (Backlog)
 
@@ -308,12 +318,12 @@ Request, task, code, build, test, and the game opened to check it.
 - Accepted when: The feature is in the game, it builds and its test passes..
 - Tested by: Named when the task starts..
 - Verification: not yet
-- Time: not estimated.
+- Time: estimated 1 h 30 m.
 - Notes: You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.
 
 ### Releases and your decisions
 
-#### 83. Update the website version on Nexus Forge (Backlog)
+#### 83. Update the website version on Nexus Forge (Blocked)
 
 Owner's request, 2026-12-29.
 
@@ -321,8 +331,8 @@ Owner's request, 2026-12-29.
 - Accepted when: nfgcord.com shows what the owner expects..
 - Tested by: Look at the live site..
 - Verification: not yet
-- Time: not estimated.
-- Notes: Set aside by the owner 2026-12-29: "dont worry about nfgcord".
+- Time: estimated 30 m.
+- Notes: You said not to worry about nfgcord (2026-12-30). Not counted until you ask for it again.
 
 #### 97. Try making a game and a website on the real model (Ready)
 
@@ -342,7 +352,7 @@ Built and held on this PC.
 - Accepted when: Published only on your go..
 - Tested by: Automated tests, then a run you can watch..
 - Verification: not yet
-- Time: not estimated.
+- Time: estimated 20 m.
 - Notes: Held: you said no updates are pushed until you say so.
 
 ### CATFIGHT game built so far
@@ -549,7 +559,7 @@ A very long paste must not end in a template or be lost.
 - Accepted when: Saved in the workspace and the reply says how to go through it..
 - Tested by: history-replays test with a stand-in engine; then the real model..
 - Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
-- Time: not estimated.
+- Time: estimated 15 m.
 
 #### 73. Underscores in names are not turned into italics (Completed)
 
@@ -1304,7 +1314,7 @@ Owner's request: only one chat box section, made super simple.
 - Accepted when: One box to type in; the chat page is one column.
 - Tested by: web typecheck and tests; a picture of it running.
 - Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
-- Time: not estimated.
+- Time: estimated 15 m.
 
 #### 66. Picture, sound and video previews show in a real browser (Testing)
 
@@ -1314,7 +1324,7 @@ Previews were blocked by the browser since 0.1.5.
 - Accepted when: A made video plays and its pictures load..
 - Tested by: Real browser at 127.0.0.1, fresh build..
 - Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
-- Time: not estimated.
+- Time: estimated 10 m.
 
 ## Earlier work on this board
 

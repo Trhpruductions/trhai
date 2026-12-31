@@ -1130,7 +1130,8 @@
    "acceptance": "One box to type in; the chat page is one column",
    "testing": "web typecheck and tests; a picture of it running",
    "status": "Testing",
-   "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon."
+   "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.",
+   "estimate": 15
   },
   {
    "id": 66,
@@ -1143,7 +1144,8 @@
    "acceptance": "A made video plays and its pictures load.",
    "testing": "Real browser at 127.0.0.1, fresh build.",
    "status": "Testing",
-   "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app."
+   "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.",
+   "estimate": 10
   },
   {
    "id": 67,
@@ -1223,7 +1225,8 @@
    "acceptance": "Saved in the workspace and the reply says how to go through it.",
    "testing": "history-replays test with a stand-in engine; then the real model.",
    "status": "Testing",
-   "verification": "Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix."
+   "verification": "Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.",
+   "estimate": 15
   },
   {
    "id": 73,
@@ -1376,7 +1379,8 @@
    "testing": "The owner's sentence on the real model.",
    "status": "Backlog",
    "verification": "",
-   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured."
+   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.",
+   "estimate": 60
   },
   {
    "id": 83,
@@ -1388,9 +1392,10 @@
    "depends": [],
    "acceptance": "nfgcord.com shows what the owner expects.",
    "testing": "Look at the live site.",
-   "status": "Backlog",
+   "status": "Blocked",
    "verification": "",
-   "notes": "Set aside by the owner 2026-12-29: \"dont worry about nfgcord\"."
+   "notes": "You said not to worry about nfgcord (2026-12-30). Not counted until you ask for it again.",
+   "estimate": 30
   },
   {
    "id": 84,
@@ -1676,7 +1681,8 @@
    "testing": "Named when the task starts.",
    "status": "Testing",
    "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.",
-   "spent": 174
+   "spent": 174,
+   "estimate": 15
   },
   {
    "id": 102,
@@ -1724,7 +1730,8 @@
    ],
    "acceptance": "Each action is tried in a real editor before it is claimed.",
    "testing": "Named when the task starts.",
-   "status": "Backlog"
+   "status": "Backlog",
+   "estimate": 180
   },
   {
    "id": 105,
@@ -1738,7 +1745,8 @@
    ],
    "acceptance": "Everything on it comes from saved tasks.",
    "testing": "Named when the task starts.",
-   "status": "Backlog"
+   "status": "Backlog",
+   "estimate": 120
   },
   {
    "id": 106,
@@ -1754,7 +1762,8 @@
    "acceptance": "The feature is in the game, it builds and its test passes.",
    "testing": "Named when the task starts.",
    "status": "Backlog",
-   "notes": "You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists."
+   "notes": "You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.",
+   "estimate": 90
   },
   {
    "id": 107,
@@ -1813,7 +1822,8 @@
    "acceptance": "Each says what is really saved.",
    "testing": "Automated tests, then a run you can watch.",
    "status": "Testing",
-   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; \"what remains\" also in the real run."
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; \"what remains\" also in the real run.",
+   "estimate": 10
   },
   {
    "id": 111,
@@ -1828,7 +1838,8 @@
    "acceptance": "They appear in the export and go on erase.",
    "testing": "Automated tests, then a run you can watch.",
    "status": "Testing",
-   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen."
+   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.",
+   "estimate": 10
   },
   {
    "id": 112,
@@ -1952,8 +1963,11 @@
    ],
    "acceptance": "The game compiles with it.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": ""
+   "status": "Testing",
+   "verification": "2026-12-31: automated tests pass (chat request, build before and after, undo). Unreal's header checker accepted all 13 class shapes on a copy of CatfightUE. The C++ compile is not done yet: a from-scratch build of the copy needs more memory than was free.",
+   "estimate": 45,
+   "spent": 770,
+   "needsYou": "Say yes to compile the 13 test classes inside your real CatfightUE and then remove them. Auto mode blocked me from doing it unasked."
   },
   {
    "id": 120,
@@ -1967,8 +1981,8 @@
    ],
    "acceptance": "A real failure is explained from the log.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2026-12-31: read your real CatfightUE log and found the GPU crash report of 12 December. Errors and repeats are counted in automated tests.",
    "estimate": 40
   },
   {
@@ -2000,7 +2014,24 @@
    "status": "Blocked",
    "verification": "",
    "notes": "Held: you said no updates are pushed until you say so.",
-   "needsYou": true
+   "needsYou": true,
+   "estimate": 20
+  },
+  {
+   "id": 123,
+   "phase": 6,
+   "title": "Unreal work never takes down the programs you have open",
+   "priority": "Critical",
+   "category": "Bug",
+   "description": "A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looked fine.",
+   "depends": [],
+   "acceptance": "A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed.",
+   "testing": "Automated tests.",
+   "status": "Testing",
+   "verification": "2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only.",
+   "notes": "",
+   "estimate": 30,
+   "spent": 132
   }
  ],
  "knownIssues": [
