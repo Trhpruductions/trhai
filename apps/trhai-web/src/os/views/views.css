@@ -299,9 +299,10 @@ select.os-input { color-scheme: dark; }
 .os-memory-column { display: grid; gap: var(--os-4); align-content: start; min-width: 0; }
 @media (max-width: 1100px) { .os-memory-layout { grid-template-columns: minmax(0, 1fr); } }
 .os-memory-side { display: grid; gap: var(--os-4); }
-.os-mem-add { display: flex; align-items: center; gap: var(--os-2); }
+.os-mem-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--os-2); }
 .os-mem-add-lead { color: var(--os-text-2); font-size: var(--os-fs-sm); white-space: nowrap; }
-.os-mem-add .os-input { flex: 1; min-width: 0; }
+/* In a narrow panel the category and button go under the box, so the box stays wide enough to read. */
+.os-mem-add .os-input { flex: 1 1 260px; min-width: 0; }
 .os-mem-toolbar { display: flex; flex-wrap: wrap; gap: var(--os-2); align-items: center; }
 .os-mem-search { flex: 1 1 220px; }
 .os-mem-add .os-mem-add-cat { flex: 0 1 210px; }

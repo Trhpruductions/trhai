@@ -709,8 +709,7 @@
    "notes": "Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.",
    "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
    "estimate": 35,
-   "spent": 235,
-   "since": "2026-12-31T19:27:27.264Z"
+   "spent": 1898
   },
   {
    "id": 40,

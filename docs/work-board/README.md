@@ -4,7 +4,7 @@
 
 54 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 69 · Completed: 54. Updated 2026-12-31.
 
-Estimated working time left: about 42 h 20 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 41 h 52 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -1130,7 +1130,7 @@ Full HD, 1440p, 4K, small windows.
 - Accepted when: No overlap, clipping or sideways scroll.
 - Tested by: Each size checked.
 - Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
-- Time: estimated 35 m, 4 m counted.
+- Time: estimated 35 m, 32 m counted.
 - Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 40. Dashboard customization (Testing)

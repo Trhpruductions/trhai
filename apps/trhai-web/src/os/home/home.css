@@ -86,6 +86,8 @@
 .os-attentive .os-core-wrap { transform: scale(1.025); }
 .os-core-wrap > .coregl { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .os-core-wrap canvas { width: 100% !important; height: 100% !important; }
+/* The halo reaches a little past the core; on a tall window that is enough to cross the words. */
+.os-core-wrap { margin-bottom: clamp(0px, calc(2.6vh - 20px), 24px); }
 
 .os-core-mark {
   position: relative;
