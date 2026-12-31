@@ -2185,9 +2185,9 @@
    "acceptance": "After a change to a page, the app opens it and reports errors or an unchanged result instead of only \"not checked\".",
    "testing": "The same request on the real model, then look at the page.",
    "status": "Completed",
-   "verification": "2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass.",
+   "verification": "2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass. Full suite 3392 of 3394 passed, 2 skipped. Proven on the installed app's own program with a stand-in model.",
    "estimate": 10,
-   "notes": "Not in the installed app until the next version. Covers change jobs (with a task list), not one-off file edits (133).",
+   "notes": "In the installed app since 2026-12-31 (file swap, version still 0.1.26); the public download does not have it. Covers change jobs (with a task list), not one-off file edits (133).",
    "spent": 1031
   },
   {

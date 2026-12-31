@@ -177,9 +177,9 @@ Found 2026-12-31: asked for a "todos left" line, the coder wrote one that shows 
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: After a change to a page, the app opens it and reports errors or an unchanged result instead of only "not checked"..
 - Tested by: The same request on the real model, then look at the page..
-- Verification: 2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass.
+- Verification: 2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass. Full suite 3392 of 3394 passed, 2 skipped. Proven on the installed app's own program with a stand-in model.
 - Time: estimated 10 m, 17 m counted.
-- Notes: Not in the installed app until the next version. Covers change jobs (with a task list), not one-off file edits (133).
+- Notes: In the installed app since 2026-12-31 (file swap, version still 0.1.26); the public download does not have it. Covers change jobs (with a task list), not one-off file edits (133).
 
 #### 133. Check the page after a one-off file edit too (Backlog)
 
