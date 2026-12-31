@@ -81,6 +81,19 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.26",
+    date: "2026-12-31",
+    title: "Ask for a change in chat, and it does the work",
+    required: true,
+    notes: [
+      "Ask it to build or change something in a project and it saves a task with steps, checks the result and shows where a build failed. \"continue\" picks it up and \"undo the task\" puts everything back.",
+      "Unreal projects: make a new C++ class by asking, read the game's log and crash reports, and change settings such as \"set the round time to 60\".",
+      "When there is not enough memory to rebuild your game, it compiles just the changed code and says the game was not rebuilt. \"Open my game\" opens the last built version and says so.",
+      "It closes a game it opened before Windows runs out of memory, so your other programs are not taken down.",
+      "The small models on this PC can fix simple mistakes, not write large features. It says what its checks do not cover."
+    ]
+  },
+  {
     version: "0.1.25",
     date: "2026-12-30",
     title: "Build, test and open your Unreal game from chat",

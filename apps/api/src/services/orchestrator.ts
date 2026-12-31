@@ -15,11 +15,17 @@ import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
-import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { commandsArmed } from "./commandRunner.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
-import { unrealProject, unrealRequest } from "./unrealProject.js";
+import { answerAboutItself } from "./aboutItself.js";
+import { answerDevTask } from "./devChat.js";
+import type { DevChange } from "./devRunner.js";
+import { isUnrealGameOpen, unrealProject, unrealRequest } from "./unrealProject.js";
+import { describeUnrealLog, readUnrealLog, unrealLogRequest } from "./unrealLog.js";
+import { gameSettingRequest, gameSettingsFile, readGameSettings, refusedValue, settingsList, withSetting } from "./gameSettings.js";
 import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
 import { convertUnits } from "./unitConversion.js";
@@ -75,7 +81,7 @@ import { matchMemories, withoutForgotten, type ForgottenFact } from "./factWordi
 import { savedConversations } from "./conversationStore.js";
 import { parseChatRecall, recallReply } from "./chatRecall.js";
 import { isNotANewWebApp } from "./workRequests.js";
-import { activeProject, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
+import { activeProject, noteProjectTouched, resolveFilePronoun, resolveProjectReference } from "./activeProject.js";
 import { contentToKeep, pageToKeep } from "./pageSave.js";
 import { fetchRawPage, readablePage, type RawFetchOutcome } from "./webFetch.js";
 import { engineFetch } from "./engineFetch.js";
@@ -226,6 +232,10 @@ export type OrchestratorInput = {
   cancel?: AbortSignal;
   /** This turn is one step of a plan (workPlan.ts), so it is not split into steps again. */
   partOfPlan?: boolean;
+  /** For the model, not from the person: see ToolContext.notes. */
+  modelNotes?: string;
+  /** This turn writes the code of a development task: see ToolContext.developmentStep. */
+  developmentStep?: boolean;
 };
 
 export type OrchestratorResult = {
@@ -320,6 +330,11 @@ async function answerTurn(
     }
   }
 
+  // Building something in a project here is a saved task with checked steps (devChat.ts). Before
+  // "continue" is read below, because a task in hand is what it means.
+  const developing = await resolveDevTask(input, approving);
+  if (developing) return developing;
+
   // A continuation carries no content of its own — "do it" is two words with
   // nothing to act on. What it means is entirely in the task it refers back
   // to, so that task's request is what the rest of this function works from.
@@ -342,9 +357,28 @@ async function answerTurn(
     updateTask(input.sessionId, { status: "executing" });
   }
 
+  // Nobody is watching a timer, so it runs no code. Said in those words and counted as not done:
+  // left to a model, a scheduled "check the build" got a general plan and was recorded as "Ran".
+  if (input.unattended && asksToRunCodeAlone.test(effectiveMessage.trim())) {
+    return deterministicResult(effectiveMessage, "A scheduled run cannot build, test or open a project, because nobody is watching it. Nothing was run. Ask me in the chat and I will do it then, or make this a reminder.", "cannot");
+  }
+
+  // "what version are you", "undo that", "stop", "did you finish": the app knows; a model does not.
+  if (!approving && !resuming && !input.unattended) {
+    const held = input.sessionId ? getPendingConfirmation(input.sessionId) : null;
+    const about = await answerAboutItself(effectiveMessage, {
+      waitingFor: held ? `${describePendingAction(held).verb.toLowerCase()}: ${describePendingAction(held).target}` : null,
+      games: unrealFolders(),
+      ...(input.runningApps ? { runningApps: input.runningApps } : {})
+    });
+    if (about) return deterministicResult(effectiveMessage, about.text, about.strategy);
+  }
+
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
   // steps below, which would take "build and open it" apart and lose what "it" was.
-  const unreal = !approving && !resuming ? await resolveUnrealGame(input, effectiveMessage) : null;
+  const unreal = !approving && !resuming
+    ? resolveGameSettings(input, effectiveMessage) ?? await resolveUnrealGame(input, effectiveMessage)
+    : null;
   if (unreal) return unreal;
 
   // Several things asked for in order are done as steps, each its own turn through everything
@@ -1033,6 +1067,9 @@ async function resolveSendMessage(
 }
 
 /** "run the tests", "re-run its tests again", "do the tests pass?" - asking about no project in particular. */
+/** A request that is only to build, test or check a project: "Check the build", "run the tests for notes-app". */
+const asksToRunCodeAlone = /^(?:please\s+)?(?:(?:check|run|re-?run|verify|do)\s+(?:on\s+)?(?:all\s+)?(?:the\s+|my\s+)?(?:build|unit tests?|tests?|test suite)|(?:re)?build\s+(?:the\s+|my\s+)?(?:project|game|app))(?:\s+(?:for|of|in|on)\s+[\w .-]{1,60}?)?(?:\s+(?:please|now|again))?\s*[.!?]*$/i;
+
 const bareRunTests = /^(?:please\s+|can you\s+|could you\s+)?(?:(?:run|re-?run|execute)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+|these\s+|those\s+)?(?:unit\s+)?(?:tests?|test suite|smoke tests?|specs?)(?:\s+again)?|(?:do|are)\s+(?:all\s+)?(?:the\s+|its\s+|my\s+)?tests\s+(?:pass|passing|still pass|still passing)(?:\s+now)?)(?:\s+(?:please|now))?\s*[.!?]*$/i;
 
 /**
@@ -1080,7 +1117,9 @@ async function resolveRunTests(
   if (!sessionId) return null;
   const context = {
     memories: [], knowledge: [], sessionId,
-    ...(input.listApps ? { listApps: input.listApps } : {})
+    ...(input.listApps ? { listApps: input.listApps } : {}),
+    // Without this a scheduled "run the tests" ran them whenever machine access was on.
+    ...(input.unattended ? { unattended: true } : {})
   };
 
   if (approving?.tool === "run_tests") {
@@ -1108,9 +1147,128 @@ async function resolveRunTests(
   return startProjectTests(sessionId, context, effectiveMessage, named);
 }
 
+async function resolveDevTask(input: OrchestratorInput, approving: PendingConfirmation | null): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  // A timer starts no task, and a step of a plan or of a task is its own work.
+  if (!sessionId || input.unattended || input.partOfPlan) return null;
+  const unreal = unrealFolders();
+  const games = unreal
+    .map((project) => ({ project, settings: readGameSettings(path.join(workspaceRoot(), project)) }))
+    .filter((game) => game.settings.length > 0);
+  const answer = await answerDevTask({
+    sessionId,
+    message: input.userMessage,
+    approving,
+    folders: { all: workspaceFolders(), unreal },
+    activeProject: activeProject(sessionId),
+    machineAccess: commandsArmed(),
+    mayStart: gameSettingRequest(input.userMessage, games, activeProject(sessionId)) === null,
+    otherWorkAt: getResumableTask(sessionId)?.updatedAt ?? null,
+    change: devChange(input),
+    ...(input.onToken ? { onProgress: input.onToken } : {}),
+    ...(input.cancel ? { cancel: input.cancel } : {})
+  });
+  if (!answer) return null;
+  return deterministicResult(
+    input.userMessage,
+    answer.text,
+    answer.strategy,
+    answer.confirm ? { tool: answer.confirm.tool, ...describePendingAction(answer.confirm) } : undefined
+  );
+}
+
+/**
+ * The step of a development task that writes code, given straight to the model with the project
+ * named, so its code comes with it. Not through the chat's shortcuts: "a button to delete the score"
+ * read by them is a request to delete something. Done only if files in that project were written,
+ * whatever the reply says.
+ */
+function devChange(input: OrchestratorInput): DevChange {
+  return async (task, step) => {
+    // A small model writing a whole file back runs out of room, so with the failing lines in hand it
+    // is told to change only those. Said in the notes: in the request, the word "edit" was read as an
+    // order about this PC, the tools for that were offered too, and the request no longer fitted.
+    const notes = step.problem
+      ? `${step.problem}\n\nUse edit_file to replace only the lines that are wrong. Never write out a whole file that is already there.`
+      : undefined;
+    const request = step.repair
+      ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
+        + "Fix the code so they pass. Do not change the tests."
+      : task.fresh
+        ? `Change the ${task.project} project: ${task.goal}. It is new and empty. Write every file it needs with write_file, `
+          + `one file at a time, each path starting with ${task.project}/. Include a package.json whose test script runs a `
+          + "small check file that exits with an error when the project does not work."
+        : `Change the ${task.project} project: ${task.goal}. `
+          + "Read the files you need, then write the change into the project's own files."
+          + (step.problem ? " Do not change the tests. This is what fails now." : "");
+    const { result, files } = await watchingStep(() => answerWithLocalModel(
+      {
+        ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
+        developmentStep: true, ...(notes ? { modelNotes: notes } : {})
+      }
+    ));
+    const folder = path.join(workspaceRoot(), task.project) + path.sep;
+    const changed = files
+      .map((file) => resolveInWorkspace(file.path) ?? path.resolve(file.path))
+      .filter((file) => file.startsWith(folder))
+      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"));
+    // Wanting to run the tests itself needs no yes of its own: the next step runs them.
+    const testsItself = result.ok && changed.length > 0 && ["run_tests", "run_command", "run_app"].includes(result.awaitingConfirmation?.tool ?? "");
+    if (result.ok && result.awaitingConfirmation && !testsItself) {
+      // Held in the same way any request holds it, so a yes runs exactly what was shown.
+      const pending = { ...result.awaitingConfirmation, request };
+      recordPendingConfirmation(input.sessionId!, pending);
+      const { verb, target } = describePendingAction({ ...pending, askedAt: Date.now() });
+      return { ok: false, files: changed, result: `It wants to ${verb.toLowerCase()} (${target}), which needs its own yes. Answer that, then say "continue".` };
+    }
+    if (!result.ok) return { ok: false, files: changed, result: result.reason };
+    if (changed.length === 0) return { ok: false, result: `No file in ${task.project} was changed. It answered: ${firstLine(result.text, 300)}` };
+    return { ok: true, files: changed, result: `Changed: ${changed.join(", ")}` };
+  };
+}
+
 /** The workspace folders that hold an Unreal project. */
 function unrealFolders(): string[] {
   return workspaceFolders().filter((folder) => unrealProject(path.join(workspaceRoot(), folder)) !== null);
+}
+
+/**
+ * "set the round time to 60", "what can I change in my game?": read from and written to the game's
+ * own settings file, one line at a time and recorded so it can be undone. See gameSettings.ts.
+ */
+function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string): OrchestratorResult | null {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const games = unrealFolders()
+    .map((project) => ({ project, settings: readGameSettings(path.join(workspaceRoot(), project)) }))
+    .filter((game) => game.settings.length > 0);
+  const asked = gameSettingRequest(effectiveMessage, games, activeProject(sessionId));
+  if (!asked) return null;
+  const say = (text: string, strategy = "game") => deterministicResult(effectiveMessage, text, strategy);
+  if (asked.action === "list") {
+    const settings = games.find((game) => game.project === asked.project)!.settings;
+    return say(`In ${asked.project} you can change:\n${settingsList(settings)}\nFor example: set ${settings[0].label} to ${settings[0].value}.`);
+  }
+  if (asked.action === "read") {
+    const { label, value, min, max } = asked.setting;
+    const range = min !== null ? `, and can be ${min} to ${max}` : "";
+    return say(`${label.charAt(0).toUpperCase()}${label.slice(1)} in ${asked.project} is ${value}${range}.`);
+  }
+  if (asked.action === "unknown") {
+    return say(`${asked.project} has no setting called "${asked.name}". It has:\n${settingsList(asked.settings)}`, "failed");
+  }
+  const { project, setting, value } = asked;
+  const named = setting.label.charAt(0).toUpperCase() + setting.label.slice(1);
+  const refused = refusedValue(setting, value);
+  if (refused) return say(`Nothing was changed: ${refused}.`, "failed");
+  if (setting.value.toLowerCase() === value.toLowerCase()) return say(`${named} in ${project} is already ${value}.`);
+  const dir = path.join(workspaceRoot(), project);
+  const changed = withSetting(dir, setting, value);
+  const written = changed === null ? null : writeWorkspaceFile(`${project}/${gameSettingsFile}`, changed);
+  if (!written?.ok) return say(`Nothing was changed: ${gameSettingsFile} in ${project} could not be written.`, "failed");
+  noteProjectTouched(sessionId, `${project}/${gameSettingsFile}`);
+  const open = isUnrealGameOpen(dir) ? " The game is open now, so close it and open it again." : " It counts from the next time the game starts.";
+  return say(`${named} in ${project} is now ${value} (it was ${setting.value}).${open}`);
 }
 
 /**
@@ -1121,9 +1279,14 @@ function unrealFolders(): string[] {
 async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
   const sessionId = input.sessionId;
   if (!sessionId) return null;
+  const logged = unrealLogRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
+  if (logged) {
+    noteProjectTouched(sessionId, `${logged}/Saved`);
+    return deterministicResult(effectiveMessage, describeUnrealLog(logged, readUnrealLog(path.join(workspaceRoot(), logged))), "game");
+  }
   const asked = unrealRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
   if (!asked) return null;
-  const context = { memories: [], knowledge: [], sessionId };
+  const context = { memories: [], knowledge: [], sessionId, ...(input.unattended ? { unattended: true } : {}) };
   if (asked.action === "build") return startProjectTests(sessionId, context, effectiveMessage, asked.project);
   const result = await runTool(
     { name: "run_app", arguments: { project: asked.project } },
@@ -2860,6 +3023,8 @@ async function answerWithLocalModel(
     // calculator-call-build-app and snake-game-call-build-app - right at the
     // front, wrong from there on.
     request: input.userMessage,
+    ...(input.modelNotes ? { notes: input.modelNotes } : {}),
+    ...(input.developmentStep ? { developmentStep: true } : {}),
     ...(writingOnly ? { writingOnly: true } : {}),
     ...(routing.kind === "creative" && !input.partOfPlan ? { writeInParts: true } : {})
   }, engineFetch, onToolStart, input.onToken, input.unattended, input.cancel, onToolsDone);

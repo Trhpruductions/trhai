@@ -2,16 +2,17 @@
 
 Every tool the assistant can call, read from the code on 2026-11-29 and counted again on 2026-12-06
 (`apps/api/src/services/agentTools.ts`: definitions in `toolDefinitions`, handlers in `runToolUncounted`; levels
-in `toolPermissions.ts`). **84 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
+in `toolPermissions.ts`). **85 tools**: the 39 of the older list at the same levels, 15 that came by 2026-11-29
 (calendar, to-do, documents, spreadsheets, presentations, audio files, transcripts, media conversion, music
 video), 9 by 2026-12-06 (six git tools, `run_tests`, `change_schedule`, `make_picture`), and the four database
 tools of 2026-12-07 (`list_databases`, `describe_database`, `query_database`, `change_database`), and
 `audit_dependencies` of 2026-12-09, and the five business tools of 2026-12-10 (`manage_contacts`,
 `manage_invoices`, `manage_ledger`, `track_time`, `remove_business_record`) `edit_image`, and the four growth tools (`manage_goals`, `study_cards`, `career_log`,
-`remove_growth_record`) of the same day, and `game_project` (guided game development) and `project_notes` (a project's record) and `package_project` (a project into one checked zip) and `git_push` (the one git tool that leaves the PC, chosen by the owner on 2026-12-11) after 0.1.18, `unreal_inspect` (a read-only look at an open Unreal Editor), and `inspect_project` (what a project is and how it is built).
+`remove_growth_record`) of the same day, and `game_project` (guided game development) and `project_notes` (a project's record) and `package_project` (a project into one checked zip) and `git_push` (the one git tool that leaves the PC, chosen by the owner on 2026-12-11) after 0.1.18, `unreal_inspect` (a read-only look at an open Unreal Editor), and `inspect_project` (what a project is and how it is built), and `move_file` (rename or move, never over
+anything, and undoable) of 2026-12-30.
 `tests/tool-permissions.test.ts` checks that the registry and the permission map hold exactly the same names.
 
-Permission levels: **1 safe** (34) read and report; **2 development** (38) create and change in the workspace;
+Permission levels: **1 safe** (34) read and report; **2 development** (39) create and change in the workspace;
 **3 destructive** (9) ask the person first; **4 external** (3) ask the person first and leave the PC.
 A tool missing from the map would count as level 3 (`permissionLevelOf`, "unknown tools are treated as
 destructive"); none is missing. `run_command` is level 3 but skips the prompt while machine access is on
@@ -77,6 +78,7 @@ when a request plainly asks for it.
 | 39b | change_schedule | 2 | no | schedules, writes; the only schedule tool offered when a request asks to change one (`asksToChangeASchedule`) | scheduleChange.ts, scheduleStore.ts `updateSchedule` | yes | 1 | no |
 | 40 | write_file | 2 | no | files, changes, writes | workspace.ts | yes | 22 | no |
 | 41 | edit_file | 2 | no | files, changes, writes | fileEdit.ts | yes | 13 | no |
+| 41b | move_file | 2 | no | files, changes, writes; only when a file or folder is to be renamed or moved (`asksToMoveAFile`), and while a development task writes code | workspace.ts `moveFileAt` | yes | 2 | no |
 | 42 | build_app | 2 | no | scaffolding, changes, writes | appAuthor.ts, buildVerification.ts | yes | 15 | no |
 | 43 | change_app | 2 | no | changes, writes | amendProject, buildVerification.ts | yes | 2 | no |
 | 44 | run_app | 2 | no | launch, changes | appRunner.ts | yes | 2 | no |

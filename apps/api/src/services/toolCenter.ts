@@ -91,6 +91,7 @@ export const toolCatalogue: Record<string, CatalogueEntry> = {
   read_file: { area: "Files", title: "Read a file", summary: "Opens a file to read it." },
   write_file: { area: "Files", title: "Write a file", summary: "Creates or replaces a file, making folders as needed." },
   edit_file: { area: "Files", title: "Edit a file", summary: "Changes part of a file and leaves the rest as it was." },
+  move_file: { area: "Files", title: "Rename or move", summary: "Gives a file or folder a new name or place, without writing over anything." },
   plan_app: { area: "Apps", title: "Plan an app", summary: "Sketches what an app would hold - its records, fields and screens - without building it." },
   build_app: { area: "Apps", title: "Build an app", summary: "Builds a small working app from a description, starts it and runs its own tests." },
   change_app: { area: "Apps", title: "Change an app", summary: "Adds or removes a field or a feature in an app AETHQORIN built." },
@@ -160,7 +161,7 @@ export type ToolProbe = {
   pdfPrinter?: boolean;
 };
 
-const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "git_status", "git_log", "git_diff", "git_commit", "git_push", "git_branch", "git_init",
+const fileTools = new Set(["list_files", "search_files", "read_file", "write_file", "edit_file", "move_file", "git_status", "git_log", "git_diff", "git_commit", "git_push", "git_branch", "git_init",
   "list_databases", "describe_database", "query_database", "change_database"]);
 
 function readinessOf(name: string, probe: ToolProbe): ToolReadiness {

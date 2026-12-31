@@ -1521,3 +1521,8 @@ export function asksToChangeAProject(message: string, folders: readonly string[]
   });
   return named.sort((a, b) => b.length - a.length)[0] ?? null;
 }
+
+/** "rename greet.js to hello.js", "move the utils folder into src": a file or folder, not a meeting. */
+export function asksToMoveAFile(message: string): boolean {
+  return /\b(?:rename|move)\b[^\n]*(?:\b(?:file|folder|directory)\b|[\w-]+\.[a-z]{1,6}\b|[\w-]+[\\/][\w-])/i.test(message ?? "");
+}

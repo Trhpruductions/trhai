@@ -125,6 +125,9 @@ test("asked whether it changed anything, the answer is read from what was writte
   assert.match(whatItChanged("wrote") ?? "", /^Yes\. My last reply wrote this file:\n\n- catfight-game\/play\.js$/);
 
   // Through the app: a turn that wrote nothing, then the question. No model is asked.
+  // The write above must not share a millisecond with this turn's start, or it counts as this turn's:
+  // two real turns are never that close, and a fast build machine is.
+  await new Promise((resolve) => setTimeout(resolve, 5));
   await runAssistantOrchestrator({
     mode: "general", sessionId: "through", userMessage: "tell me about the game", complete: async () => "It is a fighting game."
   } as Parameters<typeof runAssistantOrchestrator>[0]);

@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { approveDevTask, createDevTask, getDevTask, reloadDevTasksFromDisk } from "../src/services/devTaskStore.js";
+import { devTaskReport, runDevTask, runNextDevStep } from "../src/services/devRunner.js";
+import { workspaceRoot } from "../src/services/workspace.js";
+
+const root = workspaceRoot();
+const put = (file: string, body: string) => { mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); writeFileSync(path.join(root, file), body); };
+const steps = [{ kind: "look" as const, title: "Look at the project" }, { kind: "test" as const, title: "Build and test it" }, { kind: "record" as const, title: "Note the result" }];
+const project = (name: string, exit: number) => {
+  put(`${name}/package.json`, JSON.stringify({ name, scripts: { test: "node check.js" } }));
+  put(`${name}/check.js`, `console.log(${exit === 0 ? '"1 passing"' : '"1 failing"'}); process.exit(${exit});`);
+};
+const task = (key: string, name: string) => {
+  const made = createDevTask(key, { goal: "check it", project: name, steps });
+  approveDevTask(key, made.id);
+  return made.id;
+};
+
+test("every step runs, is checked, and the result is noted in the project", async () => {
+  project("good-app", 0);
+  const id = task("good", "good-app");
+  const after = await runDevTask("good", id);
+  assert.equal(after?.state, "done", devTaskReport(after!));
+  assert.match(readFileSync(path.join(root, "good-app/aethqorin-project.json"), "utf8"), /check it/);
+  assert.match(devTaskReport(after!), /All steps are done\./);
+});
+
+test("a failing test stops the task there: not done, and nothing noted as done", async () => {
+  project("bad-app", 1);
+  const id = task("bad", "bad-app");
+  const after = await runDevTask("bad", id);
+  assert.deepEqual(after?.steps.map((step) => step.state), ["done", "failed", "waiting"]);
+  assert.equal(after?.state, "ready");
+  assert.equal(after?.steps[1].tries, 1, "not tried again by itself");
+  assert.deepEqual(JSON.parse(readFileSync(path.join(root, "bad-app/aethqorin-project.json"), "utf8")).done, [], "nothing is listed as done");
+  assert.match(devTaskReport(after!), /Build and test it: FAILED\./);
+
+  // Mended, then carried on: from the failed step, not from the start.
+  project("bad-app", 0);
+  reloadDevTasksFromDisk();
+  const mended = await runDevTask("bad", id);
+  assert.equal(mended?.state, "done", devTaskReport(mended!));
+  assert.equal(mended?.steps[0].tries, 1);
+});
+
+test("nothing runs without the yes, or outside the workspace", async () => {
+  project("waiting-app", 0);
+  const made = createDevTask("yes", { goal: "check it", project: "waiting-app", steps });
+  assert.equal(await runNextDevStep("yes", made.id), null);
+  assert.equal(getDevTask("yes", made.id)?.steps[0].tries, 0);
+  const id = task("outside", "..");
+  const after = await runDevTask("outside", id);
+  assert.match(after?.steps[0].result ?? "", /There is no folder called \.\./);
+});

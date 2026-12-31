@@ -89,7 +89,7 @@ export function goneItemsNote(gone: StepItem[]): string {
 }
 
 /** These write what they are given, and an empty file can be what was asked for. Every other tool here makes a file with something in it. */
-const mayWriteNothing = new Set(["write_file", "edit_file"]);
+const mayWriteNothing = new Set(["write_file", "edit_file", "move_file"]);
 
 /** Where a path a tool reported is on disk: in the workspace, or absolute. Null when that cannot be told, and then it is not judged. */
 function onDisk(shownPath: string): string | null {
@@ -106,7 +106,7 @@ function onDisk(shownPath: string): string | null {
  * is not judged.
  */
 export function missingAfterStep(files: StepFile[], toolsUsed: Array<{ name: string }> = []): string[] {
-  if (toolsUsed.some((tool) => tool.name === "run_command")) return [];
+  if (toolsUsed.some((tool) => tool.name === "run_command" || tool.name === "move_file")) return [];
   const missing: string[] = [];
   for (const file of files) {
     const full = onDisk(file.path);

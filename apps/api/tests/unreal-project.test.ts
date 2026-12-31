@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -11,7 +11,9 @@ process.env.ASCEND_WORKSPACE = workspace;
 process.env.TRHAI_UNREAL_ROOT = path.join(workspace, "..", "no-engine");
 process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
 
-const { memoryShortage, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
+const { watchMemory } = await import("../src/services/spareMemory.js");
+const { changedSinceBuilt } = await import("../src/services/unrealCompileCheck.js");
+const { openUnrealGame: openUnrealGameNow, stopUnrealGame, isUnrealGameOpen, memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
 const { detectTestCommand, runProjectTests, describeTestRun } = await import("../src/services/testRunner.js");
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
@@ -131,6 +133,11 @@ test("short of memory, Unreal is not started", () => {
   try {
     assert.match(memoryShortage(2 * 1024 ** 3) ?? "", /only 2\.0 GB of memory is free/);
     assert.equal(memoryShortage(12 * 1024 ** 3), null);
+    delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+    assert.equal(memoryShortage(10 * 1024 ** 3), null);
+    assert.match(memoryShortage(8 * 1024 ** 3) ?? "", /needs about 9/);
+    assert.equal(memoryShortage(8 * 1024 ** 3, false, false), null, "opening a built game needs less");
+    assert.match(memoryShortage(10 * 1024 ** 3, true) ?? "", /needs about 12/);
   } finally {
     process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
   }
@@ -176,5 +183,175 @@ test("asked in chat: the game opens, and a build is held for a yes and then run"
   } finally {
     unreal.restore();
     resetPendingConfirmations();
+  }
+});
+
+test("when memory is tight fewer compilers run, and a build that runs it down says so", async () => {
+  const commands: string[] = [];
+  let spare = 8;
+  let shortOfMemory: number | undefined;
+  const restore = useUnrealRunner({
+    spare: async () => spare * 1024 ** 3,
+    async run(_program, args) {
+      commands.push(args.join(" "));
+      return { code: shortOfMemory === undefined ? 0 : 1, output: "", timedOut: false, ...(shortOfMemory === undefined ? {} : { shortOfMemory }) };
+    },
+    open: () => ({ pid: 1, exited: () => false, stop: () => {} })
+  });
+  try {
+    await testUnreal(game);
+    assert.match(commands[0], /-MaxParallelActions=[12]"/);
+    shortOfMemory = 1.4;
+    const stopped = await testUnreal(game);
+    assert.equal(stopped.ran, false, "it says nothing about the code");
+    assert.match(stopped.ran ? "" : stopped.reason, /1\.4 GB of spare memory[\s\S]*Nothing of yours was closed/);
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "6";
+    spare = 3;
+    const refused = await testUnreal(game);
+    assert.match(refused.ran ? "" : refused.reason, /only 3\.0 GB of memory is free/);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("the watch on spare memory speaks once when it falls below the floor", async () => {
+  let calls = 0;
+  const stop = watchMemory(Number.MAX_SAFE_INTEGER, () => { calls += 1; }, 30_000);
+  try {
+    for (let waited = 0; calls === 0 && waited < 20_000; waited += 250) await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    assert.equal(calls, 1);
+  } finally {
+    stop();
+  }
+});
+
+test("when a whole build does not fit, the changed files are compiled in a copy, and nothing is called built", async () => {
+  const dir = project("Tight", {
+    "Tight.uproject": '{ "EngineAssociation": "5.8" }',
+    "Source/TightEditor.Target.cs": "// target",
+    "Source/Tight/Hud.h": "#pragma once",
+    "Source/Tight/Hud.cpp": '#include "Hud.h"',
+    "Source/Tight/Other.cpp": "// untouched",
+    "Content/Big.uasset": "content",
+    "Binaries/Win64/UnrealEditor-Tight.dll": "built"
+  });
+  const old = new Date(Date.now() - 3_600_000);
+  const made = new Date(Date.now() - 1_800_000);
+  for (const file of ["Source/TightEditor.Target.cs", "Source/Tight/Hud.h", "Source/Tight/Hud.cpp", "Source/Tight/Other.cpp"]) utimesSync(path.join(dir, file), old, old);
+  utimesSync(path.join(dir, "Binaries/Win64/UnrealEditor-Tight.dll"), made, made);
+  assert.deepEqual(changedSinceBuilt(dir), []);
+  writeFileSync(path.join(dir, "Source/Tight/Hud.h"), "#pragma once\n// changed");
+
+  const runs: { command: string; cwd: string; content: boolean }[] = [];
+  const compiledLine = "[1/1] Compile [x64] Hud.cpp";
+  let answer = { code: 0, output: compiledLine, timedOut: false };
+  const restore = useUnrealRunner({
+    spare: async () => 6 * 1024 ** 3,
+    async run(_program, args) {
+      const cwd = path.dirname(/-Project="([^"]+)"/.exec(args.join(" "))![1]);
+      runs.push({ command: args.join(" "), cwd, content: existsSync(path.join(cwd, "Content")) });
+      return args.join(" ").includes("-SingleFile")
+        ? { ...answer, output: answer.output.replace("COPY", cwd) }
+        : { code: 0, output: "", timedOut: false };
+    },
+    open: () => ({ pid: 1, exited: () => true, stop: () => {} })
+  });
+  process.env.TRHAI_UNREAL_MIN_FREE_GB = "9";
+  try {
+    const passed = await testUnreal(dir);
+    assert.ok(passed.ran && passed.built && passed.partial, JSON.stringify(passed));
+    assert.match(passed.partial, /changed files do compile: Source\/Tight\/Hud\.cpp\. The game itself has not been built or tested\./);
+    assert.equal(runs.length, 2, "the engine's headers, then the one file that includes the changed header");
+    assert.match(runs[1].command, /-MaxParallelActions=1 -NoPCH -NoSharedPCH -SingleFile="[^"]+Hud\.cpp"/);
+    assert.ok(runs.every((run) => run.cwd !== dir && !run.content), "in a copy without the content");
+    assert.ok(!existsSync(runs[0].cwd), "and the copy is gone afterwards");
+
+    answer = { code: 0, output: "", timedOut: false };
+    const passedOver = await testUnreal(dir);
+    assert.ok(!passedOver.ran && /did not reach every changed file/.test(passedOver.reason), "a file the compiler never compiled is not called compiled");
+
+    // "Not declared" may only be an include the shared header gives: looked at again with it.
+    answer = { code: 1, output: `${path.join("COPY", "Source", "Tight", "Hud.cpp")}(2,1): error C2065: 'GWhiteTexture': undeclared identifier`, timedOut: false };
+    runs.length = 0;
+    const still = await testUnreal(dir);
+    assert.ok(still.ran && !still.built, "it is still there with the header, so it is real");
+    assert.equal(runs.length, 3, "headers, the file, and the file again with the shared header");
+
+    answer = { code: 1, output: `${path.join("COPY", "Source", "Tight", "Hud.cpp")}(3,1): error C2143: syntax error`, timedOut: false };
+    runs.length = 0;
+    const failed = await testUnreal(dir);
+    assert.ok(failed.ran && !failed.built);
+    const line = failed.ran && !failed.built ? failed.lines[0] : "";
+    assert.match(line, /Hud\.cpp\(3,1\): error C2143/);
+    assert.ok(line.startsWith(dir), `the path is the game's, not the copy's: ${line}`);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("with no room to rebuild, the last built game is opened and said to be that", async () => {
+  const dir = path.join(workspace, "Tight");
+  const opened: string[][] = [];
+  const restore = useUnrealRunner({
+    spare: async () => 7 * 1024 ** 3,
+    run: async () => { throw new Error("nothing is built"); },
+    open: (_program, args) => {
+      opened.push(args);
+      const log = /-abslog="(.+)"$/.exec(args.find((arg) => arg.startsWith("-abslog=")) ?? "")?.[1];
+      if (log) writeFileSync(log, "LogInit: Display: Engine is initialized.\n");
+      return { pid: 1, exited: () => false, stop: () => {} };
+    }
+  });
+  delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+  try {
+    const result = await openUnrealGameNow(dir);
+    assert.ok(result.ok, JSON.stringify(result));
+    assert.match(result.ok ? result.note ?? "" : "", /last built version\. Your newest code changes \(Source\/Tight\/Hud\.h\) are not in it\./);
+    assert.equal(opened.length, 1);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("a running game is closed before memory runs out, and the next opening says why", async () => {
+  const dir = path.join(workspace, "Tight");
+  let short: ((spare: number) => void) | undefined;
+  let stopped = 0;
+  let watching = 0;
+  const restore = useUnrealRunner({
+    spare: async () => 7 * 1024 ** 3,
+    run: async () => ({ code: 0, output: "", timedOut: false }),
+    watch: (floor, onShort) => {
+      assert.equal(floor, 1.2 * 1024 ** 3);
+      short = onShort;
+      watching += 1;
+      return () => { watching -= 1; };
+    },
+    open: (_program, args) => {
+      const log = /-abslog="(.+)"$/.exec(args.find((arg) => arg.startsWith("-abslog=")) ?? "")?.[1];
+      if (log) writeFileSync(log, "LogInit: Display: Engine is initialized.\n");
+      let gone = false;
+      return { pid: 1, exited: () => gone, stop: () => { gone = true; stopped += 1; } };
+    }
+  });
+  delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+  try {
+    stopUnrealGame(dir);
+    stopped = 0;
+    assert.ok((await openUnrealGameNow(dir)).ok);
+    short!(0.9 * 1024 ** 3);
+    assert.equal(stopped, 1, "only the game the app opened is stopped");
+    assert.equal(isUnrealGameOpen(dir), false);
+    assert.equal(watching, 0, "and the watching ends with it");
+    const again = await openUnrealGameNow(dir);
+    assert.match(again.ok ? again.note ?? "" : "", /closed the game last time because Windows was down to 0\.9 GB/);
+    stopUnrealGame(dir);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
   }
 });

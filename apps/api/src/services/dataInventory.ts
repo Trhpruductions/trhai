@@ -23,6 +23,7 @@ const about: Array<[RegExp, string]> = [
   [/^assist-tasks\.json$/, "Your to-dos"],
   [/^tasks\.json$/, "The work in progress \"continue\" resumes"],
   [/^task-history\.json$/, "Finished work, with the steps it took"],
+  [/^dev-tasks\.json$/, "Development tasks: what was asked to be built, each step and what came of it"],
   [/^tool-usage\.json$/, "How often each tool has run - counts and times only"],
   [/^activity-record\.json$/, "Which tools ran for you and when, and your answers to held actions - never what they were given"],
   [/^assist-flow\.json$/, "The automation flow"],
@@ -173,7 +174,7 @@ export function dataInventory(): { directory: string; keyFile: string; workspace
   if (backups.copies > 0) {
     files.push({
       name: `${backupsFolderName}/`,
-      about: `${backups.copies} cop${backups.copies === 1 ? "y" : "ies"} of files outside the workspace, each kept from just before AETHQORIN changed it, for ${keepDays} days`,
+      about: `${backups.copies} cop${backups.copies === 1 ? "y" : "ies"} of files outside the workspace, or of projects before a development task, each kept from just before AETHQORIN changed them, for ${keepDays} days`,
       bytes: backups.bytes,
       modifiedAt: backups.newestAt ?? 0,
       encrypted: false

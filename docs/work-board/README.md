@@ -1,33 +1,668 @@
 # Work board
 
-## AETHQORIN — Complete Command Center & Application-Wide UI/UX Overhaul
+## AETHQORIN: a local AI development environment that really builds things
 
-30 of 94 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 0 · Testing: 60 · Completed: 30. Updated 2026-12-29.
+46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 72 · Completed: 46. Updated 2026-12-31.
 
-Estimated working time left: about 30 h 52 m, of which 5 h 00 m is checking before pull requests. 0 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 13 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Foundation | 3 of 8 | 5 | 0 | 0 |
-| Startup experience | 0 of 5 | 5 | 0 | 0 |
-| Command center | 0 of 9 | 9 | 0 | 0 |
-| Global application UI | 0 of 19 | 19 | 0 | 0 |
-| Design system | 0 of 6 | 6 | 0 | 0 |
-| Performance | 0 of 5 | 5 | 0 | 0 |
-| Verification | 4 of 14 | 10 | 0 | 0 |
-| Make and find anything you ask (0.1.23 and 0.1.24) | 9 of 11 | 1 | 0 | 0 |
-| CATFIGHT in Unreal (CatfightUE) | 14 of 16 | 0 | 1 | 0 |
-| Nexus Forge website (nfgcord.com) | 0 of 1 | 0 | 0 | 0 |
+| Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
+| Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
+| Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
+| Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
+| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
+| Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
+| Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
+| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
+| Releases and your decisions | 0 of 3 | 0 | 1 | 1 |
+| CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
+| Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
+| App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
 
 ### Known issues
 
+- Rebuilding the whole CatfightUE game needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app now compiles only the changed files instead, and says the game itself was not rebuilt or tested.
+- The small model fixes a plain C++ compile error, but not tidily (a leftover line, wrong indentation). Harder errors have not been tried.
+- A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.
+- With machine access on, which is the default, a development task starts without asking first, as "build my game" already does.
+- CATFIGHT already has a pause menu, so it cannot be the first proof of the app building a feature.
 - The three reference screenshots were not in the message.
-- D:\trhai-integration is behind the released code; its web app matches its old base, so the work is done on current master.
 - No CPU temperature or disk activity reading yet.
 - A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
+- The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 
-### Phase 1: Foundation
+### Priority 0: Know the system
+
+#### 100. Audit what the app already does against the directive (Completed)
+
+What works, partly works, is missing or broken, and the order to build in.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A written gap report that names files..
+- Tested by: Named when the task starts..
+- Verification: 2026-12-30: written to docs/32-development-environment-audit.md, read from the code on branch local/fixes.
+- Time: not estimated, 2 m counted.
+
+#### 107. A fresh test baseline before new work (Completed)
+
+The full test set, run on the code as it stood.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: Every test run and the failures listed..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: 3,328 passed, 0 failed, 2 skipped (branch local/fixes).
+- Time: not estimated.
+
+### Priority 1: Development tasks from chat
+
+#### 101. Save a task, resume it, and count a step done only when its check passes (Testing)
+
+Goal to steps, saved state, checkpoints, resume.
+
+- Priority: Critical. Category: App. Depends on: 100.
+- Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
+- Tested by: Named when the task starts..
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.
+- Time: estimated 15 m, 3 m counted.
+
+#### 108. Asking in chat to build something makes a saved task (Completed)
+
+"Add a pause screen to my game" finds the project, lists the steps and saves them. Two projects with one name: it asks which.
+
+- Priority: Critical. Category: App. Depends on: 101.
+- Accepted when: The task is on disk before anything runs..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task.
+- Time: not estimated, 12 m counted.
+
+#### 109. Yes starts it; the code step goes through the model (Completed)
+
+Look, check it builds, write the change, build and test, note it in the project.
+
+- Priority: Critical. Category: App. Depends on: 108.
+- Accepted when: The code step is done only when files in the project were really written..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. The page changed; its 9 checks passed before and after.
+- Time: not estimated.
+
+#### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Testing)
+
+Answered from the saved task, not by the model.
+
+- Priority: High. Category: App. Depends on: 108.
+- Accepted when: Each says what is really saved..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; "what remains" also in the real run.
+- Time: estimated 10 m.
+
+#### 111. Saved tasks are listed, exported and erased with your other data (Testing)
+
+Privacy screen, export file and erase.
+
+- Priority: High. Category: App. Depends on: 101.
+- Accepted when: They appear in the export and go on erase..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.
+- Time: estimated 10 m.
+
+#### 112. Run one real task on your real model and watch it (Completed)
+
+A live copy of the app, one small feature, on the processor so your graphics card is left alone.
+
+- Priority: Critical. Category: App. Depends on: 109.
+- Accepted when: You see the steps happen and the result is true..
+- Tested by: A live run in the browser pane..
+- Verification: Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.
+- Time: estimated 45 m, 9 m counted.
+
+### Priority 2: Read build errors and fix them
+
+#### 102. A failed build or test is read and fixed, a limited number of times (Completed)
+
+The errors go back to the code step with the files they name; build again; stop after three tries and say what is still broken.
+
+- Priority: Critical. Category: App. Depends on: 109.
+- Accepted when: A build broken on purpose is repaired, or the task stops and reports it..
+- Tested by: Named when the task starts..
+- Verification: 2026-12-30: full run 3,340 passed, 0 failed, 2 skipped. Real run on qwen3-4b, processor only: a missing bracket fixed in 108 s and wrong discount arithmetic in 87 s, check files unchanged. Both were right first time, so going back a second time after a failed change is proved with a stand-in model only.
+- Time: estimated 1 h 30 m, 16 m counted.
+
+#### 113. Turn compiler and test output into file, line and message (Testing)
+
+For Unreal, C++, JavaScript and Python output.
+
+- Priority: High. Category: App. Depends on: 109.
+- Accepted when: Real outputs are read correctly..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
+- Time: estimated 45 m.
+
+#### 114. Undo everything a task changed (Completed)
+
+One request puts back each file the task wrote.
+
+- Priority: High. Category: App. Depends on: 109.
+- Accepted when: The project is as it was..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: full run 3,357 passed, 0 failed, 2 skipped. Real run on qwen3-4b: a task undone, the file back exactly. Does not cover node_modules, build folders, Unreal Content, or files over 5 MB.
+- Time: estimated 1 h 00 m, 30 m counted.
+
+### Priority 3: Find the right files
+
+#### 103. An index of each project: files, names and what uses what (Completed)
+
+Rebuilt when files change; never trusted when stale.
+
+- Priority: High. Category: App. Depends on: 109.
+- Accepted when: A step is given the files that matter for it..
+- Tested by: Automated tests; the real CatfightUE read for ranking; a real-model run on a throwaway project..
+- Verification: 2026-12-30: full run 3,347 passed, 0 failed, 2 skipped. On CatfightUE (165 files, 101 ms first index, 7 ms after) countdown lands on the game mode and HUD, punch damage on the fighter. qwen3-4b raised a jump in a file its name did not give away (234 s, processor only).
+- Time: estimated 1 h 15 m, 21 m counted.
+
+#### 115. Notice what already exists before building it (Completed)
+
+The first CATFIGHT feature asked for, a pause menu, is already in the game.
+
+- Priority: High. Category: App. Depends on: 103.
+- Accepted when: Asked for something that is there, it says where instead of building a second one..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: asked for a pause menu it names the code that is there and waits for a yes (automated test, real app run, and CatfightUE: TogglePause at CatfightFighter.cpp line 197). It goes by names, so it can miss something named differently.
+- Time: not estimated.
+
+#### 116. Keep build and test results in the project record (Completed)
+
+So the next step, and tomorrow, know the last result.
+
+- Priority: Medium. Category: App. Depends on: 109.
+- Accepted when: The record shows them..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: the record shows the last build and test result and its date (automated test).
+- Time: estimated 30 m.
+
+### Priority 4: Write and change code safely
+
+#### 82. The models on this PC cannot write a large change in one go (Backlog)
+
+Smaller steps, the right files and error repair are how to find out how far they get.
+
+- Priority: High. Category: Assistant. Depends on: 102, 103.
+- Accepted when: Escape pauses and resumes the fight, with a test..
+- Tested by: The owner's sentence on the real model..
+- Verification: not yet
+- Time: estimated 1 h 00 m.
+- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.
+
+#### 117. Rename and move files, and keep a copy before a big change (Completed)
+
+Missing tools found by the audit.
+
+- Priority: Medium. Category: App. Depends on: nothing.
+- Accepted when: Both work and can be undone..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: rename and move refuse to write over anything and undo (automated tests; real run renamed a file and took it back). The copy before a big change is the task copy.
+- Time: estimated 40 m.
+
+#### 118. Start a new project from nothing as a task (Completed)
+
+A website, app, bot or script, built step by step and checked.
+
+- Priority: High. Category: App. Depends on: 102.
+- Accepted when: An empty folder becomes a working project, proved by its own test..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-30: qwen3-4b turned an empty folder into a dice roller with its own passing check in 190 s. Asked for with the words "new project called ...". Proven on a very small program only.
+- Time: not estimated.
+
+### Priority 5: Unreal Engine development
+
+#### 93. AETHQORIN: build, test and open an Unreal game (Testing)
+
+Ask the app to build your game, run its checks or open it, and get a true result back.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
+- Tested by: npm test, then a real run..
+- Verification: Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.
+- Time: estimated 1 h 00 m, 59 m counted.
+
+#### 94. AETHQORIN: change game settings by asking (Testing)
+
+Round time, rounds to win and health kept in one settings file the app can edit.
+
+- Priority: High. Category: App. Depends on: 88.
+- Accepted when: A number changed from chat shows up in the game..
+- Tested by: npm test, then a real run..
+- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.
+- Time: estimated 30 m, 7 m counted.
+
+#### 104. Editor actions through a separate, permissioned bridge (Backlog)
+
+Separate from the read-only bridge. Blueprints, levels and assets only as far as Unreal scripting really allows.
+
+- Priority: High. Category: App. Depends on: 103.
+- Accepted when: Each action is tried in a real editor before it is claimed..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: estimated 3 h 00 m.
+
+#### 119. Create an Unreal C++ class from chat (Testing)
+
+From a template, added to the game and built.
+
+- Priority: High. Category: App. Depends on: 102.
+- Accepted when: The game compiles with it..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.
+- Time: estimated 45 m, 18 m counted.
+
+#### 120. Read the Unreal log after a build or a run (Completed)
+
+Say what went wrong in words.
+
+- Priority: High. Category: App. Depends on: 113.
+- Accepted when: A real failure is explained from the log..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-31: read your real CatfightUE log and found the GPU crash report of 12 December. Errors and repeats are counted in automated tests.
+- Time: estimated 40 m.
+
+#### 123. Unreal work never takes down the programs you have open (Testing)
+
+A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looked fine.
+
+- Priority: Critical. Category: Bug. Depends on: nothing.
+- Accepted when: A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed..
+- Tested by: Automated tests..
+- Verification: 2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.
+- Time: estimated 30 m, 3 m counted.
+
+#### 124. Open the last built game when a rebuild does not fit (Completed)
+
+"Open my game" builds first. With too little memory it could still open the last built version and say the newest changes are not in it.
+
+- Priority: Medium. Category: App. Depends on: 123.
+- Accepted when: The game opens and you are told it is the last built version..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: 2026-12-31: tried for real with OBS open: it did not rebuild, opened the last built game at the club arena and said which version it was. Loading took about 5 minutes; in play the game took 4.5 GB and spare memory fell to 1.9 GB, where my test closed it.
+- Time: estimated 30 m, 22 m counted.
+
+#### 125. Check changed C++ when a whole game build does not fit (Completed)
+
+With your programs open a rebuild does not fit, so the app could neither check its own code nor finish a task. It compiles only the changed files, one at a time, away from your project.
+
+- Priority: Critical. Category: App. Depends on: 123.
+- Accepted when: A compile error is found with its file and line, the game project is not touched, and nothing is called built that was not..
+- Tested by: Automated tests and a real compile on a copy..
+- Verification: 2026-12-31: tests pass. Real compile on a copy of CatfightUE: two changed files compiled in 56 s; a deliberate mistake was reported with its file and line; your app's own model then fixed it from chat on the processor and said plainly the game was not rebuilt. The real project was not touched. The fix compiled but was untidy: it left the unused line and lost a tab on five lines.
+- Time: estimated 1 h 00 m, 13 m counted.
+
+#### 126. Watch memory while your game is running (Completed)
+
+A game the app opened is closed before Windows runs out of memory, so your open programs cannot be taken down by it.
+
+- Priority: Critical. Category: App. Depends on: 124.
+- Accepted when: The game is closed before memory runs out, only that game, and you are told why..
+- Tested by: Automated tests..
+- Verification: 2026-12-31: automated test with a stand-in: the game is closed at the limit (1.2 GB spare), only the one the app opened, and the next opening says why. The limit itself was not reached again in a real run.
+- Time: estimated 30 m, 1 m counted.
+
+### Priority 6: Work board and dashboard
+
+#### 99. The work board was frozen, cramped and out of date (Testing)
+
+Nothing redrew it, the timer read stopped during work, and the plan limits were old.
+
+- Priority: High. Category: App. Depends on: nothing.
+- Accepted when: It redraws by itself, shows what is being worked on, and reloads only when something changes..
+- Tested by: Opened in the browser pane..
+- Verification: not yet
+- Time: estimated 20 m, under a minute counted.
+
+#### 105. A Development screen in the app, with approvals (Backlog)
+
+Active project, request, step, files, build, tests, errors and what is waiting for you.
+
+- Priority: Medium. Category: App. Depends on: 109.
+- Accepted when: Everything on it comes from saved tasks..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: estimated 2 h 00 m.
+
+#### 121. Your app's own development tasks shown live on this board (Backlog)
+
+Steps, changed files, build and test results from the saved task.
+
+- Priority: High. Category: App. Depends on: 109.
+- Accepted when: The board shows a real task as it runs..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: not yet
+- Time: estimated 1 h 00 m.
+
+### Priority 7: Prove it on CATFIGHT
+
+#### 106. Your app builds one small CATFIGHT feature from start to finish (Blocked)
+
+Request, task, code, build, test, and the game opened to check it.
+
+- Priority: Critical. Category: App. Depends on: 102, 103.
+- Accepted when: The feature is in the game, it builds and its test passes..
+- Tested by: Named when the task starts..
+- Verification: not yet
+- Time: estimated 1 h 30 m, 7 m counted.
+- Notes: Parked 2026-12-31: you asked for the app to work and not to have time added by work on the game. Not counted until you ask for it. One try was made on a copy: the small model could not fit the three files it needed to read.
+
+### Releases and your decisions
+
+#### 83. Update the website version on Nexus Forge (Blocked)
+
+Owner's request, 2026-12-29.
+
+- Priority: Low. Category: Website. Depends on: nothing.
+- Accepted when: nfgcord.com shows what the owner expects..
+- Tested by: Look at the live site..
+- Verification: not yet
+- Time: estimated 30 m.
+- Notes: You said not to worry about nfgcord (2026-12-30). Not counted until you ask for it again.
+
+#### 97. Try making a game and a website on the real model (Ready)
+
+The run with OBS open stopped itself at 1.3 GB of spare memory. The second half now runs on the processor, leaving the graphics card to OBS.
+
+- Priority: High. Category: App. Depends on: nothing.
+- Accepted when: The messages in the second batch give working results on the real model..
+- Tested by: Real-model run of the second batch..
+- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
+- Time: estimated 30 m, 2 m counted.
+
+#### 122. Release 0.1.26 with today's fixes (In Progress)
+
+Built and held on this PC.
+
+- Priority: High. Category: Release. Depends on: nothing.
+- Accepted when: Published only on your go..
+- Tested by: Automated tests, then a run you can watch..
+- Verification: not yet
+- Time: estimated 20 m, 15 m counted.
+- Notes: You said yes on 2026-12-31: release once the checks pass.
+
+### CATFIGHT game built so far
+
+#### 77. Project made buildable: brief saved, missing content added (Completed)
+
+Git history started; template character, input and level packs restored.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: The project compiles and loses nothing..
+- Tested by: Git commits in CatfightUE; compile..
+- Verification: Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29.
+- Time: not estimated.
+
+#### 78. Fighter, camera, opponent, block, dodge and controller code (Completed)
+
+C++ for the first playable round.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: A round can be played with a controller..
+- Tested by: Compiled; the automated match test is task 80..
+- Verification: The compiled fighter code ran in the match test, which passed.
+- Time: not estimated.
+
+#### 79. Nightclub arena and Kat's fighter (Completed)
+
+Editor script makes the Blueprints and the arena.
+
+- Priority: High. Category: Game. Depends on: nothing.
+- Accepted when: The arena opens with both fighters in it..
+- Tested by: Headless editor run..
+- Verification: Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.
+- Time: estimated 1 h 00 m, 10 m counted.
+- Notes: Not yet seen rendered; that is the screenshot task (81).
+
+#### 80. Automated match test (Completed)
+
+Simulated controller input plays a round.
+
+- Priority: High. Category: Game. Depends on: 79.
+- Accepted when: The test passes..
+- Tested by: Headless, no graphics card..
+- Verification: Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.
+- Time: estimated 30 m.
+
+#### 81. Real screenshot from Unreal (Completed)
+
+A picture of the arena as it runs.
+
+- Priority: High. Category: Game. Depends on: 80.
+- Accepted when: Screenshot shown to the owner..
+- Tested by: Graphics-card run..
+- Verification: Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.
+- Time: not estimated, 4 m counted.
+
+#### 84. CATFIGHT: pause the match (Completed)
+
+Start on the Xbox controller, Escape or P on the keyboard.
+
+- Priority: Medium. Category: Game. Depends on: 80.
+- Accepted when: The match freezes and carries on; nothing stays held afterwards..
+- Tested by: Headless match test beside the game, no graphics card..
+- Verification: Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.
+- Time: estimated 20 m, 24 m counted.
+
+#### 85. CATFIGHT: dress the arena (Completed)
+
+Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.
+
+- Priority: High. Category: Game. Depends on: 81.
+- Accepted when: Seen in a real picture from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.
+- Time: estimated 30 m, 16 m counted.
+
+#### 86. CATFIGHT: health bars and round score (Completed)
+
+Faces, health bars, round score, K.O. and a pause screen using your art.
+
+- Priority: High. Category: Game. Depends on: 84.
+- Accepted when: Bars follow health and the score follows knockouts..
+- Tested by: Headless match test, then the game window..
+- Verification: Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.
+- Time: estimated 20 m.
+
+#### 87. CATFIGHT: use your pictures in the game (Completed)
+
+Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.
+
+- Priority: High. Category: Game. Depends on: 81.
+- Accepted when: Seen in a real picture from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.
+- Time: estimated 20 m.
+
+#### 88. CATFIGHT: a ready-fight countdown (Completed)
+
+The rival attacks while the game is still settling in, so a player can start a match already hurt.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Nobody can be hit before FIGHT shows..
+- Tested by: Headless match test, then the game window..
+- Verification: Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.
+- Time: estimated 10 m, 12 m counted.
+
+#### 89. CATFIGHT: title screen, menus and best of 3 (Completed)
+
+Title with your art, round timer, winner screen, rematch, pause menu.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: A whole match can be played and replayed..
+- Tested by: Headless match test, then the game window..
+- Verification: The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built.
+- Time: estimated 15 m.
+
+#### 90. CATFIGHT: fighting-game screen and impact (Completed)
+
+New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture.
+- Time: estimated 10 m.
+
+#### 91. CATFIGHT: music, hit sounds and announcer (Completed)
+
+Made on this PC; no downloads or keys.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Sounds are in the game..
+- Tested by: Headless match test, then the game window..
+- Verification: 20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test.
+- Time: estimated 8 m.
+
+#### 92. CATFIGHT: crowd and lighting (Completed)
+
+Spectators behind the ring, screens clear of the bars.
+
+- Priority: High. Category: Game. Depends on: 86.
+- Accepted when: Seen in real pictures from Unreal..
+- Tested by: Headless match test, then the game window..
+- Verification: 37 spectators behind the ring, seen in real pictures from four sides.
+- Time: estimated 7 m.
+
+### Asked for and built (0.1.23 to 0.1.26)
+
+#### 67. Release 0.1.23: a request for work is not answered with the tool list (Completed)
+
+A reply that ran nothing may not say work was done.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Published as a required update..
+- Tested by: Full local run, both GitHub checks, anonymous download check..
+- Verification: Published 2026-12-29 as a required update. Anonymous download: the app's feed shows v0.1.23; installer size and checksum match.
+- Time: estimated 30 m.
+- Notes: The start-up check failed once on a 2-second limit in the test itself and was re-run.
+
+#### 68. Asked to make a script, bot, extension or mod, it writes the files (Completed)
+
+Recognises make requests and writes code into a new folder.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: A plain request leaves files in the workspace..
+- Tested by: make-requests tests; then the real model..
+- Verification: 2026-12-29, real model on an isolated copy: 'make me a snake game' built a page that answered; the script request wrote rename_png.py.
+- Time: not estimated.
+
+#### 69. It finds files and folders by name (Completed)
+
+Search looked only inside files; 'where is my ...' was answered without looking.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: BP_Kat and the CatfightUE folder are found..
+- Tested by: find-files tests; then the real model..
+- Verification: 2026-12-29 on qwen3-4b, isolated copy: 'where is BP_Kat' found the file in 7 s; 'find the CatfightUE folder' found it in 4 s.
+- Time: not estimated.
+
+#### 70. 'Start working on my game' is answered from the project's folders (Completed)
+
+It promised work and opened nothing.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Lists what is there and asks for one change..
+- Tested by: history-replays tests; then the running service..
+- Verification: 2026-12-29, isolated copy: the owner's sentence listed CatfightUE and catfight-game.
+- Time: not estimated.
+
+#### 71. Asking for a run-down gets the app's own list (Completed)
+
+The model made one up, with a fake phone number.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: The real list is shown..
+- Tested by: history-replays tests; then the running service..
+- Verification: 2026-12-29, isolated copy: the owner's wording gave the built-in list.
+- Time: not estimated.
+
+#### 72. A brief too long to read at once is kept, with a way on (Testing)
+
+A very long paste must not end in a template or be lost.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Saved in the workspace and the reply says how to go through it..
+- Tested by: history-replays test with a stand-in engine; then the real model..
+- Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
+- Time: estimated 15 m.
+
+#### 73. Underscores in names are not turned into italics (Completed)
+
+search_memory showed as searchmemory.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Names show as typed..
+- Tested by: Shared package tests (330 pass)..
+- Verification: Shared package tests: 330 passed.
+- Time: not estimated.
+
+#### 74. A script request writes the script instead of asking what the app should do (Completed)
+
+Found on the real model 2026-12-29: qwen2.5-coder answered 'What should the app do?' and wrote nothing.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: The same sentence leaves a script file..
+- Tested by: Replay on the real model..
+- Verification: Real model: the same sentence wrote python-script/rename_png.py; run on two png files it renamed them 01_ and 02_.
+- Time: estimated 25 m.
+
+#### 75. Try every fix on the owner's real model (Completed)
+
+The sentences from the owner's history, sent to an isolated copy.
+
+- Priority: High. Category: Assistant. Depends on: nothing.
+- Accepted when: Each one does what was asked, or says plainly what it cannot do..
+- Tested by: Isolated service, real engine, throwaway workspace..
+- Verification: Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).
+- Time: estimated 40 m, 34 m counted.
+
+#### 76. Release 0.1.24 to every copy (Completed)
+
+Required update with the make, find and history fixes. Approved by the owner 2026-12-29.
+
+- Priority: High. Category: Assistant. Depends on: 67, 74, 75.
+- Accepted when: Published and downloadable..
+- Tested by: Full local run, both GitHub checks, anonymous download check..
+- Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
+- Time: estimated 55 m, 1 m counted.
+
+#### 95. A scheduled run could run a project's code with nobody watching (Testing)
+
+With machine access on, a scheduled 'run the tests' or 'build <game>' ran.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A scheduled run is refused and says why..
+- Tested by: tests/scheduled-runs-run-no-code.test.ts.
+- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.
+- Time: estimated 15 m, 1 m counted.
+
+#### 96. Everyday questions about game settings were not understood (Testing)
+
+Found in a real-model try: "what can I change in my game settings?" was answered from memory. "What can you do" still said it does not run or test anything.
+
+- Priority: Medium. Category: App. Depends on: 94.
+- Accepted when: Those wordings are answered from the settings file, and the list says what it can do with Unreal games..
+- Tested by: tests/game-settings.test.ts.
+- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.
+- Time: estimated 15 m.
+
+#### 98. Everyday requests should do the job, not give a non-answer (Testing)
+
+Run the kind of things the owner types and fix every answer that dodges.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: The everyday requests are answered with the thing asked or a plain reason..
+- Tested by: A replay test of those requests..
+- Verification: 2026-12-30: 3318 of 3321 API tests passed in the full run, the one failure was fixed and the affected tests pass (47). On branch local/fixes, not released.
+- Time: estimated 1 h 30 m, 11 m counted.
+
+### App look and screens (built, being checked)
 
 #### 1. Audit the application architecture (Testing)
 
@@ -94,28 +729,6 @@ Measure what the interface costs while idle and while busy.
 - Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
-#### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
-
-A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.
-
-- Priority: High. Category: Work Board. Depends on: 2.
-- Accepted when: Clocks tick on the open page; nothing ticks when nothing is being worked on.
-- Tested by: Start and stop on a copy of the board; a look at the live page.
-- Verification: Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.
-- Time: estimated 20 m, 6 m counted.
-
-#### 64. Work Board: show your Claude plan limits for the week and month (Completed)
-
-Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.
-
-- Priority: High. Category: Work Board. Depends on: 63.
-- Accepted when: Shows what the app reports, with when it was read; nothing about the account is committed.
-- Tested by: A look at the live page; a check of what git would commit.
-- Verification: Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.
-- Time: estimated 10 m, under a minute counted.
-
-### Phase 2: Startup experience
-
 #### 7. Redesign the startup screen (Testing)
 
 A power-on screen in the AETHQORIN identity.
@@ -170,8 +783,6 @@ Smooth hand-over without restarting anything.
 - Verification: 2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
-
-### Phase 3: Command center
 
 #### 12. Redesign the main dashboard (Testing)
 
@@ -270,8 +881,6 @@ What is available and working.
 - Tested by: Tests.
 - Verification: Six rows from real readings, "checking" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).
 - Time: estimated 4 m, under a minute counted.
-
-### Phase 4: Global application UI
 
 #### 21. Redesign the sidebar (Testing)
 
@@ -452,28 +1061,6 @@ Machine access, levels and pending approvals made plain.
 - Time: estimated 35 m.
 - Notes: No rule is loosened.
 
-#### 65. One super simple chat box (Testing)
-
-Owner's request: only one chat box section, made super simple.
-
-- Priority: High. Category: Interface. Depends on: nothing.
-- Accepted when: One box to type in; the chat page is one column.
-- Tested by: web typecheck and tests; a picture of it running.
-- Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
-- Time: not estimated.
-
-#### 66. Picture, sound and video previews show in a real browser (Testing)
-
-Previews were blocked by the browser since 0.1.5.
-
-- Priority: . Category: . Depends on: nothing.
-- Accepted when: A made video plays and its pictures load..
-- Tested by: Real browser at 127.0.0.1, fresh build..
-- Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
-- Time: not estimated.
-
-### Phase 5: Design system
-
 #### 38. Unified component styling (Testing)
 
 One style for panels, buttons, inputs, status, dialogs.
@@ -536,8 +1123,6 @@ Consistent on every page.
 - Verification: 2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.
 - Time: estimated 30 m, 6 m counted.
 
-### Phase 6: Performance
-
 #### 44. Optimize animations (Testing)
 
 Pause when hidden; reduce when busy.
@@ -588,8 +1173,6 @@ The screen stays usable while a model works.
 - Verification: 2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.
 - Time: estimated 20 m, 56 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
-
-### Phase 7: Verification
 
 #### 49. Verify: TypeScript checks (Completed)
 
@@ -734,295 +1317,45 @@ Record verified results verified on the finished overhaul.
 - Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
 - Time: estimated 10 m.
 
-### Phase 8: Make and find anything you ask (0.1.23 and 0.1.24)
+#### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
 
-#### 67. Release 0.1.23: a request for work is not answered with the tool list (Completed)
+A stopwatch on the task being worked on, an estimate and countdown for each, the total working time left, filters and search.
 
-A reply that ran nothing may not say work was done.
+- Priority: High. Category: Work Board. Depends on: 2.
+- Accepted when: Clocks tick on the open page; nothing ticks when nothing is being worked on.
+- Tested by: Start and stop on a copy of the board; a look at the live page.
+- Verification: Seen on the live page: stopwatch and both countdowns ticking, filters working; start, stop and totals tested on a copy of the board.
+- Time: estimated 20 m, 6 m counted.
 
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Published as a required update..
-- Tested by: Full local run, both GitHub checks, anonymous download check..
-- Verification: Published 2026-12-29 as a required update. Anonymous download: the app's feed shows v0.1.23; installer size and checksum match.
-- Time: estimated 30 m.
-- Notes: The start-up check failed once on a 2-second limit in the test itself and was re-run.
+#### 64. Work Board: show your Claude plan limits for the week and month (Completed)
 
-#### 68. Asked to make a script, bot, extension or mod, it writes the files (Completed)
+Weekly limits and the monthly usage-credit cap on the live page, kept out of the repository.
 
-Recognises make requests and writes code into a new folder.
+- Priority: High. Category: Work Board. Depends on: 63.
+- Accepted when: Shows what the app reports, with when it was read; nothing about the account is committed.
+- Tested by: A look at the live page; a check of what git would commit.
+- Verification: Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.
+- Time: estimated 10 m, under a minute counted.
 
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: A plain request leaves files in the workspace..
-- Tested by: make-requests tests; then the real model..
-- Verification: 2026-12-29, real model on an isolated copy: 'make me a snake game' built a page that answered; the script request wrote rename_png.py.
-- Time: not estimated.
+#### 65. One super simple chat box (Testing)
 
-#### 69. It finds files and folders by name (Completed)
+Owner's request: only one chat box section, made super simple.
 
-Search looked only inside files; 'where is my ...' was answered without looking.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: BP_Kat and the CatfightUE folder are found..
-- Tested by: find-files tests; then the real model..
-- Verification: 2026-12-29 on qwen3-4b, isolated copy: 'where is BP_Kat' found the file in 7 s; 'find the CatfightUE folder' found it in 4 s.
-- Time: not estimated.
-
-#### 70. 'Start working on my game' is answered from the project's folders (Completed)
-
-It promised work and opened nothing.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Lists what is there and asks for one change..
-- Tested by: history-replays tests; then the running service..
-- Verification: 2026-12-29, isolated copy: the owner's sentence listed CatfightUE and catfight-game.
-- Time: not estimated.
-
-#### 71. Asking for a run-down gets the app's own list (Completed)
-
-The model made one up, with a fake phone number.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: The real list is shown..
-- Tested by: history-replays tests; then the running service..
-- Verification: 2026-12-29, isolated copy: the owner's wording gave the built-in list.
-- Time: not estimated.
-
-#### 72. A brief too long to read at once is kept, with a way on (Testing)
-
-A very long paste must not end in a template or be lost.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Saved in the workspace and the reply says how to go through it..
-- Tested by: history-replays test with a stand-in engine; then the real model..
-- Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
-- Time: not estimated.
-
-#### 73. Underscores in names are not turned into italics (Completed)
-
-search_memory showed as searchmemory.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Names show as typed..
-- Tested by: Shared package tests (330 pass)..
-- Verification: Shared package tests: 330 passed.
-- Time: not estimated.
-
-#### 74. A script request writes the script instead of asking what the app should do (Completed)
-
-Found on the real model 2026-12-29: qwen2.5-coder answered 'What should the app do?' and wrote nothing.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: The same sentence leaves a script file..
-- Tested by: Replay on the real model..
-- Verification: Real model: the same sentence wrote python-script/rename_png.py; run on two png files it renamed them 01_ and 02_.
-- Time: estimated 25 m.
-
-#### 75. Try every fix on the owner's real model (Completed)
-
-The sentences from the owner's history, sent to an isolated copy.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Each one does what was asked, or says plainly what it cannot do..
-- Tested by: Isolated service, real engine, throwaway workspace..
-- Verification: Real model, 2026-12-29. Worked: finding files, run-down, start-on-my-project, script, snake game. Did NOT work: the pause in CATFIGHT - neither the 7B nor qwen3-8b could write it; the app now says nothing changed, or shows the exact lines. The test ran while OBS was open (opened after it began).
-- Time: estimated 40 m, 34 m counted.
-
-#### 76. Release 0.1.24 to every copy (Completed)
-
-Required update with the make, find and history fixes. Approved by the owner 2026-12-29.
-
-- Priority: High. Category: Assistant. Depends on: 67, 74, 75.
-- Accepted when: Published and downloadable..
-- Tested by: Full local run, both GitHub checks, anonymous download check..
-- Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
-- Time: estimated 55 m, 1 m counted.
-
-#### 82. The local model cannot write a multi-part game change (the CATFIGHT pause) (Backlog)
-
-On this card the model reads about 13,000 words-worth at once and runs out while rewriting a game file.
-
-- Priority: High. Category: Assistant. Depends on: nothing.
-- Accepted when: Escape pauses and resumes the fight, with a test..
-- Tested by: The owner's sentence on the real model..
-- Verification: not yet
-- Time: not estimated.
-- Notes: The app is honest about it in 0.1.24; it does not fix it.
-
-### Phase 9: CATFIGHT in Unreal (CatfightUE)
-
-#### 77. Project made buildable: brief saved, missing content added (Completed)
-
-Git history started; template character, input and level packs restored.
-
-- Priority: High. Category: Game. Depends on: nothing.
-- Accepted when: The project compiles and loses nothing..
-- Tested by: Git commits in CatfightUE; compile..
-- Verification: Commits 28dd41a and 0553cd5 in CatfightUE; the editor target compiled with exit 0 on 2026-12-29.
-- Time: not estimated.
-
-#### 78. Fighter, camera, opponent, block, dodge and controller code (Completed)
-
-C++ for the first playable round.
-
-- Priority: High. Category: Game. Depends on: nothing.
-- Accepted when: A round can be played with a controller..
-- Tested by: Compiled; the automated match test is task 80..
-- Verification: The compiled fighter code ran in the match test, which passed.
-- Time: not estimated.
-
-#### 79. Nightclub arena and Kat's fighter (Completed)
-
-Editor script makes the Blueprints and the arena.
-
-- Priority: High. Category: Game. Depends on: nothing.
-- Accepted when: The arena opens with both fighters in it..
-- Tested by: Headless editor run..
-- Verification: Headless editor build ended OK: 217 actors, 14 lights, both start positions, the three Catfight classes set on the level. Both fighters spawn with bodies in the match test.
-- Time: estimated 1 h 00 m, 10 m counted.
-- Notes: Not yet seen rendered; that is the screenshot task (81).
-
-#### 80. Automated match test (Completed)
-
-Simulated controller input plays a round.
-
-- Priority: High. Category: Game. Depends on: 79.
-- Accepted when: The test passes..
-- Tested by: Headless, no graphics card..
-- Verification: Catfight.Arena.PlayableRound passed headless: stick move, light and heavy hits, block, dodge, jump, rival lands a hit, walls hold, knockout starts a new round. Controller input was simulated, not a real pad.
-- Time: estimated 30 m.
-
-#### 81. Real screenshot from Unreal (Completed)
-
-A picture of the arena as it runs.
-
-- Priority: High. Category: Game. Depends on: 80.
-- Accepted when: Screenshot shown to the owner..
-- Tested by: Graphics-card run..
-- Verification: Shots.Arena passed on the graphics card on 2026-12-30. Two 1920x1080 pictures shown to the owner: fighters face to face, and mid-punch.
-- Time: not estimated, 4 m counted.
-
-#### 84. CATFIGHT: pause the match (Completed)
-
-Start on the Xbox controller, Escape or P on the keyboard.
-
-- Priority: Medium. Category: Game. Depends on: 80.
-- Accepted when: The match freezes and carries on; nothing stays held afterwards..
-- Tested by: Headless match test beside the game, no graphics card..
-- Verification: Built and Catfight.Arena.PlayableRound passed headless on 2026-12-30: Start, P and Escape pause and carry on, the block drops, nothing moves and the clock stops while paused. Input was simulated, not a real pad.
-- Time: estimated 20 m, 24 m counted.
-
-#### 85. CATFIGHT: dress the arena (Completed)
-
-Built where you can watch it in the Unreal Editor: dance floor, cat emblem, walls, stage, bar, lounges, lights.
-
-- Priority: High. Category: Game. Depends on: 81.
-- Accepted when: Seen in a real picture from Unreal..
-- Tested by: Headless match test, then the game window..
-- Verification: Built while the owner could watch in the Unreal Editor (11 of 11 steps, 567 actors, 14 lights). Catfight.Arena.PlayableRound and Shots.Arena passed on 2026-12-30; four 1280x720 pictures from all sides shown to the owner. CatfightUE commit made.
-- Time: estimated 30 m, 16 m counted.
-
-#### 86. CATFIGHT: health bars and round score (Completed)
-
-Faces, health bars, round score, K.O. and a pause screen using your art.
-
-- Priority: High. Category: Game. Depends on: 84.
-- Accepted when: Bars follow health and the score follows knockouts..
-- Tested by: Headless match test, then the game window..
-- Verification: Faces, bars, score and pause screen seen in real pictures on 2026-12-30; the headless match test passed with the fight screen up. The K.O. call has not been seen in a picture, and the score has not been watched change on screen.
-- Time: estimated 20 m.
-
-#### 87. CATFIGHT: use your pictures in the game (Completed)
-
-Your three CATFIGHT pictures on wall screens, the fight screen and the pause screen.
-
-- Priority: High. Category: Game. Depends on: 81.
-- Accepted when: Seen in a real picture from Unreal..
-- Tested by: Headless match test, then the game window..
-- Verification: The owner's three pictures show on the wall screens, both bar faces and the pause screen in real pictures taken 2026-12-30.
-- Time: estimated 20 m.
-
-#### 88. CATFIGHT: a ready-fight countdown (Completed)
-
-The rival attacks while the game is still settling in, so a player can start a match already hurt.
-
-- Priority: High. Category: Game. Depends on: 86.
-- Accepted when: Nobody can be hit before FIGHT shows..
-- Tested by: Headless match test, then the game window..
-- Verification: Catfight.Arena.PlayableRound passed headless on 2026-12-30: nobody can be hit on the title screen or before FIGHT. ROUND 1 and FIGHT! seen in real pictures.
-- Time: estimated 10 m, 12 m counted.
-
-#### 89. CATFIGHT: title screen, menus and best of 3 (Completed)
-
-Title with your art, round timer, winner screen, rematch, pause menu.
-
-- Priority: High. Category: Game. Depends on: 86.
-- Accepted when: A whole match can be played and replayed..
-- Tested by: Headless match test, then the game window..
-- Verification: The same check played title, a K.O. round, a round won on time, the winner screen and a rematch, and moved the pause menu with the pad. Title, pause and winner screens seen in real pictures. The title menu covered the logo; a fix is edited, not yet built.
+- Priority: High. Category: Interface. Depends on: nothing.
+- Accepted when: One box to type in; the chat page is one column.
+- Tested by: web typecheck and tests; a picture of it running.
+- Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
 - Time: estimated 15 m.
 
-#### 90. CATFIGHT: fighting-game screen and impact (Completed)
+#### 66. Picture, sound and video previews show in a real browser (Testing)
 
-New health bars, combo counter, hit freeze, camera shake, K.O. slow motion.
+Previews were blocked by the browser since 0.1.5.
 
-- Priority: High. Category: Game. Depends on: 86.
-- Accepted when: Seen in real pictures from Unreal..
-- Tested by: Headless match test, then the game window..
-- Verification: New bars, clock, round markers, K.O. with draining trail seen in real pictures. Combo counter, hit freeze, shake and slow motion are in the build but have not been seen in a picture.
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: A made video plays and its pictures load..
+- Tested by: Real browser at 127.0.0.1, fresh build..
+- Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
 - Time: estimated 10 m.
-
-#### 91. CATFIGHT: music, hit sounds and announcer (Completed)
-
-Made on this PC; no downloads or keys.
-
-- Priority: High. Category: Game. Depends on: 86.
-- Accepted when: Sounds are in the game..
-- Tested by: Headless match test, then the game window..
-- Verification: 20 sounds made on this PC, imported and wired; no audio errors in the game log. Nobody has listened to them yet: the owner's ears are the test.
-- Time: estimated 8 m.
-
-#### 92. CATFIGHT: crowd and lighting (Completed)
-
-Spectators behind the ring, screens clear of the bars.
-
-- Priority: High. Category: Game. Depends on: 86.
-- Accepted when: Seen in real pictures from Unreal..
-- Tested by: Headless match test, then the game window..
-- Verification: 37 spectators behind the ring, seen in real pictures from four sides.
-- Time: estimated 7 m.
-
-#### 93. AETHQORIN: build, test and open an Unreal game (In Progress)
-
-Ask the app to build your game, run its checks or open it, and get a true result back.
-
-- Priority: High. Category: App. Depends on: 88.
-- Accepted when: Each works from chat on CatfightUE without touching the installed app until a release you approve..
-- Tested by: npm test, then a real run..
-- Verification: Built on branch feature/unreal-build-test; npm test 3308 passed, 0 failed (2026-12-30), with Unreal stood in for. Not yet run against the real CatfightUE: waiting for the game window to close.
-- Time: estimated 1 h 00 m, 15 m counted.
-
-#### 94. AETHQORIN: change game settings by asking (Backlog)
-
-Round time, rounds to win and health kept in one settings file the app can edit.
-
-- Priority: High. Category: App. Depends on: 88.
-- Accepted when: A number changed from chat shows up in the game..
-- Tested by: npm test, then a real run..
-- Verification: not yet
-- Time: estimated 30 m.
-
-### Phase 10: Nexus Forge website (nfgcord.com)
-
-#### 83. Update the website version on Nexus Forge (Backlog)
-
-Owner's request, 2026-12-29.
-
-- Priority: Low. Category: Website. Depends on: nothing.
-- Accepted when: nfgcord.com shows what the owner expects..
-- Tested by: Look at the live site..
-- Verification: not yet
-- Time: not estimated.
-- Notes: Set aside by the owner 2026-12-29: "dont worry about nfgcord".
 
 ## Earlier work on this board
 

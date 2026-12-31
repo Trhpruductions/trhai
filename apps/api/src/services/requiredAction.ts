@@ -91,7 +91,7 @@ export function actionAskedFor(question: string): ActionFamily | null {
 }
 
 /** The tools that could write over something the request did not name, or run anything at all. */
-const generalWriters = new Set(["write_file", "edit_file", "build_app", "change_app", "plan_app", "run_command", "write_document", "update_document", "delete_document"]);
+const generalWriters = new Set(["write_file", "edit_file", "move_file", "build_app", "change_app", "plan_app", "run_command", "write_document", "update_document", "delete_document"]);
 
 /** Whether the turn has acted on the request: one of the family ran, well or not. */
 export function actedOn(family: ActionFamily, toolsUsed: ReadonlyArray<{ name: string }>): boolean {

@@ -445,6 +445,49 @@ export function writeFileAt(absolutePath: string, content: string): WriteResult 
   }
 }
 
+/**
+ * Rename or move a file or folder, by already-resolved absolute paths. Nothing is written over:
+ * whatever is at the destination stays, and the move does not happen.
+ */
+export function moveFileAt(from: string, to: string): { ok: true } | { ok: false; reason: string } {
+  if (!existsSync(from)) return { ok: false, reason: `There is nothing at ${from}.` };
+  if (path.resolve(from) === path.resolve(to)) return { ok: false, reason: "It is already there under that name." };
+  // Renaming only the capitals of a name is the same file to Windows.
+  if (existsSync(to) && path.resolve(from).toLowerCase() !== path.resolve(to).toLowerCase()) {
+    return { ok: false, reason: `There is already something at ${to}, and it is not written over.` };
+  }
+  try {
+    const folder = statSync(from).isDirectory();
+    if (folder && path.resolve(to).toLowerCase().startsWith(`${path.resolve(from).toLowerCase()}${path.sep}`)) {
+      return { ok: false, reason: "A folder cannot be moved inside itself." };
+    }
+    const hash = folder ? "folder" : textHash(readFileSync(from, "utf8"));
+    mkdirSync(path.dirname(to), { recursive: true });
+    renameSync(from, to);
+    recordChange({ kind: "move", path: to, from, beforeHash: hash, afterHash: hash, beforeText: null, afterText: "" });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** A move goes back the way it came, if both ends are still as the move left them. */
+function undoMove(record: ChangeRecord, relative: string, target: string): WorkspaceUndoResult {
+  const from = typeof record.from === "string" ? resolveInWorkspace(record.from) : null;
+  if (!from || !existsSync(target)) return { ok: false, status: 409, reason: `"${relative}" is missing, or where it was is outside the workspace. Nothing was undone.` };
+  if (existsSync(from) && from.toLowerCase() !== target.toLowerCase()) {
+    return { ok: false, status: 409, reason: `Something else is now where "${relative}" was. Nothing was undone.` };
+  }
+  try {
+    mkdirSync(path.dirname(from), { recursive: true });
+    renameSync(target, from);
+    removeChangeRecord(record.id);
+    return { ok: true, path: path.relative(path.resolve(workspaceRoot()), from).split(path.sep).join("/"), action: "restored" };
+  } catch {
+    return { ok: false, status: 500, reason: `Could not move "${relative}" back.` };
+  }
+}
+
 export type WorkspaceUndoCandidate = { id: string; path: string; created: boolean };
 export type WorkspaceUndoResult =
   | { ok: true; path: string; action: "deleted" | "restored" }
@@ -487,6 +530,7 @@ export function undoWorkspaceChange(id: unknown): WorkspaceUndoResult {
   const relative = relativePathForChange(record);
   if (!relative) return { ok: false, status: 404, reason: "That change is outside this workspace." };
   const target = resolveInWorkspace(relative);
+  if (record.kind === "move" && target) return undoMove(record, relative, target);
   if (!target || !existsSync(target)) {
     return { ok: false, status: 409, reason: `"${relative}" is missing or no longer inside the workspace. Nothing was undone.` };
   }
