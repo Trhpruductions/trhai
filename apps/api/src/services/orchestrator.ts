@@ -48,7 +48,7 @@ import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
-import { changeWholeFiles } from "./wholeFileChange.js";
+import { changeWholeFiles, earlierTry } from "./wholeFileChange.js";
 import { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
@@ -1202,10 +1202,11 @@ function devChange(input: OrchestratorInput): DevChange {
     // A small model writing a whole file back runs out of room, so with the failing lines in hand it
     // is told to change only those. Said in the notes: in the request, the word "edit" was read as an
     // order about this PC, the tools for that were offered too, and the request no longer fitted.
+    const afresh = step.problem?.startsWith(earlierTry) ?? false;
     const notes = step.problem
-      ? `${step.problem}\n\nUse edit_file to replace only the lines that are wrong. Never write out a whole file that is already there.`
+      ? `${step.problem}\n\nUse edit_file to ${afresh ? "change a file that is already there" : "replace only the lines that are wrong"}. Never write out a whole file that is already there.`
       : undefined;
-    const request = step.repair
+    const request = step.repair && !afresh
       ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
         + "Fix the code so they pass. Do not change the tests."
       : task.fresh
@@ -1214,7 +1215,7 @@ function devChange(input: OrchestratorInput): DevChange {
           + "small check file that exits with an error when the project does not work."
         : `Change the ${task.project} project: ${task.goal}. `
           + "Read the files you need, then write the change into the project's own files."
-          + (step.problem ? " Do not change the tests. This is what fails now." : "");
+          + (step.problem && !afresh ? " Do not change the tests. This is what fails now." : "");
     // A small project is changed by its whole files first: see wholeFileChange.ts.
     const whole = task.fresh ? null : await wholeChange(input, task.project, task.goal, step.problem);
     if (whole) {

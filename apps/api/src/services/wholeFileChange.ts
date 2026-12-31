@@ -203,6 +203,13 @@ const forEditing = (file: ProjectFile, goal: string): string =>
 /** The lines the model may name are those of what it was shown. */
 const shownTo = (files: ProjectFile[], goal: string): ProjectFile[] => files.map((file) => ({ path: file.path, text: forEditing(file, goal) }));
 
+/** How the problem begins when a failed try has been taken out and the change is to be made again. */
+export const earlierTry = "An earlier try at this was taken out again";
+
+/** What is wrong, as it is put to the model. */
+const failing = (problem?: string): string[] => !problem ? []
+  : problem.startsWith(earlierTry) ? ["", problem] : ["", "This is what fails now. Fix it, and leave the tests as they are:", problem];
+
 /**
  * The files first and the request after them: asked the other way round, the model wrote the first
  * file out again from its top.
@@ -214,7 +221,7 @@ export function askForEdits(project: string, goal: string, files: ProjectFile[],
     ...(others.length ? ["", `The project also has, not shown: ${others.join(", ")}.`] : []),
     "",
     `The request, in the owner's words: ${goal}`,
-    ...(problem ? ["", "This is what fails now. Fix it, and leave the tests as they are:", problem] : []),
+    ...failing(problem),
     "",
     "Reply with a list of changes. Each one has:",
     '- "what": what it adds or changes, and where on the page or in the file it belongs',
@@ -233,7 +240,7 @@ function ask(project: string, goal: string, files: ProjectFile[], problem?: stri
     `You are changing the code of a small project called ${project}.`,
     "",
     `The request, in the owner's words: ${goal}`,
-    ...(problem ? ["", "This is what fails now. Fix it, and leave the tests as they are:", problem] : []),
+    ...failing(problem),
     "",
     "Reply with every file you change, each written out complete from its first line to its last, in exactly this form:",
     "",

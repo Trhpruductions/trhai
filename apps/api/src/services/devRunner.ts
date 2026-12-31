@@ -18,7 +18,8 @@ import {
 import { detectProject } from "./projectDetect.js";
 import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
-import { noteChangesOf, putBackUnfinished, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
+import { noteChangesOf, putBackForRetry, putBackUnfinished, rememberForRetry, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
+import { earlierTry } from "./wholeFileChange.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -180,11 +181,23 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
     // on. What they seldom see is a page and its script falling out of step.
     const tested = detectTestCommand(folder).ok;
     const problems = () => pageProblems(folder).filter((problem) => !tested || !problem.key.startsWith("parse:"));
+    // Another go at a change that failed its check starts from before it, not on top of it.
+    putBackForRetry(task.id, step.id, folder);
     const before = new Set(problems().map((problem) => problem.key));
     const was = new Map(indexProject(folder).map((file) => [file.relative, readFileSync(path.join(folder, file.relative))]));
     const outcome = await change(task, step);
     if (!outcome.ok) return outcome;
     const files = new Set(outcome.files ?? []);
+    const inProject = (file: string) => file.slice(task.project.length + 1);
+    const contents = (file: string): Buffer | null => existsSync(path.join(folder, inProject(file))) ? readFileSync(path.join(folder, inProject(file))) : null;
+    /** Puts the project back as it was before this step. */
+    const restore = () => {
+      for (const [relative, content] of was) {
+        const file = path.join(folder, relative);
+        if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
+      }
+      for (const file of files) if (!was.has(inProject(file))) rmSync(path.join(folder, inProject(file)), { force: true });
+    };
     const broken = () => problems().filter((problem) => !before.has(problem.key)).map((problem) => `- ${problem.text}`);
     // What reading the files finds first; only files that read are worth opening.
     const examine = async () => {
@@ -197,29 +210,41 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
     };
     let seen = await examine();
     for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length > 0; attempt += 1) {
-      const again = await change(task, { ...step, problem: [...seen.wrong, ...seen.doubts].join("\n"), repair: true });
+      // Each try is made on the files as they were: built on the last one, a small model writes its
+      // button and script in a second time beside the first.
+      const tried = [...files].map((file) => [file, contents(file)] as const);
+      restore();
+      const again = await change(task, {
+        ...step, repair: true,
+        problem: `${earlierTry}, so the files are as they were before it. Make the whole change, without these faults:\n${[...seen.wrong, ...seen.doubts].join("\n")}`
+      });
+      const made = (again.files ?? []).some((file) => !(contents(file)?.equals(was.get(inProject(file)) ?? Buffer.alloc(0)) ?? false));
+      if (!again.ok || !made) {
+        // Nothing came of it: the last try is what there is to report on.
+        restore();
+        for (const [file, content] of tried) if (content) writeFileSync(path.join(folder, inProject(file)), content);
+        break;
+      }
+      // The very same change again: a third try would get it a third time.
+      const repeated = (again.files ?? []).every((file) => files.has(file))
+        && tried.every(([file, content]) => content === null ? contents(file) === null : contents(file)?.equals(content) === true);
+      files.clear();
       for (const file of again.files ?? []) files.add(file);
+      if (repeated) break;
       seen = await examine();
-      if (!again.ok) break;
     }
     const { wrong } = seen;
     const changed = `Changed: ${[...files].join(", ")}`;
     if (wrong.length === 0 && seen.doubts.length === 0) return { ...outcome, files: [...files], result: seen.note ? `${changed}\n${seen.note}` : changed };
     if (wrong.length === 0) {
+      rememberForRetry(task.id, step.id, folder, was, [...files].map(inProject));
       return {
         ok: false,
         files: [...files],
-        result: `${changed}\nI opened the page and something looks wrong:\n${seen.doubts.join("\n")}\nSo I am not calling this done. The change is still there: say "continue" for another go, or "undo the task" to take it out.`
+        result: `${changed}\nI opened the page and something looks wrong:\n${seen.doubts.join("\n")}\nSo I am not calling this done. The change is still there: say "continue" for another go from how it was before, or "undo the task" to take it out.`
       };
     }
-    for (const [relative, content] of was) {
-      const file = path.join(folder, relative);
-      if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
-    }
-    for (const file of files) {
-      const relative = file.slice(task.project.length + 1);
-      if (!was.has(relative)) rmSync(path.join(folder, relative), { force: true });
-    }
+    restore();
     return {
       ok: false,
       files: [],

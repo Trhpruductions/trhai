@@ -31,6 +31,8 @@ export type Seen = {
   controls: string[];
   /** It asked for something on the internet, which it was not given. */
   offline: boolean;
+  /** A new button that, pressed, takes most of the page away and puts nothing in its place. */
+  blanked?: string;
   /** What adding items to it and reloading showed about a number it counts. */
   counting?: Counting;
 };
@@ -320,18 +322,29 @@ const readPage = `(() => {
 const tryNew = (wanted: string[]): string => `(async () => {
   const left = ${JSON.stringify(wanted)};
   const mark = (element) => [element.tagName.toLowerCase(), element.id, element.getAttribute("name") ?? "", element.getAttribute("placeholder") ?? "", element.tagName === "BUTTON" ? element.innerText.trim().slice(0, 40) : ""].join("|");
+  const shown = () => [...document.body.querySelectorAll("*")].filter((element) => element.getClientRects().length > 0).length;
+  const text = () => (document.body.innerText ?? "").split("\\n").map((line) => line.trim()).filter(Boolean);
+  let blanked = "";
   for (const element of [...document.querySelectorAll("input, select, textarea, button")]) {
     const at = left.indexOf(mark(element));
     if (at < 0 || !element.isConnected) continue;
     left.splice(at, 1);
-    if (element.tagName === "BUTTON" || /^(button|submit|checkbox|radio)$/.test(element.type)) element.click();
-    else {
+    if (element.tagName === "BUTTON" || /^(button|submit|checkbox|radio)$/.test(element.type)) {
+      const label = (element.innerText || element.value || "").trim().slice(0, 40);
+      const parts = shown(), lines = new Set(text());
+      element.click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      // Hiding is what some buttons are for, and a game draws on a canvas.
+      if (!blanked && element.tagName === "BUTTON" && !/hide|close|collapse|minimi|clear|reset|delete|remove|start|play|menu/i.test(label)
+        && parts >= 10 && shown() <= parts * 0.4 && text().every((line) => lines.has(line)) && !document.querySelector("canvas, video, dialog[open]")) blanked = label || "a new button";
+    } else {
       if (element.tagName !== "SELECT") element.value = element.type === "number" ? "1" : "a";
       element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+  return blanked;
 })()`;
 
 type Reading = Pick<Seen, "lines" | "lists" | "ticked" | "controls">;
@@ -418,6 +431,7 @@ async function openTab(browser: Browser, url: string, ownOnly = false) {
 async function look(browser: Browser, url: string, known: string[] | null): Promise<Seen> {
   const tab = await openTab(browser, url);
   const first = await tab.read();
+  let blanked = "";
   if (known) {
     const before = [...known];
     const fresh = first.controls.filter((control) => {
@@ -426,10 +440,10 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
       before.splice(at, 1);
       return false;
     });
-    if (fresh.length > 0) await tab.act(tryNew(fresh));
+    if (fresh.length > 0) blanked = String(await tab.act(tryNew(fresh)) ?? "");
   }
   await tab.close();
-  return { ...first, errors: tab.errors, offline: tab.offline() };
+  return { ...first, errors: tab.errors, offline: tab.offline(), ...(blanked ? { blanked } : {}) };
 }
 
 /** Fills the page's own form for adding something, and sends it. False when it has none. */
@@ -607,6 +621,7 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   const rows = Math.max(0, ...after.lists);
   const counted = after.counting;
   const doubts = counted && "wrong" in counted ? [counted.wrong] : fresh.filter((line) => wrongCount(line, after)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${rows} ${rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`);
+  if (after.blanked) doubts.unshift(`Pressing "${after.blanked}" takes most of the page away and shows nothing in its place. A button must not be put among the ones that switch what is shown, unless it shows something.`);
   const same = before !== null && fresh.length === 0 && before.lines.length === after.lines.length && before.controls.join() === after.controls.join();
   const note = `${openedWords}: it loads with no new errors.`
     + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "")

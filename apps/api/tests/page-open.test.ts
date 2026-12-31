@@ -10,6 +10,7 @@ const { workspaceRoot } = await import("../src/services/workspace.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
 const { armCommandsFor, disarmCommands } = await import("../src/services/commandRunner.js");
 const { fakeEngine } = await import("./helpers/fakeEngine.js");
+const { putBackForRetry, rememberForRetry } = await import("../src/services/taskSnapshot.js");
 
 const none = !pageBrowser() && "no Edge or Chrome on this PC";
 
@@ -218,4 +219,47 @@ test("a count with no way to add an item is said to be unchecked, and a database
   assert.equal(keepsDataElsewhere(project("uses-db", { "package.json": JSON.stringify({ dependencies: { mysql2: "^3.0.0" } }) })), true);
   assert.equal(keepsDataElsewhere(project("calls-out", { "server.js": `await fetch("https://api.example.com/items", { method: "POST" });` })), true);
   assert.equal(keepsDataElsewhere(project("own-files", { "server.js": 'const base = "http://" + request.headers.host; fetch("http://localhost:4400/api");' })), false);
+});
+
+// Seen in the installed app: retries built on the failed try, and the model wrote its button in three times.
+test("each new try starts from the page as it was, and so does one asked for with continue", { skip: none, timeout: 180_000 }, async () => {
+  const onDisk: string[] = [];
+  const { done, ask, close, prompts } = await job("tally-again-app", () => {
+    onDisk.push(readFileSync(path.join(workspaceRoot(), "tally-again-app/public/index.html"), "utf8"));
+    return early;
+  });
+  try {
+    assert.match(done.assistantMessage, /not calling this done[\s\S]*from how it was before/);
+    assert.ok(prompts.some((prompt) => /An earlier try at this was taken out again/.test(prompt)), "the next try is told why");
+    const before = onDisk.length;
+    assert.ok(before >= 3, `three tries, saw ${before}`);
+    await ask("continue");
+    assert.ok(onDisk.length > before, "continue tries again");
+    assert.ok(onDisk.every((text) => text === page("", "")), "every try found the page as it was");
+    assert.match(readFileSync(path.join(workspaceRoot(), "tally-again-app/public/index.html"), "utf8"), /querySelectorAll/);
+  } finally {
+    await close();
+  }
+});
+
+test("a failed try is not taken out from under an edit made by hand", () => {
+  const folder = project("by-hand-app", { "index.html": "tried" });
+  const file = path.join(folder, "index.html");
+  rememberForRetry("by-hand", 1, folder, new Map([["index.html", Buffer.from("before")]]), ["index.html"]);
+  writeFileSync(file, "mine now");
+  assert.deepEqual(putBackForRetry("by-hand", 1, folder), []);
+  assert.equal(readFileSync(file, "utf8"), "mine now");
+  rememberForRetry("by-hand", 2, folder, new Map([["index.html", Buffer.from("before")]]), ["index.html"]);
+  assert.deepEqual(putBackForRetry("by-hand", 2, folder), ["index.html"]);
+  assert.equal(readFileSync(file, "utf8"), "before");
+});
+
+test("a new button that takes the page away is found; one that shows something else is not", { skip: none, timeout: 120_000 }, async () => {
+  const tabs = (button: string, rest: string) => `<!doctype html><title>Tabs</title><h1>List</h1><nav><button type="button">Todos</button>${button}</nav>
+<section id="a"><form><label>title</label><input><label>about</label><textarea></textarea><button type="button">Add</button></form><ul><li>One</li><li>Two</li><li>Three</li></ul></section>${rest}`;
+  const was = project("blank-was", { "index.html": tabs("", "") });
+  const broken = project("blank-broken", { "index.html": tabs(`<button type="button" id="go">Count</button>`, `<script>document.getElementById("go").onclick = () => { document.getElementById("a").hidden = true; };</script>`) });
+  assert.match((await checkPage(was, broken, { mayRun: false })).doubts.join(), /Pressing "Count" takes most of the page away/);
+  const view = project("blank-view", { "index.html": tabs(`<button type="button" id="go">Stats</button>`, `<section id="b" hidden><p>3 things to do</p></section><script>document.getElementById("go").onclick = () => { document.getElementById("a").hidden = true; document.getElementById("b").hidden = false; };</script>`) });
+  assert.deepEqual((await checkPage(was, view, { mayRun: false })).doubts, []);
 });

@@ -96,6 +96,36 @@ function prune(now: number): void {
  * Keeps the project as it is, once for a task: the first copy, from before it touched anything, is
  * the one to go back to. Throws when it cannot, and then nothing is to be changed.
  */
+const retryNote = (id: string, stepId: number): string => path.join(snapshotFolder(id), `retry-${stepId}.json`);
+const hashOrNone = (file: string): string | null => existsSync(file) ? createHash("sha256").update(readFileSync(file)).digest("hex") : null;
+
+/** A step left a change that failed its check: remembers what was there before it, for another go. */
+export function rememberForRetry(id: string, stepId: number, folder: string, was: Map<string, Buffer>, changed: string[]): void {
+  const files = changed.map((relative) => ({
+    relative, before: was.get(relative)?.toString("base64") ?? null, left: hashOrNone(path.join(folder, relative))
+  }));
+  mkdirSync(snapshotFolder(id), { recursive: true });
+  writeFileSync(retryNote(id, stepId), JSON.stringify(files), "utf8");
+}
+
+/**
+ * Takes a failed try back out before the next one, so it is not built on. Only where nothing has
+ * touched the files since: an edit made by hand is kept, and the try with it.
+ */
+export function putBackForRetry(id: string, stepId: number, folder: string): string[] {
+  const note = retryNote(id, stepId);
+  if (!existsSync(note)) return [];
+  const files = JSON.parse(readFileSync(note, "utf8")) as { relative: string; before: string | null; left: string | null }[];
+  rmSync(note, { force: true });
+  if (files.some((file) => hashOrNone(path.join(folder, file.relative)) !== file.left)) return [];
+  for (const file of files) {
+    const target = path.join(folder, file.relative);
+    if (file.before === null) rmSync(target, { force: true });
+    else writeFileSync(target, Buffer.from(file.before, "base64"));
+  }
+  return files.map((file) => file.relative);
+}
+
 export function takeSnapshot(id: string, project: string, folder: string): void {
   if (readManifest(id)) return;
   const files: Record<string, string> = {};

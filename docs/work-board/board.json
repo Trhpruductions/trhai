@@ -2221,6 +2221,22 @@
    "estimate": 6,
    "notes": "Adds two items to a throwaway copy and reloads. Not done where the project uses a database or has no add form; the reply then says the number is unchecked.",
    "spent": 885
+  },
+  {
+   "id": 135,
+   "phase": 2,
+   "title": "Retries start from the original file; catch a button that blanks the page",
+   "description": "The page check runs for change jobs. A single edit asked for by file name (\"add a button to index.html in calculator\") and apps from the builder are not opened.",
+   "priority": "",
+   "category": "",
+   "depends": [],
+   "acceptance": "Any edit to a page is opened and reported the same way before it is called done.",
+   "testing": "A one-off edit on the real model, then look at the page.",
+   "status": "Completed",
+   "verification": "2026-12-31: flags the blanking button on the page the installed app had written. Full suite 3398 of 3400, 2 skipped. Checked on the installed app's own program.",
+   "estimate": 6,
+   "notes": "Retries and \"continue\" start from the files as they were; a hand edit since is kept. A new button that empties the page and shows nothing new is flagged.",
+   "spent": 1620
   }
  ],
  "knownIssues": [
