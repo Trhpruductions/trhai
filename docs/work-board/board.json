@@ -1649,9 +1649,10 @@
    "depends": [],
    "acceptance": "It redraws by itself, shows what is being worked on, and reloads only when something changes.",
    "testing": "Opened in the browser pane.",
-   "status": "Testing",
+   "status": "Completed",
    "estimate": 20,
-   "spent": 10
+   "spent": 10,
+   "verification": "2026-12-31: watched in the app's browser pane: it redrew by itself after the board and the limit figures changed, and showed the task being worked on with its running time."
   },
   {
    "id": 100,
@@ -2164,7 +2165,7 @@
    "status": "In Progress",
    "verification": "2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.",
    "estimate": 40,
-   "notes": "Real model on a copy: took 10-17 min and failed; now 74 s and the right changes, after the engine holds its reply to a fixed shape that can only name lines in the file once, and script written outside the script tag is moved inside. Next: full run on the copy, full tests, then your app.",
+   "notes": "Works on a copy with the real model: search box added in 98 s and used in the browser (typing 'bank' left only 'Call the bank'). Now: full tests, then your app.",
    "spent": 1203,
    "since": "2026-12-31T18:04:43.462Z"
   }

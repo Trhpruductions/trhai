@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-52 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 70 · Completed: 52. Updated 2026-12-31.
+53 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 69 · Completed: 53. Updated 2026-12-31.
 
-Estimated working time left: about 42 h 40 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 42 h 20 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Estimated working time left: about 42 h 40 m, of which 5 h 40 m is checking befo
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
-| Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
+| Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
@@ -106,8 +106,8 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 - Accepted when: The search box request changes the project; adding to the own to-do list still works..
 - Tested by: Automated tests, the real model on a copy, then the installed app..
 - Verification: 2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.
-- Time: estimated 40 m, 1 h 19 m counted.
-- Notes: Real model on a copy: took 10-17 min and failed; now 74 s and the right changes, after the engine holds its reply to a fixed shape that can only name lines in the file once, and script written outside the script tag is moved inside. Next: full run on the copy, full tests, then your app.
+- Time: estimated 40 m, 1 h 33 m counted.
+- Notes: Works on a copy with the real model: search box added in 98 s and used in the browser (typing 'bank' left only 'Call the bank'). Now: full tests, then your app.
 
 ### Priority 1: Development tasks from chat
 
@@ -362,14 +362,14 @@ A game the app opened is closed before Windows runs out of memory, so your open 
 
 ### Priority 6: Work board and dashboard
 
-#### 99. The work board was frozen, cramped and out of date (Testing)
+#### 99. The work board was frozen, cramped and out of date (Completed)
 
 Nothing redrew it, the timer read stopped during work, and the plan limits were old.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: It redraws by itself, shows what is being worked on, and reloads only when something changes..
 - Tested by: Opened in the browser pane..
-- Verification: not yet
+- Verification: 2026-12-31: watched in the app's browser pane: it redrew by itself after the board and the limit figures changed, and showed the task being worked on with its running time.
 - Time: estimated 20 m, under a minute counted.
 
 #### 105. A Development screen in the app, with approvals (Backlog)
