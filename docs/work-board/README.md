@@ -382,7 +382,7 @@ Built and held on this PC.
 - Priority: High. Category: Release. Depends on: nothing.
 - Accepted when: Published only on your go..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app has not updated yet: it was closed.
+- Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app updated to 0.1.26 and answered healthy at 09:32 on 2026-12-31.
 - Time: estimated 20 m, 15 m counted.
 
 ### CATFIGHT game built so far
