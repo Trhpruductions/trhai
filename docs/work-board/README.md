@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-50 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 4 · Testing: 72 · Completed: 50. Updated 2026-12-31.
+52 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 70 · Completed: 52. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 4 items waiting on the owner are not counted.
+Estimated working time left: about 42 h 40 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 5 of 7 | 0 | 0 | 2 |
+| Priority 0: Know the system | 5 of 7 | 0 | 1 | 1 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking befo
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
-| Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
+| Asked for and built (0.1.23 to 0.1.26) | 11 of 13 | 2 | 0 | 0 |
 | App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
 
 ### Known issues
@@ -98,7 +98,7 @@ The fixed program file is in the installed app. Try real changes there and use t
 - Verification: 2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.
 - Time: estimated 30 m.
 
-#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (Blocked)
+#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (In Progress)
 
 Test 2 in the installed app: "add a search box … filters the todos" ran add_task and changed nothing.
 
@@ -106,8 +106,8 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 - Accepted when: The search box request changes the project; adding to the own to-do list still works..
 - Tested by: Automated tests, the real model on a copy, then the installed app..
 - Verification: 2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.
-- Time: estimated 40 m, 20 m counted.
-- Notes: Waiting for the PC to be free (FiveM and OBS open, 1.1 GB spare): real-model run on a copy, then into the installed app with your yes.
+- Time: estimated 40 m, 1 h 19 m counted.
+- Notes: Real model on a copy: took 10-17 min and failed; now 74 s and the right changes, after the engine holds its reply to a fixed shape that can only name lines in the file once, and script written outside the script tag is moved inside. Next: full run on the copy, full tests, then your app.
 
 ### Priority 1: Development tasks from chat
 
@@ -684,24 +684,24 @@ Required update with the make, find and history fixes. Approved by the owner 202
 - Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
 - Time: estimated 55 m, 1 m counted.
 
-#### 95. A scheduled run could run a project's code with nobody watching (Testing)
+#### 95. A scheduled run could run a project's code with nobody watching (Completed)
 
 With machine access on, a scheduled 'run the tests' or 'build <game>' ran.
 
 - Priority: Critical. Category: App. Depends on: nothing.
 - Accepted when: A scheduled run is refused and says why..
 - Tested by: tests/scheduled-runs-run-no-code.test.ts.
-- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.
+- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released. 2026-12-31: released in 0.1.26; its tests re-run and pass (tests/scheduled-runs-run-no-code.test.ts).
 - Time: estimated 15 m, 1 m counted.
 
-#### 96. Everyday questions about game settings were not understood (Testing)
+#### 96. Everyday questions about game settings were not understood (Completed)
 
 Found in a real-model try: "what can I change in my game settings?" was answered from memory. "What can you do" still said it does not run or test anything.
 
 - Priority: Medium. Category: App. Depends on: 94.
 - Accepted when: Those wordings are answered from the settings file, and the list says what it can do with Unreal games..
 - Tested by: tests/game-settings.test.ts.
-- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.
+- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released. 2026-12-31: released in 0.1.26; its tests re-run and pass (tests/game-settings.test.ts).
 - Time: estimated 15 m.
 
 #### 98. Everyday requests should do the job, not give a non-answer (Testing)
@@ -1132,6 +1132,7 @@ Full HD, 1440p, 4K, small windows.
 - Tested by: Each size checked.
 - Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
 - Time: estimated 35 m, 4 m counted.
+- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 40. Dashboard customization (Testing)
 
@@ -1153,7 +1154,7 @@ Keyboard, contrast, labels, reduced motion.
 - Tested by: contrast, focus and dialog tests.
 - Verification: 2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).
 - Time: estimated 30 m, under a minute counted.
-- Notes: An accessibility pass was merged earlier (PR #147).
+- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 42. Interaction feedback (Testing)
 
@@ -1174,6 +1175,7 @@ Consistent on every page.
 - Tested by: Tests with the API down.
 - Verification: 2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.
 - Time: estimated 30 m, 6 m counted.
+- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 44. Optimize animations (Testing)
 

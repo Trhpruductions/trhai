@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devRequest } from "../src/services/devRequest.js";
 import { pageProblems } from "../src/services/pageCheck.js";
-import { applyEdit, editsInReply, filesInReply, onlyPartOf } from "../src/services/wholeFileChange.js";
+import { applyEdit, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf } from "../src/services/wholeFileChange.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
@@ -118,14 +118,17 @@ test("a box added with no script behind it is found out, even on a page with for
   assert.deepEqual(pageProblems(folder), []);
 });
 
-test("edits are read out of a reply and made only where the lines are there once", () => {
-  const [edit] = editsInReply("=== public/app.js ===\n<<<<<<< FIND\nconst a = 1;\n=======\nconst a = 2;\n>>>>>>> END\n");
-  assert.deepEqual(edit, { path: "public/app.js", find: "const a = 1;", put: "const a = 2;" });
-  assert.deepEqual(editsInReply("=== a.js ===\n<<<<<<< FIND\nx\n=======\ny\n"), [], "cut off in the middle");
-  assert.deepEqual(applyEdit("  const a = 1;\nb();\n", edit), { text: "  const a = 2;\nb();\n" }, "as written, inside the line's indent");
-  assert.deepEqual(applyEdit("\tif (x) {\n\t\ty();\n\t}\n", { path: "a.js", find: "if (x) {\n  y();\n}", put: "z();" }), { text: "z();\n" });
-  assert.match(JSON.stringify(applyEdit("a();\na();\n", { path: "a.js", find: "a();", put: "b();" })), /2 times/);
-  assert.match(JSON.stringify(applyEdit("a();\n", { path: "a.js", find: "c();", put: "b();" })), /not in it/);
+test("changes are read out of a reply and made only beside a line that is there once", () => {
+  const change = { file: "public/app.js", where: "instead of", line: "const a = 1;", code: "const a = 2;\n" };
+  const [edit] = editsInReply(JSON.stringify({ changes: [change, { file: "x.js", where: "somewhere", line: "a", code: "b" }] }));
+  assert.deepEqual(edit, { path: "public/app.js", where: "instead of", line: "const a = 1;", code: "const a = 2;\n" });
+  assert.deepEqual(editsInReply(JSON.stringify({ changes: [change] }).slice(0, -20)), [], "cut off in the middle");
+  assert.deepEqual(applyEdit("  const a = 1;\nb();\n", edit), { text: "const a = 2;\nb();\n" }, "whatever the line's indent");
+  const made = (where: "before" | "after" | "instead of", line: string) => applyEdit("<div><p>hi</p></div>\nb();\n", { path: "a", where, line, code: "new" });
+  assert.deepEqual(made("before", "<p>hi</p>"), { text: "new\n<div><p>hi</p></div>\nb();\n" }, "part of a line, to add beside it");
+  assert.match(JSON.stringify(made("instead of", "<p>hi</p>")), /not in it/, "never part of a line, to replace it");
+  assert.deepEqual(made("after", "b();"), { text: "<div><p>hi</p></div>\nb();\nnew\n" });
+  assert.match(JSON.stringify(applyEdit("a();\na();\n", { path: "a.js", where: "after", line: "a();", code: "b();" })), /2 times/);
 });
 
 test("a project too big to write back is changed by edits to the file the request is about", async () => {
@@ -135,15 +138,56 @@ test("a project too big to write back is changed by edits to the file the reques
   put("big-page/server.js", `import { createServer } from 'node:http';\n${"// handles the list of rows\n".repeat(900)}createServer((q, r) => r.end('ok')).listen(0);\n`);
   const engine = await fakeEngine({
     models: ["qwen3:4b"], window: 32768,
-    reply: () => ({ message: { content: "=== index.html ===\n<<<<<<< FIND\n<h1>Old title</h1>\n=======\n<h1>New title</h1>\n>>>>>>> END\n" } })
+    reply: () => ({ message: { content: JSON.stringify({ changes: [{ file: "index.html", where: "instead of", line: "<h1>Old title</h1>", code: "<h1>New title</h1>" }] }) } })
   });
   process.env.TRHAI_ENGINE_URL = engine.baseUrl;
   try {
     const reply = await runAssistantOrchestrator({ mode: "general", sessionId: "big", userMessage: "In my big-page project, change the title on the page to say New title." });
     assert.match(read("big-page/index.html"), /New title/, reply.assistantMessage);
-    assert.match(JSON.stringify(engine.chats[0].messages), /Reply with edits only/);
+    assert.match(JSON.stringify(engine.chats[0].messages), /Reply with a list of changes/);
   } finally {
     delete process.env.TRHAI_ENGINE_URL;
     await engine.close();
   }
+});
+
+test("when one change cannot be made, all are asked for again and none is made twice", async () => {
+  project("twice-page");
+  const rows = Array.from({ length: 900 }, (_, at) => `<p>Row number ${at} of the list</p>`).join("\n");
+  put("twice-page/index.html", before.replace("<body>", `<body>\n${rows}\n<h1>Old title</h1>`));
+  put("twice-page/server.js", `import { createServer } from 'node:http';\n${"// handles the list of rows\n".repeat(900)}createServer((q, r) => r.end('ok')).listen(0);\n`);
+  const add = { file: "index.html", where: "after", line: "<h1>Old title</h1>", code: "<h2>Under it</h2>" };
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"], window: 32768,
+    reply: [
+      { message: { content: JSON.stringify({ changes: [add, { ...add, line: "<h9>not there</h9>" }] }) } },
+      { message: { content: JSON.stringify({ changes: [add] }) } }
+    ]
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const reply = await runAssistantOrchestrator({ mode: "general", sessionId: "twice", userMessage: "In my twice-page project, add a second heading on the page." });
+    assert.equal(read("twice-page/index.html").split("<h2>Under it</h2>").length - 1, 1, reply.assistantMessage);
+    assert.match(JSON.stringify(engine.chats[1].messages), /this line is not in it/);
+  } finally {
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
+  }
+});
+
+test("the only lines the model can name are those that are there once", () => {
+  const page = "<form>\n  <h1>Todos</h1>\n</form>\n<form>\n</form>\n\n";
+  assert.deepEqual(linesThereOnce(page), ["<h1>Todos</h1>"]);
+  const shape = JSON.stringify(editShape([{ path: "a.html", text: page }, { path: "b.js", text: "}\n}\n" }]));
+  assert.match(shape, /<h1>Todos<\/h1>/);
+  assert.doesNotMatch(shape, /<form>|b\.js/);
+});
+
+// The model's own placing, 2026-12-31: the search script "before <script>", where it is only words.
+test("script code written beside a page's script tag is put inside it", () => {
+  const page = "<body>\n<script>\nlet a = 1;\n</script>\n</body>";
+  const change = { path: "a.html", where: "before" as const, line: "<script>", code: "function find() {}" };
+  assert.deepEqual(applyEdit(page, change), { text: "<body>\n<script>\nlet a = 1;\nfunction find() {}\n</script>\n</body>" });
+  assert.deepEqual(applyEdit("<body>\n</body>", { ...change, line: "</body>" }), { text: "<body>\n<script>\nfunction find() {}\n</script>\n</body>" });
+  assert.deepEqual(applyEdit(page, { ...change, code: "<input id=\"q\">" }), { text: "<body>\n<input id=\"q\">\n<script>\nlet a = 1;\n</script>\n</body>" });
 });

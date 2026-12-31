@@ -68,44 +68,90 @@ export function onlyPartOf(before: string, after: string): string | null {
   return null;
 }
 
-export type Edit = { path: string; find: string; put: string };
+export type Edit = { path: string; where: "before" | "after" | "instead of"; line: string; code: string };
 
-/** A reply's edits: a line naming a file, then the lines to find in it and the lines to put there. */
-export function editsInReply(reply: string): Edit[] {
-  const header = /^\s*(?:={2,}|#{1,4}|File:|Path:)?\s*[`*]{0,3}([\w@.\/\\-]+\.[A-Za-z0-9]{1,6})[`*]{0,3}\s*(?:={2,}|:)?\s*$/i;
-  const lines = reply.replace(/\r/g, "").split("\n");
-  const edits: Edit[] = [];
-  let named: string | null = null;
-  for (let at = 0; at < lines.length; at += 1) {
-    const found = header.exec(lines[at]);
-    if (found) named = found[1].replace(/\\/g, "/");
-    if (!/^<{5,}/.test(lines[at].trim()) || !named) continue;
-    const find: string[] = [];
-    const put: string[] = [];
-    for (at += 1; at < lines.length && !/^={5,}$/.test(lines[at].trim()); at += 1) find.push(lines[at]);
-    for (at += 1; at < lines.length && !/^>{5,}/.test(lines[at].trim()); at += 1) put.push(lines[at]);
-    // A reply that stops inside an edit has not given it.
-    if (at >= lines.length) break;
-    edits.push({ path: named, find: find.join("\n"), put: put.join("\n") });
-  }
-  return edits;
+/** The lines of a file, without their indentation, that are in it once: the places that can be named. */
+export function linesThereOnce(text: string): string[] {
+  const seen = new Map<string, number>();
+  for (const line of text.split("\n").map((one) => one.trim()).filter(Boolean)) seen.set(line, (seen.get(line) ?? 0) + 1);
+  return [...seen].filter(([line, times]) => times === 1 && line.length <= 200).map(([line]) => line);
 }
 
 /**
- * The file with the edit made, or why it cannot be. The lines are found as written, or failing that
- * with their indentation ignored, which small models seldom copy; either way they must be there once.
+ * The shape the engine holds the reply to. Asked for edits in words, on 2026-12-31 the app's own model
+ * wrote the page out again from its top; asked for one line, it named one that was there three times.
+ * So the only lines it can name are those that are there once.
+ */
+export function editShape(files: ProjectFile[]): object {
+  const change = (file: ProjectFile) => ({
+    type: "object", additionalProperties: false, required: ["file", "where", "line", "code"],
+    properties: {
+      file: { type: "string", enum: [file.path] },
+      where: { type: "string", enum: ["before", "after", "instead of"] },
+      line: { type: "string", enum: linesThereOnce(file.text) },
+      code: { type: "string", maxLength: 2_500 }
+    }
+  });
+  const places = files.filter((file) => linesThereOnce(file.text).length > 0);
+  return {
+    type: "object", additionalProperties: false, required: ["changes"],
+    properties: { changes: { type: "array", minItems: 1, maxItems: 6, items: { anyOf: places.map(change) } } }
+  };
+}
+
+/** The changes in a reply, leaving out any that is not whole. */
+export function editsInReply(reply: string): Edit[] {
+  let said: unknown;
+  try {
+    said = JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
+  } catch {
+    return [];
+  }
+  const changes = (said as { changes?: unknown } | null)?.changes;
+  return (Array.isArray(changes) ? changes : []).flatMap((change: Partial<Record<string, unknown>> | null) => {
+    const { file, where, line, code } = change ?? {};
+    return typeof file === "string" && (where === "before" || where === "after" || where === "instead of") && typeof line === "string" && typeof code === "string"
+      ? [{ path: file.replace(/\\/g, "/"), where, line, code }]
+      : [];
+  });
+}
+
+/**
+ * The file with the change made, or why it cannot be. The line is looked for with its indentation
+ * ignored, which small models seldom copy, and must be there once. To add beside a line, part of it
+ * will do when only one line has it.
  */
 export function applyEdit(text: string, edit: Edit): { text: string } | { why: string } {
-  if (!edit.find.trim()) return { why: "the lines to find were empty" };
-  const exact = text.indexOf(edit.find);
-  if (exact >= 0 && text.indexOf(edit.find, exact + 1) < 0) return { text: text.slice(0, exact) + edit.put + text.slice(exact + edit.find.length) };
+  const wanted = edit.line.replace(/^\s*\n|\n\s*$/g, "").split("\n").map((line) => line.trim());
+  if (!wanted.some(Boolean)) return { why: "the line to put it beside was empty" };
   const lines = text.split("\n");
-  const wanted = edit.find.replace(/^\s*\n|\n\s*$/g, "").split("\n").map((line) => line.trim());
-  const at = lines.map((_, index) => index).filter((index) => wanted.every((line, offset) => lines[index + offset]?.trim() === line));
-  if (at.length === 0) return { why: `these lines are not in it: ${wanted.slice(0, 3).join(" / ").slice(0, 160)}` };
-  if (at.length > 1) return { why: `these lines are in it ${at.length} times, so more of them are needed: ${wanted[0].slice(0, 100)}` };
-  lines.splice(at[0], wanted.length, ...edit.put.split("\n"));
+  let at = lines.map((_, index) => index).filter((index) => wanted.every((line, offset) => lines[index + offset]?.trim() === line));
+  if (at.length === 0 && wanted.length === 1 && edit.where !== "instead of") {
+    at = lines.map((_, index) => index).filter((index) => lines[index].includes(wanted[0]));
+  }
+  if (at.length === 0) return { why: `this line is not in it: ${wanted[0].slice(0, 160)}` };
+  if (at.length > 1) return { why: `this line is in it ${at.length} times, so use another that is there once, such as a tag with its attributes: ${wanted[0].slice(0, 100)}` };
+  const code = edit.code.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+  let start = edit.where === "after" ? at[0] + wanted.length : at[0];
+  if (edit.where === "instead of") lines.splice(start, wanted.length, ...code);
+  else {
+    // A page's script written beside its script tag would show on the page as words. It goes inside.
+    if (/\.html?$/i.test(edit.path) && scriptCode.test(edit.code) && !inScript(lines, start)) {
+      const end = lines.map((line) => line.trim().toLowerCase()).lastIndexOf("</script>");
+      if (end >= 0) start = end;
+      else code.splice(0, code.length, "<script>", ...code, "</script>");
+    }
+    lines.splice(start, 0, ...code);
+  }
   return { text: lines.join("\n") };
+}
+
+const scriptCode = /^\s*(?:(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)\s*)*(?:(?:async\s+)?function\b|const\s|let\s|var\s|document\.|window\.)/;
+
+/** Whether a line put at this place would be inside a script tag. */
+function inScript(lines: string[], at: number): boolean {
+  const above = lines.slice(0, at).join("\n").toLowerCase();
+  return above.lastIndexOf("<script") > above.lastIndexOf("</script>");
 }
 
 /** The files a change could be made in, or null when this is not the kind of project this suits. */
@@ -144,31 +190,35 @@ function filesToEdit(project: string, goal: string, files: ProjectFile[], room: 
   });
 }
 
-function askForEdits(project: string, goal: string, files: ProjectFile[], others: string[], problem?: string): string {
+/** A request about how things look needs the styles; any other change does not, and they are long. */
+const looks = /\b(?:colou?rs?|styles?|styling|fonts?|dark|light|theme|layout|look|css|bigger|smaller|cent(?:er|re)|align|spacing|margin|wider|narrower)\b/i;
+
+const forEditing = (file: ProjectFile, goal: string): string =>
+  looks.test(goal) || !/\.html?$/i.test(file.path) ? file.text : file.text.replace(/(<style\b[^>]*>)[\s\S]*?(<\/style>)/gi, "$1 /* styles not shown */ $2");
+
+/** The lines the model may name are those of what it was shown. */
+const shownTo = (files: ProjectFile[], goal: string): ProjectFile[] => files.map((file) => ({ path: file.path, text: forEditing(file, goal) }));
+
+/**
+ * The files first and the request after them: asked the other way round, the model wrote the first
+ * file out again from its top.
+ */
+export function askForEdits(project: string, goal: string, files: ProjectFile[], others: string[], problem?: string): string {
   return [
-    `You are changing the code of a project called ${project}.`,
+    `You are changing the code of a project called ${project}. These are some of its files.`,
+    ...files.flatMap((file) => ["", `----- ${file.path} -----`, forEditing(file, goal).replace(/\n+$/, ""), `----- end of ${file.path} -----`]),
+    ...(others.length ? ["", `The project also has, not shown: ${others.join(", ")}.`] : []),
     "",
     `The request, in the owner's words: ${goal}`,
     ...(problem ? ["", "This is what fails now. Fix it, and leave the tests as they are:", problem] : []),
     "",
-    "Reply with edits only. Each one in exactly this form:",
-    "",
-    "=== path/of/file ===",
-    "<<<<<<< FIND",
-    "a few lines copied exactly from the file",
-    "=======",
-    "the lines to put in their place",
-    ">>>>>>> END",
-    "",
-    "Rules:",
-    "- Copy the FIND lines exactly, enough of them that they are in the file only once. Keep them few.",
-    "- To add something, FIND the line beside where it goes and write that line again with the new lines.",
-    "- Make every edit the request needs. A new box or button also needs the script that makes it work.",
-    "- No other words.",
-    ...(others.length ? ["", `The project also has, not shown: ${others.join(", ")}.`] : []),
-    "",
-    "The files as they are now:",
-    ...files.flatMap((file) => ["", `=== ${file.path} ===`, "```", file.text.replace(/\n+$/, ""), "```"])
+    "Reply with a list of changes. Each one has:",
+    '- "file": the file it is in',
+    '- "line": one line copied exactly from that file, one that is there only once',
+    '- "where": "before" or "after" to add beside that line, "instead of" to replace it',
+    '- "code": only the new code, never the file over again',
+    "Make every change the request needs. A new box or button also needs a second change that adds the script",
+    "that makes it work, before the line </script>."
   ].join("\n");
 }
 
@@ -217,6 +267,8 @@ export async function changeWholeFiles(options: {
   // Written back whole when there is room to read them all and write them again, with room to grow.
   const whole = every.reduce((sum, file) => sum + size(file), 0) <= Math.min(Math.floor((window - 1_200) / 2.3), mostFileTokens);
   const files = whole ? every : filesToEdit(project, goal, every, Math.min(window - 3_000, mostFileTokens * 2));
+  // Written to the log, so that a change this could not make is not a mystery.
+  console.log(`[change] ${project}: ${whole ? "whole files" : "edits"}, window ${window}, shown ${files?.map((file) => file.path).join(", ") || "nothing: too big"}`);
   if (!files) return null;
 
   const folder = path.join(workspaceRoot(), project);
@@ -237,23 +289,28 @@ export async function changeWholeFiles(options: {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const others = every.map((file) => file.path).filter((name) => !files.some((file) => file.path === name));
     const rawPrompt = whole ? ask(project, goal, files, wrong) : askForEdits(project, goal, files, others, wrong);
-    const reply = await generate(config, { question: goal, context: [], rawPrompt, temperature: 0.2 }, undefined, cancel);
+    const schema = whole ? undefined : editShape(shownTo(files.map((file) => ({ path: file.path, text: known.get(file.path) ?? file.text })), goal));
+    const reply = await generate(config, { question: goal, context: [], rawPrompt, temperature: 0.2, schema }, undefined, cancel);
     if (cancel?.aborted) return { ok: false, files: written, result: "Stopped before it finished." };
+    console.log(`[change] reply: ${JSON.stringify(reply).slice(0, 2_500)}`);
     if (!reply.ok) break;
     const refused: string[] = [];
+    const drafts = new Map<string, string>();
     for (const sent of whole ? [] : editsInReply(reply.text)) {
       answered = true;
       const name = local(sent.path);
-      // Only in what was shown: an edit to a file it has not seen is a guess.
-      const before = files.some((file) => file.path === name) ? known.get(name) : undefined;
+      // Only in what was shown: a change to a file it has not seen is a guess.
+      const before = drafts.get(name) ?? (files.some((file) => file.path === name) ? known.get(name) : undefined);
       if (before === undefined) continue;
       const made = applyEdit(before, sent);
-      if ("why" in made) {
-        refused.push(`- ${name}: ${made.why}.`);
-        continue;
-      }
-      if (made.text === before) continue;
-      const failed = save(name, made.text);
+      if ("why" in made) refused.push(`- ${name}: ${made.why}.`);
+      else drafts.set(name, made.text);
+    }
+    // Asked again for all of them when one could not be made: half a change written first would be
+    // added a second time. The last time, what can be made is kept and the check of the pages judges it.
+    for (const [name, text] of refused.length === 0 || attempt === 1 ? drafts : []) {
+      if (text === known.get(name)) continue;
+      const failed = save(name, text);
       if (failed) return { ok: false, files: written, result: failed };
     }
     const sentFiles = whole ? filesInReply(reply.text) : [];
@@ -275,6 +332,7 @@ export async function changeWholeFiles(options: {
       if (failed) return { ok: false, files: written, result: failed };
     }
     if (refused.length === 0) break;
+    console.log(`[change] not made: ${refused.join(" ")}`);
     files.splice(0, files.length, ...files.map((file) => ({ path: file.path, text: known.get(file.path) ?? file.text })));
     wrong = [wrong, ...refused].filter(Boolean).join("\n");
   }
