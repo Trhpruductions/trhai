@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-56 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 67 · Completed: 56. Updated 2026-12-31.
+58 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 65 · Completed: 58. Updated 2026-12-31.
 
-Estimated working time left: about 40 h 39 m, of which 5 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 40 h 15 m, of which 5 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 40 h 39 m, of which 5 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 11 of 13 | 2 | 0 | 0 |
-| App look and screens (built, being checked) | 9 of 66 | 57 | 0 | 0 |
+| App look and screens (built, being checked) | 11 of 66 | 55 | 0 | 0 |
 
 ### Known issues
 
@@ -835,16 +835,15 @@ Smooth hand-over without restarting anything.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
 
-#### 12. Redesign the main dashboard (Testing)
+#### 12. Redesign the main dashboard (Completed)
 
 Layout, panels and atmosphere of Home.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.
+- Verification: 2026-12-31: Home looked at in the smallest window, Full HD, 2560 and 4K, dark and light: no overlap. Fixed the light theme's glow edge, caption overlap on tall screens and smudged words (branch, not released). Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 25 m, 5 m counted.
-- Notes: Paused 2026-12-31. 4K (both themes) and the smallest window looked at; light theme glow edge, caption overlap and smudged words fixed (not released). Still to look at: Full HD.
 
 #### 13. Upgrade the holographic centerpiece (Testing)
 
@@ -1122,16 +1121,15 @@ One style for panels, buttons, inputs, status, dialogs.
 - Verification: 2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.
 - Time: estimated 30 m, 2 m counted.
 
-#### 39. Responsive layouts (Testing)
+#### 39. Responsive layouts (Completed)
 
 Full HD, 1440p, 4K, small windows.
 
 - Priority: High. Category: Design. Depends on: 12.
 - Accepted when: No overlap, clipping or sideways scroll.
 - Tested by: Each size checked.
-- Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
-- Time: estimated 35 m, 32 m counted.
-- Notes: Paused 2026-12-31. No sideways scroll or run-off at three sizes; smallest size looked at in both themes. Memory box fixed. Still to look at: the other screens at 2560 and 4K.
+- Verification: 2026-12-31: all 34 screens pictured and looked at in 1240x770, 1920x1080, 2560x1440 and 3840x2160: nothing overlaps, is cut off or scrolls sideways; longer pages scroll down. At 4K with 100% Windows scaling text is small; not changed. One squeezed box on Memory fixed (branch, not released).
+- Time: estimated 35 m, 35 m counted.
 
 #### 40. Dashboard customization (Testing)
 

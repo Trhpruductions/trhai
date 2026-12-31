@@ -221,9 +221,9 @@
    ],
    "acceptance": "Readable at Full HD to 4K; no overlap",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Paused 2026-12-31. 4K (both themes) and the smallest window looked at; light theme glow edge, caption overlap and smudged words fixed (not released). Still to look at: Full HD.",
-   "verification": "2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: Home looked at in the smallest window, Full HD, 2560 and 4K, dark and light: no overlap. Fixed the light theme's glow edge, caption overlap on tall screens and smudged words (branch, not released). Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 25,
    "spent": 281
   },
@@ -705,11 +705,11 @@
    ],
    "acceptance": "No overlap, clipping or sideways scroll",
    "testing": "Each size checked",
-   "status": "Testing",
-   "notes": "Paused 2026-12-31. No sideways scroll or run-off at three sizes; smallest size looked at in both themes. Memory box fixed. Still to look at: the other screens at 2560 and 4K.",
-   "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: all 34 screens pictured and looked at in 1240x770, 1920x1080, 2560x1440 and 3840x2160: nothing overlaps, is cut off or scrolls sideways; longer pages scroll down. At 4K with 100% Windows scaling text is small; not changed. One squeezed box on Memory fixed (branch, not released).",
    "estimate": 35,
-   "spent": 1898
+   "spent": 2129
   },
   {
    "id": 40,
