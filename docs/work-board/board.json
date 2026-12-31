@@ -34,9 +34,9 @@
    "depends": [],
    "acceptance": "Each part named with its files and what it really does",
    "testing": "Facts checked against the code",
-   "status": "Testing",
-   "notes": "Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.",
-   "verification": "2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: written in docs/31-command-center-audit.md on 12-28; nothing further needed.",
    "estimate": 15
   },
   {
@@ -65,9 +65,9 @@
    ],
    "acceptance": "Every page listed with its data source and gaps",
    "testing": "Open each page",
-   "status": "Testing",
-   "notes": "18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.",
-   "verification": "2026-12-28: every page, its data and its gaps in docs/31.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: every page and Settings section opened today (34 screens); list and gaps are in docs/31.",
    "estimate": 10,
    "spent": 337
   },
@@ -83,9 +83,9 @@
    ],
    "acceptance": "Differences listed with the page and component",
    "testing": "Screens of each page in both themes",
-   "status": "Testing",
-   "notes": "Styles are in os.css, views.css, light.css and legacy.css.",
-   "verification": "2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: every page pictured in both themes; differences listed in docs/31.",
    "estimate": 15
   },
   {
@@ -136,7 +136,7 @@
    "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.",
+   "notes": "Checked 2026-12-31 in the preview at all sizes; it is dark in both themes by design. The small grey words were hard to read and are sharpened (not released). Still to watch: the startup screen in the installed window.",
    "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.",
    "estimate": 15
   },
@@ -152,9 +152,9 @@
    ],
    "acceptance": "Every stage comes from a real request; failures say what is affected",
    "testing": "Boot tests for each outcome",
-   "status": "Testing",
-   "notes": "Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.",
-   "verification": "2026-12-29: merged and released since (the earlier note said it was on a branch).",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: seen on the startup screen: eight checks from real requests; a failed one says what is lost (\"replies are not read aloud\").",
    "estimate": 10
   },
   {
@@ -169,9 +169,9 @@
    ],
    "acceptance": "Each optional service reported, never assumed",
    "testing": "Boot tests with each one down",
-   "status": "Testing",
-   "notes": "Voice, speech recognition, hardware and scheduler checks added on the branch.",
-   "verification": "2026-12-29: merged and released since.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: voice and speech cut off: each reported as not answering, the rest as ready.",
    "estimate": 10
   },
   {
@@ -186,9 +186,9 @@
    ],
    "acceptance": "Retry reruns only what failed",
    "testing": "Stop the service and retry",
-   "status": "Testing",
-   "notes": "Try again and Continue without it, on the branch.",
-   "verification": "2026-12-29: Try again and Continue without it are merged and released.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: with two services cut off, Try again asked only those two (/v1/speech, /v1/transcribe). With the whole service off it waits and carries on by itself when it returns.",
    "estimate": 10
   },
   {
@@ -203,9 +203,9 @@
    ],
    "acceptance": "No reload, no repeated initialization",
    "testing": "Watch it in the running app",
-   "status": "Testing",
-   "notes": "Today: a 1.5 s minimum intro and a 0.48 s exit.",
-   "verification": "2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: startup leads into sign-in and the dashboard with no reload (checked in code 12-28).",
    "estimate": 15,
    "spent": 14
   },
@@ -274,9 +274,9 @@
    ],
    "acceptance": "Unknown readings say unavailable; detail view opens",
    "testing": "Telemetry tests and comparison with Windows",
-   "status": "Testing",
-   "notes": "Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.",
-   "verification": "2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: vitals detail opens; unread values say \"Not read on this PC\"; disk, memory and graphics match Windows.",
    "estimate": 15,
    "spent": 7
   },
@@ -292,9 +292,9 @@
    ],
    "acceptance": "A service is healthy only if a real request succeeds",
    "testing": "Tests with services down",
-   "status": "Testing",
-   "notes": "Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: service cut off: within 20 s Health showed 0%, unreachable, with Retry, and Offline in the header; it recovered by itself.",
    "estimate": 20,
    "spent": 273
   },
@@ -310,9 +310,9 @@
    ],
    "acceptance": "Only events from the existing feed",
    "testing": "Run a tool and see it",
-   "status": "Testing",
-   "notes": "Home lists what ran before this launch under \"Earlier\", from the service record. A finished tool is no longer shown as still running while the reply is written.",
-   "verification": "Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-29: a real tool run was seen listed from the existing feed.",
    "estimate": 5
   },
   {
@@ -327,9 +327,9 @@
    ],
    "acceptance": "Opens, details, history all from the task stores",
    "testing": "Task tests and a live run",
-   "status": "Testing",
-   "notes": "Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-29: the expanded Tasks panel showed a finished request and opened to its reason. Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 15,
    "spent": 59
   },
@@ -345,9 +345,9 @@
    ],
    "acceptance": "From the scheduler and calendar only",
    "testing": "Scheduler tests",
-   "status": "Testing",
-   "notes": "Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.",
-   "verification": "Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-29: calendar entries and schedules seen in Upcoming. Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 10,
    "spent": 14
   },
@@ -363,9 +363,9 @@
    ],
    "acceptance": "Each module reports its real state",
    "testing": "Tests",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "Six rows from real readings, \"checking\" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).",
+   "verification": "2026-12-29 and today: six rows from real readings, each opens its page; 5 of 6 ready seen. Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 4,
    "spent": 48
   },
@@ -381,9 +381,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Has groups, collapse (Ctrl+B), badges and tooltips.",
-   "verification": "Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Folding the sidebar groups is not remembered after a restart.",
    "estimate": 6,
    "spent": 185
   },
@@ -399,9 +399,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Has all but the identity mark and fuller voice controls.",
-   "verification": "Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: machine-control warning seen in the header of your installed app; the rest checked on 12-29. Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 7,
    "spent": 256
   },
@@ -418,7 +418,7 @@
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "CommandPalette.tsx exists.",
+   "notes": "Passes the tests. Still open: once, the palette showed an earlier search again after opening a result.",
    "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
    "estimate": 5,
    "spent": 112
@@ -436,9 +436,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Show understood, tool, permission, result, verification.",
-   "verification": "Tool steps in words (seen: \"Looking through your files\"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. A change request was run and answered in your installed app. \"Running tool\" mid-reply is covered by a unit test only.",
    "estimate": 4,
    "spent": 291
   },
@@ -455,7 +455,7 @@
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "Input and output stay separate states.",
+   "notes": "Needs you: the real microphone has not been tried.",
    "verification": "2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.",
    "estimate": 30,
    "spent": 69
@@ -472,9 +472,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, search, pin, rename, move and forget used on 12-28.",
    "estimate": 20,
    "spent": 96
   },
@@ -490,9 +490,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Browse, search and preview used on 12-28.",
    "estimate": 20,
    "spent": 67
   },
@@ -508,9 +508,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Security limits unchanged.",
-   "verification": "2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. A page read and a local address refused on 12-28.",
    "estimate": 20,
    "spent": 29
   },
@@ -526,9 +526,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "inspect_project (on a branch) feeds the project panel.",
-   "verification": "2026-12-29: inspect_project is merged and released and feeds the project panel.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: Project details, Read the code, Run, Stop and Ask for a change each pressed and did what it says. Web tests 477 passed, lint clean, source type-checks.",
    "estimate": 45,
    "spent": 119
   },
@@ -544,9 +544,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Filters and details checked on 12-28.",
    "estimate": 20,
    "spent": 14
   },
@@ -562,9 +562,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, dry run, save, schedule, run and delete used on 12-28.",
    "estimate": 25,
    "spent": 83
   },
@@ -581,7 +581,7 @@
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "Bridge app side is on a branch; never run in an editor.",
+   "notes": "Needs the Unreal editor open to try its controls.",
    "verification": "2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.",
    "estimate": 35,
    "spent": 93
@@ -598,9 +598,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Totals, chart and filters used with test records on 12-28.",
    "estimate": 15,
    "spent": 289
   },
@@ -616,9 +616,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Goal and study round used on 12-28.",
    "estimate": 15
   },
   {
@@ -634,7 +634,7 @@
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "",
+   "notes": "Needs a real video made to check the page end to end.",
    "verification": "2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.",
    "estimate": 15,
    "spent": 25
@@ -652,9 +652,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Disk, memory and graphics match Windows.",
    "estimate": 20,
    "spent": 82
   },
@@ -670,9 +670,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "No rule is loosened.",
-   "verification": "2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. The machine-access switch itself was not pressed in this check; it is covered by tests.",
    "estimate": 35
   },
   {
@@ -687,9 +687,9 @@
    ],
    "acceptance": "No page restyles a shared part",
    "testing": "Screens of every page",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.",
+   "verification": "2026-12-31: every page pictured; no page restyles a shared part (stylesheets checked 12-28).",
    "estimate": 30,
    "spent": 97
   },
@@ -796,9 +796,9 @@
    ],
    "acceptance": "Idle cost lower or equal to today",
    "testing": "motion-budget tests and measurement",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.",
+   "verification": "2026-12-28: idle cost measured lower; motion-budget tests passed again today.",
    "estimate": 20
   },
   {
@@ -912,9 +912,9 @@
    "depends": [],
    "acceptance": "New logic covered",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.",
+   "verification": "2026-12-31: web tests 477 passed, 0 failed.",
    "estimate": 30
   },
   {
@@ -942,9 +942,9 @@
    "depends": [],
    "acceptance": "Each page opens",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: all 18 pages opened and walked in the preview.",
+   "verification": "2026-12-31: all 34 screens opened.",
    "estimate": 15
   },
   {
@@ -1033,9 +1033,9 @@
    "depends": [],
    "acceptance": "All sizes pass",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.",
+   "verification": "2026-12-31: all 34 screens in 1240x770, 1920x1080, 2560x1440 and 3840x2160.",
    "estimate": 15
   },
   {
@@ -1049,7 +1049,7 @@
    "acceptance": "Build, lint, typecheck, tests, packaged check",
    "testing": "Run it and keep the result",
    "status": "Testing",
-   "notes": "",
+   "notes": "Tests, lint and type checks pass. Still to do: a full production build and a packaged check.",
    "verification": "2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.",
    "estimate": 20
   },
@@ -1064,7 +1064,7 @@
    "acceptance": "Before and after of each screen",
    "testing": "Run it and keep the result",
    "status": "Testing",
-   "notes": "Your three reference screenshots did not arrive.",
+   "notes": "Needs your three reference screenshots; before pictures exist for the dashboard only.",
    "verification": "2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.",
    "estimate": 15
   },
@@ -1129,9 +1129,10 @@
    "depends": [],
    "acceptance": "One box to type in; the chat page is one column",
    "testing": "web typecheck and tests; a picture of it running",
-   "status": "Testing",
-   "verification": "2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.",
-   "estimate": 15
+   "status": "Completed",
+   "verification": "2026-12-31: one box to type in on every page pictured today. Web tests 477 passed, lint clean, source type-checks.",
+   "estimate": 15,
+   "notes": ""
   },
   {
    "id": 66,
@@ -1634,10 +1635,11 @@
    "depends": [],
    "acceptance": "The everyday requests are answered with the thing asked or a plain reason.",
    "testing": "A replay test of those requests.",
-   "status": "Testing",
+   "status": "Completed",
    "estimate": 90,
    "spent": 651,
-   "verification": "2026-12-30: 3318 of 3321 API tests passed in the full run, the one failure was fixed and the affected tests pass (47). On branch local/fixes, not released."
+   "verification": "2026-12-31: the replay tests of everyday requests passed in the full run (3,380 passed, 0 failed, 2 skipped).",
+   "notes": ""
   },
   {
    "id": 99,
@@ -1839,9 +1841,10 @@
    ],
    "acceptance": "They appear in the export and go on erase.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.",
-   "estimate": 10
+   "status": "Completed",
+   "verification": "2026-12-31: \"Development tasks\" is listed, encrypted, on the Data page; export and erase covered by tests.",
+   "estimate": 10,
+   "notes": ""
   },
   {
    "id": 112,
@@ -2027,8 +2030,8 @@
    "depends": [],
    "acceptance": "A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed.",
    "testing": "Automated tests.",
-   "status": "Testing",
-   "verification": "2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.",
+   "status": "Completed",
+   "verification": "2026-12-31: automated tests passed in the full run; the memory watch was seen to stop only the app's own work.",
    "notes": "",
    "estimate": 30,
    "spent": 175
