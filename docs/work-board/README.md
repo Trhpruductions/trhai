@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-49 of 129 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 72 · Completed: 49. Updated 2026-12-31.
+49 of 130 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 4 · Testing: 72 · Completed: 49. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 4 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 4 of 5 | 0 | 0 | 1 |
+| Priority 0: Know the system | 4 of 6 | 0 | 0 | 2 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -86,7 +86,18 @@ Version, release note, checks, publish; the installed app then updates itself.
 - Tested by: Release checks, then the same request in the installed app..
 - Verification: not yet
 - Time: estimated 1 h 00 m.
-- Notes: Waiting for the owner: a release needs its own yes.
+- Notes: Owner, 2026-12-31: no new version until the fix is proven to fully work. It was put into the installed 0.1.26 instead (task 130).
+
+#### 130. Make sure changes fully work in the installed 0.1.26 (Blocked)
+
+The fixed program file is in the installed app. Try real changes there and use the results.
+
+- Priority: Critical. Category: App. Depends on: 127, 128.
+- Accepted when: Changes asked in the installed app work when used..
+- Tested by: The installed app on this PC..
+- Verification: not yet
+- Time: estimated 30 m.
+- Notes: The fix is in place (checked 2026-12-31). Waiting for the owner to close and reopen the app.
 
 ### Priority 1: Development tasks from chat
 

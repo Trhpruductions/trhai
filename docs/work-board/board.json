@@ -2130,8 +2130,26 @@
    "testing": "Release checks, then the same request in the installed app.",
    "status": "Blocked",
    "verification": "",
-   "notes": "Waiting for the owner: a release needs its own yes.",
+   "notes": "Owner, 2026-12-31: no new version until the fix is proven to fully work. It was put into the installed 0.1.26 instead (task 130).",
    "estimate": 60
+  },
+  {
+   "id": 130,
+   "phase": 1,
+   "title": "Make sure changes fully work in the installed 0.1.26",
+   "priority": "Critical",
+   "category": "App",
+   "description": "The fixed program file is in the installed app. Try real changes there and use the results.",
+   "depends": [
+    127,
+    128
+   ],
+   "acceptance": "Changes asked in the installed app work when used.",
+   "testing": "The installed app on this PC.",
+   "status": "Blocked",
+   "verification": "",
+   "notes": "The fix is in place (checked 2026-12-31). Waiting for the owner to close and reopen the app.",
+   "estimate": 30
   }
  ],
  "knownIssues": [
