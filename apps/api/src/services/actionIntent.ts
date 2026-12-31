@@ -593,7 +593,7 @@ const makingWord = /\b(?:make|create|generate|produce|record|need|want|save|expo
 const sayingVerbs = /\b(?:read|say|speak|narrate|voice|record|dictate)\b/i;
 const intoAnAudioFile = new RegExp(`\\b(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?(?:(?:audio|sound|voice|speech)\\s+(?:file|recording|clip)s?|speech|audio|${speechFileFormat})\\b`, "i");
 const somethingToSay = /\b(?:this|the|my|that|these|following|above|below|it)\b[^.?!\n]{0,40}\b(?:text|words?|story|script|poem|article|essay|message|note|document|paragraphs?|speech|reply|answer|summary|transcript|lines?)\b/i;
-const anAudioVersion = /\b(?:make|create|generate|produce|record)\s+(?:me\s+)?(?:an?\s+)?(?:audio|voice|speech|spoken)\s*(?:file|recording|clip|version)?\s+(?:of|from|for|with|reading|saying)\b/i;
+const anAudioVersion = /\b(?:make|create|generate|produce|record)\s+(?:me\s+)?(?:an?\s+)?(?:audio|voice|speech|spoken)\s*(?:file|recording|clip|version)?\s+(?:of|from|for|with|reading|saying|that\s+(?:says|reads|goes))\b/i;
 
 // "Turn this into an audio file: The meeting moved to Friday." names no kind of text; the words are simply given after it.
 const theWordsFollow = new RegExp(`\\b(?:turn|convert|make|put|save|export)\\s+(?:this|that|these|the\\s+following)\\s+(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?(?:(?:audio|sound|voice|speech)\\s+(?:file|recording|clip)s?|speech|audio|${speechFileFormat})\\b[^.?!\\n:"]{0,40}[:"]\\s*\\S`, "i");
