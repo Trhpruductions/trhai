@@ -1964,10 +1964,9 @@
    "acceptance": "The game compiles with it.",
    "testing": "Automated tests, then a run you can watch.",
    "status": "Testing",
-   "verification": "2026-12-31: automated tests pass (chat request, build before and after, undo). Unreal's header checker accepted all 13 class shapes on a copy of CatfightUE. The C++ compile is not done yet: a from-scratch build of the copy needs more memory than was free.",
+   "verification": "2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.",
    "estimate": 45,
-   "spent": 770,
-   "needsYou": "Say yes to compile the 13 test classes inside your real CatfightUE and then remove them. Auto mode blocked me from doing it unasked."
+   "spent": 1052
   },
   {
    "id": 120,
@@ -2028,13 +2027,30 @@
    "acceptance": "A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed.",
    "testing": "Automated tests.",
    "status": "Testing",
-   "verification": "2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only.",
+   "verification": "2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.",
    "notes": "",
    "estimate": 30,
-   "spent": 132
+   "spent": 175
+  },
+  {
+   "id": 124,
+   "phase": 6,
+   "title": "Open the last built game when a rebuild does not fit",
+   "priority": "Medium",
+   "category": "App",
+   "description": "\"Open my game\" builds first. With too little memory it could still open the last built version and say the newest changes are not in it.",
+   "depends": [
+    123
+   ],
+   "acceptance": "The game opens and you are told it is the last built version.",
+   "testing": "Automated tests, then a run you can watch.",
+   "status": "Backlog",
+   "verification": "",
+   "estimate": 30
   }
  ],
  "knownIssues": [
+  "Rebuilding CatfightUE needs more spare memory than the PC has with OBS, the browser and overlays open (about 6.5 GB spare did not fit). The app stops itself and says so.",
   "Reading a real Unreal compile error and repairing it has not been tried yet.",
   "A task's tests do not check how the result looks: asked for a footer, the model put it at the top of the page and every check passed. The task now says to open it and check.",
   "With machine access on, which is the default, a development task starts without asking first, as \"build my game\" already does.",

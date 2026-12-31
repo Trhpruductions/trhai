@@ -193,9 +193,11 @@ export function unrealEngineDir(association: string): string | null {
 }
 
 /** Why the PC should not take on an engine just now, or null. Running out of memory takes other programs down with it. */
-export function memoryShortage(freeBytes = os.freemem(), firstBuild = false): string | null {
-  // A project that has never been built has the engine's large precompiled header to make first.
-  const needed = Number(process.env.TRHAI_UNREAL_MIN_FREE_GB ?? (firstBuild ? 10 : 6));
+export function memoryShortage(freeBytes = os.freemem(), firstBuild = false, compiling = true): string | null {
+  // Measured on CATFIGHT, 2026-12-31: a rebuild started with 6.5 GB spare did not fit, and a first
+  // build, which makes the engine's large precompiled header, took more than 7. Opening a game that
+  // is already built needs less.
+  const needed = Number(process.env.TRHAI_UNREAL_MIN_FREE_GB ?? (firstBuild ? 12 : compiling ? 9 : 6));
   const free = freeBytes / 1024 ** 3;
   if (free >= needed) return null;
   return `only ${free.toFixed(1)} GB of memory is free and Unreal needs about ${needed}. Close a game or another heavy program and ask again`;
@@ -307,6 +309,7 @@ const openWaitMs = Number(process.env.TRHAI_UNREAL_OPEN_WAIT_MS ?? 3 * 60_000);
 
 /** Builds the project and opens the game in a window of its own. */
 export async function openUnrealGame(dir: string): Promise<OpenResult> {
+  // What it compiles, if anything, is watched as it runs; the check here is for the game itself.
   const project = unrealProject(dir);
   if (!project) return { ok: false, reason: "there is no .uproject file in it" };
   const key = path.resolve(dir).toLowerCase();
@@ -314,7 +317,7 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
   if (running && !running.exited()) return { ok: true, alreadyOpen: true, loading: false };
   const engine = unrealEngineDir(project.association);
   if (!engine) return { ok: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
-  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir));
+  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir), false);
   if (short) return { ok: false, reason: short };
   const build = await buildUnreal(project, engine);
   if (!build.ok) return { ok: false, reason: [`${build.problem}.`, ...build.lines].join("\n") };

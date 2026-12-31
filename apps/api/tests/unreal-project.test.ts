@@ -133,8 +133,10 @@ test("short of memory, Unreal is not started", () => {
     assert.match(memoryShortage(2 * 1024 ** 3) ?? "", /only 2\.0 GB of memory is free/);
     assert.equal(memoryShortage(12 * 1024 ** 3), null);
     delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
-    assert.equal(memoryShortage(8 * 1024 ** 3), null);
-    assert.match(memoryShortage(8 * 1024 ** 3, true) ?? "", /needs about 10/);
+    assert.equal(memoryShortage(10 * 1024 ** 3), null);
+    assert.match(memoryShortage(8 * 1024 ** 3) ?? "", /needs about 9/);
+    assert.equal(memoryShortage(8 * 1024 ** 3, false, false), null, "opening a built game needs less");
+    assert.match(memoryShortage(10 * 1024 ** 3, true) ?? "", /needs about 12/);
   } finally {
     process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
   }
