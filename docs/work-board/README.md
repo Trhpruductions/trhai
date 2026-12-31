@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 72 · Completed: 46. Updated 2026-12-31.
+46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 72 · Completed: 46. Updated 2026-12-31.
 
-Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking befo
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
-| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 1 | 0 |
+| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 0 of 3 | 0 | 0 | 2 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
@@ -341,7 +341,7 @@ Steps, changed files, build and test results from the saved task.
 
 ### Priority 7: Prove it on CATFIGHT
 
-#### 106. Your app builds one small CATFIGHT feature from start to finish (In Progress)
+#### 106. Your app builds one small CATFIGHT feature from start to finish (Blocked)
 
 Request, task, code, build, test, and the game opened to check it.
 
@@ -349,8 +349,8 @@ Request, task, code, build, test, and the game opened to check it.
 - Accepted when: The feature is in the game, it builds and its test passes..
 - Tested by: Named when the task starts..
 - Verification: not yet
-- Time: estimated 1 h 30 m, under a minute counted.
-- Notes: You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.
+- Time: estimated 1 h 30 m, 7 m counted.
+- Notes: Parked 2026-12-31: you asked for the app to work and not to have time added by work on the game. Not counted until you ask for it. One try was made on a copy: the small model could not fit the three files it needed to read.
 
 ### Releases and your decisions
 

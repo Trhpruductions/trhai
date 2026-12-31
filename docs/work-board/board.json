@@ -1761,10 +1761,10 @@
    ],
    "acceptance": "The feature is in the game, it builds and its test passes.",
    "testing": "Named when the task starts.",
-   "status": "In Progress",
-   "notes": "You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.",
+   "status": "Blocked",
+   "notes": "Parked 2026-12-31: you asked for the app to work and not to have time added by work on the game. Not counted until you ask for it. One try was made on a copy: the small model could not fit the three files it needed to read.",
    "estimate": 90,
-   "since": "2026-12-31T14:03:29.472Z"
+   "spent": 426
   },
   {
    "id": 107,
