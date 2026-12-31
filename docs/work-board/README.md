@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-50 of 130 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 72 · Completed: 50. Updated 2026-12-31.
+50 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 4 · Testing: 72 · Completed: 50. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 4 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 5 of 6 | 0 | 0 | 1 |
+| Priority 0: Know the system | 5 of 7 | 0 | 0 | 2 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -97,6 +97,17 @@ The fixed program file is in the installed app. Try real changes there and use t
 - Tested by: The installed app on this PC..
 - Verification: 2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.
 - Time: estimated 30 m.
+
+#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (Blocked)
+
+Test 2 in the installed app: "add a search box … filters the todos" ran add_task and changed nothing.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: The search box request changes the project; adding to the own to-do list still works..
+- Tested by: Automated tests, the real model on a copy, then the installed app..
+- Verification: 2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.
+- Time: estimated 40 m, 20 m counted.
+- Notes: Waiting for the PC to be free (FiveM and OBS open, 1.1 GB spare): real-model run on a copy, then into the installed app with your yes.
 
 ### Priority 1: Development tasks from chat
 

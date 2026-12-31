@@ -2150,6 +2150,22 @@
    "verification": "2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.",
    "notes": "",
    "estimate": 30
+  },
+  {
+   "id": 131,
+   "phase": 1,
+   "title": "A change to a project called \"todo-list-app\" is taken for a to-do to add",
+   "priority": "Critical",
+   "category": "App",
+   "description": "Test 2 in the installed app: \"add a search box … filters the todos\" ran add_task and changed nothing.",
+   "depends": [],
+   "acceptance": "The search box request changes the project; adding to the own to-do list still works.",
+   "testing": "Automated tests, the real model on a copy, then the installed app.",
+   "status": "Blocked",
+   "verification": "2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.",
+   "estimate": 40,
+   "notes": "Waiting for the PC to be free (FiveM and OBS open, 1.1 GB spare): real-model run on a copy, then into the installed app with your yes.",
+   "spent": 1203
   }
  ],
  "knownIssues": [
