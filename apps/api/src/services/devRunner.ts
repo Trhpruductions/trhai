@@ -6,6 +6,8 @@
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
+import { createUnrealClass } from "./unrealClass.js";
+import { readUnrealLog } from "./unrealLog.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -75,7 +77,16 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     // A run that could not start, or ran out of time, says nothing about the code.
     if (!run.ran || run.timedOut) return { ok: false, result: said };
     noteCheck(folder, passed, said.split("\n")[0], new Date().toISOString());
-    if (passed) return { ok: true, result: step.diagnose ? `${said}\nNothing fails now, so the fix cannot be checked by this alone.` : said };
+    if (passed) {
+      if (!step.diagnose) return { ok: true, result: said };
+      // A game can build and still crash: what it wrote down is what there is to go on.
+      const seen = found.command.kind === "unreal" && /\b(?:crash\w*|errors?|log|warnings?)\b/i.test(task.goal) ? loggedProblem(folder) : "";
+      return {
+        ok: true,
+        result: `${said}\nNothing fails now, so the fix cannot be checked by this alone.${seen ? "\nThe game's own log has something to go on." : ""}`,
+        ...(seen ? { problem: seen } : {})
+      };
+    }
     // A build refused for something outside the code (the game is still open, say) prints no lines.
     if (run.problem && run.tail.length === 0) return { ok: false, result: said };
     // Looking for what fails: finding it is the step done.
@@ -111,7 +122,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     return { ok: true, result: `Noted in ${task.project}'s record.` };
   }
 
-  if (!change) return { ok: false, result: "There is no way to write the change from here." };
+  if (!change && !step.scaffold) return { ok: false, result: "There is no way to write the change from here." };
   // A copy first: without a way back, nothing is changed.
   try {
     takeSnapshot(task.id, task.project, folder);
@@ -119,7 +130,33 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, result: `A copy of ${task.project} as it is now could not be kept (${reason}), so nothing was changed.` };
   }
-  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, change));
+  const { scaffold } = step;
+  if (scaffold) return noteChangesOf(task.id, folder, async () => writeClass(task.project, folder, scaffold));
+  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, change!));
+}
+
+function writeClass(project: string, folder: string, wanted: NonNullable<DevStep["scaffold"]>): StepOutcome {
+  const made = createUnrealClass(folder, wanted.name, wanted.parent);
+  if (!made.ok) return { ok: false, result: `No class was written: ${made.reason}.` };
+  const files = made.files.map((file) => `${project}/${file}`);
+  return {
+    ok: true,
+    files,
+    result: `Changed: ${files.join(", ")}\n${made.type} is a new ${made.base}. It does nothing yet.`
+      + (made.added ? ` ${made.added} was added to the modules the game is built with.` : "")
+  };
+}
+
+/** The crashes and errors of the latest run, as words for the model that is to mend them. */
+function loggedProblem(folder: string): string {
+  const read = readUnrealLog(folder);
+  const bad = read.entries.filter((entry) => entry.level !== "warning").slice(0, 6).map((entry) => `- ${entry.text}`);
+  if (bad.length === 0 && !read.crash) return "";
+  return [
+    "The game builds, and this is what it wrote down when it last ran:",
+    ...(read.crash ? [read.crash.message] : []),
+    ...bad
+  ].join("\n").slice(0, 2000);
 }
 
 async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string, change: DevChange): Promise<StepOutcome> {

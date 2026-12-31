@@ -5,6 +5,7 @@ import path from "node:path";
 import { childEnvironment } from "./childEnv.js";
 import { killTree } from "./buildVerification.js";
 import { lowerPriority } from "./politeProcess.js";
+import { spareMemory, watchMemory } from "./spareMemory.js";
 
 // An Unreal project in the workspace: build it, run its automation tests, open the game.
 //
@@ -27,13 +28,16 @@ export type UnrealProject = {
   tests: string[];
 };
 
-export type ProcessResult = { code: number | null; output: string; timedOut: boolean };
+/** `shortOfMemory` is the spare, in GB, at which a run was stopped to spare the programs that are open. */
+export type ProcessResult = { code: number | null; output: string; timedOut: boolean; shortOfMemory?: number };
 
 export type UnrealRunner = {
   /** A program run to the end: the build, or the tests. */
   run(program: string, args: string[], options: { cwd: string; timeoutMs: number }): Promise<ProcessResult>;
   /** The game, left running. */
   open(program: string, args: string[], options: { cwd: string }): GameProcess;
+  /** Bytes Windows can still hand out; free RAM when a stand-in does not say. */
+  spare?(): Promise<number>;
 };
 
 export type GameProcess = { pid: number | undefined; exited: () => boolean; stop: () => void };
@@ -44,7 +48,10 @@ const keptOutput = 400_000;
 // then it does not quote the program either, which under "Program Files" would split in two.
 const asWritten = (program: string) => ({ windowsVerbatimArguments: true, argv0: `"${program}"` });
 
+const gigabyte = 1024 ** 3;
+
 export const realUnrealRunner: UnrealRunner = {
+  spare: spareMemory,
   run(program, args, { cwd, timeoutMs }) {
     return new Promise((resolve) => {
       const child = spawn(program, args, {
@@ -62,11 +69,16 @@ export const realUnrealRunner: UnrealRunner = {
       let timedOut = false;
       let settled = false;
       const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
+      // Only what this run started is stopped; the person's programs are never touched.
+      let shortOfMemory: number | undefined;
+      const floor = Number(process.env.TRHAI_UNREAL_STOP_BELOW_GB ?? 3) * gigabyte;
+      const unwatch = watchMemory(floor, (spare) => { shortOfMemory = spare / gigabyte; killTree(child); }, timeoutMs);
       const done = (code: number | null, extra = "") => {
         clearTimeout(timer);
+        unwatch();
         if (settled) return;
         settled = true;
-        resolve({ code, output: output + extra, timedOut });
+        resolve({ code, output: output + extra, timedOut, ...(shortOfMemory === undefined ? {} : { shortOfMemory }) });
       };
       child.on("error", (error) => done(null, `\n${error.message}`));
       child.on("close", (code) => done(code));
@@ -181,17 +193,33 @@ export function unrealEngineDir(association: string): string | null {
 }
 
 /** Why the PC should not take on an engine just now, or null. Running out of memory takes other programs down with it. */
-export function memoryShortage(freeBytes = os.freemem()): string | null {
-  const needed = Number(process.env.TRHAI_UNREAL_MIN_FREE_GB ?? 6);
+export function memoryShortage(freeBytes = os.freemem(), firstBuild = false): string | null {
+  // A project that has never been built has the engine's large precompiled header to make first.
+  const needed = Number(process.env.TRHAI_UNREAL_MIN_FREE_GB ?? (firstBuild ? 10 : 6));
   const free = freeBytes / 1024 ** 3;
   if (free >= needed) return null;
   return `only ${free.toFixed(1)} GB of memory is free and Unreal needs about ${needed}. Close a game or another heavy program and ask again`;
 }
 
-export type BuildResult = { ok: true } | { ok: false; problem: string; lines: string[] };
+export type BuildResult = { ok: true } | { ok: false; problem: string; lines: string[]; memory?: boolean };
 
 const buildTimeoutMs = Number(process.env.TRHAI_UNREAL_BUILD_TIMEOUT_MS ?? 40 * 60_000);
 const testTimeoutMs = Number(process.env.TRHAI_UNREAL_TEST_TIMEOUT_MS ?? 20 * 60_000);
+
+/** No built library yet: everything, the large precompiled header included, is still to be compiled. */
+function neverBuilt(dir: string): boolean {
+  try {
+    return !readdirSync(path.join(dir, "Binaries", "Win64")).some((name) => name.toLowerCase().endsWith(".dll"));
+  } catch {
+    return true;
+  }
+}
+
+const spareNow = async (): Promise<number> => runner.spare ? runner.spare() : os.freemem();
+
+const stoppedShort = (gigabytes: number) =>
+  `Windows was down to ${gigabytes.toFixed(1)} GB of spare memory, so I stopped my own work before it could crash the programs that are open. `
+  + "Nothing of yours was closed. Ask again when less is running";
 
 const lastLines = (text: string, count: number) =>
   text.replace(/\r/g, "").split("\n").map((line) => line.trimEnd()).filter((line) => line.trim()).slice(-count);
@@ -204,9 +232,12 @@ export async function buildUnreal(project: UnrealProject, engine: string): Promi
   if ([script, project.file].some((value) => /[%"]/.test(value))) {
     return { ok: false, problem: "the project or engine folder has a % in its name, which the build script cannot take", lines: [] };
   }
-  const jobs = Math.max(1, Math.floor(os.cpus().length / 2));
+  // Each compiler takes about 2 GB, and Unreal's own limit counts only free RAM.
+  const room = Math.floor(((await spareNow()) / gigabyte - 3) / 2);
+  const jobs = Math.max(1, Math.min(Math.floor(os.cpus().length / 2), room));
   const command = `""${script}" ${project.editorTarget} Win64 Development -Project="${project.file}" -WaitMutex -MaxParallelActions=${jobs}"`;
   const result = await runner.run("cmd.exe", ["/d", "/s", "/c", command], { cwd: project.dir, timeoutMs: buildTimeoutMs });
+  if (result.shortOfMemory !== undefined) return { ok: false, problem: stoppedShort(result.shortOfMemory), lines: [], memory: true };
   if (result.code === 0 && !result.timedOut) return { ok: true };
   if (result.timedOut) return { ok: false, problem: "the build was stopped because it ran too long", lines: lastLines(result.output, 8) };
   if (/LNK1104|Unable to delete .*\.dll|Live Coding is active|because it is being used by another process/i.test(result.output)) {
@@ -229,11 +260,12 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
   if (!project) return { ran: false, reason: "there is no .uproject file in it" };
   const engine = unrealEngineDir(project.association);
   if (!engine) return { ran: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
-  const short = memoryShortage();
+  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir));
   if (short) return { ran: false, reason: short };
 
   const build = await buildUnreal(project, engine);
-  if (!build.ok) return { ran: true, built: false, problem: build.problem, lines: build.lines };
+  // Stopped for memory says nothing about the code, so it is not a failed build.
+  if (!build.ok) return build.memory ? { ran: false, reason: build.problem } : { ran: true, built: false, problem: build.problem, lines: build.lines };
   if (project.tests.length === 0) return { ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false };
 
   const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-unreal-"));
@@ -244,6 +276,7 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
       [`"${project.file}"`, "-game", ...headless,
         `-ExecCmds="Automation RunTests ${project.tests.join("+")}"`, "-testexit=\"Automation Test Queue Empty\"", `-abslog="${log}"`],
       { cwd: project.dir, timeoutMs: testTimeoutMs });
+    if (result.shortOfMemory !== undefined) return { ran: false, reason: stoppedShort(result.shortOfMemory) };
     const text = existsSync(log) ? readFileSync(log, "utf8") : result.output;
     const passed: string[] = [];
     const failed: string[] = [];
@@ -281,7 +314,7 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
   if (running && !running.exited()) return { ok: true, alreadyOpen: true, loading: false };
   const engine = unrealEngineDir(project.association);
   if (!engine) return { ok: false, reason: `Unreal Engine ${project.association || "for this project"} is not installed on this PC` };
-  const short = memoryShortage();
+  const short = memoryShortage(await spareNow(), Boolean(project.editorTarget) && neverBuilt(dir));
   if (short) return { ok: false, reason: short };
   const build = await buildUnreal(project, engine);
   if (!build.ok) return { ok: false, reason: [`${build.problem}.`, ...build.lines].join("\n") };

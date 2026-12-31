@@ -11,7 +11,8 @@ process.env.ASCEND_WORKSPACE = workspace;
 process.env.TRHAI_UNREAL_ROOT = path.join(workspace, "..", "no-engine");
 process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
 
-const { memoryShortage, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
+const { watchMemory } = await import("../src/services/spareMemory.js");
+const { memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
 const { detectTestCommand, runProjectTests, describeTestRun } = await import("../src/services/testRunner.js");
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
@@ -131,6 +132,9 @@ test("short of memory, Unreal is not started", () => {
   try {
     assert.match(memoryShortage(2 * 1024 ** 3) ?? "", /only 2\.0 GB of memory is free/);
     assert.equal(memoryShortage(12 * 1024 ** 3), null);
+    delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+    assert.equal(memoryShortage(8 * 1024 ** 3), null);
+    assert.match(memoryShortage(8 * 1024 ** 3, true) ?? "", /needs about 10/);
   } finally {
     process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
   }
@@ -176,5 +180,46 @@ test("asked in chat: the game opens, and a build is held for a yes and then run"
   } finally {
     unreal.restore();
     resetPendingConfirmations();
+  }
+});
+
+test("when memory is tight fewer compilers run, and a build that runs it down says so", async () => {
+  const commands: string[] = [];
+  let spare = 8;
+  let shortOfMemory: number | undefined;
+  const restore = useUnrealRunner({
+    spare: async () => spare * 1024 ** 3,
+    async run(_program, args) {
+      commands.push(args.join(" "));
+      return { code: shortOfMemory === undefined ? 0 : 1, output: "", timedOut: false, ...(shortOfMemory === undefined ? {} : { shortOfMemory }) };
+    },
+    open: () => ({ pid: 1, exited: () => false, stop: () => {} })
+  });
+  try {
+    await testUnreal(game);
+    assert.match(commands[0], /-MaxParallelActions=[12]"/);
+    shortOfMemory = 1.4;
+    const stopped = await testUnreal(game);
+    assert.equal(stopped.ran, false, "it says nothing about the code");
+    assert.match(stopped.ran ? "" : stopped.reason, /1\.4 GB of spare memory[\s\S]*Nothing of yours was closed/);
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "6";
+    spare = 3;
+    const refused = await testUnreal(game);
+    assert.match(refused.ran ? "" : refused.reason, /only 3\.0 GB of memory is free/);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("the watch on spare memory speaks once when it falls below the floor", async () => {
+  let calls = 0;
+  const stop = watchMemory(Number.MAX_SAFE_INTEGER, () => { calls += 1; }, 30_000);
+  try {
+    for (let waited = 0; calls === 0 && waited < 20_000; waited += 250) await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    assert.equal(calls, 1);
+  } finally {
+    stop();
   }
 });

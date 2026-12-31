@@ -28,6 +28,8 @@ export type DevStep = {
   files?: string[];
   /** What fails, as it is given to the model that changes the code. */
   problem?: string;
+  /** A change written from a fixed shape, with no model: a new Unreal C++ class. */
+  scaffold?: { name: string; parent: string };
   /** A change made because a check failed after an earlier one. */
   repair?: boolean;
   /** A check run to find out what fails, before a fix: failing is not a failure of the task. */
@@ -125,7 +127,7 @@ function touch(task: DevTask, now: Date): DevTask {
 
 export function createDevTask(
   key: string,
-  input: { goal: string; project: string; fresh?: boolean; steps: { kind: DevStepKind; title: string; diagnose?: boolean }[] },
+  input: { goal: string; project: string; fresh?: boolean; steps: { kind: DevStepKind; title: string; diagnose?: boolean; scaffold?: DevStep["scaffold"] }[] },
   now = new Date()
 ): DevTask {
   load();
@@ -138,7 +140,8 @@ export function createDevTask(
     project: input.project,
     state: "waiting-for-yes",
     steps: input.steps.map((step, index) => ({
-      id: index + 1, kind: step.kind, title: clamp(step.title), state: "waiting", tries: 0, ...(step.diagnose ? { diagnose: true } : {})
+      id: index + 1, kind: step.kind, title: clamp(step.title), state: "waiting", tries: 0, ...(step.diagnose ? { diagnose: true } : {}),
+      ...(step.scaffold ? { scaffold: step.scaffold } : {})
     })),
     createdAt: at,
     updatedAt: at

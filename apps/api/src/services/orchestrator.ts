@@ -24,6 +24,7 @@ import { answerAboutItself } from "./aboutItself.js";
 import { answerDevTask } from "./devChat.js";
 import type { DevChange } from "./devRunner.js";
 import { isUnrealGameOpen, unrealProject, unrealRequest } from "./unrealProject.js";
+import { describeUnrealLog, readUnrealLog, unrealLogRequest } from "./unrealLog.js";
 import { gameSettingRequest, gameSettingsFile, readGameSettings, refusedValue, settingsList, withSetting } from "./gameSettings.js";
 import { nothingWasStarted } from "./workRequests.js";
 import { changesSomething } from "./toolPermissions.js";
@@ -1272,6 +1273,11 @@ function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string)
 async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: string): Promise<OrchestratorResult | null> {
   const sessionId = input.sessionId;
   if (!sessionId) return null;
+  const logged = unrealLogRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
+  if (logged) {
+    noteProjectTouched(sessionId, `${logged}/Saved`);
+    return deterministicResult(effectiveMessage, describeUnrealLog(logged, readUnrealLog(path.join(workspaceRoot(), logged))), "game");
+  }
   const asked = unrealRequest(effectiveMessage, unrealFolders(), activeProject(sessionId));
   if (!asked) return null;
   const context = { memories: [], knowledge: [], sessionId, ...(input.unattended ? { unattended: true } : {}) };

@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import path from "node:path";
 import { readChangeJournal } from "./changeJournal.js";
+import { unrealClassRequest, type UnrealClassRequest } from "./unrealClass.js";
 import { devRequest, newProjectRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
 import { alreadyThere, indexProject, type AlreadyThere } from "./projectIndex.js";
 import { devTaskReport, runDevTask, type DevChange } from "./devRunner.js";
@@ -164,6 +165,8 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   if (!context.mayStart) return null;
   const fresh = newProjectRequest(text);
   if (fresh) return startNew(context, fresh.name, fresh.purpose);
+  const wanted = unrealClassRequest(text, [...context.folders.unreal], context.activeProject);
+  if (wanted) return startClass(context, wanted);
   const request = devRequest(text, context.folders);
   if (!request) return null;
   const candidates = request.candidates.length > 1 && context.activeProject && request.candidates.includes(context.activeProject)
@@ -213,6 +216,19 @@ function startNew(context: DevChatContext, name: string, purpose: string): Promi
     steps: [
       { kind: "change", title: "Write the project" },
       { kind: "test", title: "Check it works" },
+      { kind: "record", title: "Note it in the project" }
+    ]
+  }, !context.machineAccess, null);
+}
+
+function startClass(context: DevChatContext, wanted: UnrealClassRequest): Promise<DevChatAnswer> | DevChatAnswer {
+  const { project, name, parent } = wanted;
+  return begin(context, {
+    goal: `create a C++ ${parent} class called ${name}`, project,
+    steps: [
+      { kind: "test", title: "Check it builds and passes before changing anything" },
+      { kind: "change", title: `Write the ${name} class`, scaffold: { name, parent } },
+      { kind: "test", title: "Build and test with the new class" },
       { kind: "record", title: "Note it in the project" }
     ]
   }, !context.machineAccess, null);
