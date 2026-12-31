@@ -5,7 +5,7 @@ import path from "node:path";
 
 // The other tests run with no browser; these are about what the browser sees.
 delete process.env.TRHAI_PAGE_BROWSER;
-const { checkPage, compare, pageBrowser } = await import("../src/services/pageOpen.js");
+const { checkPage, compare, keepsDataElsewhere, pageBrowser } = await import("../src/services/pageOpen.js");
 const { workspaceRoot } = await import("../src/services/workspace.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
 const { armCommandsFor, disarmCommands } = await import("../src/services/commandRunner.js");
@@ -180,4 +180,42 @@ test("a single edit that breaks the page is not passed off as done; a good one s
     delete process.env.TRHAI_ENGINE_URL;
     await engine.close();
   }
+});
+
+// Seen in the installed app on 2026-12-31: with nothing on the list, a count that never counts
+// reads 0 and looks right.
+const listPage = (script: string) => `<!doctype html><title>List</title><form id="add"><input name="title" placeholder="title"><button type="submit">Add</button></form>
+<ul id="list"></ul><div id="left">Todos left: 0</div><script>
+const list = document.getElementById("list"), left = document.getElementById("left");
+const items = JSON.parse(localStorage.getItem("items") || "[]");
+const count = () => { left.textContent = "Todos left: " + list.children.length; };
+const row = (title) => { const li = document.createElement("li"); li.textContent = title; list.appendChild(li); };
+const add = (title) => { items.push(title); localStorage.setItem("items", JSON.stringify(items)); row(title); };
+${script}
+</script>`;
+
+test("an empty list does not hide a count that never counts: items are added and the page reloaded", { skip: none, timeout: 120_000 }, async () => {
+  const was = project("count-was", { "index.html": listPage(`setTimeout(() => items.forEach(row), 50); document.getElementById("add").onsubmit = (e) => { e.preventDefault(); add(e.target.title.value); };`) });
+
+  const wrong = project("count-wrong", { "index.html": listPage(`document.getElementById("add").addEventListener("submit", count); document.addEventListener("DOMContentLoaded", count);
+setTimeout(() => items.forEach(row), 50); document.getElementById("add").onsubmit = (e) => { e.preventDefault(); add(e.target.title.value); };`) });
+  const caught = await checkPage(was, wrong, { mayRun: false });
+  assert.deepEqual(caught.broken, []);
+  assert.equal(caught.doubts.length, 1);
+  assert.match(caught.doubts[0], /does not follow the list\.[\s\S]*After I added 2 items[\s\S]*After a reload, with 2 rows/);
+
+  const right = project("count-right", { "index.html": listPage(`setTimeout(() => { items.forEach(row); count(); }, 50); document.getElementById("add").onsubmit = (e) => { e.preventDefault(); add(e.target.title.value); count(); };`) });
+  const passed = await checkPage(was, right, { mayRun: false });
+  assert.deepEqual(passed.doubts, []);
+  assert.match(passed.note, /added two items and reloaded it, and its count kept up/);
+});
+
+test("a count with no way to add an item is said to be unchecked, and a database is left alone", { skip: none, timeout: 120_000 }, async () => {
+  const bare = project("count-bare", { "index.html": `<!doctype html><title>List</title><div>Todos left: 0</div>` });
+  const seen = await checkPage(path.join(bare, "not-there"), bare, { mayRun: false });
+  assert.match(seen.note, /that number is not checked: it has no form I could add an item with/);
+
+  assert.equal(keepsDataElsewhere(project("uses-db", { "package.json": JSON.stringify({ dependencies: { mysql2: "^3.0.0" } }) })), true);
+  assert.equal(keepsDataElsewhere(project("calls-out", { "server.js": `await fetch("https://api.example.com/items", { method: "POST" });` })), true);
+  assert.equal(keepsDataElsewhere(project("own-files", { "server.js": 'const base = "http://" + request.headers.host; fetch("http://localhost:4400/api");' })), false);
 });

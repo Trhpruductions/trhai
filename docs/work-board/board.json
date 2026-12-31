@@ -2205,6 +2205,22 @@
    "estimate": 8,
    "notes": "A one-off edit is reported, not repaired; \"undo that\" takes it back.",
    "spent": 847
+  },
+  {
+   "id": 134,
+   "phase": 2,
+   "title": "Page check adds items and reloads before trusting a count",
+   "description": "The page check runs for change jobs. A single edit asked for by file name (\"add a button to index.html in calculator\") and apps from the builder are not opened.",
+   "priority": "",
+   "category": "",
+   "depends": [],
+   "acceptance": "Any edit to a page is opened and reported the same way before it is called done.",
+   "testing": "A one-off edit on the real model, then look at the page.",
+   "status": "Completed",
+   "verification": "2026-12-31: catches the wrong todo count the installed app wrote (1 after adding two, 0 after reload) and passes a correct one. Full suite 3395 of 3397, 2 skipped. Checked on the installed app's own program.",
+   "estimate": 6,
+   "notes": "Adds two items to a throwaway copy and reloads. Not done where the project uses a database or has no add form; the reply then says the number is unchecked.",
+   "spent": 885
   }
  ],
  "knownIssues": [

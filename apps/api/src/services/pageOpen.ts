@@ -31,7 +31,11 @@ export type Seen = {
   controls: string[];
   /** It asked for something on the internet, which it was not given. */
   offline: boolean;
+  /** What adding items to it and reloading showed about a number it counts. */
+  counting?: Counting;
 };
+
+export type Counting = { wrong: string } | { followed: true } | { untried: string };
 
 export type PageCheck = {
   /** What the change broke: enough to send it back. */
@@ -330,15 +334,19 @@ const tryNew = (wanted: string[]): string => `(async () => {
   }
 })()`;
 
-/** Opens one address and reads it. Boxes and buttons not in `known` are tried as well, when it is given. */
-async function look(browser: Browser, url: string, known: string[] | null): Promise<Seen> {
+type Reading = Pick<Seen, "lines" | "lists" | "ticked" | "controls">;
+
+/**
+ * One tab on one address, loaded. With `ownOnly` it reaches nothing but that address: what is typed
+ * into it must not land in another program on this PC.
+ */
+async function openTab(browser: Browser, url: string, ownOnly = false) {
   const origin = new URL(url).origin;
   const errors: string[] = [];
   let offline = false;
   let busy = 0;
   let loaded = false;
   let changedAt = Date.now();
-  const asked = new Map<string, string>();
   const note = (text: string) => {
     const short = text.split(origin).join("").replace(/\s+/g, " ").trim().slice(0, 240);
     if (short && !errors.includes(short) && errors.length < 12) errors.push(short);
@@ -346,11 +354,15 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
 
   const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (method: string, params: object = {}) => browser.send(method, params, sessionId);
   browser.onEvent = ({ method, params, sessionId: from }) => {
     if (from !== sessionId) return;
     if (method === "Page.loadEventFired") loaded = true;
-    else if (method === "Page.javascriptDialogOpening") void browser.send("Page.handleJavaScriptDialog", { accept: false }, sessionId).catch(() => {});
-    else if (method === "Runtime.exceptionThrown") {
+    else if (method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: false }).catch(() => {});
+    else if (method === "Fetch.requestPaused") {
+      const own = String(params.request.url).startsWith(`${origin}/`) || /^(?:data|blob):/i.test(params.request.url);
+      void send(own ? "Fetch.continueRequest" : "Fetch.failRequest", { requestId: params.requestId, ...(own ? {} : { errorReason: "BlockedByClient" }) }).catch(() => {});
+    } else if (method === "Runtime.exceptionThrown") {
       const details = params.exceptionDetails;
       const what = String(details.exception?.description ?? details.text).split("\n")[0];
       const file = String(details.url ?? "").split(origin).join("").replace(/^\//, "");
@@ -358,7 +370,6 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
     } else if (method === "Runtime.consoleAPICalled" && params.type === "error") {
       note(params.args.map((arg: any) => String(arg.value ?? arg.description ?? "")).join(" "));
     } else if (method === "Network.requestWillBeSent") {
-      asked.set(params.requestId, params.request.url);
       busy += 1;
       if (/^https?:/i.test(params.request.url) && !/^https?:\/\/(?:localhost|127\.0\.0\.1)[:/]/i.test(params.request.url)) offline = true;
     } else if (method === "Network.responseReceived") {
@@ -377,11 +388,36 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
     }
   };
 
-  for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await browser.send(domain, {}, sessionId);
-  await browser.send("Page.navigate", { url }, sessionId);
+  for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
+  if (ownOnly) await send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+  await send("Page.navigate", { url });
   await settle();
-  const read = async () => (await browser.send("Runtime.evaluate", { expression: readPage, returnByValue: true }, sessionId)).result.value as Pick<Seen, "lines" | "lists" | "ticked" | "controls">;
-  const first = await read();
+  return {
+    errors,
+    offline: () => offline,
+    read: async () => (await send("Runtime.evaluate", { expression: readPage, returnByValue: true })).result.value as Reading,
+    /** Runs a script on the page and waits for what it sets off. */
+    act: async (expression: string): Promise<unknown> => {
+      const answer = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }).catch(() => null);
+      changedAt = Date.now();
+      await settle();
+      return answer?.result?.value;
+    },
+    reload: async () => {
+      loaded = false;
+      busy = 0;
+      changedAt = Date.now();
+      await send("Page.reload", { ignoreCache: true });
+      await settle();
+    },
+    close: async () => { await browser.send("Target.closeTarget", { targetId }).catch(() => {}); }
+  };
+}
+
+/** Opens one address and reads it. Boxes and buttons not in `known` are tried as well, when it is given. */
+async function look(browser: Browser, url: string, known: string[] | null): Promise<Seen> {
+  const tab = await openTab(browser, url);
+  const first = await tab.read();
   if (known) {
     const before = [...known];
     const fresh = first.controls.filter((control) => {
@@ -390,14 +426,97 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
       before.splice(at, 1);
       return false;
     });
-    if (fresh.length > 0) {
-      await browser.send("Runtime.evaluate", { expression: tryNew(fresh), awaitPromise: true }, sessionId).catch(() => {});
-      changedAt = Date.now();
-      await settle();
-    }
+    if (fresh.length > 0) await tab.act(tryNew(fresh));
   }
-  await browser.send("Target.closeTarget", { targetId }).catch(() => {});
-  return { ...first, errors, offline };
+  await tab.close();
+  return { ...first, errors: tab.errors, offline: tab.offline() };
+}
+
+/** Fills the page's own form for adding something, and sends it. False when it has none. */
+const addItem = (name: string): string => `(() => {
+  const visible = (element) => element.getClientRects().length > 0;
+  const typed = (element) => (element.tagName === "TEXTAREA" || (element.tagName === "INPUT" && /^(text|number|date|email|url|tel|time|)$/.test(element.getAttribute("type") ?? "")))
+    && visible(element) && !/search|filter/i.test([element.id, element.name, element.placeholder, element.getAttribute("aria-label")].join(" "));
+  const values = { number: "1", date: "2026-01-01", email: "test@example.com", url: "http://example.com", time: "12:00", tel: "5550100" };
+  const fill = (element) => {
+    element.value = values[element.getAttribute("type")] ?? ${JSON.stringify(name)};
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const form = [...document.querySelectorAll("form")].find((one) => visible(one) && [...one.elements].some(typed));
+  let fields, button;
+  if (form) {
+    fields = [...form.elements].filter(typed);
+    button = [...form.elements].find((element) => element.type === "submit" && visible(element));
+  } else {
+    button = [...document.querySelectorAll("button, input[type=button], input[type=submit]")]
+      .find((element) => visible(element) && /^\\s*(\\+|add\\b|create\\b|save\\b)/i.test(element.innerText || element.value));
+    const boxes = [...document.querySelectorAll("input, textarea")].filter(typed);
+    fields = (button ? boxes.filter((box) => box.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) : boxes).slice(-1);
+  }
+  if (fields.length === 0) return false;
+  fields.forEach(fill);
+  if (button) button.click();
+  else if (form) form.requestSubmit();
+  else for (const type of ["keydown", "keypress", "keyup"]) fields[0].dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
+  return true;
+})()`;
+
+const countLine = (page: Reading): { line: string; count: number } | null => {
+  for (const line of page.lines) {
+    const said = howMany.exec(line);
+    if (said) return { line: line.slice(0, 60), count: Number(said[1] ?? said[2]) };
+  }
+  return null;
+};
+
+const rowsOn = (page: Reading): number => page.lists.reduce((sum, rows) => sum + rows, 0);
+
+/** Adds two items to the page, then reloads it, and says whether the number it counts kept up. */
+async function tryCount(browser: Browser, url: string): Promise<Counting> {
+  const tab = await openTab(browser, url, true);
+  try {
+    const start = await tab.read();
+    for (const name of ["Test item 1", "Test item 2"]) {
+      if (await tab.act(addItem(name)) !== true) return { untried: "it has no form I could add an item with" };
+    }
+    const added = await tab.read();
+    const grew = rowsOn(added) - rowsOn(start);
+    if (grew <= 0) return { untried: "adding an item with its form added no row" };
+    const now = countLine(added);
+    if (!now) return { wrong: `After I added items to it, the page showed no number of what is left, with ${rowsOn(added)} rows on its list.` };
+    const was = countLine(start)?.count ?? 0;
+    await tab.reload();
+    const again = await tab.read();
+    const after = countLine(again);
+    const followed = now.count - was === grew || now.count - was === 2;
+    // Kept through the reload, the items are still to be counted; gone, the number goes back.
+    const kept = rowsOn(again) === rowsOn(added) ? after?.count === now.count : (after?.count ?? 0) === was;
+    if (followed && kept && !(after && wrongCount(after.line, again))) return { followed: true };
+    const said = [`Before adding anything it said ${was}.`, `After I added ${grew} ${grew === 1 ? "item" : "items"} with its own form it says "${now.line}".`,
+      `After a reload, with ${rowsOn(again)} ${rowsOn(again) === 1 ? "row" : "rows"} on its list, it says ${after ? `"${after.line}"` : "nothing"}.`].join(" ");
+    return { wrong: `The number does not follow the list. ${said} Work it out in the function that draws the list, after the rows are drawn, not when the page loads or a form is sent.` };
+  } catch (error) {
+    return { untried: error instanceof Error ? error.message : String(error) };
+  } finally {
+    await tab.close();
+  }
+}
+
+/** Whether the page or its scripts say anywhere how many of something are left. */
+const countsWhatIsLeft = (folder: string): boolean => filesOf(folder)
+  .some((file) => /\.(?:html?|[cm]?js)$/i.test(file) && /\b(?:to-?dos?|tasks?|items?|entries)\s+(?:left|remaining)\b/i.test(readText(path.join(folder, file))));
+
+const databases = /^(?:mysql2?|mariadb|pg|postgres|mongodb|mongoose|redis|ioredis|sequelize|knex|typeorm|@prisma\/client|firebase(?:-admin)?|@supabase\/supabase-js|nodemailer|twilio|stripe)$/;
+
+/** Whether what its server is given could end up somewhere other than the copy it runs from. */
+export function keepsDataElsewhere(folder: string): boolean {
+  try {
+    const manifest = JSON.parse(readText(path.join(folder, "package.json")) || "{}") as { dependencies?: object };
+    if (Object.keys(manifest.dependencies ?? {}).some((name) => databases.test(name))) return true;
+  } catch { /* the scripts are read all the same */ }
+  const elsewhere = /\b(?:mysql|mariadb|postgres(?:ql)?|mongodb(?:\+srv)?|rediss?):\/\/|\bhomedir\s*\(|["'`][A-Za-z]:[\\/]|\bAPPDATA\b|["'`]https?:\/\/(?!localhost|127\.0\.0\.1|www\.w3\.org)[a-z0-9]/i;
+  return filesOf(folder).some((file) => /\.[cm]?js$/i.test(file) && elsewhere.test(readText(path.join(folder, file))));
 }
 
 /** A copy of the project to open, with the packages it has borrowed from the real one. */
@@ -426,7 +545,7 @@ function copyOf(from: string, packages: string): { folder: string; remove: () =>
 }
 
 /** Opens a project's page as `source` has it. A string says why it could not be opened. */
-async function openOne(browser: Browser, source: string, packages: string, mayRun: boolean, known: string[] | null, wanted?: string): Promise<Seen | { failed: string; server: boolean } | null> {
+async function openOne(browser: Browser, source: string, packages: string, mayRun: boolean, known: string[] | null, wanted?: string, count = false): Promise<Seen | { failed: string; server: boolean } | null> {
   const copy = copyOf(source, packages);
   let served: ChildProcess | null = null;
   let own: Server | null = null;
@@ -448,7 +567,13 @@ async function openOne(browser: Browser, source: string, packages: string, mayRu
       own = started.server;
       url = `http://127.0.0.1:${started.port}/${page}`;
     }
-    return await look(browser, url, known);
+    const seen = await look(browser, url, known);
+    if (count && (countLine(seen) || countsWhatIsLeft(copy.folder))) {
+      seen.counting = script && keepsDataElsewhere(copy.folder)
+        ? { untried: "its server may keep data outside the project, so I added nothing to it" }
+        : await tryCount(browser, url);
+    }
+    return seen;
   } finally {
     if (served) await end(served);
     if (own) { own.closeAllConnections(); own.close(); }
@@ -460,7 +585,7 @@ async function openOne(browser: Browser, source: string, packages: string, mayRu
 const howMany = /\b(?:(?:to-?dos?|tasks?|items?|entries)\s+)(?:left|remaining)\s*[:=]?\s*(\d+)(?![\d.,:])|(?<![\d.,:$£€])\b(\d+)\b(?![\d.,:])\s+(?:(?:to-?dos?|tasks?|items?|entries)\s+)(?:left|remaining)\b/i;
 
 /** A line that counts what is left and gets a number no list on the page has. */
-function wrongCount(line: string, page: Seen): boolean {
+function wrongCount(line: string, page: Pick<Seen, "lists" | "ticked">): boolean {
   const said = howMany.exec(line);
   if (!said || page.ticked || page.lists.length === 0) return false;
   const count = Number(said[1] ?? said[2]);
@@ -480,10 +605,13 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   const old = new Set(before?.lines ?? []);
   const fresh = after.lines.filter((line) => !old.has(line));
   const rows = Math.max(0, ...after.lists);
-  const doubts = fresh.filter((line) => wrongCount(line, after)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${rows} ${rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`);
+  const counted = after.counting;
+  const doubts = counted && "wrong" in counted ? [counted.wrong] : fresh.filter((line) => wrongCount(line, after)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${rows} ${rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`);
   const same = before !== null && fresh.length === 0 && before.lines.length === after.lines.length && before.controls.join() === after.controls.join();
   const note = `${openedWords}: it loads with no new errors.`
-    + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "");
+    + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "")
+    + (counted && "followed" in counted ? " On a throwaway copy I added two items and reloaded it, and its count kept up." : "")
+    + (counted && "untried" in counted ? ` It counts what is left, and that number is not checked: ${counted.untried}.` : "");
   return { broken: broken.map((error) => `When the page is opened: ${error}`), doubts, note };
 }
 
@@ -510,7 +638,7 @@ export async function checkPage(before: string, folder: string, options: { mayRu
     browser = Browser.start(program);
     const old = existsSync(before) ? await openOne(browser, before, packages, mayRun, null, page) : null;
     const was = old && !("failed" in old) ? old : null;
-    const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null, page);
+    const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null, page, true);
     if (!now) return nothing;
     if (!("failed" in now)) return compare(was, now);
     // A server that stopped starting is the change's doing only if it started before.
