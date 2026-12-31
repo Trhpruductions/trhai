@@ -32,7 +32,7 @@ import {
   promisesUnperformedMutation, stateTheResult
 } from "./contradictedClaims.js";
 import { makeKindOf, saysWhatToMake } from "./makeRequests.js";
-import { asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, asksToMoveAFile, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
+import { asksAboutAProject, asksAboutMachineState, asksForAReading, asksToChangeAProject, asksForCodeInTheReply, asksForWordsInTheReply, asksToStartSomething, drivePath, mentionsTheMachine, wantsGameDev, wantsProjectNotes, wantsProjectPackaged, wantsProjectInspected, wantsSomethingBuilt, wantsToSendAMessage, wantsASummary, mentionsAnImage, changesAskedFor, clarificationFor, classifyIntent, isExplanatoryQuestion, looksArithmetic, reshapesAnEarlierReply, looksLikeClockMath, looksLikeDateMath, mentionsMusicVideo, mentionsScheduling, mentionsTime, mentionsVideo, mentionsWeb, wantsWebSearch, wantsRendering, wantsToStopAnApp, mentionsDocument, namesAFilePath, wantsAFileMade, wantsAPresentationMade, wantsASpreadsheetMade, wantsMediaConverted, wantsImageEdited, wantsSpeechFile, wantsTodo, asksToMoveAFile, wantsCalendar, wantsBusiness, wantsGrowth, wantsTranscript, wantsAPictureMade, wantsUnrealRead, type ActionKind } from "./actionIntent.js";
 import { editFrom, editReport, type CodeEdit } from "./editReport.js";
 import { analyzeRequest, looksDeclarative } from "./requestAnalysis.js";
 import { actedOn, actionAskedFor, narrowForAction, notDoneReply, readInstead } from "./requiredAction.js";
@@ -1676,7 +1676,12 @@ export async function runAgent(
   const window = promptBudgetTokens(contextWindow(config));
   // "now add a restart key", said about the project in hand, needs its code as much as naming it does.
   const working = changing ?? (!context.writingOnly && referredProject && classifyIntent(own).action ? referredProject : null);
-  const brief = working
+  // A question about a project comes with its files too: asked what was in one, the coder
+  // described a React app that was not there, having opened nothing.
+  const askedAbout = working || context.writingOnly || context.developmentStep ? null : asksAboutAProject(own, workspaceFolderNames());
+  const brief = askedAbout
+    ? projectBrief(askedAbout, Math.min(7000, Math.floor(window * 0.35)), own, false)
+    : working
     // A step that was given the failing lines needs less of the rest of the project beside them.
     ? projectBrief(working, Math.min(9000, Math.floor(window * (context.developmentStep && context.notes ? 0.2 : 0.4))), context.notes ? `${own}\n${context.notes}` : own)
     : null;

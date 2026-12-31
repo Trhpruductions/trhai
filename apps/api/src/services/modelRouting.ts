@@ -42,6 +42,8 @@ const researchWords = /\b(?:research|look (?:it |this |that )?up|find out|find (
 /** Code work isCodeWork does not catch: a file named by its extension, or the words of programming. */
 const codeWords = /\b[\w-]+\.(?:ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|cs|cpp|cc|c|h|hpp|css|scss|html|json|ya?ml|toml|sql|sh|ps1|bat)\b|\b(?:bug|debug|debugging|refactor|compile|compiler|stack ?trace|exception|null pointer|segfault|regex|sql|query|endpoint|typescript|javascript|python|rust|golang|c\+\+|c#|html|css|react|node\.?js|npm|docker|kubernetes|git|commit|merge conflict|pull request|unit tests?|tests? (?:fail|failing|pass)|lint|linter|dependency|package\.json|source code|codebase|function|class|variable|array|loop|algorithm)\b/i;
 const quickLength = 80;
+/** A project named outright ("the todo-list-app folder", "my shop-site"): a question about it is about code. */
+const namedProject = /\b[a-z0-9]+(?:[-_][a-z0-9]+)+\s+(?:folder|project|directory|repo(?:sitory)?|code ?base)\b|\b[a-z0-9]+(?:[-_][a-z0-9]+)*[-_](?:app|site|game)\b/i;
 const longRequest = 600;
 
 /** Which kind of task a request is, from its words alone, so the model that suits it answers. */
@@ -50,7 +52,7 @@ export function taskKindFor(request: string, context: { mode?: string; hasImage?
   // A picture to make goes to the model that calls tools, not the one that looks at pictures (pictureMaker.ts).
   if (!context.hasImage && wantsAPictureMade(text)) return { kind: "actions", reason: "a picture to make" };
   if (context.hasImage || mentionsAnImage(text)) return { kind: "pictures", reason: "a picture to look at" };
-  if (isCodeWork(context.mode ?? "general", text) || wantsSomethingBuilt(text) || codeWords.test(text)) return { kind: "code", reason: "code" };
+  if (isCodeWork(context.mode ?? "general", text) || wantsSomethingBuilt(text) || codeWords.test(text) || namedProject.test(text)) return { kind: "code", reason: "code" };
   if (actionAskedFor(text)) return { kind: "actions", reason: "something to do with a tool" };
   // A read-only Unreal inspection is done by calling unreal_inspect, so it goes to the models that call tools best,
   // not to the fast model a short request would otherwise get.

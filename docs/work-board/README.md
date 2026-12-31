@@ -2,7 +2,7 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-93 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 30 · Completed: 93. Updated 2026-12-31.
+94 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 29 · Completed: 94. Updated 2026-12-31.
 
 Estimated working time left: about 27 h 47 m, of which 3 h 00 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 47 m, of which 3 h 00 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 43 of 66 | 23 | 0 | 0 |
+| App look and screens (built, being checked) | 44 of 66 | 22 | 0 | 0 |
 
 ### Known issues
 
@@ -857,7 +857,7 @@ Standing by, listening, thinking, executing, responding, complete, error, interr
 - Accepted when: Each state comes from the app lifecycle and looks different.
 - Tested by: State tests and a live run.
 - Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
-- Time: estimated 10 m.
+- Time: estimated 10 m, under a minute counted.
 - Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
 
 #### 15. Upgrade System Vitals (Completed)
@@ -1195,16 +1195,15 @@ No growth over a long session.
 - Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
 - Time: estimated 20 m, under a minute counted.
 
-#### 48. Performance under AI load (Testing)
+#### 48. Performance under AI load (Completed)
 
 The screen stays usable while a model works.
 
 - Priority: High. Category: Performance. Depends on: 44.
 - Accepted when: Responsive during generation.
 - Tested by: Real model run.
-- Verification: 2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.
-- Time: estimated 20 m, 56 m counted.
-- Notes: Started 2026-12-28: you said to start the blocked tasks.
+- Verification: 2026-12-31: real models on the card, test copy: while the model loaded (20-50 s) and wrote, the screen held 45-54 frames a second (idle 50), no frame over 50 ms and no long task.
+- Time: estimated 20 m, 1 h 04 m counted.
 
 #### 49. Verify: TypeScript checks (Completed)
 

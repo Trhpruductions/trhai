@@ -118,7 +118,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     };
     const checked = task.steps.some((candidate) => candidate.kind === "test");
     const compiledOnly = task.steps.some((candidate) => candidate.result?.includes(notBuiltWords));
-    const caveat = !checked ? " (not checked: nothing here can build or test it)" : compiledOnly ? " (compiles; not built into the game or tested)" : "";
+    const caveat = !checked ? " (made; not tested, as nothing here can build or test it)" : compiledOnly ? " (compiles; not built into the game or tested)" : "";
     const added = addItem(record, "done", `${today}: ${task.goal}${caveat}`, today);
     if ("refused" in added) return { ok: true, result: added.refused };
     record.updated = today;

@@ -55,7 +55,7 @@ function excerpt(project: string, match: Match): string {
  * the request is about first. Whole ones, except that a file it is about and too big to fit is shown
  * by its matching parts. Null when there is nothing to show or no room.
  */
-export function projectBrief(project: string, budgetTokens: number, about = ""): string | null {
+export function projectBrief(project: string, budgetTokens: number, about = "", toChange = true): string | null {
   const found = indexProject(path.join(workspaceRoot(), project));
   if (found.length === 0) return null;
   const matches = matchFiles(found, about);
@@ -100,6 +100,8 @@ export function projectBrief(project: string, budgetTokens: number, about = ""):
   return `${head}\n\nTheir contents as they are now:\n\n${shown.join("\n\n")}\n\n`
     + (parts.length ? `Only parts of these are shown, read them with read_file for the rest: ${parts.join(", ")}.\n` : "")
     + (left.length ? `Not shown here, read them with read_file if needed: ${left.slice(0, 40).join(", ")}.\n` : "")
-    + "Make the change in these files with edit_file (old_text and new_text, copied exactly from above). "
-    + "Code written in the reply changes nothing.";
+    + (toChange
+      ? "Make the change in these files with edit_file (old_text and new_text, copied exactly from above). "
+        + "Code written in the reply changes nothing."
+      : "Answer from these files. They are all there is: name no file, folder or library that is not listed above.");
 }

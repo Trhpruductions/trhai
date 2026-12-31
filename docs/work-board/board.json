@@ -260,7 +260,8 @@
    "status": "Testing",
    "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
    "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.",
-   "estimate": 10
+   "estimate": 10,
+   "since": "2026-12-31T21:47:29.861Z"
   },
   {
    "id": 15,
@@ -866,11 +867,11 @@
    ],
    "acceptance": "Responsive during generation",
    "testing": "Real model run",
-   "status": "Testing",
-   "notes": "Started 2026-12-28: you said to start the blocked tasks.",
-   "verification": "2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: real models on the card, test copy: while the model loaded (20-50 s) and wrote, the screen held 45-54 frames a second (idle 50), no frame over 50 ms and no long task.",
    "estimate": 20,
-   "spent": 3330
+   "spent": 3863
   },
   {
    "id": 49,
