@@ -2011,11 +2011,11 @@
    "depends": [],
    "acceptance": "Published only on your go.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Blocked",
+   "status": "In Progress",
    "verification": "",
-   "notes": "Held: you said no updates are pushed until you say so.",
-   "needsYou": true,
-   "estimate": 20
+   "notes": "You said yes on 2026-12-31: release once the checks pass.",
+   "estimate": 20,
+   "spent": 894
   },
   {
    "id": 123,
