@@ -102,7 +102,8 @@ export function pageProblems(folder: string): PageProblem[] {
         ...[...everything.matchAll(/\bid\s*=\s*\\?["']([^"'<>\\]+)\\?["']/g)].map((match) => match[1]),
         ...[...code.matchAll(/setAttribute\(\s*["']id["']\s*,\s*["']([^"']+)["']/g)].map((match) => match[1])
       ]);
-      for (const match of code.matchAll(/getElementById\(\s*["']([^"'$]+)["']\s*\)|querySelector(?:All)?\(\s*["']#([\w-]+)["']\s*\)/g)) {
+      // "#todos tbody tr" looks for the id as much as "#todos" does. A list of choices is left alone.
+      for (const match of code.matchAll(/getElementById\(\s*["']([^"'$]+)["']\s*\)|querySelector(?:All)?\(\s*["'`]#([\w-]+)(?=["'`]|[\s.:>[][^"'`,]*["'`])/g)) {
         const id = match[1] ?? match[2];
         if (!ids.has(id)) add(`missing:${page.relative}#${id}`, `The script of ${page.relative} looks for id "${id}", but nothing on the page has that id.`);
       }

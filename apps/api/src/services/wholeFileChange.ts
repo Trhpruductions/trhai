@@ -84,8 +84,10 @@ export function linesThereOnce(text: string): string[] {
  */
 export function editShape(files: ProjectFile[]): object {
   const change = (file: ProjectFile) => ({
-    type: "object", additionalProperties: false, required: ["file", "where", "line", "code"],
+    type: "object", additionalProperties: false, required: ["what", "file", "where", "line", "code"],
     properties: {
+      // Written first: said in words where it belongs, the model picks a better line.
+      what: { type: "string", maxLength: 160 },
       file: { type: "string", enum: [file.path] },
       where: { type: "string", enum: ["before", "after", "instead of"] },
       line: { type: "string", enum: linesThereOnce(file.text) },
@@ -131,8 +133,10 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   }
   if (at.length === 0) return { why: `this line is not in it: ${wanted[0].slice(0, 160)}` };
   if (at.length > 1) return { why: `this line is in it ${at.length} times, so use another that is there once, such as a tag with its attributes: ${wanted[0].slice(0, 100)}` };
-  const code = edit.code.replace(/\r/g, "").replace(/\n+$/, "").split("\n");
   let start = edit.where === "after" ? at[0] + wanted.length : at[0];
+  // A script put inside a script must not bring a second tag with it: the page stops running.
+  const wrapped = /\.html?$/i.test(edit.path) && inScript(lines, start) ? /^\s*<script\b[^>]*>([\s\S]*?)<\/script>\s*$/i.exec(edit.code) : null;
+  const code = (wrapped ? wrapped[1] : edit.code).replace(/\r/g, "").replace(/^\n+|\n+$/g, "").split("\n");
   if (edit.where === "instead of") lines.splice(start, wanted.length, ...code);
   else {
     // A page's script written beside its script tag would show on the page as words. It goes inside.
@@ -213,12 +217,14 @@ export function askForEdits(project: string, goal: string, files: ProjectFile[],
     ...(problem ? ["", "This is what fails now. Fix it, and leave the tests as they are:", problem] : []),
     "",
     "Reply with a list of changes. Each one has:",
+    '- "what": what it adds or changes, and where on the page or in the file it belongs',
     '- "file": the file it is in',
     '- "line": one line copied exactly from that file, one that is there only once',
     '- "where": "before" or "after" to add beside that line, "instead of" to replace it',
     '- "code": only the new code, never the file over again',
-    "Make every change the request needs. A new box or button also needs a second change that adds the script",
-    "that makes it work, before the line </script>."
+    "Make every change the request needs. A new box or button goes right before the part of the page it works",
+    "on, never beside <script>. It also needs a second change that adds the script that makes it work, before",
+    "the line </script>. A script finds things only by names that are really in the page."
   ].join("\n");
 }
 

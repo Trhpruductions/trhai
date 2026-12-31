@@ -188,6 +188,19 @@ test("script code written beside a page's script tag is put inside it", () => {
   const page = "<body>\n<script>\nlet a = 1;\n</script>\n</body>";
   const change = { path: "a.html", where: "before" as const, line: "<script>", code: "function find() {}" };
   assert.deepEqual(applyEdit(page, change), { text: "<body>\n<script>\nlet a = 1;\nfunction find() {}\n</script>\n</body>" });
+  // As the model sent it: its own script tags, to go inside the page's.
+  assert.deepEqual(applyEdit(page, { ...change, line: "</script>", code: "<script>\nfunction find() {}\n</script>" }), { text: "<body>\n<script>\nlet a = 1;\nfunction find() {}\n</script>\n</body>" });
   assert.deepEqual(applyEdit("<body>\n</body>", { ...change, line: "</body>" }), { text: "<body>\n<script>\nfunction find() {}\n</script>\n</body>" });
   assert.deepEqual(applyEdit(page, { ...change, code: "<input id=\"q\">" }), { text: "<body>\n<input id=\"q\">\n<script>\nlet a = 1;\n</script>\n</body>" });
+});
+
+// Written by the model, 2026-12-31: it looked inside "#todos", and the page has no such thing.
+test("an id looked for at the start of a longer choice has to be on the page", () => {
+  project("chosen");
+  const folder = path.join(root, "chosen");
+  const page = (script: string) => `<!doctype html><html><body><table id="list"></table><script>${script}</script></body></html>`;
+  put("chosen/index.html", page("document.querySelectorAll('#list tbody tr'); document.querySelector('#gone, #list');"));
+  assert.deepEqual(pageProblems(folder), []);
+  put("chosen/index.html", page("document.querySelectorAll('#todos tbody tr');"));
+  assert.match(pageProblems(folder)[0]?.text ?? "", /looks for id "todos"/);
 });
