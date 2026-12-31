@@ -52,8 +52,9 @@ export function VoiceView() {
   const { draft, lastAsked, lastReply, busy, status, steps } = useAssistantState();
   const { stt } = useSystem();
 
-  const state = paused ? "Paused" : mic.transcribing ? "Processing" : mic.listening ? "Listening" : speech.speaking ? "Speaking" : busy ? "Thinking" : "Mic ready";
+  // Preparing the audio counts: it said "Mic ready" above "Reading the reply aloud".
   const talking = speech.speaking || speech.preparing;
+  const state = paused ? "Paused" : mic.transcribing ? "Processing" : mic.listening ? "Listening" : talking ? "Speaking" : busy ? "Thinking" : "Mic ready";
   const recognitionReady = mic.supported && mic.transcriptionAvailable !== false;
 
   return (

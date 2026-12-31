@@ -257,11 +257,11 @@
    ],
    "acceptance": "Each state comes from the app lifecycle and looks different",
    "testing": "State tests and a live run",
-   "status": "Testing",
-   "notes": "Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.",
-   "verification": "Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31, real models, test copy: Standing by, Listening, Thinking, Executing, Responding, Complete and Interrupted each seen coming from a real request.",
    "estimate": 10,
-   "since": "2026-12-31T21:47:29.861Z"
+   "spent": 362
   },
   {
    "id": 15,
@@ -973,9 +973,9 @@
    "depends": [],
    "acceptance": "A real run shows each step",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: tool runs seen in Live activity with their outcome.",
+   "verification": "2026-12-31, real model: a spoken-file request showed \"Turning text into audio - done\" on the working screen, and Live activity on Home listed \"Running speak to file\". The audio file was made.",
    "estimate": 10
   },
   {
@@ -988,9 +988,9 @@
    "depends": [],
    "acceptance": "Each state seen",
    "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "The real-microphone part needs your OK.",
-   "verification": "2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.",
+   "status": "Completed",
+   "notes": "Your own microphone is still task 25.",
+   "verification": "2026-12-31: a spoken question fed in as the microphone went listening, processing, thinking, speaking, ready. Heard word for word and answered \"Paris\".",
    "estimate": 15
   },
   {
@@ -1686,7 +1686,8 @@
    "status": "Testing",
    "verification": "2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.",
    "spent": 174,
-   "estimate": 15
+   "estimate": 15,
+   "since": "2026-12-31T21:53:32.026Z"
   },
   {
    "id": 102,

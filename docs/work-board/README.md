@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-94 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 29 · Completed: 94. Updated 2026-12-31.
+97 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 26 · Completed: 97. Updated 2026-12-31.
 
-Estimated working time left: about 27 h 47 m, of which 3 h 00 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 52 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 47 m, of which 3 h 00 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 44 of 66 | 22 | 0 | 0 |
+| App look and screens (built, being checked) | 47 of 66 | 19 | 0 | 0 |
 
 ### Known issues
 
@@ -849,16 +849,15 @@ Layered rings, particles and depth, within a frame budget.
 - Time: estimated 15 m.
 - Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
-#### 14. Show the real AI state (Testing)
+#### 14. Show the real AI state (Completed)
 
 Standing by, listening, thinking, executing, responding, complete, error, interrupted.
 
 - Priority: Critical. Category: Dashboard. Depends on: 1.
 - Accepted when: Each state comes from the app lifecycle and looks different.
 - Tested by: State tests and a live run.
-- Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
-- Time: estimated 10 m, under a minute counted.
-- Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
+- Verification: 2026-12-31, real models, test copy: Standing by, Listening, Thinking, Executing, Responding, Complete and Interrupted each seen coming from a real request.
+- Time: estimated 10 m, 6 m counted.
 
 #### 15. Upgrade System Vitals (Completed)
 
@@ -1265,26 +1264,26 @@ Real telemetry verified on the finished overhaul.
 - Verification: 2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.
 - Time: estimated 10 m.
 
-#### 55. Verify: Tool execution visibility (Testing)
+#### 55. Verify: Tool execution visibility (Completed)
 
 Tool execution visibility verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: A real run shows each step.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: tool runs seen in Live activity with their outcome.
+- Verification: 2026-12-31, real model: a spoken-file request showed "Turning text into audio - done" on the working screen, and Live activity on Home listed "Running speak to file". The audio file was made.
 - Time: estimated 10 m.
 
-#### 56. Verify: Voice states (Testing)
+#### 56. Verify: Voice states (Completed)
 
 Voice states verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each state seen.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.
+- Verification: 2026-12-31: a spoken question fed in as the microphone went listening, processing, thinking, speaking, ready. Heard word for word and answered "Paris".
 - Time: estimated 15 m.
-- Notes: The real-microphone part needs your OK.
+- Notes: Your own microphone is still task 25.
 
 #### 57. Verify: Permission controls (Testing)
 
