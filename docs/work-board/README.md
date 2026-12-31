@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-53 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 69 · Completed: 53. Updated 2026-12-31.
+54 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 69 · Completed: 54. Updated 2026-12-31.
 
 Estimated working time left: about 42 h 20 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 5 of 7 | 0 | 1 | 1 |
+| Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -98,16 +98,15 @@ The fixed program file is in the installed app. Try real changes there and use t
 - Verification: 2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.
 - Time: estimated 30 m.
 
-#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (In Progress)
+#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (Completed)
 
 Test 2 in the installed app: "add a search box … filters the todos" ran add_task and changed nothing.
 
 - Priority: Critical. Category: App. Depends on: nothing.
 - Accepted when: The search box request changes the project; adding to the own to-do list still works..
 - Tested by: Automated tests, the real model on a copy, then the installed app..
-- Verification: 2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.
-- Time: estimated 40 m, 1 h 33 m counted.
-- Notes: Works on a copy with the real model: search box added in 98 s and used in the browser (typing 'bank' left only 'Call the bank'). Now: full tests, then your app.
+- Verification: 2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).
+- Time: estimated 40 m, 1 h 43 m counted.
 
 ### Priority 1: Development tasks from chat
 

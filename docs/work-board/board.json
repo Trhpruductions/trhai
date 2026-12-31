@@ -709,7 +709,8 @@
    "notes": "Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.",
    "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
    "estimate": 35,
-   "spent": 235
+   "spent": 235,
+   "since": "2026-12-31T19:27:27.264Z"
   },
   {
    "id": 40,
@@ -2162,12 +2163,11 @@
    "depends": [],
    "acceptance": "The search box request changes the project; adding to the own to-do list still works.",
    "testing": "Automated tests, the real model on a copy, then the installed app.",
-   "status": "In Progress",
-   "verification": "2026-12-31: fixed in code with automated tests (not yet the full suite). On a copy the 7B added a search box with no script behind it; the app now finds that, but the run that would show the model then writing the script was stopped by low memory. Not in the installed app.",
+   "status": "Completed",
+   "verification": "2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).",
    "estimate": 40,
-   "notes": "Works on a copy with the real model: search box added in 98 s and used in the browser (typing 'bank' left only 'Call the bank'). Now: full tests, then your app.",
-   "spent": 1203,
-   "since": "2026-12-31T18:04:43.462Z"
+   "notes": "",
+   "spent": 6166
   }
  ],
  "knownIssues": [
