@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-49 of 130 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 4 · Testing: 72 · Completed: 49. Updated 2026-12-31.
+50 of 130 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 72 · Completed: 50. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 4 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 4 of 6 | 0 | 0 | 2 |
+| Priority 0: Know the system | 5 of 6 | 0 | 0 | 1 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -88,16 +88,15 @@ Version, release note, checks, publish; the installed app then updates itself.
 - Time: estimated 1 h 00 m.
 - Notes: Owner, 2026-12-31: no new version until the fix is proven to fully work. It was put into the installed 0.1.26 instead (task 130).
 
-#### 130. Make sure changes fully work in the installed 0.1.26 (Blocked)
+#### 130. Make sure changes fully work in the installed 0.1.26 (Completed)
 
 The fixed program file is in the installed app. Try real changes there and use the results.
 
 - Priority: Critical. Category: App. Depends on: 127, 128.
 - Accepted when: Changes asked in the installed app work when used..
 - Tested by: The installed app on this PC..
-- Verification: not yet
+- Verification: 2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.
 - Time: estimated 30 m.
-- Notes: The fix is in place (checked 2026-12-31). Waiting for the owner to close and reopen the app.
 
 ### Priority 1: Development tasks from chat
 

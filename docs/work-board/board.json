@@ -2146,9 +2146,9 @@
    ],
    "acceptance": "Changes asked in the installed app work when used.",
    "testing": "The installed app on this PC.",
-   "status": "Blocked",
-   "verification": "",
-   "notes": "The fix is in place (checked 2026-12-31). Waiting for the owner to close and reopen the app.",
+   "status": "Completed",
+   "verification": "2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.",
+   "notes": "",
    "estimate": 30
   }
  ],
