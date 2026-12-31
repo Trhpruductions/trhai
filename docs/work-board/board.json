@@ -222,7 +222,7 @@
    "acceptance": "Readable at Full HD to 4K; no overlap",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\\TRHAI-Transfer\\AETHQORIN-screenshots.",
+   "notes": "Paused 2026-12-31. 4K (both themes) and the smallest window looked at; light theme glow edge, caption overlap and smudged words fixed (not released). Still to look at: Full HD.",
    "verification": "2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.",
    "estimate": 25,
    "spent": 281
@@ -706,7 +706,7 @@
    "acceptance": "No overlap, clipping or sideways scroll",
    "testing": "Each size checked",
    "status": "Testing",
-   "notes": "Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.",
+   "notes": "Paused 2026-12-31. No sideways scroll or run-off at three sizes; smallest size looked at in both themes. Memory box fixed. Still to look at: the other screens at 2560 and 4K.",
    "verification": "2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.",
    "estimate": 35,
    "spent": 1898
@@ -741,9 +741,9 @@
    ],
    "acceptance": "No regression against what exists",
    "testing": "contrast, focus and dialog tests",
-   "status": "Testing",
-   "notes": "Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.",
-   "verification": "2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: all 34 screens at three window sizes and both themes: every shown control has a name. 477 page tests passed, lint clean.",
    "estimate": 30,
    "spent": 51
   },
@@ -777,9 +777,9 @@
    ],
    "acceptance": "No blank or stuck page",
    "testing": "Tests with the API down",
-   "status": "Testing",
-   "notes": "Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.",
-   "verification": "2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2026-12-31: all 34 screens walked with the service cut off: none blank, none stuck on Reading or Loading.",
    "estimate": 30,
    "spent": 370
   },

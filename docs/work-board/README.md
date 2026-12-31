@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-54 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 69 · Completed: 54. Updated 2026-12-31.
+56 of 131 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 67 · Completed: 56. Updated 2026-12-31.
 
-Estimated working time left: about 41 h 52 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 40 h 39 m, of which 5 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 41 h 52 m, of which 5 h 40 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 11 of 13 | 2 | 0 | 0 |
-| App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
+| App look and screens (built, being checked) | 9 of 66 | 57 | 0 | 0 |
 
 ### Known issues
 
@@ -844,7 +844,7 @@ Layout, panels and atmosphere of Home.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.
 - Time: estimated 25 m, 5 m counted.
-- Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
+- Notes: Paused 2026-12-31. 4K (both themes) and the smallest window looked at; light theme glow edge, caption overlap and smudged words fixed (not released). Still to look at: Full HD.
 
 #### 13. Upgrade the holographic centerpiece (Testing)
 
@@ -1131,7 +1131,7 @@ Full HD, 1440p, 4K, small windows.
 - Tested by: Each size checked.
 - Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
 - Time: estimated 35 m, 32 m counted.
-- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
+- Notes: Paused 2026-12-31. No sideways scroll or run-off at three sizes; smallest size looked at in both themes. Memory box fixed. Still to look at: the other screens at 2560 and 4K.
 
 #### 40. Dashboard customization (Testing)
 
@@ -1144,16 +1144,15 @@ Move, hide, restore, resize, remembered.
 - Time: estimated 20 m, 2 m counted.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
-#### 41. Accessibility (Testing)
+#### 41. Accessibility (Completed)
 
 Keyboard, contrast, labels, reduced motion.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No regression against what exists.
 - Tested by: contrast, focus and dialog tests.
-- Verification: 2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).
+- Verification: 2026-12-31: all 34 screens at three window sizes and both themes: every shown control has a name. 477 page tests passed, lint clean.
 - Time: estimated 30 m, under a minute counted.
-- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 42. Interaction feedback (Testing)
 
@@ -1165,16 +1164,15 @@ Every action shows that it happened.
 - Verification: 2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.
 - Time: estimated 20 m, under a minute counted.
 
-#### 43. Loading and error states (Testing)
+#### 43. Loading and error states (Completed)
 
 Consistent on every page.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No blank or stuck page.
 - Tested by: Tests with the API down.
-- Verification: 2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.
+- Verification: 2026-12-31: all 34 screens walked with the service cut off: none blank, none stuck on Reading or Loading.
 - Time: estimated 30 m, 6 m counted.
-- Notes: Being re-checked 2026-12-31: every screen, three window sizes, both themes, on the 0.1.26 pages.
 
 #### 44. Optimize animations (Testing)
 
