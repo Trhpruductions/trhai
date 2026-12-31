@@ -23,8 +23,10 @@ export type Seen = {
   errors: string[];
   /** The text on it, line by line. */
   lines: string[];
-  /** How many rows its tables and lists show. */
-  rows: number;
+  /** How many rows each of its tables and lists shows. */
+  lists: number[];
+  /** Its rows can be ticked or struck off, so fewer "left" than rows is as it should be. */
+  ticked: boolean;
   /** Its boxes and buttons, to tell the new ones. */
   controls: string[];
   /** It asked for something on the internet, which it was not given. */
@@ -297,9 +299,14 @@ const readPage = `(() => {
   const rows = [...document.querySelectorAll("tbody tr, ul > li, ol > li")].filter((row) =>
     visible(row) && !row.closest("nav, header, footer") && !row.querySelector("input:not([type=checkbox]):not([type=radio]), select, textarea")
     && (row.tagName !== "TR" || row.querySelector("td")));
+  const lists = new Map();
+  for (const row of rows) lists.set(row.parentElement, (lists.get(row.parentElement) ?? 0) + 1);
+  const struck = (row) => row.querySelector("input[type=checkbox], s, del") !== null || /\\b(done|completed?|checked)\\b/i.test(row.className)
+    || [row, ...row.querySelectorAll("*")].slice(0, 12).some((element) => getComputedStyle(element).textDecorationLine.includes("line-through"));
   return {
     lines: (document.body?.innerText ?? "").split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter(Boolean).slice(0, 400),
-    rows: rows.length,
+    lists: [...lists.values()],
+    ticked: rows.some(struck),
     controls: [...document.querySelectorAll("input, select, textarea, button")].filter(visible).slice(0, 80)
       .map((element) => [element.tagName.toLowerCase(), element.id, element.getAttribute("name") ?? "", element.getAttribute("placeholder") ?? "", element.tagName === "BUTTON" ? element.innerText.trim().slice(0, 40) : ""].join("|"))
   };
@@ -373,7 +380,7 @@ async function look(browser: Browser, url: string, known: string[] | null): Prom
   for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await browser.send(domain, {}, sessionId);
   await browser.send("Page.navigate", { url }, sessionId);
   await settle();
-  const read = async () => (await browser.send("Runtime.evaluate", { expression: readPage, returnByValue: true }, sessionId)).result.value as Pick<Seen, "lines" | "rows" | "controls">;
+  const read = async () => (await browser.send("Runtime.evaluate", { expression: readPage, returnByValue: true }, sessionId)).result.value as Pick<Seen, "lines" | "lists" | "ticked" | "controls">;
   const first = await read();
   if (known) {
     const before = [...known];
@@ -448,8 +455,16 @@ async function openOne(browser: Browser, source: string, packages: string, mayRu
   }
 }
 
-// "Todos left: 0", "0 items remaining". Not "Total: $0.00" or "0:00 left".
-const none = /\b(?:left|remaining)\b\s*[:=]?\s*0(?![\d.,:])|(?<![\d.,:$£€])\b0\b(?![\d.,:])\s+(?:[a-z-]+\s+){0,2}(?:left|remaining)\b/i;
+// "Todos left: 2", "0 items remaining". Not "Total: $0.00", "0:00 left" or "3 days left".
+const howMany = /\b(?:(?:to-?dos?|tasks?|items?|entries)\s+)(?:left|remaining)\s*[:=]?\s*(\d+)(?![\d.,:])|(?<![\d.,:$£€])\b(\d+)\b(?![\d.,:])\s+(?:(?:to-?dos?|tasks?|items?|entries)\s+)(?:left|remaining)\b/i;
+
+/** A line that counts what is left and gets a number no list on the page has. */
+function wrongCount(line: string, page: Seen): boolean {
+  const said = howMany.exec(line);
+  if (!said || page.ticked || page.lists.length === 0) return false;
+  const count = Number(said[1] ?? said[2]);
+  return !page.lists.includes(count) && count !== page.lists.reduce((sum, rows) => sum + rows, 0);
+}
 
 const quoted = (lines: string[]): string => lines.slice(0, 3).map((line) => `"${line.slice(0, 60)}"`).join(", ");
 
@@ -463,9 +478,8 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   }
   const old = new Set(before?.lines ?? []);
   const fresh = after.lines.filter((line) => !old.has(line));
-  const doubts = after.rows > 0
-    ? fresh.filter((line) => none.test(line)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${after.rows} ${after.rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`)
-    : [];
+  const rows = Math.max(0, ...after.lists);
+  const doubts = fresh.filter((line) => wrongCount(line, after)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${rows} ${rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`);
   const same = before !== null && fresh.length === 0 && before.lines.length === after.lines.length && before.controls.join() === after.controls.join();
   const note = `${openedWords}: it loads with no new errors.`
     + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "");

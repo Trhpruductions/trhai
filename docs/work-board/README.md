@@ -2,14 +2,14 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-99 of 132 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 24 · Completed: 99. Updated 2026-12-31.
+100 of 133 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 100. Updated 2026-12-31.
 
-Estimated working time left: about 26 h 40 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 38 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
-| Priority 1: Development tasks from chat | 6 of 7 | 0 | 1 | 0 |
+| Priority 1: Development tasks from chat | 7 of 8 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
@@ -170,15 +170,26 @@ A live copy of the app, one small feature, on the processor so your graphics car
 - Verification: Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.
 - Time: estimated 45 m, 9 m counted.
 
-#### 132. Open a changed page before saying the change is done (In Progress)
+#### 132. Open a changed page before saying the change is done (Completed)
 
 Found 2026-12-31: asked for a "todos left" line, the coder wrote one that shows 0 with three todos, twice. The app only checks that the files read and match; it never opens the page.
 
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: After a change to a page, the app opens it and reports errors or an unchanged result instead of only "not checked"..
 - Tested by: The same request on the real model, then look at the page..
+- Verification: 2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass.
+- Time: estimated 10 m, 17 m counted.
+- Notes: Not in the installed app until the next version. Covers change jobs (with a task list), not one-off file edits (133).
+
+#### 133. Check the page after a one-off file edit too (Backlog)
+
+The page check runs for change jobs. A single edit asked for by file name ("add a button to index.html in calculator") and apps from the builder are not opened.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: Any edit to a page is opened and reported the same way before it is called done..
+- Tested by: A one-off edit on the real model, then look at the page..
 - Verification: not yet
-- Time: estimated 10 m, under a minute counted.
+- Time: estimated 8 m.
 
 ### Priority 2: Read build errors and fix them
 

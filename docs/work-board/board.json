@@ -2184,11 +2184,27 @@
    "depends": [],
    "acceptance": "After a change to a page, the app opens it and reports errors or an unchanged result instead of only \"not checked\".",
    "testing": "The same request on the real model, then look at the page.",
-   "status": "In Progress",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass.",
    "estimate": 10,
+   "notes": "Not in the installed app until the next version. Covers change jobs (with a task list), not one-off file edits (133).",
+   "spent": 1031
+  },
+  {
+   "id": 133,
+   "phase": 2,
+   "title": "Check the page after a one-off file edit too",
+   "description": "The page check runs for change jobs. A single edit asked for by file name (\"add a button to index.html in calculator\") and apps from the builder are not opened.",
+   "priority": "",
+   "category": "",
+   "depends": [],
+   "acceptance": "Any edit to a page is opened and reported the same way before it is called done.",
+   "testing": "A one-off edit on the real model, then look at the page.",
+   "status": "Backlog",
+   "verification": "",
+   "estimate": 8,
    "notes": "",
-   "since": "2026-12-31T22:08:35.333Z"
+   "since": ""
   }
  ],
  "knownIssues": [

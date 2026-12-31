@@ -91,12 +91,18 @@ test("nothing is opened that has no page, and a page that needs building is said
 });
 
 test("what only the internet would have given is not called broken", () => {
-  const seen = { errors: [] as string[], lines: ["Hello"], rows: 0, controls: [] as string[], offline: false };
+  const seen = { errors: [] as string[], lines: ["Hello"], lists: [] as number[], ticked: false, controls: [] as string[], offline: false };
   const result = compare(seen, { ...seen, errors: ["ReferenceError: axios is not defined"], offline: true });
   assert.deepEqual(result.broken, []);
   assert.match(result.note, /could not check it/);
   // Money and clock noughts are not a count of nothing.
-  assert.deepEqual(compare(seen, { ...seen, rows: 3, lines: ["Hello", "Total: $0.00", "0:00 left"] }).doubts, []);
+  const list = { ...seen, lists: [3] };
+  assert.deepEqual(compare(seen, { ...list, lines: ["Hello", "Total: $0.00", "0:00 left", "3 days left"] }).doubts, []);
+  // A count of what is left has to be one a list on the page could give.
+  const says = (line: string, page = list) => compare(seen, { ...page, lines: ["Hello", line] }).doubts.length;
+  assert.deepEqual([says("Todos left: 2"), says("0 items remaining"), says("Todos left: 3"), says("3 tasks left")], [1, 1, 0, 0]);
+  assert.equal(says("Todos left: 2", { ...list, ticked: true }), 0, "one of the three is ticked off");
+  assert.equal(says("Todos left: 2", { ...list, lists: [3, 2] }), 0, "it counts the other list");
 });
 
 // The whole job from chat, with a stand-in for the model and a real browser.
