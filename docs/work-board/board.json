@@ -1761,9 +1761,10 @@
    ],
    "acceptance": "The feature is in the game, it builds and its test passes.",
    "testing": "Named when the task starts.",
-   "status": "Backlog",
+   "status": "In Progress",
    "notes": "You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.",
-   "estimate": 90
+   "estimate": 90,
+   "since": "2026-12-31T14:03:29.472Z"
   },
   {
    "id": 107,
@@ -2044,12 +2045,10 @@
    ],
    "acceptance": "The game opens and you are told it is the last built version.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "2026-12-31: tested with a stand-in: with too little memory the last built version is opened and named as that. Not yet opened for real.",
+   "status": "Completed",
+   "verification": "2026-12-31: tried for real with OBS open: it did not rebuild, opened the last built game at the club arena and said which version it was. Loading took about 5 minutes; in play the game took 4.5 GB and spare memory fell to 1.9 GB, where my test closed it.",
    "estimate": 30,
-   "spent": 895,
-   "needsYou": true,
-   "notes": "Trying it for real opens your game on the graphics card, so it needs your yes."
+   "spent": 1294
   },
   {
    "id": 125,
@@ -2067,6 +2066,23 @@
    "verification": "2026-12-31: tests pass. Real compile on a copy of CatfightUE: two changed files compiled in 56 s; a deliberate mistake was reported with its file and line; your app's own model then fixed it from chat on the processor and said plainly the game was not rebuilt. The real project was not touched. The fix compiled but was untidy: it left the unused line and lost a tab on five lines.",
    "estimate": 60,
    "spent": 797
+  },
+  {
+   "id": 126,
+   "phase": 6,
+   "title": "Watch memory while your game is running",
+   "priority": "Critical",
+   "category": "App",
+   "description": "A game the app opened is closed before Windows runs out of memory, so your open programs cannot be taken down by it.",
+   "depends": [
+    124
+   ],
+   "acceptance": "The game is closed before memory runs out, only that game, and you are told why.",
+   "testing": "Automated tests.",
+   "status": "Completed",
+   "verification": "2026-12-31: automated test with a stand-in: the game is closed at the limit (1.2 GB spare), only the one the app opened, and the next opening says why. The limit itself was not reached again in a real run.",
+   "estimate": 30,
+   "spent": 63
   }
  ],
  "knownIssues": [

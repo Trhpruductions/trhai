@@ -42,6 +42,8 @@ export type UnrealRunner = {
   spare?(): Promise<number>;
   /** Lets go of the loaded chat model, to make room. It loads again with the next question. */
   makeRoom?(): Promise<void>;
+  /** Watches the spare while a game runs; returns what stops the watching. */
+  watch?: typeof watchMemory;
 };
 
 export type GameProcess = { pid: number | undefined; exited: () => boolean; stop: () => void };
@@ -56,6 +58,7 @@ const gigabyte = 1024 ** 3;
 
 export const realUnrealRunner: UnrealRunner = {
   spare: spareMemory,
+  watch: watchMemory,
   async makeRoom() {
     await freeTheCard().catch(() => {});
     // The model's process takes a moment to end, and the memory to come back.
@@ -395,6 +398,10 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
       "-ExecCmds=\"t.MaxFPS 60\"", `-abslog="${log}"`],
     { cwd: project.dir });
   games.set(key, { ...game, log });
+  const lastTime = closedForMemory.get(key);
+  closedForMemory.delete(key);
+  if (lastTime) note = [lastTime, note].filter(Boolean).join(" ");
+  watchGame(dir, key, game);
 
   // Say it is open only once the engine has; a game that dies on the way up says so.
   const until = Date.now() + openWaitMs;
@@ -409,6 +416,31 @@ export async function openUnrealGame(dir: string): Promise<OpenResult> {
     if (Date.now() >= until) return { ok: true, alreadyOpen: false, loading: true, ...(note ? { note } : {}) };
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+}
+
+/** Why a game was closed under its player, kept to be said the next time it is asked for. */
+const closedForMemory = new Map<string, string>();
+
+/**
+ * A running game grows as it is played (CatfightUE took 4.5 GB), and Windows running out takes
+ * other programs down with it. So the game this app opened is closed first, and only that one.
+ * The floor is lower than a build's: a game that is in play is worth more than a build that can wait.
+ */
+function watchGame(dir: string, key: string, game: { exited(): boolean }): void {
+  if (!runner.watch) return;
+  const floor = Number(process.env.TRHAI_UNREAL_GAME_STOP_BELOW_GB ?? 1.2) * gigabyte;
+  const over = setInterval(() => { if (game.exited()) done(); }, 5000);
+  over.unref?.();
+  const done = () => {
+    clearInterval(over);
+    stopWatching();
+  };
+  const stopWatching = runner.watch(floor, (spare) => {
+    closedForMemory.set(key, `I closed the game last time because Windows was down to ${(spare / gigabyte).toFixed(1)} GB of spare memory, `
+      + "which could have crashed your other programs.");
+    stopUnrealGame(dir);
+    done();
+  }, 12 * 60 * 60_000);
 }
 
 /** Whether a game this app opened is still running. */

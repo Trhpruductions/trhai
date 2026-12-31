@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-44 of 125 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 73 · Completed: 44. Updated 2026-12-31.
+46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 72 · Completed: 46. Updated 2026-12-31.
 
-Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -13,9 +13,9 @@ Estimated working time left: about 44 h 38 m, of which 5 h 40 m is checking befo
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 2 of 8 | 5 | 0 | 0 |
+| Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
 | Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
-| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 0 |
+| Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 1 | 0 |
 | Releases and your decisions | 0 of 3 | 0 | 0 | 2 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
@@ -277,16 +277,15 @@ A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looke
 - Verification: 2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.
 - Time: estimated 30 m, 3 m counted.
 
-#### 124. Open the last built game when a rebuild does not fit (Testing)
+#### 124. Open the last built game when a rebuild does not fit (Completed)
 
 "Open my game" builds first. With too little memory it could still open the last built version and say the newest changes are not in it.
 
 - Priority: Medium. Category: App. Depends on: 123.
 - Accepted when: The game opens and you are told it is the last built version..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-31: tested with a stand-in: with too little memory the last built version is opened and named as that. Not yet opened for real.
-- Time: estimated 30 m, 15 m counted.
-- Notes: Trying it for real opens your game on the graphics card, so it needs your yes.
+- Verification: 2026-12-31: tried for real with OBS open: it did not rebuild, opened the last built game at the club arena and said which version it was. Loading took about 5 minutes; in play the game took 4.5 GB and spare memory fell to 1.9 GB, where my test closed it.
+- Time: estimated 30 m, 22 m counted.
 
 #### 125. Check changed C++ when a whole game build does not fit (Completed)
 
@@ -297,6 +296,16 @@ With your programs open a rebuild does not fit, so the app could neither check i
 - Tested by: Automated tests and a real compile on a copy..
 - Verification: 2026-12-31: tests pass. Real compile on a copy of CatfightUE: two changed files compiled in 56 s; a deliberate mistake was reported with its file and line; your app's own model then fixed it from chat on the processor and said plainly the game was not rebuilt. The real project was not touched. The fix compiled but was untidy: it left the unused line and lost a tab on five lines.
 - Time: estimated 1 h 00 m, 13 m counted.
+
+#### 126. Watch memory while your game is running (Completed)
+
+A game the app opened is closed before Windows runs out of memory, so your open programs cannot be taken down by it.
+
+- Priority: Critical. Category: App. Depends on: 124.
+- Accepted when: The game is closed before memory runs out, only that game, and you are told why..
+- Tested by: Automated tests..
+- Verification: 2026-12-31: automated test with a stand-in: the game is closed at the limit (1.2 GB spare), only the one the app opened, and the next opening says why. The limit itself was not reached again in a real run.
+- Time: estimated 30 m, 1 m counted.
 
 ### Priority 6: Work board and dashboard
 
@@ -332,7 +341,7 @@ Steps, changed files, build and test results from the saved task.
 
 ### Priority 7: Prove it on CATFIGHT
 
-#### 106. Your app builds one small CATFIGHT feature from start to finish (Backlog)
+#### 106. Your app builds one small CATFIGHT feature from start to finish (In Progress)
 
 Request, task, code, build, test, and the game opened to check it.
 
@@ -340,7 +349,7 @@ Request, task, code, build, test, and the game opened to check it.
 - Accepted when: The feature is in the game, it builds and its test passes..
 - Tested by: Named when the task starts..
 - Verification: not yet
-- Time: estimated 1 h 30 m.
+- Time: estimated 1 h 30 m, under a minute counted.
 - Notes: You said not to ask what to do next (2026-12-30), so I picked it: a volume setting on the pause screen. The pause menu itself already exists.
 
 ### Releases and your decisions

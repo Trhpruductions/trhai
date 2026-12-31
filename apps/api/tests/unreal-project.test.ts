@@ -13,7 +13,7 @@ process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
 
 const { watchMemory } = await import("../src/services/spareMemory.js");
 const { changedSinceBuilt } = await import("../src/services/unrealCompileCheck.js");
-const { openUnrealGame: openUnrealGameNow, memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
+const { openUnrealGame: openUnrealGameNow, stopUnrealGame, isUnrealGameOpen, memoryShortage, testUnreal, realUnrealRunner, unrealProject, unrealRequest, useUnrealRunner } = await import("../src/services/unrealProject.js");
 const { detectTestCommand, runProjectTests, describeTestRun } = await import("../src/services/testRunner.js");
 const { runTool } = await import("../src/services/agentTools.js");
 const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
@@ -311,6 +311,45 @@ test("with no room to rebuild, the last built game is opened and said to be that
     assert.ok(result.ok, JSON.stringify(result));
     assert.match(result.ok ? result.note ?? "" : "", /last built version\. Your newest code changes \(Source\/Tight\/Hud\.h\) are not in it\./);
     assert.equal(opened.length, 1);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("a running game is closed before memory runs out, and the next opening says why", async () => {
+  const dir = path.join(workspace, "Tight");
+  let short: ((spare: number) => void) | undefined;
+  let stopped = 0;
+  let watching = 0;
+  const restore = useUnrealRunner({
+    spare: async () => 7 * 1024 ** 3,
+    run: async () => ({ code: 0, output: "", timedOut: false }),
+    watch: (floor, onShort) => {
+      assert.equal(floor, 1.2 * 1024 ** 3);
+      short = onShort;
+      watching += 1;
+      return () => { watching -= 1; };
+    },
+    open: (_program, args) => {
+      const log = /-abslog="(.+)"$/.exec(args.find((arg) => arg.startsWith("-abslog=")) ?? "")?.[1];
+      if (log) writeFileSync(log, "LogInit: Display: Engine is initialized.\n");
+      let gone = false;
+      return { pid: 1, exited: () => gone, stop: () => { gone = true; stopped += 1; } };
+    }
+  });
+  delete process.env.TRHAI_UNREAL_MIN_FREE_GB;
+  try {
+    stopUnrealGame(dir);
+    stopped = 0;
+    assert.ok((await openUnrealGameNow(dir)).ok);
+    short!(0.9 * 1024 ** 3);
+    assert.equal(stopped, 1, "only the game the app opened is stopped");
+    assert.equal(isUnrealGameOpen(dir), false);
+    assert.equal(watching, 0, "and the watching ends with it");
+    const again = await openUnrealGameNow(dir);
+    assert.match(again.ok ? again.note ?? "" : "", /closed the game last time because Windows was down to 0\.9 GB/);
+    stopUnrealGame(dir);
   } finally {
     process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
     restore();
