@@ -47,6 +47,7 @@ import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
+import { changeWholeFiles } from "./wholeFileChange.js";
 import { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
@@ -1201,6 +1202,12 @@ function devChange(input: OrchestratorInput): DevChange {
         : `Change the ${task.project} project: ${task.goal}. `
           + "Read the files you need, then write the change into the project's own files."
           + (step.problem ? " Do not change the tests. This is what fails now." : "");
+    // A small project is changed by its whole files first: see wholeFileChange.ts.
+    const whole = task.fresh ? null : await wholeChange(input, task.project, task.goal, step.problem);
+    if (whole) {
+      if (whole.files.length > 0) noteProjectTouched(input.sessionId, path.join(workspaceRoot(), whole.files[0]));
+      return whole;
+    }
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       {
         ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
@@ -1225,6 +1232,28 @@ function devChange(input: OrchestratorInput): DevChange {
     if (changed.length === 0) return { ok: false, result: `No file in ${task.project} was changed. It answered: ${firstLine(result.text, 300)}` };
     return { ok: true, files: changed, result: `Changed: ${changed.join(", ")}` };
   };
+}
+
+async function wholeChange(input: OrchestratorInput, project: string, goal: string, problem?: string) {
+  const config = withChosenModel(readLocalModelConfig(), input.model);
+  const availability = await checkAvailability(config);
+  if (!availability.available) return null;
+  const [model] = modelOrderFor("code", availability.installedModels, {
+    hardware: knownHardware(),
+    loaded: availability.loadedModels ?? [],
+    pinned: pinnedModel(config, availability.installedModels),
+    busy: cardRecentlyBusy()
+  });
+  if (!model) return null;
+  if (input.sessionId) setActivity(input.sessionId, "write_file");
+  try {
+    return await changeWholeFiles({
+      config: { ...config, model }, project, goal,
+      ...(problem ? { problem } : {}), ...(input.cancel ? { cancel: input.cancel } : {})
+    });
+  } finally {
+    if (input.sessionId) clearRunningTool(input.sessionId);
+  }
 }
 
 /** The workspace folders that hold an Unreal project. */

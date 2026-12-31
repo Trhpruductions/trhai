@@ -283,7 +283,9 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
       ? "\nThe changed code compiles, but the game has not been rebuilt, so none of this is in it yet. Build it when more memory is free."
     : last.steps.some((step) => step.kind === "test")
       ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
-      : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
+      : last.steps.some((step) => step.files?.some((file) => /\.(?:html?|m?js|cjs|json)$/i.test(file)))
+        ? "\nNothing in this project tests it, so it is NOT checked that it does what you asked. I did check that its pages and scripts still read and match each other. Open it and try it."
+        : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
   const back = changedByTask(last.id).length > 0 && !/undo the task/.test(devTaskReport(last))
     ? `\nSay "undo the task" to put ${last.project} back as it was before.`
     : "";

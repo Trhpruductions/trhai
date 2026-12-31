@@ -7,7 +7,7 @@
 
 import { mentionsScheduling, wantsTodo } from "./actionIntent.js";
 
-export type DevVerb = "implement" | "make" | "fix";
+export type DevVerb = "implement" | "make" | "fix" | "change";
 
 export type DevRequest = {
   /** "make" is kept as said: "make the jump higher" is not "implement the jump higher". */
@@ -21,13 +21,16 @@ export type DevRequest = {
 const lead = String.raw`^(?:(?:hey|ok|okay|so|now)[, ]+)?(?:please\s+)?`
   + String.raw`(?:(?:can|could|will|would) you\s+(?:please\s+)?|i (?:want|need)(?: you)? to\s+|i(?:'d| would) like (?:you )?to\s+|let'?s\s+)?`
   + String.raw`(?:(?:start|begin)\s+)?`;
-const verbs = "(build|building|add|adding|create|creating|implement|implementing|make|making|develop|developing|fix|fixing)";
+const verbs = "(build|building|add|adding|create|creating|implement|implementing|make|making|develop|developing|fix|fixing|change|changing|update|updating|modify|modifying)";
 const joins = /\s+(?:for|to|in|into|on|inside)\s+/gi;
 
 /** "add a pause menu to my catfight game": the verb, and everything after it. */
 const thingFirst = new RegExp(`${lead}${verbs}\\s+([^\\n]+?)\\s*[.?!]*$`, "i");
 /** "in catfight, add a pause menu" */
 const projectFirst = new RegExp(`^(?:in|for|on)\\s+([^,\\n]{2,50}),\\s*${lead.slice(1)}${verbs}\\s+(.+?)\\s*[.?!]*$`, "i");
+
+/** "change my tip calculator so it shows the tip": the project comes straight after the verb. */
+const projectNext = new RegExp(`${lead}(change|changing|update|updating|modify|modifying)\\s+((?:my|the|our)\\s+[^,\\n]{2,50}?)\\s+((?:so|to)\\s+[^\\n]+?)\\s*[.?!]*$`, "i");
 
 /** Things the app already does another way, or that are not code in a project. */
 const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b/i;
@@ -73,6 +76,11 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
     const candidates = projectsNamed(inProject[1], folders);
     return candidates.length > 0 ? { verb: inProject[2], feature: inProject[3], candidates } : null;
   }
+  const next = projectNext.exec(text);
+  if (next) {
+    const candidates = projectsNamed(next[2], folders);
+    if (candidates.length > 0) return { verb: next[1], feature: `it ${next[3]}`, candidates };
+  }
   const first = thingFirst.exec(text);
   if (!first) return null;
   const [, verb, rest] = first;
@@ -114,5 +122,6 @@ export function devRequest(message: string, folders: ProjectFolders): DevRequest
   const feature = found.feature.trim();
   if (/^(?:it|that|this|them|sure)$/i.test(feature) || notCode.test(feature)) return null;
   const { candidates } = found;
-  return { verb: /^fix/i.test(found.verb) ? "fix" : /^mak/i.test(found.verb) ? "make" : "implement", feature, candidates };
+  const verb = /^fix/i.test(found.verb) ? "fix" : /^mak/i.test(found.verb) ? "make" : /^(?:chang|updat|modif)/i.test(found.verb) ? "change" : "implement";
+  return { verb, feature, candidates };
 }

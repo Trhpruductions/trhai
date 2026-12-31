@@ -3,12 +3,13 @@
 // A step is done only when what it did can be seen to have worked: a build that compiled, tests that
 // passed. Anything else is a failure with its reason, and the task waits there.
 
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
-import { notBuiltWords } from "./unrealProject.js";
+import { notBuiltWords, unrealProject } from "./unrealProject.js";
+import { pageProblems } from "./pageCheck.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -135,7 +136,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
   }
   const { scaffold } = step;
   if (scaffold) return noteChangesOf(task.id, folder, async () => writeClass(task.project, folder, scaffold));
-  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, change!));
+  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!)));
 }
 
 function writeClass(project: string, folder: string, wanted: NonNullable<DevStep["scaffold"]>): StepOutcome {
@@ -160,6 +161,47 @@ function loggedProblem(folder: string): string {
     ...(read.crash ? [read.crash.message] : []),
     ...bad
   ].join("\n").slice(0, 2000);
+}
+
+/**
+ * A change that breaks the pages or scripts goes back to be repaired, twice at most. One that is
+ * still broken is taken back out: a project that worked before is not left not working.
+ */
+function keepingItWorking(folder: string, change: DevChange): DevChange {
+  return async (task, step) => {
+    if (unrealProject(folder)) return change(task, step);
+    // Where there are tests, they say whether the code runs, and their failures come back with more to go
+    // on. What they seldom see is a page and its script falling out of step.
+    const tested = detectTestCommand(folder).ok;
+    const problems = () => pageProblems(folder).filter((problem) => !tested || !problem.key.startsWith("parse:"));
+    const before = new Set(problems().map((problem) => problem.key));
+    const was = new Map(indexProject(folder).map((file) => [file.relative, readFileSync(path.join(folder, file.relative))]));
+    const outcome = await change(task, step);
+    if (!outcome.ok) return outcome;
+    const files = new Set(outcome.files ?? []);
+    const broken = () => problems().filter((problem) => !before.has(problem.key)).map((problem) => `- ${problem.text}`);
+    let wrong = broken();
+    for (let attempt = 0; attempt < 2 && wrong.length > 0; attempt += 1) {
+      const again = await change(task, { ...step, problem: wrong.join("\n"), repair: true });
+      for (const file of again.files ?? []) files.add(file);
+      wrong = broken();
+      if (!again.ok) break;
+    }
+    if (wrong.length === 0) return { ...outcome, files: [...files], result: `Changed: ${[...files].join(", ")}` };
+    for (const [relative, content] of was) {
+      const file = path.join(folder, relative);
+      if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
+    }
+    for (const file of files) {
+      const relative = file.slice(task.project.length + 1);
+      if (!was.has(relative)) rmSync(path.join(folder, relative), { force: true });
+    }
+    return {
+      ok: false,
+      files: [],
+      result: `It changed ${[...files].join(", ")}, but that broke ${task.project}:\n${wrong.join("\n")}\nI put it back as it was.`
+    };
+  };
 }
 
 async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string, change: DevChange): Promise<StepOutcome> {

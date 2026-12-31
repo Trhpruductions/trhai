@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-47 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 2 · Testing: 72 · Completed: 47. Updated 2026-12-31.
+49 of 129 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 72 · Completed: 49. Updated 2026-12-31.
 
-Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
+| Priority 0: Know the system | 4 of 5 | 0 | 0 | 1 |
 | Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -33,6 +33,7 @@ Estimated working time left: about 43 h 08 m, of which 5 h 40 m is checking befo
 - A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
+- Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
 
 ### Priority 0: Know the system
 
@@ -55,6 +56,37 @@ The full test set, run on the code as it stood.
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-30: 3,328 passed, 0 failed, 2 skipped (branch local/fixes).
 - Time: not estimated.
+
+#### 127. "Change my project" starts the work instead of asking which file (Completed)
+
+Found by asking the installed 0.1.26 app: "change it so…" was answered with chat, and "make it so…" failed asking which file.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A change asked of a named project is made in its files without naming a file..
+- Tested by: Automated tests and a real model run on a copy..
+- Verification: 2026-12-31: on a copy of tip-calculator the app's own 7B coder was asked 'change it so I type the bill amount and a tip percent' and then 'add a box for the number of people'. Both were made without asking which file and both calculators worked in the browser (80 at 15% = 12 and 92; split 4 ways = 3 and 23). Full tests: 3372 pass, 0 fail. Not in the installed app until released.
+- Time: estimated 30 m, 25 m counted.
+
+#### 128. Catch a broken page when a project has no tests (Completed)
+
+A changed page whose script asks for boxes that are not there, or changed code that does not parse, is reported and repaired instead of "All steps are done".
+
+- Priority: Critical. Category: App. Depends on: 127.
+- Accepted when: The broken calculator edit is reported as broken..
+- Tested by: Automated tests and the real model on a copy..
+- Verification: 2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.
+- Time: estimated 40 m, 19 m counted.
+
+#### 129. Put the working changes into the installed app (release 0.1.27) (Blocked)
+
+Version, release note, checks, publish; the installed app then updates itself.
+
+- Priority: Critical. Category: App. Depends on: 127, 128.
+- Accepted when: The installed app makes the tip calculator change asked in chat..
+- Tested by: Release checks, then the same request in the installed app..
+- Verification: not yet
+- Time: estimated 1 h 00 m.
+- Notes: Waiting for the owner: a release needs its own yes.
 
 ### Priority 1: Development tasks from chat
 

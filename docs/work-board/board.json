@@ -2082,6 +2082,56 @@
    "verification": "2026-12-31: automated test with a stand-in: the game is closed at the limit (1.2 GB spare), only the one the app opened, and the next opening says why. The limit itself was not reached again in a real run.",
    "estimate": 30,
    "spent": 63
+  },
+  {
+   "id": 127,
+   "phase": 1,
+   "title": "\"Change my project\" starts the work instead of asking which file",
+   "priority": "Critical",
+   "category": "App",
+   "description": "Found by asking the installed 0.1.26 app: \"change it so…\" was answered with chat, and \"make it so…\" failed asking which file.",
+   "depends": [],
+   "acceptance": "A change asked of a named project is made in its files without naming a file.",
+   "testing": "Automated tests and a real model run on a copy.",
+   "status": "Completed",
+   "verification": "2026-12-31: on a copy of tip-calculator the app's own 7B coder was asked 'change it so I type the bill amount and a tip percent' and then 'add a box for the number of people'. Both were made without asking which file and both calculators worked in the browser (80 at 15% = 12 and 92; split 4 ways = 3 and 23). Full tests: 3372 pass, 0 fail. Not in the installed app until released.",
+   "estimate": 30,
+   "spent": 1523
+  },
+  {
+   "id": 128,
+   "phase": 1,
+   "title": "Catch a broken page when a project has no tests",
+   "priority": "Critical",
+   "category": "App",
+   "description": "A changed page whose script asks for boxes that are not there, or changed code that does not parse, is reported and repaired instead of \"All steps are done\".",
+   "depends": [
+    127
+   ],
+   "acceptance": "The broken calculator edit is reported as broken.",
+   "testing": "Automated tests and the real model on a copy.",
+   "status": "Completed",
+   "verification": "2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.",
+   "estimate": 40,
+   "spent": 1116
+  },
+  {
+   "id": 129,
+   "phase": 1,
+   "title": "Put the working changes into the installed app (release 0.1.27)",
+   "priority": "Critical",
+   "category": "App",
+   "description": "Version, release note, checks, publish; the installed app then updates itself.",
+   "depends": [
+    127,
+    128
+   ],
+   "acceptance": "The installed app makes the tip calculator change asked in chat.",
+   "testing": "Release checks, then the same request in the installed app.",
+   "status": "Blocked",
+   "verification": "",
+   "notes": "Waiting for the owner: a release needs its own yes.",
+   "estimate": 60
   }
  ],
  "knownIssues": [
@@ -2094,7 +2144,8 @@
   "No CPU temperature or disk activity reading yet.",
   "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
   "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\".",
-  "The installed app (0.1.25) can run a scheduled \"run the tests\" with nobody watching. Fixed on this PC, not released."
+  "The installed app (0.1.25) can run a scheduled \"run the tests\" with nobody watching. Fixed on this PC, not released.",
+  "Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked)."
  ],
  "earlier": [
   {
