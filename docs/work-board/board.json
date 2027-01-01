@@ -2331,11 +2331,10 @@
    "acceptance": "The app makes the next piece of the game and it compiles",
    "testing": "The real app and model, then an Unreal build",
    "status": "In Progress",
-   "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again.",
+   "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144).",
    "verification": "",
    "estimate": 60,
-   "spent": 1720,
-   "since": "2027-01-01T07:42:57.153Z"
+   "spent": 3030
   },
   {
    "id": 142,
@@ -2379,7 +2378,7 @@
    "testing": "A test with a stand-in model, a replay on the copy, then the real model",
    "status": "Testing",
    "notes": "Not in the installed app yet.",
-   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40.",
+   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped.",
    "estimate": 45
   }
  ],

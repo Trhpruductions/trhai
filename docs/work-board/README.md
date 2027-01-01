@@ -4,7 +4,7 @@
 
 113 of 144 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 26 h 21 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 07 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -1496,8 +1496,8 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
-- Time: estimated 1 h 00 m, 36 m counted.
-- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again.
+- Time: estimated 1 h 00 m, 51 m counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144).
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
 
@@ -1528,7 +1528,7 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
-- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40.
+- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped.
 - Time: estimated 45 m.
 - Notes: Not in the installed app yet.
 
