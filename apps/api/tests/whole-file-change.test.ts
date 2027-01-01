@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devRequest } from "../src/services/devRequest.js";
 import { pageProblems } from "../src/services/pageCheck.js";
-import { applyEdit, changeWholeFiles, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf, partsAbout } from "../src/services/wholeFileChange.js";
+import { applyEdit, changeWholeFiles, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf, partsAbout, withoutBody } from "../src/services/wholeFileChange.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
@@ -262,4 +262,25 @@ test("something asked to be public is declared where others can call it", () => 
   const made = applyEdit(header, { path: "T.h", where: "before", line: "void OnRep_Needs();", code: "void Restore(float Food);", open: true });
   assert.ok("text" in made);
   assert.equal(made.text, header.replace("\tvoid Eat(float Amount);", "\tvoid Eat(float Amount);\n\tvoid Restore(float Food);"));
+});
+
+test("a declaration nothing gives a body is found", () => {
+  const after = header.replace("\tvoid Eat(float Amount);", "\tvoid Eat(float Amount);\n\tvoid Restore(float Food);");
+  assert.deepEqual(withoutBody(header, after, [source]), ["Restore"]);
+  assert.deepEqual(withoutBody(header, after, [source + "void UThing::Restore(float Food) {}\n"]), []);
+  assert.deepEqual(withoutBody(header, header.replace("public:", "public:\n\tfloat GetIt() const { return 1.f; }"), [source]), []);
+});
+
+test("a class's .cpp is shown beside its header however little the request says about it", async () => {
+  put("PairGame/PairGame.uproject", '{ "EngineAssociation": "5.8" }');
+  put("PairGame/Source/PairGame/Public/Health.h", "class UHealth\n{\npublic:\n\t// health health health restore\n\tvoid Heal(float Amount);\n};\n");
+  put("PairGame/Source/PairGame/Private/Health.cpp", "void UHealth::Heal(float Amount)\n{\n}\n");
+  for (let at = 0; at < 8; at += 1) put(`PairGame/Source/PairGame/Private/Other${at}.cpp`, `// restore health health health\nvoid Restore${at}Health()\n{\n${"\t// restore health\n".repeat(150)}}\n`);
+  const engine = await fakeEngine({ models: ["m"], window: 13_056, reply: () => ({ message: { content: '{"changes":[]}' } }) });
+  try {
+    await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "m", timeoutMs: 20_000 } as never, project: "PairGame", goal: "add a function that restores health" });
+    assert.match(JSON.stringify(engine.chats[0]), /----- Source\/PairGame\/Private\/Health\.cpp -----/);
+  } finally {
+    await engine.close();
+  }
 });

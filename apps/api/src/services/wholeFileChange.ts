@@ -82,6 +82,22 @@ export function linesThereOnce(text: string): string[] {
   return [...seen].filter(([line, times]) => times === 1 && line.length <= 200).map(([line]) => line);
 }
 
+const returning = /^\s*(?:virtual\s+|static\s+)?(?:const\s+)?(?!return\b|delete\b)[\w:<>,*&]+(?:\s+|\s*[*&]\s*)(\w+)\s*\([^;{}]*\)[^;{}=]*;\s*$/;
+
+/**
+ * Functions a header's change declares that no .cpp gives a body. Compiling changed files one at a
+ * time, which is all there is memory for at times, cannot see that the game would not link.
+ */
+export function withoutBody(before: string, after: string, sources: string[]): string[] {
+  const old = new Set(before.split("\n").map((line) => line.trim()));
+  const lines = after.split("\n");
+  return lines.flatMap((line, at) => {
+    const name = old.has(line.trim()) ? undefined : returning.exec(line)?.[1];
+    if (!name || /Blueprint(?:Implementable|Native)Event/.test(lines[at - 1] ?? "")) return [];
+    return sources.some((source) => new RegExp(`::\\s*${name}(?:_Implementation)?\\s*\\(`).test(source)) ? [] : [name];
+  });
+}
+
 /**
  * The shape the engine holds the reply to. Asked for edits in words, on 2026-12-31 the app's own model
  * wrote the page out again from its top; asked for one line, it named one that was there three times.
@@ -329,6 +345,10 @@ function filesToEdit(project: string, goal: string, files: ProjectFile[], room: 
     return (seen.test(goal) && /\.(?:html?|css)$/i.test(file.path) ? 0 : 1000) + (found < 0 ? 500 : found);
   };
   const ordered = [...files].sort((a, b) => rank(a) - rank(b));
+  // A class is its header and its .cpp. Shown one without the other, a function gets a name and no body.
+  const stem = (file: ProjectFile): string => path.posix.parse(file.path).name;
+  const partner = cppCode.test(ordered[0].path) ? ordered.find((file, at) => at > 0 && stem(file) === stem(ordered[0])) : undefined;
+  if (partner) ordered.splice(1, 0, ...ordered.splice(ordered.indexOf(partner), 1));
   const cost = (file: ProjectFile): number => size({ path: file.path, text: forEditing(file, goal) });
   if (cost(ordered[0]) > room) return null;
   let used = 0;
@@ -483,6 +503,15 @@ export async function changeWholeFiles(options: {
       const made = applyEdit(before, { ...sent, open: /\bpublic\b/i.test(goal) });
       if ("why" in made) refused.push(`- ${name}: ${made.why}.`);
       else drafts.set(name, made.text);
+    }
+    if (unreal) {
+      const sources = every.filter((file) => /\.cpp$/i.test(file.path)).map((file) => drafts.get(file.path) ?? known.get(file.path) ?? file.text);
+      for (const [name, text] of drafts) {
+        if (!/\.h$/i.test(name)) continue;
+        for (const missing of withoutBody(known.get(name) ?? "", text, sources)) {
+          refused.push(`- ${name}: ${missing} is declared and nothing gives it a body. Add the body to the .cpp file too.`);
+        }
+      }
     }
     // Asked again for all of them when one could not be made: half a change written first would be
     // added a second time. The last time, what can be made is kept and the check of the pages judges it.
