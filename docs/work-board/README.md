@@ -235,7 +235,7 @@ For Unreal, C++, JavaScript and Python output.
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-31: real output from tsc, Python 3.13, pytest 9, Node's runner, tsx and four Unreal build logs on this PC read as file, line and message. Full suite 3398 of 3401, 2 skipped; the one failure was a built calculator's own server dropping under load and passed 3 of 3 alone.
 - Time: estimated 45 m, 4 m counted.
-- Notes: Reads coloured output, dotted and own-named Python errors and pytest failures, which were all read as nothing before. Not in the installed app yet.
+- Notes: Reads coloured output, dotted and own-named Python errors and pytest failures, which were all read as nothing before. In the installed 0.1.26 app.
 
 #### 114. Undo everything a task changed (Completed)
 
