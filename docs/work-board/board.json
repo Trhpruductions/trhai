@@ -2350,6 +2350,21 @@
    "notes": "Not in the installed app yet.",
    "verification": "2027-01-01: new tests 2 of 2, reply tests 98 of 98.",
    "estimate": 20
+  },
+  {
+   "id": 143,
+   "phase": 12,
+   "title": "Unreal tests marked for the editor are run in the editor",
+   "description": "The app started VEILFALL's tests as a running game, found none of its 14, and stopped every change before it began.",
+   "priority": "Critical",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "VEILFALL's tests run and report",
+   "testing": "A test with a stand-in engine, and the real engine on the copy",
+   "status": "Testing",
+   "notes": "Not in the installed app yet.",
+   "verification": "2027-01-01: the copy of VEILFALL built and 13 of 13 tests passed with the real engine in 143 seconds.",
+   "estimate": 30
   }
  ],
  "knownIssues": [

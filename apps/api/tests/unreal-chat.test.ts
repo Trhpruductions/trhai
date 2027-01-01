@@ -9,7 +9,7 @@ import { disarmCommands } from "../src/services/commandRunner.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { createUnrealClass, unrealClassRequest } from "../src/services/unrealClass.js";
 import { logEntries, readUnrealLog, unrealLogRequest } from "../src/services/unrealLog.js";
-import { useUnrealRunner } from "../src/services/unrealProject.js";
+import { testUnreal, useUnrealRunner } from "../src/services/unrealProject.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 
 const root = workspaceRoot();
@@ -110,4 +110,31 @@ test("a log is read only when the message means the game's", () => {
   assert.equal(asks("read the log", "Brawl"), "Brawl");
   assert.equal(asks("why did the stock market crash"), null);
   assert.equal(asks("show me the log of my git repo"), null);
+});
+
+test("tests marked for the editor are run in the editor, the rest in a game", async () => {
+  const declare = (name: string, flags: string) => `IMPLEMENT_SIMPLE_AUTOMATION_TEST(F${name.replace(/\W/g, "")}, "${name}",\n\t${flags} | EAutomationTestFlags::ProductFilter)\n`;
+  put("Vault/Vault.uproject", '{ "EngineAssociation": "5.8" }');
+  put("Vault/Source/VaultEditor.Target.cs", "// editor\n");
+  put("Vault/Source/Vault/Tests.cpp", declare("Vault.Items", "EAutomationTestFlags::EditorContext")
+    + declare("Vault.Arena", "EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext"));
+  const runs: { game: boolean; names: string }[] = [];
+  const restore = useUnrealRunner({
+    run: async (_program, args) => {
+      const names = /RunTests ([^"]+)"/.exec(args.join(" "))?.[1];
+      if (!names) return { code: 0, output: "", timedOut: false };
+      runs.push({ game: args.includes("-game"), names });
+      return { code: 0, output: names.split("+").map((name) => `Test Completed. Result={Success} Name={x} Path={${name}}`).join("\n"), timedOut: false };
+    },
+    open: () => ({ pid: 1, exited: () => false, stop: () => {} })
+  });
+  try {
+    const result = await testUnreal(path.join(root, "Vault"));
+    assert.ok(result.ran && result.built, JSON.stringify(result));
+    assert.deepEqual(result.passed.sort(), ["Vault.Arena", "Vault.Items"]);
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(runs, [{ game: true, names: "Vault.Arena" }, { game: false, names: "Vault.Items" }]);
+  } finally {
+    restore();
+  }
 });
