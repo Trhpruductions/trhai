@@ -129,6 +129,51 @@ export function editsInReply(reply: string): Edit[] {
   });
 }
 
+/** How deep in braces the line at `at` begins, so far as can be told without reading C++ properly. */
+const depthAt = (lines: string[], at: number): number => lines.slice(0, at).reduce((depth, line) => {
+  const bare = line.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/.*$/g, "");
+  return depth + (bare.match(/\{/g)?.length ?? 0) - (bare.match(/\}/g)?.length ?? 0);
+}, 0);
+
+const unrealMarker = /^\s*U(?:FUNCTION|PROPERTY|CLASS|STRUCT|ENUM)\s*\(.*\)\s*$/;
+const declaration = /^\s*(?!return\b)[\w<>:*&,\s]+\b\w+\s*\([^;{}]*\)\s*(?:const\s*)?(?:override\s*)?;\s*$/;
+const definition = /^[\w<>:*&,\s]+\b\w+::~?\w+\s*\(/m;
+
+/**
+ * Where new C++ lines can go without parting things that belong together. On 2027-01-01 the app's own
+ * model put a function between another's name and its body, a declaration between UFUNCTION() and what
+ * it marks, a line the header already had, and a block with no name above it. None of it compiled.
+ */
+function cppInsert(lines: string[], at: number, code: string[], header: boolean): { at: number; code: string[] } | { why: string } {
+  let start = at;
+  while (start > 0 && unrealMarker.test(lines[start - 1])) start -= 1;
+  if (header) {
+    const there = new Set(lines.map((line) => line.trim()));
+    const fresh = code.filter((line) => !(declaration.test(line) && there.has(line.trim())));
+    return fresh.some((line) => line.trim() && !unrealMarker.test(line)) ? { at: start, code: fresh } : { why: "the header already declares it" };
+  }
+  let next = start;
+  while (next < lines.length && !lines[next].trim()) next += 1;
+  if (lines[next]?.trim() === "{") {
+    while (start > 0 && lines[start - 1].trim() && !/[;{}]\s*$/.test(lines[start - 1])) start -= 1;
+  }
+  const text = code.join("\n");
+  if (definition.test(text) && text.includes("{")) {
+    // A function does not go inside another one: after the one this place is in.
+    while (start < lines.length && depthAt(lines, start) > 0) start += 1;
+  }
+  if (code.find((line) => line.trim())?.trim() === "{" && depthAt(lines, start) === 0) return { why: "it was a block of code with no function name above it" };
+  return { at: start, code };
+}
+
+/** For a whole new function put in place of another's name line: how many lines the old one takes. */
+function oldFunctionLines(lines: string[], at: number, code: string): number | null {
+  if (!definition.test(code) || !code.includes("{") || lines[at + 1]?.trim() !== "{") return null;
+  let end = at + 2;
+  while (end < lines.length && depthAt(lines, end) > depthAt(lines, at)) end += 1;
+  return end - at;
+}
+
 /**
  * The file with the change made, or why it cannot be. The line is looked for with its indentation
  * ignored, which small models seldom copy, and must be there once. To add beside a line, part of it
@@ -147,9 +192,15 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   let start = edit.where === "after" ? at[0] + wanted.length : at[0];
   // A script put inside a script must not bring a second tag with it: the page stops running.
   const wrapped = /\.html?$/i.test(edit.path) && inScript(lines, start) ? /^\s*<script\b[^>]*>([\s\S]*?)<\/script>\s*$/i.exec(edit.code) : null;
-  const code = (wrapped ? wrapped[1] : edit.code).replace(/\r/g, "").replace(/^\n+|\n+$/g, "").split("\n");
-  if (edit.where === "instead of") lines.splice(start, wanted.length, ...code);
+  let code = (wrapped ? wrapped[1] : edit.code).replace(/\r/g, "").replace(/^\n+|\n+$/g, "").split("\n");
+  const cpp = /\.(h|cpp)$/i.exec(edit.path);
+  if (edit.where === "instead of") lines.splice(start, (cpp && oldFunctionLines(lines, start, code.join("\n"))) || wanted.length, ...code);
   else {
+    if (cpp) {
+      const placed = cppInsert(lines, start, code, cpp[1].toLowerCase() === "h");
+      if ("why" in placed) return placed;
+      ({ at: start, code } = placed);
+    }
     // A page's script written beside its script tag would show on the page as words. It goes inside.
     if (/\.html?$/i.test(edit.path) && scriptCode.test(edit.code) && !inScript(lines, start)) {
       const end = lines.map((line) => line.trim().toLowerCase()).lastIndexOf("</script>");
@@ -304,8 +355,9 @@ export function askForEdits(project: string, goal: string, files: ProjectFile[],
     "Make every change the request needs.",
     ...(files.some((file) => cppCode.test(file.path)) ? [
       "This is Unreal Engine C++. A function or variable you add is declared in the .h file and written in the",
-      ".cpp file, so it needs a change in each. Include what you use. Use only names that you can see here, and",
-      "never copy a \"lines not shown\" comment."
+      ".cpp file, so it needs a change in each. Put a new declaration before a line that is under public:, and",
+      "a new function after a line with the closing brace or a comment, not after another function's name.",
+      "Include what you use. Use only names that you can see here, and never copy a \"lines not shown\" comment."
     ] : [
       "A new box or button goes right before the part of the page it works",
       "on, never beside <script>. It also needs a second change that adds the script that makes it work, before",

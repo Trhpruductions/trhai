@@ -229,3 +229,31 @@ test("a big C++ file is shown in the parts the request is about, and a change la
     await engine.close();
   }
 });
+
+const header = [
+  "class UThing", "{", "public:", "\tvoid Eat(float Amount);", "", "private:", "\tUFUNCTION()", "\tvoid OnRep_Needs();", "};", ""
+].join("\n");
+const source = [
+  "void UThing::SetNeeds(float Food)", "{", "\tValue = Food;", "}", "", "void UThing::OnRep_Needs()", "{", "\tTell();", "}", ""
+].join("\n");
+const into = (path: string, text: string, where: "before" | "after" | "instead of", line: string, code: string) => applyEdit(text, { path, where, line, code });
+
+test("new C++ lines never part a marker or a name from what belongs to it", () => {
+  const declared = into("T.h", header, "before", "void OnRep_Needs();", "\tvoid Restore(float Food);");
+  assert.ok("text" in declared);
+  assert.match(declared.text, /\tvoid Restore\(float Food\);\n\tUFUNCTION\(\)\n\tvoid OnRep_Needs\(\);/);
+  assert.deepEqual(into("T.h", header, "before", "private:", "void OnRep_Needs();"), { why: "the header already declares it" });
+
+  const added = "void UThing::Restore(float Food) { SetNeeds(Food); }";
+  for (const [where, line] of [["after", "void UThing::SetNeeds(float Food)"], ["after", "Value = Food;"]] as const) {
+    const made = into("T.cpp", source, where, line, added);
+    assert.ok("text" in made, JSON.stringify(made));
+    assert.match(made.text, /void UThing::SetNeeds\(float Food\)\n\{\n\tValue = Food;\n\}/, `${where} ${line}`);
+    assert.ok(made.text.includes(added));
+  }
+  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{\n\tTell();\n}"), { why: "it was a block of code with no function name above it" });
+
+  const replaced = into("T.cpp", source, "instead of", "void UThing::SetNeeds(float Food)", "void UThing::SetNeeds(float Food)\n{\n\tValue = Food * 2;\n}");
+  assert.ok("text" in replaced);
+  assert.equal(replaced.text, source.replace("Value = Food;", "Value = Food * 2;"));
+});
