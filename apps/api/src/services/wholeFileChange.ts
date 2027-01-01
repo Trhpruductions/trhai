@@ -163,6 +163,8 @@ const definition = /^[\w<>:*&,\s]+\b\w+::~?\w+\s*\(/m;
 function cppInsert(lines: string[], at: number, code: string[], header: boolean, open = false): { at: number; code: string[] } | { why: string } {
   let start = at;
   while (start > 0 && unrealMarker.test(lines[start - 1])) start -= 1;
+  const again = writtenAgain(lines, code);
+  if (again) return { why: secondCopy(again) };
   if (header) {
     const there = new Set(lines.map((line) => line.trim()));
     const fresh = code.filter((line) => !(declaration.test(line) && there.has(line.trim())));
@@ -198,6 +200,23 @@ function publicPlace(lines: string[], at: number): number {
   while (!lines[end - 1].trim()) end -= 1;
   return end;
 }
+
+/** A function's line up to its body or its semicolon: enough to know it again. */
+const head = (line: string): string => line.split(/[{;]/)[0].replace(/\s+/g, " ").trim();
+const writtenFunction = /^\s*(?!return\b|else\b|if\b)[\w<>:*&,]+[\s*&]+(?:\w+::)?~?\w+\s*\([^;]*\)\s*(?:const\s*)?(?:override\s*)?(?:\{.*)?$/;
+
+/**
+ * The name of a function the new lines write again. Asked on 2027-01-01 to change what one did, the
+ * app's model wrote a second copy of it into the header, and neither repair took it out again.
+ */
+function writtenAgain(lines: string[], code: string[]): string | null {
+  const there = new Set(lines.filter((line) => /\(/.test(line)).map(head));
+  const again = code.find((line) => writtenFunction.test(line) && there.has(head(line)));
+  return again ? /(\w+)\s*\(/.exec(again)![1] : null;
+}
+
+const secondCopy = (name: string): string =>
+  `${name} is already there, so do not write it again: to change what it does, replace the old line inside its body in the .cpp file, "instead of" it`;
 
 /** A line sent with no indentation takes that of the member above it. */
 function indented(lines: string[], at: number, code: string[]): string[] {
@@ -403,6 +422,7 @@ export function askForEdits(project: string, goal: string, files: ProjectFile[],
       "This is Unreal Engine C++. A function or variable you add is declared in the .h file and written in the",
       ".cpp file, so it needs a change in each. Put a new declaration before a line that is under public:, and",
       "a new function after a line with the closing brace or a comment, not after another function's name.",
+      "To change what a function already does, replace the old line inside its body; never write it a second time.",
       "Include what you use. Use only names that you can see here, and never copy a \"lines not shown\" comment."
     ] : [
       "A new box or button goes right before the part of the page it works",

@@ -284,3 +284,13 @@ test("a class's .cpp is shown beside its header however little the request says 
     await engine.close();
   }
 });
+
+test("a function that is already there is not written a second time", () => {
+  const declared = header.replace("\tvoid Eat(float Amount);", "\tvoid Eat(float Amount);\n\tvoid Restore(float Food);");
+  const inHeader = into("T.h", declared, "before", "private:", "void Restore(float Food) { Value = Food; }");
+  assert.match("why" in inHeader ? inHeader.why : "", /^Restore is already there/);
+  const inCpp = into("T.cpp", source, "before", "void UThing::OnRep_Needs()", "void UThing::SetNeeds(float Food)\n{\n\tValue = Food * 2;\n}");
+  assert.match("why" in inCpp ? inCpp.why : "", /^SetNeeds is already there/);
+  const body = into("T.cpp", source, "instead of", "Value = Food;", "\tValue = Food * 2;");
+  assert.ok("text" in body);
+});
