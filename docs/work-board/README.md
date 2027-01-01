@@ -1496,8 +1496,8 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
-- Time: estimated 1 h 00 m, 1 h 12 m counted.
-- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory).
+- Time: estimated 1 h 00 m, 1 h 16 m counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it.
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
 
