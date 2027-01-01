@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-107 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 107. Updated 2026-12-31.
+109 of 137 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 109. Updated 2027-01-01.
 
-Estimated working time left: about 24 h 56 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 24 h 56 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 50 of 66 | 16 | 0 | 0 |
+| App look and screens (built, being checked) | 52 of 68 | 16 | 0 | 0 |
 
 ### Known issues
 
@@ -1338,9 +1338,9 @@ Permission controls verified on the finished overhaul.
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-31: every delete, send and run tool refused with no yes, with machine control off and in scheduled runs (a permanent test). Development tasks, schedules and saved flows read and hold. The server gap was reproduced, then closed. Full suite 3403 of 3405, 2 skipped. The on-screen switch was not pressed.
-- Time: estimated 15 m, 3 m counted.
-- Notes: Found and fixed: with machine control off, the app could write a server file and start it without asking. Not in the installed app yet.
+- Verification: 2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Not in the installed app yet.
+- Time: estimated 15 m, 35 m counted.
+- Notes: Every gap from the second review is closed and has a test.
 
 #### 58. Verify: Unreal integration (Completed)
 
@@ -1370,9 +1370,9 @@ Full regression verified on the finished overhaul.
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.
-- Time: estimated 20 m.
-- Notes: Tests, lint and type checks pass. Still to do: a full production build and a packaged check.
+- Verification: 2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.
+- Time: estimated 20 m, 4 m counted.
+- Notes: The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.
 
 #### 61. Verify: Final screenshots (Testing)
 
@@ -1434,6 +1434,27 @@ Previews were blocked by the browser since 0.1.5.
 - Tested by: Real browser at 127.0.0.1, fresh build..
 - Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
 - Time: estimated 10 m.
+
+#### 136. Putting a change back never loses your files (Completed)
+
+A failed change that wrote to a file the index skips (.env, a log, build/) deleted it on the way back. Undo also overwrote lines typed by hand between a failed step and "continue".
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: Only files the change made are removed; hand edits are kept..
+- Tested by: Reproduce each loss, then check it is gone..
+- Verification: 2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Not in the installed app yet.
+- Time: estimated 40 m.
+- Notes: The installed app has the delete bug until it is updated. The public 0.1.26 does not.
+
+#### 137. Chat changes report and undo the right thing (Completed)
+
+"Undo that" could take out an older task; a change made in part was called done; ordinary phrasings did not reach the project.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: Undo names what it will take out; a partial change says what is missing; the listed phrasings route to the project..
+- Tested by: A test for each case..
+- Verification: 2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Not in the installed app yet.
+- Time: estimated 40 m.
 
 ## Earlier work on this board
 

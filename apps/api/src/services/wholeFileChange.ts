@@ -261,7 +261,7 @@ function ask(project: string, goal: string, files: ProjectFile[], problem?: stri
   ].join("\n");
 }
 
-export type WholeChange = { ok: boolean; files: string[]; result: string };
+export type WholeChange = { ok: boolean; files: string[]; result: string; /** Parts of the change that could not be written. */ unmade?: string[] };
 
 /**
  * Makes the change, or returns null to say this is not the way to make it: the project is too big or
@@ -296,9 +296,16 @@ export async function changeWholeFiles(options: {
     if (!written.includes(`${project}/${name}`)) written.push(`${project}/${name}`);
     return null;
   };
-  const local = (sent: string): string => sent.replace(/^(?:\.\/)+/, "").replace(new RegExp(`^${project.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "i"), "");
+  const local = (sent: string): string => {
+    const name = sent.replace(/^(?:\.\/)+/, "").replace(new RegExp(`^${project.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "i"), "");
+    // "math.js" for src/math.js: the one file of that name it was shown, not a new one beside it.
+    if (name.includes("/") || every.some((file) => file.path === name) || existsSync(path.join(folder, name))) return name;
+    const meant = every.filter((file) => file.path.endsWith(`/${name}`));
+    return meant.length === 1 ? meant[0].path : name;
+  };
   let wrong = problem;
   let answered = false;
+  let unmade: string[] = [];
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const others = every.map((file) => file.path).filter((name) => !files.some((file) => file.path === name));
     const rawPrompt = whole ? ask(project, goal, files, wrong) : askForEdits(project, goal, files, others, wrong);
@@ -344,12 +351,16 @@ export async function changeWholeFiles(options: {
       const failed = save(name, after);
       if (failed) return { ok: false, files: written, result: failed };
     }
+    unmade = refused;
     if (refused.length === 0) break;
     console.log(`[change] not made: ${refused.join(" ")}`);
     files.splice(0, files.length, ...files.map((file) => ({ path: file.path, text: known.get(file.path) ?? file.text })));
     wrong = [wrong, ...refused].filter(Boolean).join("\n");
   }
-  if (written.length > 0) return { ok: true, files: written, result: `Changed: ${written.join(", ")}` };
+  if (written.length > 0) {
+    const left = unmade.length > 0 ? `\nPart of it was not made:\n${unmade.join("\n")}` : "";
+    return { ok: true, files: written, result: `Changed: ${written.join(", ")}${left}`, ...(unmade.length > 0 ? { unmade } : {}) };
+  }
   // Asked to mend something and sending it back as it was: asking another way would get the same.
   return problem && answered ? { ok: false, files: written, result: "It sent the files back unchanged." } : null;
 }

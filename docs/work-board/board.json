@@ -1,6 +1,6 @@
 {
  "initiative": "AETHQORIN: a local AI development environment that really builds things",
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "phases": [
   "Priority 0: Know the system",
   "Priority 1: Development tasks from chat",
@@ -1005,10 +1005,10 @@
    "acceptance": "No restricted action runs without approval",
    "testing": "Run it and keep the result",
    "status": "Completed",
-   "notes": "Found and fixed: with machine control off, the app could write a server file and start it without asking. Not in the installed app yet.",
-   "verification": "2026-12-31: every delete, send and run tool refused with no yes, with machine control off and in scheduled runs (a permanent test). Development tasks, schedules and saved flows read and hold. The server gap was reproduced, then closed. Full suite 3403 of 3405, 2 skipped. The on-screen switch was not pressed.",
+   "notes": "Every gap from the second review is closed and has a test.",
+   "verification": "2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Not in the installed app yet.",
    "estimate": 15,
-   "spent": 184
+   "spent": 2113
   },
   {
    "id": 58,
@@ -1052,9 +1052,10 @@
    "acceptance": "Build, lint, typecheck, tests, packaged check",
    "testing": "Run it and keep the result",
    "status": "Testing",
-   "notes": "Tests, lint and type checks pass. Still to do: a full production build and a packaged check.",
-   "verification": "2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.",
-   "estimate": 20
+   "notes": "The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.",
+   "verification": "2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.",
+   "estimate": 20,
+   "spent": 220
   },
   {
    "id": 61,
@@ -2241,6 +2242,36 @@
    "estimate": 6,
    "notes": "Retries and \"continue\" start from the files as they were; a hand edit since is kept. A new button that empties the page and shows nothing new is flagged.",
    "spent": 1620
+  },
+  {
+   "id": 136,
+   "phase": 12,
+   "title": "Putting a change back never loses your files",
+   "description": "A failed change that wrote to a file the index skips (.env, a log, build/) deleted it on the way back. Undo also overwrote lines typed by hand between a failed step and \"continue\".",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "Only files the change made are removed; hand edits are kept.",
+   "testing": "Reproduce each loss, then check it is gone.",
+   "status": "Completed",
+   "notes": "The installed app has the delete bug until it is updated. The public 0.1.26 does not.",
+   "verification": "2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Not in the installed app yet.",
+   "estimate": 40
+  },
+  {
+   "id": 137,
+   "phase": 12,
+   "title": "Chat changes report and undo the right thing",
+   "description": "\"Undo that\" could take out an older task; a change made in part was called done; ordinary phrasings did not reach the project.",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "Undo names what it will take out; a partial change says what is missing; the listed phrasings route to the project.",
+   "testing": "A test for each case.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Not in the installed app yet.",
+   "estimate": 40
   }
  ],
  "knownIssues": [

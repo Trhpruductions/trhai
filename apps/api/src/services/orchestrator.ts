@@ -49,6 +49,7 @@ import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
 import { changeWholeFiles, earlierTry } from "./wholeFileChange.js";
+import { readChangeJournal } from "./changeJournal.js";
 import { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
@@ -292,7 +293,8 @@ export async function runAssistantOrchestrator(
   if (input.developmentStep || input.partOfPlan) return recordedTurn(input);
   const since = new Date().toISOString();
   const result = await recordedTurn(input);
-  const pages = await checkTurnPages(since);
+  // A project's own server is not started by a run nobody is watching.
+  const pages = await checkTurnPages(since, commandsArmed() && !input.unattended);
   if (!pages) return result;
   return { ...result, assistantMessage: [pages.warning, result.assistantMessage, pages.note].filter(Boolean).join("\n\n") };
 }
@@ -1175,7 +1177,7 @@ async function resolveDevTask(input: OrchestratorInput, approving: PendingConfir
     approving,
     folders: { all: workspaceFolders(), unreal },
     activeProject: activeProject(sessionId),
-    machineAccess: commandsArmed(),
+    machineAccess: commandsArmed() && !input.unattended,
     mayStart: gameSettingRequest(input.userMessage, games, activeProject(sessionId)) === null,
     otherWorkAt: getResumableTask(sessionId)?.updatedAt ?? null,
     change: devChange(input),
@@ -1222,6 +1224,7 @@ function devChange(input: OrchestratorInput): DevChange {
       if (whole.files.length > 0) noteProjectTouched(input.sessionId, path.join(workspaceRoot(), whole.files[0]));
       return whole;
     }
+    const recorded = new Set(readChangeJournal().map((record) => record.id));
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       {
         ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
@@ -1232,7 +1235,12 @@ function devChange(input: OrchestratorInput): DevChange {
     const changed = files
       .map((file) => resolveInWorkspace(file.path) ?? path.resolve(file.path))
       .filter((file) => file.startsWith(folder))
-      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"));
+      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"))
+      // Written back word for word as it was is not a change.
+      .filter((file) => {
+        const writes = readChangeJournal().filter((record) => !recorded.has(record.id) && path.resolve(record.path) === path.resolve(workspaceRoot(), file));
+        return writes.length === 0 || writes[0].kind === "move" || writes[0].beforeHash !== writes[writes.length - 1].afterHash;
+      });
     // Wanting to run the tests itself needs no yes of its own: the next step runs them.
     const testsItself = result.ok && changed.length > 0 && ["run_tests", "run_command", "run_app"].includes(result.awaitingConfirmation?.tool ?? "");
     if (result.ok && result.awaitingConfirmation && !testsItself) {
@@ -1243,6 +1251,8 @@ function devChange(input: OrchestratorInput): DevChange {
       return { ok: false, files: changed, result: `It wants to ${verb.toLowerCase()} (${target}), which needs its own yes. Answer that, then say "continue".` };
     }
     if (!result.ok) return { ok: false, files: changed, result: result.reason };
+    // A repair that wrote a file back as it was still counts as a try: the tests say whether it worked.
+    if (changed.length === 0 && step.repair && files.length > 0) return { ok: true, files: [], result: "It wrote the file back as it was, so nothing changed." };
     if (changed.length === 0) return { ok: false, result: `No file in ${task.project} was changed. It answered: ${firstLine(result.text, 300)}` };
     return { ok: true, files: changed, result: `Changed: ${changed.join(", ")}` };
   };

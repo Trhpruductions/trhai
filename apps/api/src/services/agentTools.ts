@@ -70,7 +70,7 @@ import {
 } from "./scheduleStore.js";
 import { findNamedSchedule } from "./scheduleChange.js";
 import { parseOnceTime } from "./onceTime.js";
-import { describeTestRun, detectTestCommand, runProjectTests, type TestCommand } from "./testRunner.js";
+import { describeTestRun, detectTestCommand, runProjectTests, testScripts, type TestCommand } from "./testRunner.js";
 import { openUnrealGame, stopUnrealGame, unrealProject } from "./unrealProject.js";
 import { auditableProject, describeAudit, runDependencyAudit } from "./dependencyAudit.js";
 import { describeMadeImage, editImage, imageFormatList, parseImageFormat, parseImageQuality, parseShape, parseTurn, readPixels, type ImageEdit } from "./imageEditor.js";
@@ -3205,7 +3205,7 @@ async function writeCodeProject(description: string, title: string, context: Too
 }
 
 async function launchLine(context: ToolContext, project: string): Promise<string | null> {
-  if (!context.launchApp) return null;
+  if (!context.launchApp || context.unattended) return null;
   const started = await context.launchApp(project);
   return started.ok
     ? `It is running live at ${started.app.url} - open that to use it.`
@@ -3439,8 +3439,12 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
     // call it is always the one found here: a command the model put in itself is
     // not what the person would be shown. (Either way, only the command found in
     // the project ever runs.)
-    const approvedCommand = context.confirmedActions?.has("run_tests") ? requireString(call.arguments.command) : null;
-    call.arguments = { ...call.arguments, project: target.project, command: approvedCommand ?? target.command.label };
+    const approved = context.confirmedActions?.has("run_tests") ? requireString(call.arguments.command) : null;
+    const runs = target.command.kind === "npm" ? testScripts(target.dir) : "";
+    // A script the model put in itself is not what the person would be shown.
+    const { script: held, ...rest } = call.arguments;
+    const script = approved ? String(held ?? runs) : runs;
+    call.arguments = { ...rest, project: target.project, command: approved ?? target.command.label, ...(script ? { script } : {}) };
   }
 
   // change_database is held with the database's full path and the exact SQL, both checked here:
@@ -3523,6 +3527,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       if (!target.ok) return target;
       const planned = await planPush(target.repo, { remote: requireString(call.arguments.remote)?.trim() || undefined });
       if (!planned.ok) return planned;
+      // The address goes with the question: a yes is to sending there.
+      call.arguments = { ...call.arguments, address: planned.plan.address };
       return { ok: false, content: `${describeConfirmationNeeded(call.name)} ${describePushPlan(planned.plan)}`, needsConfirmation: true };
     }
     return { ok: false, content: describeConfirmationNeeded(call.name), needsConfirmation: true };
@@ -4227,7 +4233,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       enterStage(sessionId, "verifying");
       const verifying = beginEvent(sessionId, "verify", "Running its own checks");
-      const verification = await verifyBuiltProject(project);
+      // The app's own templates wrote these files.
+      const verification = await verifyBuiltProject(project, true);
       endEvent(
         sessionId,
         verifying,
@@ -4409,7 +4416,8 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       // begins — not announced when the build was requested.
       enterStage(sessionId, "verifying");
       const verifying = beginEvent(sessionId, "verify", "Running its own checks");
-      const verification = await verifyBuiltProject(folder);
+      // A template's checks are the app's own code; a model-written app's are the model's.
+      const verification = await verifyBuiltProject(folder, archetype !== "authored" || (commandsArmed() && !context.unattended));
       // No install step, because there is nothing to install.
       //
       // This said "npm install && npm start" for every build, and the generated
@@ -4518,6 +4526,13 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
         return {
           ok: false,
           content: `Nothing was run: the tests in ${target.project} would now run \`${target.command.label}\`, not the \`${approved}\` that was approved. Ask again to see the new command.`
+        };
+      }
+      const approvedScript = String(call.arguments.script ?? "");
+      if (target.command.kind === "npm" && approvedScript && approvedScript !== testScripts(target.dir)) {
+        return {
+          ok: false,
+          content: `Nothing was run: what \`npm test\` runs in ${target.project} has changed since it was approved. Ask again to see it.`
         };
       }
       noteProjectTouched(context.sessionId, `${target.project}/package.json`);
@@ -5915,7 +5930,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       if (context.unattended) return { ok: false, content: "Nothing was pushed: this is a scheduled run with nobody watching, and a push is only ever made with the person present." };
       const target = await gitTarget(call, context, "read");
       if (!target.ok) return target;
-      return gitPush(target.repo, { remote: requireString(call.arguments.remote)?.trim() || undefined });
+      // Only an address that was held with the question counts: one the model wrote itself is not checked against.
+      const address = context.confirmedActions?.has("git_push") ? requireString(call.arguments.address) ?? undefined : undefined;
+      return gitPush(target.repo, { remote: requireString(call.arguments.remote)?.trim() || undefined, address });
     }
 
     case "git_status":

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { childEnvironment } from "./childEnv.js";
 import { resolveInWorkspace } from "./workspace.js";
 
 // Verifying a build the assistant just wrote.
@@ -47,6 +48,8 @@ const verifyTimeoutMs = Number(process.env.TRHAI_VERIFY_TIMEOUT_MS ?? 60_000);
  */
 export async function verifyBuiltProject(
   folder: string,
+  /** Whether this project's code may be run now. The checks are a script in its folder. */
+  mayRun: boolean,
   /** Overridable so a test can exercise the hang path without waiting for it. */
   timeoutMs = verifyTimeoutMs
 ): Promise<VerificationResult> {
@@ -54,6 +57,7 @@ export async function verifyBuiltProject(
   if (!projectDir) {
     return { ran: false, reason: "that path is outside the workspace" };
   }
+  if (!mayRun) return { ran: false, reason: "its checks are its own code, and running that needs machine access" };
 
   // A port unlikely to collide with this app's own services (4000, 5173,
   // 11434/11435) or with a second verification running at the same moment.
@@ -78,7 +82,7 @@ export async function verifyBuiltProject(
         // program. Setting only SMOKE_PORT left those checks on a hardcoded
         // 3000 — fine in isolation, and a collision with anything already
         // listening there, reported as the built app being broken.
-        env: { ...process.env, SMOKE_PORT: String(port), PORT: String(port) },
+        env: { ...childEnvironment(), SMOKE_PORT: String(port), PORT: String(port) },
         stdio: ["ignore", "pipe", "pipe"],
         // Its own process group off Windows, so killTree can reach the
         // server it starts.

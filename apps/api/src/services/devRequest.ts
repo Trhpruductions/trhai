@@ -33,7 +33,7 @@ const projectFirst = new RegExp(`^(?:in|for|on)\\s+([^,\\n]{2,50}),\\s*${lead.sl
 const projectNext = new RegExp(`${lead}(change|changing|update|updating|modify|modifying)\\s+((?:my|the|our)\\s+[^,\\n]{2,50}?)\\s+((?:so|to)\\s+[^\\n]+?)\\s*[.?!]*$`, "i");
 
 /** Things the app already does another way, or that are not code in a project. */
-const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b/i;
+const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b(?!\s+(?:toggle|button|counter|box|list|field|bar|menu|player|screen|page|panel|picker|input|form|icon|option|setting|switch|slider|search|filter|viewer|gallery|upload|editor|feature)\b)/i;
 /** Words that say nothing about which project: "my catfight game" is "catfight". */
 const kind = /\s+(?:game|project|app|folder|website|site)$/i;
 /** Endings a folder's name has that people leave out: "CatfightUE", "catfight-game". */
@@ -90,12 +90,14 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
     const candidates = projectsNamed(rest.slice(join.index + join[0].length), folders);
     if (candidates.length > 0) return { verb, feature: rest.slice(0, join.index), candidates };
   }
-  // "add a line to todo-list-app that says how many are left": the folder's name written out, with more said
-  // after it. Only a name with a separator in it, which cannot be an ordinary word of the sentence.
-  for (const folder of folders.all.filter((name) => /[-_]/.test(name))) {
-    const named = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const middle = new RegExp(`^(.+?)\\s+(?:for|to|in|into|on|inside)\\s+(?:(?:my|the|our)\\s+)?${named}(?:\\s+(?:app|project|folder))?\\s*,?\\s+((?:that|which|so|showing|saying|where|with)\\b.+)$`, "i").exec(rest);
-    if (middle) return { verb, feature: `${middle[1]} ${middle[2]}`, candidates: [folder] };
+  // "add a line to todo-list-app that says how many are left": the folder's name, with more said after it.
+  // Only a name with a separator in it, which cannot be an ordinary word of the sentence - written out, or
+  // with spaces for its separators ("my tip calculator"), and then all of it: "my todo list" is not todo-list-app.
+  for (const folder of folders.all.filter((name) => /[-_]/.test(name) && !/backup/i.test(name))) {
+    const named = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[-_]/g, "[-_ ]");
+    const middle = new RegExp(`^(.+?)\\s+(?:for|to|in|into|on|inside)\\s+(?:(?:my|the|our)\\s+)?${named}(?:\\s+(?:app|project|folder))?`
+      + `(?:\\s*,\\s*(.+)|\\s+((?:that|which|so|showing|saying|where|with|to)\\b.+))$`, "i").exec(rest);
+    if (middle) return { verb, feature: `${middle[1]} ${middle[2] ?? middle[3]}`, candidates: [folder] };
   }
   return null;
 }
@@ -132,8 +134,8 @@ function namesAProjectOutright(text: string, folders: ProjectFolders): boolean {
 export function devRequest(message: string, folders: ProjectFolders): DevRequest | null {
   const text = (message ?? "").trim();
   if (!text || text.length > 600 || text.includes("```")) return null;
-  // A file named is an exact edit, which the model makes directly.
-  if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text)) return null;
+  // A file named is an exact edit, which the model makes directly. "e.g." is not a file.
+  if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text.replace(/\b(?:e\.g|i\.e)\b\.?/gi, " "))) return null;
   if (!namesAProjectOutright(text, folders) && (wantsTodo(text) || mentionsScheduling(text))) return null;
 
   const found = splitRequest(text, folders);

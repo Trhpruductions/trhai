@@ -30,7 +30,7 @@ test("a passing smoke test is reported as passed, with its check count", async (
     "process.exit(0);"
   ].join("\n"));
 
-  const result = await verifyBuiltProject("passing");
+  const result = await verifyBuiltProject("passing", true);
 
   assert.equal(result.ran, true);
   if (!result.ran) return;
@@ -47,7 +47,7 @@ test("a failing smoke test is reported as failed, not as inconclusive", async ()
     "process.exit(1);"
   ].join("\n"));
 
-  const result = await verifyBuiltProject("failing");
+  const result = await verifyBuiltProject("failing", true);
 
   assert.equal(result.ran, true);
   if (!result.ran) return;
@@ -59,7 +59,7 @@ test("a failing smoke test is reported as failed, not as inconclusive", async ()
 test("a crash before any check runs is still a failure, not a pass", async () => {
   project("crashes", "throw new Error('boom');");
 
-  const result = await verifyBuiltProject("crashes");
+  const result = await verifyBuiltProject("crashes", true);
 
   assert.equal(result.ran, true);
   if (!result.ran) return;
@@ -70,7 +70,7 @@ test("a folder escaping the workspace is refused, not walked into", async () => 
   // Not reachable through build_app today, since slugify cannot itself
   // produce "..". This asserts the function enforces its own boundary rather
   // than depending on that being true of every future caller.
-  const result = await verifyBuiltProject("../../etc");
+  const result = await verifyBuiltProject("../../etc", true);
 
   assert.equal(result.ran, false);
   if (result.ran) return;
@@ -78,7 +78,7 @@ test("a folder escaping the workspace is refused, not walked into", async () => 
 });
 
 test("a missing project directory could not be run, and says so", async () => {
-  const result = await verifyBuiltProject("this-folder-does-not-exist");
+  const result = await verifyBuiltProject("this-folder-does-not-exist", true);
 
   assert.equal(result.ran, false);
   if (result.ran) return;
@@ -91,7 +91,7 @@ test("a smoke test that hangs is stopped rather than left running", async () => 
   // override keeps this test fast without weakening what it proves.
   project("hangs", "setInterval(() => {}, 1000);");
 
-  const result = await verifyBuiltProject("hangs", 300);
+  const result = await verifyBuiltProject("hangs", true, 300);
 
   assert.equal(result.ran, false);
   if (result.ran) return;

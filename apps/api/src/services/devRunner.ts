@@ -3,13 +3,14 @@
 // A step is done only when what it did can be seen to have worked: a build that compiled, tests that
 // passed. Anything else is a failure with its reason, and the task waits there.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
 import { notBuiltWords, unrealProject } from "./unrealProject.js";
 import { pageProblems } from "./pageCheck.js";
+import { rememberingWhatWasThere } from "./putBack.js";
 import { checkPage, serverScript } from "./pageOpen.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
@@ -30,6 +31,8 @@ export type StepOutcome = {
   files?: string[];
   /** A failed check that changing the code could put right: what to tell whoever changes it. */
   problem?: string;
+  /** Parts of a change that could not be written, so the change is not whole. */
+  unmade?: string[];
 };
 
 /** Makes the change a task is for. It is the caller's, because writing code takes the model. */
@@ -185,19 +188,14 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
     putBackForRetry(task.id, step.id, folder);
     const before = new Set(problems().map((problem) => problem.key));
     const was = new Map(indexProject(folder).map((file) => [file.relative, readFileSync(path.join(folder, file.relative))]));
+    // The index leaves out .env, logs, lock files, build folders and more, so it cannot say what is new.
+    const earlier = rememberingWhatWasThere(folder, was);
     const outcome = await change(task, step);
-    if (!outcome.ok) return outcome;
+    if (!outcome.ok || outcome.files?.length === 0) return outcome;
     const files = new Set(outcome.files ?? []);
     const inProject = (file: string) => file.slice(task.project.length + 1);
     const contents = (file: string): Buffer | null => existsSync(path.join(folder, inProject(file))) ? readFileSync(path.join(folder, inProject(file))) : null;
-    /** Puts the project back as it was before this step. */
-    const restore = () => {
-      for (const [relative, content] of was) {
-        const file = path.join(folder, relative);
-        if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
-      }
-      for (const file of files) if (!was.has(inProject(file))) rmSync(path.join(folder, inProject(file)), { force: true });
-    };
+    const restore = () => earlier.putBack([...files].map(inProject));
     const broken = () => problems().filter((problem) => !before.has(problem.key)).map((problem) => `- ${problem.text}`);
     // What reading the files finds first; only files that read are worth opening.
     const examine = async () => {
@@ -208,15 +206,17 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
       const page = await checkPage(was, folder, { mayRun: mayRun || (existsSync(was) && serverScript(was) !== null) });
       return { wrong: page.broken.map((problem) => `- ${problem}`), doubts: page.doubts.map((doubt) => `- ${doubt}`), note: page.note };
     };
+    // The parts the latest try could not write count against it as much as what the page shows.
+    let unmade = outcome.unmade ?? [];
     let seen = await examine();
-    for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length > 0; attempt += 1) {
+    for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length + unmade.length > 0; attempt += 1) {
       // Each try is made on the files as they were: built on the last one, a small model writes its
       // button and script in a second time beside the first.
       const tried = [...files].map((file) => [file, contents(file)] as const);
       restore();
       const again = await change(task, {
         ...step, repair: true,
-        problem: `${earlierTry}, so the files are as they were before it. Make the whole change, without these faults:\n${[...seen.wrong, ...seen.doubts].join("\n")}`
+        problem: `${earlierTry}, so the files are as they were before it. Make the whole change, without these faults:\n${[...seen.wrong, ...seen.doubts, ...unmade].join("\n")}`
       });
       const made = (again.files ?? []).some((file) => !(contents(file)?.equals(was.get(inProject(file)) ?? Buffer.alloc(0)) ?? false));
       if (!again.ok || !made) {
@@ -231,20 +231,33 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
       files.clear();
       for (const file of again.files ?? []) files.add(file);
       if (repeated) break;
+      unmade = again.unmade ?? [];
       seen = await examine();
     }
     const { wrong } = seen;
     const changed = `Changed: ${[...files].join(", ")}`;
-    if (wrong.length === 0 && seen.doubts.length === 0) return { ...outcome, files: [...files], result: seen.note ? `${changed}\n${seen.note}` : changed };
+    if (wrong.length === 0 && seen.doubts.length === 0 && unmade.length === 0) return { ...outcome, files: [...files], result: seen.note ? `${changed}\n${seen.note}` : changed };
     if (wrong.length === 0) {
-      rememberForRetry(task.id, step.id, folder, was, [...files].map(inProject));
+      const known = new Map<string, Buffer>();
+      const changedFiles = [...files].map(inProject).filter((file) => {
+        const content = earlier.of(file);
+        if (content) known.set(file, content);
+        return content !== undefined;
+      });
+      rememberForRetry(task.id, step.id, folder, known, changedFiles);
       return {
         ok: false,
         files: [...files],
-        result: `${changed}\nI opened the page and something looks wrong:\n${seen.doubts.join("\n")}\nSo I am not calling this done. The change is still there: say "continue" for another go from how it was before, or "undo the task" to take it out.`
+        result: [
+          changed,
+          ...(seen.doubts.length > 0 ? ["I opened the page and something looks wrong:", ...seen.doubts] : []),
+          ...(unmade.length > 0 ? ["Part of it was not made:", ...unmade] : []),
+          `So I am not calling this done. The change is still there: say "continue" for another go from how it was before, or "undo the task" to take it out.`
+        ].join("\n")
       };
     }
     restore();
+    earlier.forget();
     return {
       ok: false,
       files: [],

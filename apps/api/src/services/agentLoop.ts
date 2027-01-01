@@ -649,7 +649,8 @@ const mutatingTools = new Set([
 async function verifyAfterEdit(
   sessionId: string | undefined,
   project: string,
-  editedPath: string
+  editedPath: string,
+  mayRun: boolean
 ): Promise<{ report: string; broke: boolean } | null> {
   const dir = resolveInWorkspace(project);
   if (!dir || !existsSync(path.join(dir, "smoke.js"))) return null;
@@ -660,7 +661,7 @@ async function verifyAfterEdit(
   const file = absolute ? path.relative(dir, absolute).split(path.sep).join("/") : path.basename(editedPath);
 
   const verifying = beginEvent(sessionId, "verify", `Re-running ${project}'s own checks after editing ${file}`);
-  const verification = await verifyBuiltProject(project);
+  const verification = await verifyBuiltProject(project, mayRun);
   endEvent(
     sessionId,
     verifying,
@@ -3425,7 +3426,7 @@ export async function runAgent(
       // followed broke it. The cost is bounded by the round limit.
       if (result.ok && result.path && (call.name === "edit_file" || call.name === "write_file")) {
         const project = projectForPath(result.path);
-        const check = project ? await verifyAfterEdit(context.sessionId, project, result.path) : null;
+        const check = project ? await verifyAfterEdit(context.sessionId, project, result.path, commandsArmed() && !context.unattended) : null;
         if (project && check) {
           const { report } = check;
           changeReports.push(report);

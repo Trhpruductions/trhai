@@ -63,14 +63,27 @@ const undoThatWords = new RegExp(`${politeStart}(?:undo|revert|take back)(?: (?:
 const stillChanged = (sessionId: string): DevTask | null =>
   [...listDevTasks(sessionId)].reverse().find((task) => !task.undone && changedByTask(task.id).length > 0) ?? null;
 
-/** "Undo that" right after a task means the task, unless some other file has been written since. */
-function meantByUndoThat(sessionId: string, now: number): DevTask | null {
-  const task = stillChanged(sessionId);
-  if (!task || now - Date.parse(task.updatedAt) >= recent) return null;
+/** Whether the last file written was none of the task's: a one-off change made after it. */
+function writtenSince(task: DevTask): boolean {
   const last = readChangeJournal().at(-1);
-  if (!last || last.at < task.createdAt) return task;
+  if (!last || last.at < task.createdAt) return false;
   const ours = new Set(changedByTask(task.id).map((file) => path.resolve(workspaceRoot(), task.project, file).toLowerCase()));
-  return ours.has(path.resolve(last.path).toLowerCase()) ? task : null;
+  return !ours.has(path.resolve(last.path).toLowerCase());
+}
+
+/**
+ * "Undo that" right after a task means the task, unless some other file has been written since. It
+ * never means an older task than the last one that ran: a string says so.
+ */
+function meantByUndoThat(sessionId: string, now: number): DevTask | string | null {
+  const task = stillChanged(sessionId);
+  if (!task || now - Date.parse(task.updatedAt) >= recent || writtenSince(task)) return null;
+  const tasks = listDevTasks(sessionId);
+  const later = tasks.slice(tasks.findIndex((entry) => entry.id === task.id) + 1).reverse()
+    .find((entry) => entry.steps.some((step) => step.kind === "change" && step.state !== "waiting"));
+  return later
+    ? `The last task, "${later.goal}", left nothing changed, so there is nothing of it to undo. To take out "${task.goal}" as well, say "undo the task".`
+    : task;
 }
 
 function undo(context: DevChatContext, task: DevTask): DevChatAnswer {
@@ -84,7 +97,7 @@ function undo(context: DevChatContext, task: DevTask): DevChatAnswer {
     done.restored.length + done.removed.length > 0 ? `Undone: ${task.goal} (${task.project}).` : null,
     done.restored.length > 0 ? `Put back as it was: ${done.restored.join(", ")}.` : null,
     done.removed.length > 0 ? `Taken out, because the task made it: ${done.removed.join(", ")}.` : null,
-    done.left.length > 0 ? `Left as it is, because it changed again after the task: ${done.left.join(", ")}.` : null
+    done.left.length > 0 ? `Left as it is, because it was changed again, outside this task: ${done.left.join(", ")}.` : null
   ];
   return say(lines.filter(Boolean).join("\n") || "There was nothing left to put back.", done.restored.length + done.removed.length > 0 ? "dev-task" : "failed");
 }
@@ -115,14 +128,17 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   const open = openDevTask(sessionId);
   const held = getPendingConfirmation(sessionId);
 
-  if (undoTaskWords.test(text)) {
+  // "the changes you just made" is the latest change, as "that" is; naming the task means the task.
+  const namesTask = /\btask\b/i.test(text);
+  if (undoTaskWords.test(text) && (namesTask || !/\bjust\b/i.test(text))) {
     const task = stillChanged(sessionId);
-    if (task) return undo(context, task);
+    if (task) return !namesTask && writtenSince(task) ? null : undo(context, task);
     return listDevTasks(sessionId).length > 0 ? say("No development task has changes left to undo.") : null;
   }
-  if (undoThatWords.test(text)) {
-    const task = meantByUndoThat(sessionId, now);
-    if (task) return undo(context, task);
+  if (undoThatWords.test(text) || undoTaskWords.test(text)) {
+    const meant = meantByUndoThat(sessionId, now);
+    if (typeof meant === "string") return say(meant);
+    if (meant) return undo(context, meant);
   }
 
   if (open && cancelWords.test(text)) {

@@ -6,7 +6,6 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
 import os from "node:os";
 import path from "node:path";
 import { readChangeJournal, type ChangeRecord } from "./changeJournal.js";
-import { commandsArmed } from "./commandRunner.js";
 import { checkPage, checkedSince, filesOf, pageBrowser } from "./pageOpen.js";
 import { workspaceRoot } from "./workspace.js";
 
@@ -54,7 +53,7 @@ function asItWas(folder: string, records: ChangeRecord[]): { folder: string; rem
 }
 
 /** Opens the pages that this turn's writes touched. Null when there was nothing to open. */
-export async function checkTurnPages(since: string): Promise<TurnCheck | null> {
+export async function checkTurnPages(since: string, mayRun: boolean): Promise<TurnCheck | null> {
   if (!pageBrowser()) return null;
   const root = path.resolve(workspaceRoot());
   const projects = new Map<string, ChangeRecord[]>();
@@ -81,7 +80,7 @@ export async function checkTurnPages(since: string): Promise<TurnCheck | null> {
       // The page that was changed is the one to open, when it is a page.
       const changed = records.map((record) => path.relative(folder, path.resolve(record.path)).split(path.sep).join("/")).find((file) => /\.html?$/i.test(file));
       const isNew = changed !== undefined && !existsSync(path.join(was.folder, changed));
-      const seen = await checkPage(isNew ? path.join(was.folder, "not-there") : was.folder, folder, { mayRun: commandsArmed(), ...(changed ? { page: changed } : {}) });
+      const seen = await checkPage(isNew ? path.join(was.folder, "not-there") : was.folder, folder, { mayRun, ...(changed ? { page: changed } : {}) });
       const wrong = [...seen.broken, ...seen.doubts];
       if (wrong.length > 0) warnings.push(`I opened ${project}'s page and it is not right:\n${wrong.map((one) => `- ${one}`).join("\n")}\nSo this is not done. Say "undo that" to take the last change back.`);
       else if (seen.note) notes.push(seen.note);

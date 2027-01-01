@@ -8,6 +8,12 @@
 // child is given. Everything else stays: PATH, HOME, the proxy settings - what the
 // person's own shell would have.
 
+// Windows looks for a program named without a folder in the working folder before PATH, so a
+// git.exe or npm.cmd lying in a project would run in place of the real one. This turns that off,
+// for this service and, since its environment is handed on, for what it starts.
+const noCurrentFolder = "NoDefaultCurrentDirectoryInExePath";
+if (process.platform === "win32") process.env[noCurrentFolder] = "1";
+
 /** AETHQORIN's own variables whose value is a key, a secret, a token or a password. */
 const ownSecret = /^(TRHAI|ASSIST|ASCEND|VEXORA)_.*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)/i;
 

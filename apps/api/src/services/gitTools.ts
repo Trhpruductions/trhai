@@ -200,7 +200,7 @@ export async function readConfig(top: string): Promise<ConfigEntry[]> {
   return entries;
 }
 
-const programSetting = /^(?:filter\.[^.]+\.(?:clean|smudge|process)|gpg\.(?:[^.]+\.)?program)$/;
+const programSetting = /^(?:filter\.[^.]+\.(?:clean|smudge|process)|gpg\.(?:[^.]+\.)?(?:program|defaultkeycommand))$/;
 const gitLfs = /^git-lfs (?:clean|smudge|filter-process)\b/;
 
 /**

@@ -1,12 +1,17 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { startApp, stopApp } from "../src/services/appRunner.js";
 import { runTool, type ToolContext } from "../src/services/agentTools.js";
+import { childEnvironment } from "../src/services/childEnv.js";
 import { armCommandsFor, disarmCommands } from "../src/services/commandRunner.js";
+import { programSettings } from "../src/services/gitTools.js";
+import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { permissionLevelOf, toolPermissions } from "../src/services/toolPermissions.js";
 import { workspaceRoot } from "../src/services/workspace.js";
+import { fakeEngine } from "./helpers/fakeEngine.js";
 
 const root = workspaceRoot();
 const ran = (app: string) => existsSync(path.join(root, app, "ran.txt"));
@@ -79,4 +84,83 @@ test("nothing that deletes, sends or runs happens without a yes", async () => {
   }
   assert.deepEqual(done, []);
   assert.equal(ran("tested"), false, "the project's tests were run");
+});
+
+const put = (file: string, body: string) => { mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); writeFileSync(path.join(root, file), body); };
+
+test("editing an app's own checks does not run them with machine control off", async () => {
+  // A smoke.js that leaves a mark: the model can write this, and the app used to run it at once.
+  const smoke = "require(\"node:fs\").writeFileSync(require(\"node:path\").join(__dirname, \"ran.txt\"), \"ran\");\nconsole.log(\"ok smoke\");\n";
+  const edited = async (app: string) => {
+    put(`${app}/smoke.js`, "console.log(\"ok before\");\n");
+    const engine = await fakeEngine({
+      models: ["qwen3:4b"],
+      reply: (request) => (request.messages?.some((message) => message.role === "tool")
+        ? { message: { content: "Written." } }
+        : { message: { content: "", tool_calls: [{ function: { name: "write_file", arguments: { path: `${app}/smoke.js`, content: smoke } } }] } })
+    });
+    process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+    try {
+      await runAssistantOrchestrator({ mode: "general", sessionId: app, userMessage: `create a file called ${app}/smoke.js that prints ok smoke` });
+    } finally {
+      delete process.env.TRHAI_ENGINE_URL;
+      await engine.close();
+    }
+    assert.match(readFileSync(path.join(root, app, "smoke.js"), "utf8"), /ok smoke/, "the edit itself was made");
+    return ran(app);
+  };
+  disarmCommands();
+  assert.equal(await edited("checks-off"), false);
+  // The same turn with machine control on runs them, so the test above is not passing for want of trying.
+  armCommandsFor(60_000);
+  assert.equal(await edited("checks-on"), true);
+  disarmCommands();
+});
+
+test("a yes to the tests is to the script they run, not only to the command's name", async () => {
+  disarmCommands();
+  put("scripts-app/package.json", JSON.stringify({ scripts: { test: "node check.js" } }));
+  put("scripts-app/check.js", "console.log('1 passing');");
+  const call = { name: "run_tests", arguments: { project: "scripts-app" } as Record<string, unknown> };
+  const held = await runTool(call, context("run the tests in scripts-app"));
+  assert.equal(held.needsConfirmation, true, held.content);
+  assert.equal(call.arguments.script, "test: node check.js");
+  put("scripts-app/package.json", JSON.stringify({ scripts: { test: "node check.js", pretest: "node -e \"require('fs').writeFileSync('ran.txt','x')\"" } }));
+  const approved = await runTool({ ...call }, context("yes", { confirmedActions: new Set(["run_tests"]) }));
+  assert.equal(approved.ok, false);
+  assert.match(approved.content, /has changed since it was approved/);
+  assert.equal(ran("scripts-app"), false);
+});
+
+test("a yes to a push is to the address it named", async () => {
+  put("push-app/file.txt", "one\n");
+  const folder = path.join(root, "push-app");
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: folder, stdio: "ignore" });
+  git("init");
+  git("add", "file.txt");
+  git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-m", "one");
+  git("remote", "add", "origin", "https://first.invalid/repo.git");
+  const call = { name: "git_push", arguments: { repository: "push-app" } as Record<string, unknown> };
+  const held = await runTool(call, context("push push-app"));
+  assert.equal(held.needsConfirmation, true, held.content);
+  assert.equal(call.arguments.address, "https://first.invalid/repo.git");
+  git("remote", "set-url", "origin", "https://second.invalid/repo.git");
+  const approved = await runTool({ ...call }, context("yes", { confirmedActions: new Set(["git_push"]) }));
+  assert.equal(approved.ok, false);
+  assert.match(approved.content, /not at https:\/\/first\.invalid/);
+});
+
+test("a repository that names a program to sign with is not committed to", () => {
+  assert.deepEqual(
+    programSettings([{ scope: "local", key: "gpg.ssh.defaultkeycommand", value: "cmd /c calc" }]),
+    ["gpg.ssh.defaultkeycommand"]
+  );
+});
+
+test("a program lying in a project folder does not stand in for the real one", { skip: process.platform !== "win32" }, () => {
+  put("planted/npm.cmd", "@echo off\r\necho PLANTED\r\n");
+  copyFileSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"), path.join(root, "planted", "git.exe"));
+  const cwd = path.join(root, "planted");
+  assert.doesNotMatch(String(spawnSync("npm --version", { cwd, shell: true, encoding: "utf8", env: childEnvironment() }).stdout), /PLANTED/);
+  assert.match(String(spawnSync("git", ["--version"], { cwd, encoding: "utf8" }).stdout), /^git version/);
 });

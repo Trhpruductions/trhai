@@ -28,6 +28,8 @@ type Manifest = {
   check?: ProjectCheck;
   /** What each file held when the step now running began. Still here afterwards only if it was cut off. */
   running?: Record<string, string>;
+  /** Files the person changed between the task's steps: taking the task back out must not lose that. */
+  byHand?: Record<string, true>;
 };
 
 export const snapshotsRoot = (): string => path.join(backupsRoot(), "tasks");
@@ -169,6 +171,11 @@ export async function noteChangesOf<T>(id: string, folder: string, step: () => P
       // What an earlier step changed is not in the first copy, so it is kept here.
       if (hash !== started.files[relative] && !hash.startsWith("big:")) copyInto(path.join(folder, relative), path.join(snapshotFolder(id), "step", relative));
     }
+    // What differs from how the task last left it was changed by someone else.
+    for (const relative of new Set([...Object.keys(started.files), ...Object.keys(started.changed), ...Object.keys(was)])) {
+      const left = relative in started.changed ? started.changed[relative].after : started.files[relative] ?? null;
+      if ((was[relative] ?? null) !== left) started.byHand = { ...started.byHand, [relative]: true };
+    }
     writeManifest(id, { ...started, running: was });
   }
   try {
@@ -230,7 +237,7 @@ export function restoreSnapshot(id: string, folder: string, goal: string, since:
     const target = path.join(folder, relative);
     const kept = path.join(snapshotFolder(id), "before", relative);
     // Changed again since, or too big to have been copied: not ours to overwrite.
-    if (current !== change.after || (change.before !== null && !existsSync(kept))) {
+    if (current !== change.after || manifest.byHand?.[relative] || (change.before !== null && !existsSync(kept))) {
       result.left.push(relative);
       continue;
     }
@@ -252,6 +259,7 @@ export function restoreSnapshot(id: string, folder: string, goal: string, since:
     if (record.at >= since && reversed.has(path.resolve(record.path).toLowerCase())) removeChangeRecord(record.id);
   }
   manifest.changed = {};
+  delete manifest.byHand;
   writeManifest(id, manifest);
   return result;
 }
