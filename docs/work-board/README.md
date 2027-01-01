@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-109 of 137 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 109. Updated 2027-01-01.
+110 of 139 tasks completed. Backlog: 4 · Ready: 2 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 110. Updated 2027-01-01.
 
-Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 25 h 08 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 52 of 68 | 16 | 0 | 0 |
+| App look and screens (built, being checked) | 53 of 70 | 16 | 0 | 0 |
 
 ### Known issues
 
@@ -1455,6 +1455,27 @@ A failed change that wrote to a file the index skips (.env, a log, build/) delet
 - Tested by: A test for each case..
 - Verification: 2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
 - Time: estimated 40 m.
+
+#### 138. Try a chat change in your installed app after the put-back fixes (Completed)
+
+Add a reset button to tip-calculator from the chat box, then use it.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: The change is made and the button works.
+- Tested by: Send it in the app and press the button.
+- Verification: 2027-01-01 01:02: sent in the installed app; about 30 seconds on the 7B coder. It added a Reset button and its handler to public/index.html. In a browser: 80 at 15% for 4 gave $3 tip and $23 total each, and Reset cleared all three boxes and the result.
+- Time: estimated 10 m, 2 m counted.
+
+#### 139. A task report reads as one run-together list (Ready)
+
+In the chat every step of a finished task is numbered 1, and "Changed: ..." runs into "I opened the page..." on one line.
+
+- Priority: Medium. Category: Bug fix. Depends on: nothing.
+- Accepted when: Steps number 1, 2, 3 and each sentence keeps its own line.
+- Tested by: Run a task and look at the reply.
+- Verification: not yet
+- Time: estimated 15 m.
+- Notes: Seen 2027-01-01 in the installed app.
 
 ## Earlier work on this board
 

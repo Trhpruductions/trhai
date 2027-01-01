@@ -2272,6 +2272,37 @@
    "notes": "",
    "verification": "2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Put into the installed app 2027-01-01 01:00; it answers and its page loads.",
    "estimate": 40
+  },
+  {
+   "id": 138,
+   "phase": 12,
+   "title": "Try a chat change in your installed app after the put-back fixes",
+   "description": "Add a reset button to tip-calculator from the chat box, then use it.",
+   "priority": "High",
+   "category": "Verification",
+   "depends": [],
+   "acceptance": "The change is made and the button works",
+   "testing": "Send it in the app and press the button",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2027-01-01 01:02: sent in the installed app; about 30 seconds on the 7B coder. It added a Reset button and its handler to public/index.html. In a browser: 80 at 15% for 4 gave $3 tip and $23 total each, and Reset cleared all three boxes and the result.",
+   "estimate": 10,
+   "spent": 111
+  },
+  {
+   "id": 139,
+   "phase": 12,
+   "title": "A task report reads as one run-together list",
+   "description": "In the chat every step of a finished task is numbered 1, and \"Changed: ...\" runs into \"I opened the page...\" on one line.",
+   "priority": "Medium",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "Steps number 1, 2, 3 and each sentence keeps its own line",
+   "testing": "Run a task and look at the reply",
+   "status": "Ready",
+   "notes": "Seen 2027-01-01 in the installed app.",
+   "verification": "",
+   "estimate": 15
   }
  ],
  "knownIssues": [
