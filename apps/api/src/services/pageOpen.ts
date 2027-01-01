@@ -606,7 +606,29 @@ function wrongCount(line: string, page: Pick<Seen, "lists" | "ticked">): boolean
   return !page.lists.includes(count) && count !== page.lists.reduce((sum, rows) => sum + rows, 0);
 }
 
-const quoted = (lines: string[]): string => lines.slice(0, 3).map((line) => `"${line.slice(0, 60)}"`).join(", ");
+/**
+ * What the page has that it did not: its new buttons and boxes by name, then its new words. A button
+ * put beside another changes the line they share, and that line is not news.
+ */
+function newOnIt(before: Seen, after: Seen): string[] {
+  const had = [...before.controls];
+  const added = after.controls.filter((control) => {
+    const at = had.indexOf(control);
+    if (at >= 0) had.splice(at, 1);
+    return at < 0;
+  });
+  const parts = added.map((control) => {
+    const [tag, , , placeholder, label] = control.split("|");
+    return tag === "button" ? { label, said: label && `a "${label}" button` } : { label: "", said: placeholder && `a box for "${placeholder}"` };
+  });
+  const old = new Set(before.lines);
+  const words = after.lines.filter((line) => {
+    if (old.has(line)) return false;
+    const rest = parts.reduce((text, part) => (part.label ? text.replace(part.label, "") : text), line).replace(/\s+/g, " ").trim();
+    return rest !== "" && (rest === line || !old.has(rest));
+  });
+  return [...parts.map((part) => part.said).filter(Boolean), ...words.map((line) => `"${line.slice(0, 60)}"`)];
+}
 
 /** What differs between the page as it was and as it is. */
 export function compare(before: Seen | null, after: Seen): PageCheck {
@@ -623,8 +645,9 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   const doubts = counted && "wrong" in counted ? [counted.wrong] : fresh.filter((line) => wrongCount(line, after)).slice(0, 2).map((line) => `The page says "${line.slice(0, 60)}" when it opens, while its list shows ${rows} ${rows === 1 ? "row" : "rows"}. A number worked out as the page opens is worked out before the list is there: work it out in the function that draws the list.`);
   if (after.blanked) doubts.unshift(`Pressing "${after.blanked}" takes most of the page away and shows nothing in its place. A button must not be put among the ones that switch what is shown, unless it shows something.`);
   const same = before !== null && fresh.length === 0 && before.lines.length === after.lines.length && before.controls.join() === after.controls.join();
+  const news = before ? newOnIt(before, after) : [];
   const note = `${openedWords}: it loads with no new errors.`
-    + (same ? " It looks the same as before when it opens." : before && fresh.length > 0 ? ` New on it: ${quoted(fresh)}.` : "")
+    + (same ? " It looks the same as before when it opens." : news.length > 0 ? ` New on it: ${news.slice(0, 3).join(", ")}.` : "")
     + (counted && "followed" in counted ? " On a throwaway copy I added two items and reloaded it, and its count kept up." : "")
     + (counted && "untried" in counted ? ` It counts what is left, and that number is not checked: ${counted.untried}.` : "");
   return { broken: broken.map((error) => `When the page is opened: ${error}`), doubts, note };

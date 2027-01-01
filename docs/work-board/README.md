@@ -2,7 +2,7 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-111 of 139 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 111. Updated 2027-01-01.
+112 of 140 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 112. Updated 2027-01-01.
 
 Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
@@ -19,7 +19,7 @@ Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 54 of 70 | 16 | 0 | 0 |
+| App look and screens (built, being checked) | 55 of 71 | 16 | 0 | 0 |
 
 ### Known issues
 
@@ -1476,6 +1476,17 @@ In the chat every step of a finished task is numbered 1, and "Changed: ..." runs
 - Verification: 2027-01-01: the reply rendered with the real component numbers 1, 2, 3 with each line kept. Shared tests 332 of 332, web tests 477 of 477, web type check against this checkout's shared library.
 - Time: estimated 15 m, 2 m counted.
 - Notes: Seen 2027-01-01 in the installed app. Fixed in the screens half of the app, so it reaches your app with the next release, not with a server file swap.
+
+#### 140. "New on it" names the new button, not the line it shares (Completed)
+
+After adding a Reset button the reply said New on it: "Calculate Reset".
+
+- Priority: Low. Category: Bug fix. Depends on: nothing.
+- Accepted when: The reply names only what is new.
+- Tested by: A test with two buttons on one line.
+- Verification: 2027-01-01: page check tests 14 of 14.
+- Time: estimated 10 m.
+- Notes: Not in the installed app yet.
 
 ## Earlier work on this board
 

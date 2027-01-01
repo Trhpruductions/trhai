@@ -2304,6 +2304,21 @@
    "verification": "2027-01-01: the reply rendered with the real component numbers 1, 2, 3 with each line kept. Shared tests 332 of 332, web tests 477 of 477, web type check against this checkout's shared library.",
    "estimate": 15,
    "spent": 146
+  },
+  {
+   "id": 140,
+   "phase": 12,
+   "title": "\"New on it\" names the new button, not the line it shares",
+   "description": "After adding a Reset button the reply said New on it: \"Calculate Reset\".",
+   "priority": "Low",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The reply names only what is new",
+   "testing": "A test with two buttons on one line",
+   "status": "Completed",
+   "notes": "Not in the installed app yet.",
+   "verification": "2027-01-01: page check tests 14 of 14.",
+   "estimate": 10
   }
  ],
  "knownIssues": [

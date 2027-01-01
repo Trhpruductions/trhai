@@ -263,3 +263,9 @@ test("a new button that takes the page away is found; one that shows something e
   const view = project("blank-view", { "index.html": tabs(`<button type="button" id="go">Stats</button>`, `<section id="b" hidden><p>3 things to do</p></section><script>document.getElementById("go").onclick = () => { document.getElementById("a").hidden = true; document.getElementById("b").hidden = false; };</script>`) });
   assert.deepEqual((await checkPage(was, view, { mayRun: false })).doubts, []);
 });
+
+test("a new button is named, not read as the line it shares with the old one", () => {
+  const before = { errors: [], offline: false, lines: ["Tip Calculator", "Calculate"], lists: [], ticked: false, controls: ["button|go|||Calculate"] };
+  const after = { ...before, lines: ["Tip Calculator", "Calculate Reset"], controls: ["button|go|||Calculate", "button|reset|||Reset"] };
+  assert.match(compare(before, after).note, /New on it: a "Reset" button\.$/);
+});
