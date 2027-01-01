@@ -4,7 +4,7 @@
 
 112 of 143 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 112. Updated 2027-01-01.
 
-Estimated working time left: about 26 h 31 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 14 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -1496,8 +1496,8 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
-- Time: estimated 1 h 00 m, 12 m counted.
-- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched.
+- Time: estimated 1 h 00 m, 29 m counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again.
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
 
@@ -1506,7 +1506,7 @@ Asked to continue building VEILFALL, the app listed the folder and asked for one
 - Priority: High. Category: Feature. Depends on: nothing.
 - Accepted when: It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it.
 - Tested by: A test and the real app.
-- Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98.
+- Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.
 - Time: estimated 20 m.
 - Notes: Not in the installed app yet.
 
@@ -1517,8 +1517,9 @@ The app started VEILFALL's tests as a running game, found none of its 14, and st
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: VEILFALL's tests run and report.
 - Tested by: A test with a stand-in engine, and the real engine on the copy.
-- Verification: not yet
+- Verification: 2027-01-01: the copy of VEILFALL built and 13 of 13 tests passed with the real engine in 143 seconds. Full server tests 3420 passed, 0 failed, 2 skipped.
 - Time: estimated 30 m.
+- Notes: Not in the installed app yet.
 
 ## Earlier work on this board
 
