@@ -1338,7 +1338,7 @@ Permission controls verified on the finished overhaul.
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: 2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Not in the installed app yet.
+- Verification: 2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
 - Time: estimated 15 m, 35 m counted.
 - Notes: Every gap from the second review is closed and has a test.
 
@@ -1442,9 +1442,9 @@ A failed change that wrote to a file the index skips (.env, a log, build/) delet
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: Only files the change made are removed; hand edits are kept..
 - Tested by: Reproduce each loss, then check it is gone..
-- Verification: 2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Not in the installed app yet.
+- Verification: 2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
 - Time: estimated 40 m.
-- Notes: The installed app has the delete bug until it is updated. The public 0.1.26 does not.
+- Notes: The installed app has the fix. The public 0.1.26 never had this bug.
 
 #### 137. Chat changes report and undo the right thing (Completed)
 
@@ -1453,7 +1453,7 @@ A failed change that wrote to a file the index skips (.env, a log, build/) delet
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: Undo names what it will take out; a partial change says what is missing; the listed phrasings route to the project..
 - Tested by: A test for each case..
-- Verification: 2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Not in the installed app yet.
+- Verification: 2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
 - Time: estimated 40 m.
 
 ## Earlier work on this board

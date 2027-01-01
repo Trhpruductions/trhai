@@ -1006,7 +1006,7 @@
    "testing": "Run it and keep the result",
    "status": "Completed",
    "notes": "Every gap from the second review is closed and has a test.",
-   "verification": "2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Not in the installed app yet.",
+   "verification": "2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Put into the installed app 2027-01-01 01:00; it answers and its page loads.",
    "estimate": 15,
    "spent": 2113
   },
@@ -2254,8 +2254,8 @@
    "acceptance": "Only files the change made are removed; hand edits are kept.",
    "testing": "Reproduce each loss, then check it is gone.",
    "status": "Completed",
-   "notes": "The installed app has the delete bug until it is updated. The public 0.1.26 does not.",
-   "verification": "2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Not in the installed app yet.",
+   "notes": "The installed app has the fix. The public 0.1.26 never had this bug.",
+   "verification": "2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Put into the installed app 2027-01-01 01:00; it answers and its page loads.",
    "estimate": 40
   },
   {
@@ -2270,7 +2270,7 @@
    "testing": "A test for each case.",
    "status": "Completed",
    "notes": "",
-   "verification": "2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Not in the installed app yet.",
+   "verification": "2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Put into the installed app 2027-01-01 01:00; it answers and its page loads.",
    "estimate": 40
   }
  ],
