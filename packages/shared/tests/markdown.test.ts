@@ -340,3 +340,15 @@ test("an underscore inside a name is part of the name", () => {
   assert.equal(parseInline("__strong__ start")[0]?.kind, "bold");
   assert.equal(parseInline("_a_name_ here")[0]?.kind, "italic");
 });
+
+test("a numbered list with lines under its items keeps counting, each line its own", () => {
+  const blocks = parseMarkdown("1. Look: done.\n   app: Node.js.\n2. Change it: done.\n   Changed: index.html\n   I opened the page.\nAll steps are done.");
+  assert.deepEqual(blocks.map((block) => block.kind), ["list", "paragraph"]);
+  const list = blocks[0];
+  assert.deepEqual(list.kind === "list" && list.items.map(inlineText), ["Look: done.\napp: Node.js.", "Change it: done.\nChanged: index.html\nI opened the page."]);
+});
+
+test("numbering goes on after bullets or code set inside a step", () => {
+  const blocks = parseMarkdown("1. Test: FAILED.\n   - greet.js, line 2\n2. Fix it: done.\n```\nx\n```\n3. Test again: done.");
+  assert.deepEqual(blocks.flatMap((block) => (block.kind === "list" && block.ordered ? [block.start ?? 1] : [])), [1, 2, 3]);
+});

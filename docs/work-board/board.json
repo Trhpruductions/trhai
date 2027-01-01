@@ -2299,10 +2299,11 @@
    "depends": [],
    "acceptance": "Steps number 1, 2, 3 and each sentence keeps its own line",
    "testing": "Run a task and look at the reply",
-   "status": "Ready",
-   "notes": "Seen 2027-01-01 in the installed app.",
-   "verification": "",
-   "estimate": 15
+   "status": "Completed",
+   "notes": "Seen 2027-01-01 in the installed app. Fixed in the screens half of the app, so it reaches your app with the next release, not with a server file swap.",
+   "verification": "2027-01-01: the reply rendered with the real component numbers 1, 2, 3 with each line kept. Shared tests 332 of 332, web tests 477 of 477, web type check against this checkout's shared library.",
+   "estimate": 15,
+   "spent": 146
   }
  ],
  "knownIssues": [

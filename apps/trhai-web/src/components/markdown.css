@@ -23,7 +23,8 @@ h3.md-h { font-size: 1rem; }
 h4.md-h, h5.md-h, h6.md-h { font-size: 0.95rem; }
 
 .md-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.md-list li { line-height: 1.5; }
+/* pre-line: a detail line under an item keeps its own line. */
+.md-list li { line-height: 1.5; white-space: pre-line; }
 /* Said here: the app's reset takes the bullets and numbers off every list. */
 ul.md-list { list-style: disc; }
 ol.md-list { list-style: decimal; }
