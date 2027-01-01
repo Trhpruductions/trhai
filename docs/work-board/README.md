@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-113 of 144 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 113. Updated 2027-01-01.
+113 of 145 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 25 h 58 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 27 h 03 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 25 h 58 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 56 of 75 | 18 | 1 | 0 |
+| App look and screens (built, being checked) | 56 of 76 | 18 | 1 | 0 |
 
 ### Known issues
 
@@ -1496,8 +1496,8 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
-- Time: estimated 1 h 00 m, 1 h 01 m counted.
-- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back.
+- Time: estimated 1 h 00 m, 1 h 12 m counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory).
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
 
@@ -1528,9 +1528,19 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
-- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles.
+- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private.
 - Time: estimated 45 m.
-- Notes: First version is in the installed app. It wrote real code into the two right files but placed lines so they did not compile. The placement guards (bfd1c30) are not installed yet.
+- Notes: In the installed app with the placement guards. The public-section fix is not installed yet.
+
+#### 145. Build and test an Unreal game when memory is tight (Backlog)
+
+With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
+- Tested by: The app's own check on the VEILFALL copy.
+- Verification: not yet
+- Time: estimated 45 m.
 
 ## Earlier work on this board
 

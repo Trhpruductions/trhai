@@ -2391,7 +2391,7 @@
    "depends": [],
    "acceptance": "The app's change is built into the game and its tests run on this PC with the model loaded before",
    "testing": "The app's own check on the VEILFALL copy",
-   "status": "Not Started",
+   "status": "Backlog",
    "notes": "",
    "verification": "",
    "estimate": 45
