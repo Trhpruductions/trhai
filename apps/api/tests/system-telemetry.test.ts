@@ -162,7 +162,8 @@ test("disk reports a real fraction for a path that exists", async () => {
   assert.equal(reading.unavailable, null);
   assert.ok(reading.fraction !== null && reading.fraction >= 0 && reading.fraction <= 1,
     `expected a 0..1 fraction, got ${reading.fraction}`);
-  assert.match(reading.detail, /^[\d.]+ \/ [\d.]+ (GB|TB)$/);
+  assert.match(reading.detail, /^([A-Z]: )?[\d.]+ \/ [\d.]+ (GB|TB)$/);
+  if (process.platform === "win32") assert.equal(reading.detail.slice(0, 2), process.cwd().slice(0, 2).toUpperCase());
 });
 
 test("disk says so rather than guessing when the path cannot be measured", async () => {

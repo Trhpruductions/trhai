@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-105 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 22 · Completed: 105. Updated 2026-12-31.
+107 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 107. Updated 2026-12-31.
 
-Estimated working time left: about 25 h 21 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 24 h 56 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 25 h 21 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 48 of 66 | 18 | 0 | 0 |
+| App look and screens (built, being checked) | 50 of 66 | 16 | 0 | 0 |
 
 ### Known issues
 
@@ -1299,15 +1299,16 @@ All navigation routes verified on the finished overhaul.
 - Verification: 2026-12-31: all 34 screens opened.
 - Time: estimated 15 m.
 
-#### 54. Verify: Real telemetry (Testing)
+#### 54. Verify: Real telemetry (Completed)
 
 Real telemetry verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Readings match Windows.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.
-- Time: estimated 10 m.
+- Verification: 2026-12-31: compared with Windows at the same moment: processor (16.1% against 16.0% in the clean sample), memory, graphics card name and temperature, both disk figures for D:, and uptime. Network speed comes from Windows' own netstat and was not compared separately.
+- Time: estimated 10 m, 24 m counted.
+- Notes: Readings match. The disk reading now names its drive. Not in the installed app yet.
 
 #### 55. Verify: Tool execution visibility (Completed)
 
@@ -1330,15 +1331,16 @@ Voice states verified on the finished overhaul.
 - Time: estimated 15 m.
 - Notes: Your own microphone is still task 25.
 
-#### 57. Verify: Permission controls (Testing)
+#### 57. Verify: Permission controls (Completed)
 
 Permission controls verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.
-- Time: estimated 15 m.
+- Verification: 2026-12-31: every delete, send and run tool refused with no yes, with machine control off and in scheduled runs (a permanent test). Development tasks, schedules and saved flows read and hold. The server gap was reproduced, then closed. Full suite 3403 of 3405, 2 skipped. The on-screen switch was not pressed.
+- Time: estimated 15 m, 3 m counted.
+- Notes: Found and fixed: with machine control off, the app could write a server file and start it without asking. Not in the installed app yet.
 
 #### 58. Verify: Unreal integration (Completed)
 

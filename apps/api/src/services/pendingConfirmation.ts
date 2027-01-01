@@ -151,6 +151,8 @@ export function describePendingAction(pending: PendingConfirmation): {
         : { verb: "Forget this saved memory", target: argument("fact") };
     case "delete_document":
       return { verb: "Delete this document", target: argument("title") };
+    case "run_app":
+      return { verb: "Run this project's code", target: argument("project") };
     // Which older memory goes, and what stays in its place.
     case "replace_memory": {
       const older = Array.isArray(pending.arguments?.older)

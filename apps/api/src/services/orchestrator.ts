@@ -1333,7 +1333,8 @@ async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: str
   if (asked.action === "build") return startProjectTests(sessionId, context, effectiveMessage, asked.project);
   const result = await runTool(
     { name: "run_app", arguments: { project: asked.project } },
-    { ...context, request: effectiveMessage, launchApp: input.launchApp }
+    // These words were read as asking to run that game, so they are the yes.
+    { ...context, request: effectiveMessage, launchApp: input.launchApp, confirmedActions: new Set(["run_app"]) }
   );
   return deterministicResult(effectiveMessage, result.content, result.ok ? "game" : "failed");
 }

@@ -3358,6 +3358,14 @@ export async function runTool(call: ToolCall, context: ToolContext): Promise<Too
   }
 }
 
+/** Whether the person's own words ask for something to be run: "run it", "start the todo app". */
+function askedToRun(request: string | undefined, project: string | null): boolean {
+  const names = (project ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  const what = ["it", "app", "server", "game", "site", "website", ...names].join("|");
+  return new RegExp(`\\b(?:run|start|restart|launch|play|serve|open|boot up|fire up)\\b[^.?!\\n]{0,60}?\\b(?:${what})\\b`, "i")
+    .test(request ?? "");
+}
+
 async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<ToolResult> {
   // The permission gate, applied once here rather than inside each handler.
   //
@@ -3457,6 +3465,21 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       const refusal = changeRefusal(sql);
       if (refusal) return { ok: false, content: refusal };
       call.arguments = { database: target.file, sql };
+    }
+  }
+
+  // run_app runs a project's own code, and write_file can put that code there. So with machine
+  // control off it takes the person having asked for it to be run, or their yes - not the model's
+  // own idea, or something a page it read told it to do. A run nobody is watching starts nothing.
+  if (isRegistered && call.name === "run_app") {
+    if (context.unattended) {
+      return { ok: false, content: "Nothing was started. A scheduled run has nobody watching, so it does not run a project's code." };
+    }
+    // The app that would actually start, by the same choice the case below makes.
+    const starting = appTheUserNamed(builtAppNames(context), requireString(call.arguments.project), context.request)
+      ?? activeProject(context.sessionId) ?? null;
+    if (!commandsArmed() && !approvedNow && !askedToRun(context.request, starting)) {
+      return { ok: false, content: describeConfirmationNeeded(call.name), needsConfirmation: true };
     }
   }
 

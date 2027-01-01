@@ -958,10 +958,11 @@
    "depends": [],
    "acceptance": "Readings match Windows",
    "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.",
-   "estimate": 10
+   "status": "Completed",
+   "notes": "Readings match. The disk reading now names its drive. Not in the installed app yet.",
+   "verification": "2026-12-31: compared with Windows at the same moment: processor (16.1% against 16.0% in the clean sample), memory, graphics card name and temperature, both disk figures for D:, and uptime. Network speed comes from Windows' own netstat and was not compared separately.",
+   "estimate": 10,
+   "spent": 1442
   },
   {
    "id": 55,
@@ -1003,10 +1004,11 @@
    "depends": [],
    "acceptance": "No restricted action runs without approval",
    "testing": "Run it and keep the result",
-   "status": "Testing",
-   "notes": "",
-   "verification": "2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.",
-   "estimate": 15
+   "status": "Completed",
+   "notes": "Found and fixed: with machine control off, the app could write a server file and start it without asking. Not in the installed app yet.",
+   "verification": "2026-12-31: every delete, send and run tool refused with no yes, with machine control off and in scheduled runs (a permanent test). Development tasks, schedules and saved flows read and hold. The server gap was reproduced, then closed. Full suite 3403 of 3405, 2 skipped. The on-screen switch was not pressed.",
+   "estimate": 15,
+   "spent": 184
   },
   {
    "id": 58,
