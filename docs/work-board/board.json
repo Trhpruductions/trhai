@@ -2331,10 +2331,10 @@
    "acceptance": "The app makes the next piece of the game and it compiles",
    "testing": "The real app and model, then an Unreal build",
    "status": "In Progress",
-   "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back.",
+   "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory).",
    "verification": "",
    "estimate": 60,
-   "spent": 3648
+   "spent": 4330
   },
   {
    "id": 142,
@@ -2377,8 +2377,23 @@
    "acceptance": "The app makes a change in a large C++ file that compiles",
    "testing": "A test with a stand-in model, a replay on the copy, then the real model",
    "status": "Testing",
-   "notes": "First version is in the installed app. It wrote real code into the two right files but placed lines so they did not compile. The placement guards (bfd1c30) are not installed yet.",
-   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles.",
+   "notes": "In the installed app with the placement guards. The public-section fix is not installed yet.",
+   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private.",
+   "estimate": 45
+  },
+  {
+   "id": 145,
+   "phase": 12,
+   "title": "Build and test an Unreal game when memory is tight",
+   "description": "With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The app's change is built into the game and its tests run on this PC with the model loaded before",
+   "testing": "The app's own check on the VEILFALL copy",
+   "status": "Not Started",
+   "notes": "",
+   "verification": "",
    "estimate": 45
   }
  ],
