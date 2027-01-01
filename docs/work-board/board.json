@@ -2334,7 +2334,8 @@
    "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again.",
    "verification": "",
    "estimate": 60,
-   "spent": 1720
+   "spent": 1720,
+   "since": "2027-01-01T07:42:57.153Z"
   },
   {
    "id": 142,
@@ -2347,7 +2348,7 @@
    "acceptance": "It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it",
    "testing": "A test and the real app",
    "status": "Testing",
-   "notes": "Not in the installed app yet.",
+   "notes": "In the installed app since 2027-01-01.",
    "verification": "2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.",
    "estimate": 20
   },
@@ -2361,10 +2362,25 @@
    "depends": [],
    "acceptance": "VEILFALL's tests run and report",
    "testing": "A test with a stand-in engine, and the real engine on the copy",
-   "status": "Testing",
-   "notes": "Not in the installed app yet.",
+   "status": "Completed",
+   "notes": "In the installed app since 2027-01-01; its check ran 13 of 13 there.",
    "verification": "2027-01-01: the copy of VEILFALL built and 13 of 13 tests passed with the real engine in 143 seconds. Full server tests 3420 passed, 0 failed, 2 skipped.",
    "estimate": 30
+  },
+  {
+   "id": 144,
+   "phase": 12,
+   "title": "Unreal C++ is changed by naming lines, showing the parts that matter",
+   "description": "Unreal projects had no way to change code but writing whole files, and VEILFALL's large files filled the model's memory before it could answer.",
+   "priority": "Critical",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The app makes a change in a large C++ file that compiles",
+   "testing": "A test with a stand-in model, a replay on the copy, then the real model",
+   "status": "Testing",
+   "notes": "Not in the installed app yet.",
+   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40.",
+   "estimate": 45
   }
  ],
  "knownIssues": [

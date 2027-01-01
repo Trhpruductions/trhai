@@ -19,6 +19,11 @@ const shown = /\.(?:js|mjs|cjs|jsx|ts|tsx|html?|css|py|json)$/i;
 const checks = /(?:^|\/)(?:tests?|__tests__|specs?)\/|\.(?:test|spec)\.[a-z]+$|(?:^|\/)smoke\.[cm]?js$|(?:^|\/)test_[^/]+\.py$|_test\.py$/i;
 /** The record, the lock file, and what the project itself has saved: none is code to be rewritten. */
 const kept = /(?:^|\/)(?:aethqorin-project|package-lock)\.json$|(?:^|\/)data\//i;
+/** An Unreal game's own C++: changed by naming lines, never written back whole. */
+const cppCode = /^Source\/.+\.(?:h|cpp)$/i;
+/** The most of one big C++ file that is shown, and what is kept free for the rest of the request and the answer. */
+const mostShownOfOne = 2_600;
+const keptForReply = 5_500;
 /** However large the window, this much is the most worth writing back in one reply. */
 const mostFileTokens = 8_000;
 
@@ -82,19 +87,25 @@ export function linesThereOnce(text: string): string[] {
  * wrote the page out again from its top; asked for one line, it named one that was there three times.
  * So the only lines it can name are those that are there once.
  */
-export function editShape(files: ProjectFile[]): object {
-  const change = (file: ProjectFile) => ({
+export function editShape(files: Array<ProjectFile & { full?: string }>): object {
+  // Where only part of a file is shown, a line must be one of that part and there once in all of it.
+  const places_ = (file: ProjectFile & { full?: string }): string[] => {
+    if (file.full === undefined) return linesThereOnce(file.text);
+    const there = new Set(file.text.split("\n").map((line) => line.trim()));
+    return linesThereOnce(file.full).filter((line) => there.has(line));
+  };
+  const change = (file: ProjectFile & { full?: string }) => ({
     type: "object", additionalProperties: false, required: ["what", "file", "where", "line", "code"],
     properties: {
       // Written first: said in words where it belongs, the model picks a better line.
       what: { type: "string", maxLength: 160 },
       file: { type: "string", enum: [file.path] },
       where: { type: "string", enum: ["before", "after", "instead of"] },
-      line: { type: "string", enum: linesThereOnce(file.text) },
+      line: { type: "string", enum: places_(file) },
       code: { type: "string", maxLength: 2_500 }
     }
   });
-  const places = files.filter((file) => linesThereOnce(file.text).length > 0);
+  const places = files.filter((file) => places_(file).length > 0);
   return {
     type: "object", additionalProperties: false, required: ["changes"],
     properties: { changes: { type: "array", minItems: 1, maxItems: 6, items: { anyOf: places.map(change) } } }
@@ -161,15 +172,71 @@ function inScript(lines: string[], at: number): boolean {
 /** The files a change could be made in, or null when this is not the kind of project this suits. */
 function projectFiles(project: string, goal: string): ProjectFile[] | null {
   const folder = path.join(workspaceRoot(), project);
-  if (unrealProject(folder) || /\bread ?me\b|\.md\b/i.test(goal)) return null;
+  if (/\bread ?me\b|\.md\b/i.test(goal)) return null;
   const testsAsked = /\b(?:tests?|specs?)\b/i.test(goal);
+  const unreal = unrealProject(folder) !== null;
   const files = indexProject(folder)
-    .filter((file) => shown.test(file.relative) && !kept.test(file.relative) && (testsAsked || !checks.test(file.relative)))
+    .filter((file) => unreal
+      ? cppCode.test(file.relative) && (testsAsked || !/(?:^|\/)Tests\/|Tests?\.cpp$/i.test(file.relative))
+      : shown.test(file.relative) && !kept.test(file.relative) && (testsAsked || !checks.test(file.relative)))
     .map((file) => ({ path: file.relative, text: readFileSync(path.join(folder, file.relative), "utf8").replace(/\r/g, "") }));
   return files.length > 0 ? files : null;
 }
 
 const size = (file: ProjectFile): number => estimateTokens(file.text) + 20;
+
+const plain = new Set(["implement", "change", "make", "with", "that", "this", "they", "their", "next", "when", "from", "into", "each", "game", "the", "and", "add", "fix", "back"]);
+const notShown = (count: number): string => `// ... ${count} lines not shown ...`;
+
+/**
+ * The parts of a big C++ file a request is about: its top, then whole functions that use the request's
+ * words, then the lines around them where a function is too long. A 38,000 character file filled the
+ * model's whole memory on 2027-01-01, and its answer was cut off with nothing changed.
+ */
+export function partsAbout(text: string, goal: string, cap: number): string {
+  if (estimateTokens(text) <= cap) return text;
+  const words = [...new Set((goal.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((word) => !plain.has(word)).map((word) => word.slice(0, 6)))];
+  const lines = text.split("\n");
+  const worth = (from: number, to: number): number => {
+    const part = lines.slice(from, to + 1).join("\n").toLowerCase();
+    return words.filter((word) => part.includes(word)).length;
+  };
+  // A function or a class ends with a brace at the start of its line.
+  const blocks: Array<[number, number]> = [];
+  for (let from = 0, at = 0; at < lines.length; at += 1) {
+    if (/^\};?\s*$/.test(lines[at]) || at === lines.length - 1) {
+      blocks.push([from, at]);
+      from = at + 1;
+    }
+  }
+  const wanted: Array<[number, number]> = [];
+  for (const [from, to] of blocks) {
+    if (estimateTokens(lines.slice(from, to + 1).join("\n")) <= cap / 2) wanted.push([from, to]);
+    else for (let at = from; at <= to; at += 1) if (worth(at, at) > 0) wanted.push([Math.max(from, at - 4), Math.min(to, at + 8)]);
+  }
+  const keep = new Set<number>();
+  let used = 0;
+  const take = ([from, to]: [number, number]): void => {
+    const added = Array.from({ length: to - from + 1 }, (_, offset) => from + offset).filter((at) => !keep.has(at));
+    const cost = estimateTokens(added.map((at) => lines[at]).join("\n"));
+    if (used + cost > cap) return;
+    used += cost;
+    added.forEach((at) => keep.add(at));
+  };
+  take([0, Math.min(lines.length - 1, 14)]);
+  wanted.map((part) => ({ part, score: worth(part[0], part[1]) })).filter((one) => one.score > 0)
+    .sort((a, b) => b.score - a.score || a.part[0] - b.part[0]).forEach((one) => take(one.part));
+  const out: string[] = [];
+  let skipped = 0;
+  lines.forEach((line, at) => {
+    if (!keep.has(at)) { skipped += 1; return; }
+    if (skipped > 0) out.push(notShown(skipped));
+    skipped = 0;
+    out.push(line);
+  });
+  if (skipped > 0) out.push(notShown(skipped));
+  return out.join("\n");
+}
 
 /** A request about what is seen is made in the page first, whatever else mentions the same words. */
 const seen = /\b(?:box|button|page|screen|colou?rs?|title|heading|list|table|menu|link|search|layout|style|font|dark|light|shows?|display)\b/i;
@@ -185,11 +252,12 @@ function filesToEdit(project: string, goal: string, files: ProjectFile[], room: 
     return (seen.test(goal) && /\.(?:html?|css)$/i.test(file.path) ? 0 : 1000) + (found < 0 ? 500 : found);
   };
   const ordered = [...files].sort((a, b) => rank(a) - rank(b));
-  if (size(ordered[0]) > room) return null;
+  const cost = (file: ProjectFile): number => size({ path: file.path, text: forEditing(file, goal) });
+  if (cost(ordered[0]) > room) return null;
   let used = 0;
   return ordered.filter((file) => {
-    if (used + size(file) > room) return false;
-    used += size(file);
+    if (used + cost(file) > room) return false;
+    used += cost(file);
     return true;
   });
 }
@@ -197,11 +265,15 @@ function filesToEdit(project: string, goal: string, files: ProjectFile[], room: 
 /** A request about how things look needs the styles; any other change does not, and they are long. */
 const looks = /\b(?:colou?rs?|styles?|styling|fonts?|dark|light|theme|layout|look|css|bigger|smaller|cent(?:er|re)|align|spacing|margin|wider|narrower)\b/i;
 
-const forEditing = (file: ProjectFile, goal: string): string =>
-  looks.test(goal) || !/\.html?$/i.test(file.path) ? file.text : file.text.replace(/(<style\b[^>]*>)[\s\S]*?(<\/style>)/gi, "$1 /* styles not shown */ $2");
+const forEditing = (file: ProjectFile, goal: string): string => {
+  if (cppCode.test(file.path)) return partsAbout(file.text, goal, mostShownOfOne);
+  return looks.test(goal) || !/\.html?$/i.test(file.path) ? file.text : file.text.replace(/(<style\b[^>]*>)[\s\S]*?(<\/style>)/gi, "$1 /* styles not shown */ $2");
+};
 
 /** The lines the model may name are those of what it was shown. */
-const shownTo = (files: ProjectFile[], goal: string): ProjectFile[] => files.map((file) => ({ path: file.path, text: forEditing(file, goal) }));
+const shownTo = (files: ProjectFile[], goal: string): Array<ProjectFile & { full?: string }> => files.map((file) => ({
+  path: file.path, text: forEditing(file, goal), ...(cppCode.test(file.path) ? { full: file.text } : {})
+}));
 
 /** How the problem begins when a failed try has been taken out and the change is to be made again. */
 export const earlierTry = "An earlier try at this was taken out again";
@@ -229,9 +301,16 @@ export function askForEdits(project: string, goal: string, files: ProjectFile[],
     '- "line": one line copied exactly from that file, one that is there only once',
     '- "where": "before" or "after" to add beside that line, "instead of" to replace it',
     '- "code": only the new code, never the file over again',
-    "Make every change the request needs. A new box or button goes right before the part of the page it works",
-    "on, never beside <script>. It also needs a second change that adds the script that makes it work, before",
-    "the line </script>. A script finds things only by names that are really in the page."
+    "Make every change the request needs.",
+    ...(files.some((file) => cppCode.test(file.path)) ? [
+      "This is Unreal Engine C++. A function or variable you add is declared in the .h file and written in the",
+      ".cpp file, so it needs a change in each. Include what you use. Use only names that you can see here, and",
+      "never copy a \"lines not shown\" comment."
+    ] : [
+      "A new box or button goes right before the part of the page it works",
+      "on, never beside <script>. It also needs a second change that adds the script that makes it work, before",
+      "the line </script>. A script finds things only by names that are really in the page."
+    ])
   ].join("\n");
 }
 
@@ -278,8 +357,9 @@ export async function changeWholeFiles(options: {
   const every = projectFiles(project, goal);
   if (!every) return null;
   // Written back whole when there is room to read them all and write them again, with room to grow.
-  const whole = every.reduce((sum, file) => sum + size(file), 0) <= Math.min(Math.floor((window - 1_200) / 2.3), mostFileTokens);
-  const files = whole ? every : filesToEdit(project, goal, every, Math.min(window - 3_000, mostFileTokens * 2));
+  const unreal = unrealProject(path.join(workspaceRoot(), project)) !== null;
+  const whole = !unreal && every.reduce((sum, file) => sum + size(file), 0) <= Math.min(Math.floor((window - 1_200) / 2.3), mostFileTokens);
+  const files = whole ? every : filesToEdit(project, goal, every, Math.min(window - (unreal ? keptForReply : 3_000), mostFileTokens * 2));
   // Written to the log, so that a change this could not make is not a mystery.
   console.log(`[change] ${project}: ${whole ? "whole files" : "edits"}, window ${window}, shown ${files?.map((file) => file.path).join(", ") || "nothing: too big"}`);
   if (!files) return null;
@@ -360,6 +440,11 @@ export async function changeWholeFiles(options: {
   if (written.length > 0) {
     const left = unmade.length > 0 ? `\nPart of it was not made:\n${unmade.join("\n")}` : "";
     return { ok: true, files: written, result: `Changed: ${written.join(", ")}${left}`, ...(unmade.length > 0 ? { unmade } : {}) };
+  }
+  // A game's code does not fit the other way of changing it: the model's memory fills before it can answer.
+  if (unreal) {
+    const why = unmade.length > 0 ? `\n${unmade.join("\n")}` : "";
+    return { ok: false, files: written, result: `It did not name a change that could be made, so the code is as it was. A smaller piece of the request may work.${why}` };
   }
   // Asked to mend something and sending it back as it was: asking another way would get the same.
   return problem && answered ? { ok: false, files: written, result: "It sent the files back unchanged." } : null;

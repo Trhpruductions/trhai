@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-112 of 143 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 112. Updated 2027-01-01.
+113 of 144 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 26 h 14 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 21 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 26 h 14 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 55 of 74 | 18 | 1 | 0 |
+| App look and screens (built, being checked) | 56 of 75 | 18 | 1 | 0 |
 
 ### Known issues
 
@@ -1496,7 +1496,7 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
-- Time: estimated 1 h 00 m, 29 m counted.
+- Time: estimated 1 h 00 m, 36 m counted.
 - Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again.
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
@@ -1508,9 +1508,9 @@ Asked to continue building VEILFALL, the app listed the folder and asked for one
 - Tested by: A test and the real app.
 - Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.
 - Time: estimated 20 m.
-- Notes: Not in the installed app yet.
+- Notes: In the installed app since 2027-01-01.
 
-#### 143. Unreal tests marked for the editor are run in the editor (Testing)
+#### 143. Unreal tests marked for the editor are run in the editor (Completed)
 
 The app started VEILFALL's tests as a running game, found none of its 14, and stopped every change before it began.
 
@@ -1519,6 +1519,17 @@ The app started VEILFALL's tests as a running game, found none of its 14, and st
 - Tested by: A test with a stand-in engine, and the real engine on the copy.
 - Verification: 2027-01-01: the copy of VEILFALL built and 13 of 13 tests passed with the real engine in 143 seconds. Full server tests 3420 passed, 0 failed, 2 skipped.
 - Time: estimated 30 m.
+- Notes: In the installed app since 2027-01-01; its check ran 13 of 13 there.
+
+#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Testing)
+
+Unreal projects had no way to change code but writing whole files, and VEILFALL's large files filled the model's memory before it could answer.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: The app makes a change in a large C++ file that compiles.
+- Tested by: A test with a stand-in model, a replay on the copy, then the real model.
+- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40.
+- Time: estimated 45 m.
 - Notes: Not in the installed app yet.
 
 ## Earlier work on this board

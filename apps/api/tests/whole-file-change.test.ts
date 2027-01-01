@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { devRequest } from "../src/services/devRequest.js";
 import { pageProblems } from "../src/services/pageCheck.js";
-import { applyEdit, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf } from "../src/services/wholeFileChange.js";
+import { applyEdit, changeWholeFiles, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf, partsAbout } from "../src/services/wholeFileChange.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
@@ -203,4 +203,29 @@ test("an id looked for at the start of a longer choice has to be on the page", (
   assert.deepEqual(pageProblems(folder), []);
   put("chosen/index.html", page("document.querySelectorAll('#todos tbody tr');"));
   assert.match(pageProblems(folder)[0]?.text ?? "", /looks for id "todos"/);
+});
+
+const filler = (name: string) => [`void AHero::${name}()`, "{", ...Array.from({ length: 30 }, (_, at) => `\tSomethingElse${name}${at} = ${at};`), "}", ""];
+const hero = ["#include \"Hero.h\"", "", ...Array.from({ length: 40 }, (_, at) => filler(`Other${at}`)).flat(),
+  "void AHero::Eat()", "{", "\tFood += MealSize;", "}", ""].join("\n");
+
+test("a big C++ file is shown in the parts the request is about, and a change lands in the whole of it", async () => {
+  const part = partsAbout(hero, "make food fill twice as much", 2_000);
+  assert.ok(part.length < hero.length / 4, String(part.length));
+  assert.match(part, /#include "Hero\.h"/);
+  assert.match(part, /void AHero::Eat\(\)\n\{\n\tFood \+= MealSize;\n\}/);
+  assert.match(part, /\/\/ \.\.\. \d+ lines not shown \.\.\./);
+
+  put("BigGame/BigGame.uproject", '{ "EngineAssociation": "5.8" }');
+  put("BigGame/Source/BigGame/Private/Hero.cpp", hero);
+  const edit = { what: "doubles a meal", file: "Source/BigGame/Private/Hero.cpp", where: "instead of", line: "Food += MealSize;", code: "\tFood += MealSize * 2;" };
+  const engine = await fakeEngine({ models: ["m"], window: 13_056, reply: () => ({ message: { content: JSON.stringify({ changes: [edit] }) } }) });
+  try {
+    const done = await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "m", timeoutMs: 20_000 } as never, project: "BigGame", goal: "make food fill twice as much" });
+    assert.deepEqual(done?.files, ["BigGame/Source/BigGame/Private/Hero.cpp"], done?.result);
+    assert.equal(read("BigGame/Source/BigGame/Private/Hero.cpp"), hero.replace("Food += MealSize;", "Food += MealSize * 2;"));
+    assert.ok(JSON.stringify(engine.chats[0]).length < hero.length, "the whole file is not sent");
+  } finally {
+    await engine.close();
+  }
 });
