@@ -4,7 +4,7 @@
 
 103 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 103. Updated 2026-12-31.
 
-Estimated working time left: about 26 h 30 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 26 h 26 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -234,7 +234,7 @@ For Unreal, C++, JavaScript and Python output.
 - Accepted when: Real outputs are read correctly..
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
-- Time: estimated 45 m.
+- Time: estimated 45 m, 4 m counted.
 
 #### 114. Undo everything a task changed (Completed)
 

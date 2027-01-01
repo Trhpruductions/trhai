@@ -14,6 +14,25 @@ const root = workspaceRoot();
 const put = (file: string, body: string) => { mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); writeFileSync(path.join(root, file), body); };
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
+// Printed by tsc, Python 3.13 and pytest 9 on 2026-12-31; each of these was read as no error at all.
+test("coloured output, dotted and own-named Python errors, and pytest failures are read", () => {
+  put("printed-app/src/score.ts", "x\n");
+  put("printed-app/pkg/load.py", "x\n");
+  put("printed-app/test_calc.py", "x\n");
+  const folder = path.join(root, "printed-app");
+  assert.deepEqual(buildErrors("\u001b[96msrc/score.ts\u001b[0m:\u001b[93m1\u001b[0m:\u001b[93m14\u001b[0m - \u001b[91merror\u001b[0m\u001b[90m TS2322: \u001b[0mType 'string' is not assignable to type 'number'.", folder),
+    [{ file: "src/score.ts", line: 1, message: "TS2322: Type 'string' is not assignable to type 'number'." }]);
+  const traced = (error: string) => `Traceback (most recent call last):\n  File "${path.join(folder, "pkg", "load.py")}", line 4, in load\n    return json.loads(text)\n           ~~~~^^^^\n  File "C:\\Python313\\Lib\\json\\decoder.py", line 361, in raw_decode\n    obj, end = self.scan_once(s, idx)\n${error}`;
+  for (const error of ["json.decoder.JSONDecodeError: Expecting value: line 1 column 2 (char 1)", "OutOfStock: no apples left", "sqlite3.OperationalError: no such table: nothing", "StopIteration"]) {
+    assert.deepEqual(buildErrors(traced(error), folder), [{ file: "pkg/load.py", line: 4, message: error }]);
+  }
+  assert.deepEqual(buildErrors(">       assert add(2, 3) == 5\nE       assert -1 == 5\nE        +  where -1 = add(2, 3)\n\ntest_calc.py:4: AssertionError\n>       raise RuntimeError(\"boom\")\nE       RuntimeError: boom\n\ntest_calc.py:7: RuntimeError", folder),
+    [{ file: "test_calc.py", line: 4, message: "AssertionError: assert -1 == 5" }, { file: "test_calc.py", line: 7, message: "RuntimeError: boom" }]);
+  // From an Unreal 5.8 build log on this PC: the build tool's own last line is not a second error.
+  assert.deepEqual(buildErrors(`D:\\Elsewhere\\PLCharacter.cpp(73,70): error C2445: result type of conditional expression is ambiguous\nCompilationResultException: OtherCompilationError`, folder),
+    [{ file: null, line: null, message: "C2445: result type of conditional expression is ambiguous" }]);
+});
+
 test("file, line and message are read from what compilers and test runners print", () => {
   put("errors-app/Source/Game/Fighter.cpp", "int a;\n");
   put("errors-app/src/a.ts", "const a = 1;\n");

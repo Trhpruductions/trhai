@@ -31,6 +31,13 @@ const coloned = /^\s*(.+?):(\d+):\d+(?::| -)\s*(?:fatal\s+)?error\b\s*:?\s*(.+)$
 const nodePlace = /^((?:file:\/{2,3})?(?:[A-Za-z]:)?[^:\n]+\.(?:[cm]?[jt]s|json)):(\d+)$/;
 const stackFrame = /^\s*at\s.*?\(?((?:file:\/{2,3})?(?:[A-Za-z]:)?[^():]+\.[cm]?[jt]s):(\d+):\d+\)?\s*$/;
 const pythonPlace = /^\s*File "(.+?)", line (\d+)/;
+/** The line that ends a Python traceback: its names may be dotted, and need not end in "Error". */
+const pythonError = /^[A-Za-z_][\w.]*(?::\s.*)?$/;
+/** pytest says what failed on "E" lines, and names the place under them: "test_calc.py:4: AssertionError". */
+const pytestSaid = /^E\s+(\S.*)$/;
+const pytestPlace = /^((?:[A-Za-z]:)?[^:\n]+\.py):(\d+): ([A-Za-z_][\w.]*)\s*$/;
+/** Colour codes, written by a tool that was told to colour whatever reads it. */
+const colour = /\u001b\[[0-9;]*m/g;
 const thrown = /^\s*(?:Uncaught\s+)?([A-Z]\w*(?:Error|Exception)\b.*)$/;
 
 export function buildErrors(output: string, folder: string): BuildError[] {
@@ -46,25 +53,40 @@ export function buildErrors(output: string, folder: string): BuildError[] {
   // Where the next error happened, when the run says that first; and the error still wanting a place.
   let place: Place | null = null;
   let homeless: string | null = null;
-  for (const line of output.replace(/\r/g, "").split("\n")) {
+  let python = false;
+  let said: string | null = null;
+  for (const line of output.replace(colour, "").replace(/\r/g, "").split("\n")) {
+    said ??= pytestSaid.exec(line)?.[1] ?? null;
+    const failed = pytestPlace.exec(line);
+    if (failed) {
+      const file = within(folder, failed[1]);
+      add(file, file ? Number(failed[2]) : null, !said ? failed[3] : said.startsWith(failed[3]) ? said : `${failed[3]}: ${said}`);
+      said = null;
+      continue;
+    }
     const direct = bracketed.exec(line) ?? coloned.exec(line);
     if (direct) {
       const file = within(folder, direct[1]);
       add(file, file ? Number(direct[2]) : null, direct[3]);
       continue;
     }
-    const at = nodePlace.exec(line) ?? pythonPlace.exec(line);
+    const inPython = pythonPlace.exec(line);
+    python ||= inPython !== null;
+    const at = nodePlace.exec(line) ?? inPython;
     if (at) {
       const file = within(folder, at[1]);
       if (file) place = { file, line: Number(at[2]) };
       continue;
     }
-    const error = thrown.exec(line);
+    const error = python && pythonError.test(line) ? line : thrown.exec(line)?.[1];
     if (error) {
+      python = false;
+      // Unreal's build tool saying that the compiler failed: the compiler's own lines say how.
+      if (error.startsWith("CompilationResultException")) continue;
       if (homeless) add(null, null, homeless);
       homeless = null;
-      if (place) add(place.file, place.line, error[1]);
-      else homeless = error[1];
+      if (place) add(place.file, place.line, error);
+      else homeless = error;
       place = null;
       continue;
     }

@@ -422,7 +422,8 @@
    "notes": "Passes the tests. Still open: once, the palette showed an earlier search again after opening a result.",
    "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
    "estimate": 5,
-   "spent": 112
+   "spent": 112,
+   "since": "2027-01-01T05:15:29.681Z"
   },
   {
    "id": 24,
@@ -1878,9 +1879,11 @@
    ],
    "acceptance": "Real outputs are read correctly.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.",
-   "estimate": 45
+   "status": "Completed",
+   "verification": "2026-12-31: real output from tsc, Python 3.13, pytest 9, Node's runner, tsx and four Unreal build logs on this PC read as file, line and message. Full suite 3398 of 3401, 2 skipped; the one failure was a built calculator's own server dropping under load and passed 3 of 3 alone.",
+   "estimate": 45,
+   "spent": 224,
+   "notes": "Reads coloured output, dotted and own-named Python errors and pytest failures, which were all read as nothing before. Not in the installed app yet."
   },
   {
    "id": 114,
