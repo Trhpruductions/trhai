@@ -418,12 +418,11 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Passes the tests. Still open: once, the palette showed an earlier search again after opening a result.",
-   "verification": "Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.",
+   "status": "Completed",
+   "notes": "The old search was drawn once more before being wiped, each time it was reopened. The palette is now made fresh when it opens. Not in the installed app yet.",
+   "verification": "2026-12-31: on a test copy, the old code's second opening first drew 'memory' with 9 old results; the fixed code drew it empty. Web tests 477/477, types and lint clean.",
    "estimate": 5,
-   "spent": 112,
-   "since": "2027-01-01T05:15:29.681Z"
+   "spent": 832
   },
   {
    "id": 24,

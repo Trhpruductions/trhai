@@ -2,15 +2,15 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-103 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 24 · Completed: 103. Updated 2026-12-31.
+105 of 135 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 22 · Completed: 105. Updated 2026-12-31.
 
-Estimated working time left: about 26 h 26 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 25 h 21 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
 | Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
-| Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
+| Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
@@ -19,7 +19,7 @@ Estimated working time left: about 26 h 26 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 47 of 66 | 19 | 0 | 0 |
+| App look and screens (built, being checked) | 48 of 66 | 18 | 0 | 0 |
 
 ### Known issues
 
@@ -226,15 +226,16 @@ The errors go back to the code step with the files they name; build again; stop 
 - Verification: 2026-12-30: full run 3,340 passed, 0 failed, 2 skipped. Real run on qwen3-4b, processor only: a missing bracket fixed in 108 s and wrong discount arithmetic in 87 s, check files unchanged. Both were right first time, so going back a second time after a failed change is proved with a stand-in model only.
 - Time: estimated 1 h 30 m, 16 m counted.
 
-#### 113. Turn compiler and test output into file, line and message (Testing)
+#### 113. Turn compiler and test output into file, line and message (Completed)
 
 For Unreal, C++, JavaScript and Python output.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: Real outputs are read correctly..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
+- Verification: 2026-12-31: real output from tsc, Python 3.13, pytest 9, Node's runner, tsx and four Unreal build logs on this PC read as file, line and message. Full suite 3398 of 3401, 2 skipped; the one failure was a built calculator's own server dropping under load and passed 3 of 3 alone.
 - Time: estimated 45 m, 4 m counted.
+- Notes: Reads coloured output, dotted and own-named Python errors and pytest failures, which were all read as nothing before. Not in the installed app yet.
 
 #### 114. Undo everything a task changed (Completed)
 
@@ -983,16 +984,16 @@ Identity, page, search, status, model, voice, notices, time, account.
 - Verification: 2026-12-31: machine-control warning seen in the header of your installed app; the rest checked on 12-29. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 7 m, 4 m counted.
 
-#### 23. Improve the command palette (Testing)
+#### 23. Improve the command palette (Completed)
 
 Find pages, projects, files, tasks, tools, settings, commands.
 
 - Priority: High. Category: Interface. Depends on: 3.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.
-- Time: estimated 5 m, 2 m counted.
-- Notes: Passes the tests. Still open: once, the palette showed an earlier search again after opening a result.
+- Verification: 2026-12-31: on a test copy, the old code's second opening first drew 'memory' with 9 old results; the fixed code drew it empty. Web tests 477/477, types and lint clean.
+- Time: estimated 5 m, 14 m counted.
+- Notes: The old search was drawn once more before being wiped, each time it was reopened. The palette is now made fresh when it opens. Not in the installed app yet.
 
 #### 24. Upgrade AI Chat (Completed)
 
