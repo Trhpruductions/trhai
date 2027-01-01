@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-112 of 140 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 0 · Blocked: 3 · Testing: 20 · Completed: 112. Updated 2027-01-01.
+112 of 141 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 20 · Completed: 112. Updated 2027-01-01.
 
-Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 25 h 53 m, of which 2 h 20 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 24 h 53 m, of which 2 h 20 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 55 of 71 | 16 | 0 | 0 |
+| App look and screens (built, being checked) | 55 of 72 | 16 | 1 | 0 |
 
 ### Known issues
 
@@ -1487,6 +1487,17 @@ After adding a Reset button the reply said New on it: "Calculate Reset".
 - Verification: 2027-01-01: page check tests 14 of 14.
 - Time: estimated 10 m.
 - Notes: Not in the installed app yet.
+
+#### 141. Your app continues building VEILFALL (In Progress)
+
+Ask your app to continue building VEILFALL on a copy of the game, and fix what it cannot do.
+
+- Priority: High. Category: Feature. Depends on: nothing.
+- Accepted when: The app makes the next piece of the game and it compiles.
+- Tested by: The real app and model, then an Unreal build.
+- Verification: not yet
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched.
 
 ## Earlier work on this board
 

@@ -2319,6 +2319,37 @@
    "notes": "Not in the installed app yet.",
    "verification": "2027-01-01: page check tests 14 of 14.",
    "estimate": 10
+  },
+  {
+   "id": 141,
+   "phase": 12,
+   "title": "Your app continues building VEILFALL",
+   "description": "Ask your app to continue building VEILFALL on a copy of the game, and fix what it cannot do.",
+   "priority": "High",
+   "category": "Feature",
+   "depends": [],
+   "acceptance": "The app makes the next piece of the game and it compiles",
+   "testing": "The real app and model, then an Unreal build",
+   "status": "In Progress",
+   "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched.",
+   "verification": "",
+   "estimate": 60,
+   "since": "2027-01-01T07:12:12.802Z"
+  },
+  {
+   "id": 142,
+   "phase": 12,
+   "title": "\"Continue building\" names the next thing on the project's list",
+   "description": "Asked to continue building VEILFALL, the app listed the folder and asked for one thing.",
+   "priority": "High",
+   "category": "Feature",
+   "depends": [],
+   "acceptance": "It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it",
+   "testing": "A test and the real app",
+   "status": "Testing",
+   "notes": "Not in the installed app yet.",
+   "verification": "2027-01-01: new tests 2 of 2, reply tests 98 of 98.",
+   "estimate": 20
   }
  ],
  "knownIssues": [
