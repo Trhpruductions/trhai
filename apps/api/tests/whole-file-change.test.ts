@@ -257,3 +257,9 @@ test("new C++ lines never part a marker or a name from what belongs to it", () =
   assert.ok("text" in replaced);
   assert.equal(replaced.text, source.replace("Value = Food;", "Value = Food * 2;"));
 });
+
+test("something asked to be public is declared where others can call it", () => {
+  const made = applyEdit(header, { path: "T.h", where: "before", line: "void OnRep_Needs();", code: "void Restore(float Food);", open: true });
+  assert.ok("text" in made);
+  assert.equal(made.text, header.replace("\tvoid Eat(float Amount);", "\tvoid Eat(float Amount);\n\tvoid Restore(float Food);"));
+});

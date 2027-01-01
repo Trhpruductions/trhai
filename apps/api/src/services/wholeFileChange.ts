@@ -73,7 +73,7 @@ export function onlyPartOf(before: string, after: string): string | null {
   return null;
 }
 
-export type Edit = { path: string; where: "before" | "after" | "instead of"; line: string; code: string };
+export type Edit = { path: string; where: "before" | "after" | "instead of"; line: string; code: string; /** Asked to be public: a new declaration goes where others can call it. */ open?: boolean };
 
 /** The lines of a file, without their indentation, that are in it once: the places that can be named. */
 export function linesThereOnce(text: string): string[] {
@@ -144,13 +144,15 @@ const definition = /^[\w<>:*&,\s]+\b\w+::~?\w+\s*\(/m;
  * model put a function between another's name and its body, a declaration between UFUNCTION() and what
  * it marks, a line the header already had, and a block with no name above it. None of it compiled.
  */
-function cppInsert(lines: string[], at: number, code: string[], header: boolean): { at: number; code: string[] } | { why: string } {
+function cppInsert(lines: string[], at: number, code: string[], header: boolean, open = false): { at: number; code: string[] } | { why: string } {
   let start = at;
   while (start > 0 && unrealMarker.test(lines[start - 1])) start -= 1;
   if (header) {
     const there = new Set(lines.map((line) => line.trim()));
     const fresh = code.filter((line) => !(declaration.test(line) && there.has(line.trim())));
-    return fresh.some((line) => line.trim() && !unrealMarker.test(line)) ? { at: start, code: fresh } : { why: "the header already declares it" };
+    if (!fresh.some((line) => line.trim() && !unrealMarker.test(line))) return { why: "the header already declares it" };
+    const place = open && fresh.some((line) => declaration.test(line)) ? publicPlace(lines, start) : start;
+    return { at: place, code: indented(lines, place, fresh) };
   }
   let next = start;
   while (next < lines.length && !lines[next].trim()) next += 1;
@@ -164,6 +166,30 @@ function cppInsert(lines: string[], at: number, code: string[], header: boolean)
   }
   if (code.find((line) => line.trim())?.trim() === "{" && depthAt(lines, start) === 0) return { why: "it was a block of code with no function name above it" };
   return { at: start, code };
+}
+
+const access = /^\s*(public|protected|private)\s*:/;
+
+/** Asked for something public, the app's model declared it at the end of the class, under private, on 2027-01-01. */
+function publicPlace(lines: string[], at: number): number {
+  const over = lines.slice(0, at).map((line) => access.exec(line)?.[1]).filter(Boolean);
+  if (over.length === 0 || over[over.length - 1] === "public") return at;
+  let open = at - 1;
+  while (open >= 0 && access.exec(lines[open])?.[1] !== "public") open -= 1;
+  if (open < 0) return at;
+  let end = open + 1;
+  while (end < at && !access.test(lines[end])) end += 1;
+  while (!lines[end - 1].trim()) end -= 1;
+  return end;
+}
+
+/** A line sent with no indentation takes that of the member above it. */
+function indented(lines: string[], at: number, code: string[]): string[] {
+  if (code.some((line) => /^\s/.test(line))) return code;
+  let above = at - 1;
+  while (above >= 0 && (!lines[above].trim() || access.test(lines[above]))) above -= 1;
+  const indent = /^\s+/.exec(lines[above] ?? "")?.[0] ?? "";
+  return code.map((line) => (line ? indent + line : line));
 }
 
 /** For a whole new function put in place of another's name line: how many lines the old one takes. */
@@ -197,7 +223,7 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   if (edit.where === "instead of") lines.splice(start, (cpp && oldFunctionLines(lines, start, code.join("\n"))) || wanted.length, ...code);
   else {
     if (cpp) {
-      const placed = cppInsert(lines, start, code, cpp[1].toLowerCase() === "h");
+      const placed = cppInsert(lines, start, code, cpp[1].toLowerCase() === "h", edit.open);
       if ("why" in placed) return placed;
       ({ at: start, code } = placed);
     }
@@ -454,7 +480,7 @@ export async function changeWholeFiles(options: {
       // Only in what was shown: a change to a file it has not seen is a guess.
       const before = drafts.get(name) ?? (files.some((file) => file.path === name) ? known.get(name) : undefined);
       if (before === undefined) continue;
-      const made = applyEdit(before, sent);
+      const made = applyEdit(before, { ...sent, open: /\bpublic\b/i.test(goal) });
       if ("why" in made) refused.push(`- ${name}: ${made.why}.`);
       else drafts.set(name, made.text);
     }
