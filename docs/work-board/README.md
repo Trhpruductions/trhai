@@ -1529,7 +1529,7 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
 - Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private.
-- Time: estimated 45 m.
+- Time: estimated 45 m, under a minute counted.
 - Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line.
 
 #### 145. Build and test an Unreal game when memory is tight (Backlog)

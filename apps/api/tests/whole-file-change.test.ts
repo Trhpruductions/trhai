@@ -123,7 +123,7 @@ test("changes are read out of a reply and made only beside a line that is there 
   const [edit] = editsInReply(JSON.stringify({ changes: [change, { file: "x.js", where: "somewhere", line: "a", code: "b" }] }));
   assert.deepEqual(edit, { path: "public/app.js", where: "instead of", line: "const a = 1;", code: "const a = 2;\n" });
   assert.deepEqual(editsInReply(JSON.stringify({ changes: [change] }).slice(0, -20)), [], "cut off in the middle");
-  assert.deepEqual(applyEdit("  const a = 1;\nb();\n", edit), { text: "const a = 2;\nb();\n" }, "whatever the line's indent");
+  assert.deepEqual(applyEdit("  const a = 1;\nb();\n", edit), { text: "  const a = 2;\nb();\n" }, "found whatever the line's indent, which is kept");
   const made = (where: "before" | "after" | "instead of", line: string) => applyEdit("<div><p>hi</p></div>\nb();\n", { path: "a", where, line, code: "new" });
   assert.deepEqual(made("before", "<p>hi</p>"), { text: "new\n<div><p>hi</p></div>\nb();\n" }, "part of a line, to add beside it");
   assert.match(JSON.stringify(made("instead of", "<p>hi</p>")), /not in it/, "never part of a line, to replace it");
@@ -252,6 +252,7 @@ test("new C++ lines never part a marker or a name from what belongs to it", () =
     assert.ok(made.text.includes(added));
   }
   assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{\n\tTell();\n}"), { why: "it was a block of code with no function name above it" });
+  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{ Tell(); }"), { why: "it was a block of code with no function name above it" }, "on one line too");
 
   const replaced = into("T.cpp", source, "instead of", "void UThing::SetNeeds(float Food)", "void UThing::SetNeeds(float Food)\n{\n\tValue = Food * 2;\n}");
   assert.ok("text" in replaced);
@@ -293,4 +294,99 @@ test("a function that is already there is not written a second time", () => {
   assert.match("why" in inCpp ? inCpp.why : "", /^SetNeeds is already there/);
   const body = into("T.cpp", source, "instead of", "Value = Food;", "\tValue = Food * 2;");
   assert.ok("text" in body);
+});
+
+test("a line that is replaced keeps its indentation", () => {
+  const made = into("T.h", "class UThing\n{\n\tfloat Minutes = 180.f;\n};\n", "instead of", "float Minutes = 180.f;", "float Minutes = 240.f;");
+  assert.deepEqual(made, { text: "class UThing\n{\n\tfloat Minutes = 240.f;\n};\n" });
+  // Python does not run with the line moved to the margin, and lines under it keep their place under it.
+  const python = into("t.py", "def hit(n):\n    if n > 0:\n        hp -= n\n", "instead of", "if n > 0:", "if n >= 1:\n    log(n)");
+  assert.deepEqual(python, { text: "def hit(n):\n    if n >= 1:\n        log(n)\n        hp -= n\n" });
+});
+
+test("a whole function put in place of one of its lines takes the place of the function", () => {
+  const whole = "void UThing::SetNeeds(float Food)\n{\n\tValue = Food * 2;\n}";
+  const made = into("T.cpp", source, "instead of", "Value = Food;", whole);
+  assert.deepEqual(made, { text: source.replace("Value = Food;", "Value = Food * 2;") });
+  const braced = "void UThing::SetNeeds(float Food) {\n\tValue = Food;\n}\n";
+  assert.deepEqual(into("T.cpp", braced, "instead of", "void UThing::SetNeeds(float Food) {", whole), { text: `${whole}\n` }, "none of the old one left behind");
+  assert.deepEqual(into("T.cpp", source, "instead of", "Value = Food;", "void UThing::Other()\n{\n}"), { why: "a function cannot be written inside another one" });
+});
+
+/** The app's own model's reply on 2027-01-01, asked to change what RestoreHealth did. */
+const twice = [
+  { what: "w", file: "Source/Game/Public/Health.h", where: "instead of", line: "void RestoreHealth(float Amount);", code: "void RestoreHealth(float Amount) { SetHealth(Amount); }" },
+  { what: "w", file: "Source/Game/Private/Health.cpp", where: "instead of", line: "void UHealth::RestoreHealth(float Amount)", code: "void UHealth::RestoreHealth(float Amount) { SetHealth(Amount); }" }
+];
+const healthHeader = "class UHealth\n{\npublic:\n\tvoid RestoreHealth(float Amount);\n\tvoid SetHealth(float Amount);\n};\n";
+const healthSource = "void UHealth::RestoreHealth(float Amount)\n{\n\tHeal(Amount);\n}\n\nvoid UHealth::SetHealth(float Amount)\n{\n}\n";
+
+const declaredAgain = { what: "w", file: "Source/Game/Public/Health.h", where: "before", line: "void SetHealth(float Amount);", code: "void RestoreHealth(float Amount);" };
+
+for (const [title, project, changes, after] of [
+  ["a second body for the header is left out, and the .cpp change is made", "TwiceGame", twice, "void UHealth::RestoreHealth(float Amount) { SetHealth(Amount); }"],
+  ["a body written only into the header is put where the function's body is", "HeaderGame", [twice[0], declaredAgain], "void UHealth::RestoreHealth(float Amount)\n{\n\tSetHealth(Amount);\n}"]
+] as const) {
+  test(title, async () => {
+    put(`${project}/${project}.uproject`, '{ "EngineAssociation": "5.8" }');
+    put(`${project}/Source/Game/Public/Health.h`, healthHeader);
+    put(`${project}/Source/Game/Private/Health.cpp`, healthSource);
+    const engine = await fakeEngine({ models: ["m"], window: 13_056, reply: () => ({ message: { content: JSON.stringify({ changes }) } }) });
+    try {
+      const done = await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "m", timeoutMs: 20_000 } as never, project, goal: "change RestoreHealth so that it calls SetHealth" });
+      assert.equal(read(`${project}/Source/Game/Public/Health.h`), healthHeader);
+      assert.deepEqual(done?.files, [`${project}/Source/Game/Private/Health.cpp`], done?.result);
+      assert.equal(read(`${project}/Source/Game/Private/Health.cpp`), healthSource.replace("void UHealth::RestoreHealth(float Amount)\n{\n\tHeal(Amount);\n}", after));
+      assert.equal(engine.chats.length, 1, "nothing to ask again about");
+    } finally {
+      await engine.close();
+    }
+  });
+}
+
+// The three shapes below are from the app's own model's replies on 2027-01-01.
+const damage = "void UHealth::Damage(float Amount)\n{\n\tif (Amount > 0.f)\n\t{\n\t\tHealth -= Amount;\n\t}\n}\n";
+
+test("a new body in place of a function's name keeps the name", () => {
+  const made = into("T.cpp", damage, "instead of", "void UHealth::Damage(float Amount)", "{\n\tHealth = Amount;\n}");
+  assert.deepEqual(made, { text: "void UHealth::Damage(float Amount)\n{\n\tHealth = Amount;\n}\n" });
+  const bare = into("T.cpp", damage, "instead of", "void UHealth::Damage(float Amount)", "Health = Amount;");
+  assert.match("why" in bare ? bare.why : "", /^that line is the function's name.*such as: if \(Amount > 0\.f\)$/);
+});
+
+test("a statement added after a line that opens a block goes inside it", () => {
+  const made = into("T.cpp", damage, "after", "void UHealth::Damage(float Amount)", "if (Amount < 1.f) return;");
+  assert.deepEqual(made, { text: damage.replace("{\n\tif (Amount > 0.f)", "{\n\tif (Amount < 1.f) return;\n\tif (Amount > 0.f)") });
+  assert.deepEqual(into("T.cpp", damage, "before", "void UHealth::Damage(float Amount)", "if (Amount < 1.f) return;"), { why: "a statement has to be inside a function's body" });
+  assert.ok("text" in into("T.cpp", damage, "before", "void UHealth::Damage(float Amount)", "IMPLEMENT_GAME(Health);"), "a macro stands on its own");
+  assert.ok("text" in into("T.cpp", damage, "before", "void UHealth::Damage(float Amount)", "static int32 Hits = 0;"));
+});
+
+test("an override the change brought with it is left out", () => {
+  const source = into("T.cpp", damage, "instead of", "void UHealth::Damage(float Amount)", "void UHealth::Damage(float Amount) override");
+  assert.deepEqual(source, { text: damage });
+  const declared = "class UHealth\n{\n\tvoid Damage(float Amount);\n\tvirtual void BeginPlay() override;\n};\n";
+  assert.deepEqual(into("T.h", declared, "instead of", "void Damage(float Amount);", "void Damage(float Amount) override;"), { text: declared });
+  assert.deepEqual(into("T.h", declared, "instead of", "virtual void BeginPlay() override;", "virtual void BeginPlay() override; // starts full"), { text: declared.replace("override;", "override; // starts full") }, "one that was there stays");
+});
+
+test("a condition is not added on its own, and a header's marker is not written over", () => {
+  const lone = into("T.cpp", damage, "after", "Health -= Amount;", "if (Amount >= 1.f && Health > 0.f)");
+  assert.match("why" in lone ? lone.why : "", /^a condition on its own/);
+  assert.ok("text" in into("T.cpp", damage, "instead of", "if (Amount > 0.f)", "if (Amount >= 1.f)"), "in place of the old one it is the change asked for");
+  const over = into("T.h", header, "instead of", "UFUNCTION()", "void Eat(float Amount);");
+  assert.match("why" in over ? over.why : "", /^that line marks what is under it/);
+  assert.ok("text" in into("T.h", header, "instead of", "UFUNCTION()", "UFUNCTION(BlueprintCallable)"));
+  assert.deepEqual(into("T.h", header, "instead of", "void OnRep_Needs();", "void Eat(float Amount);"), { why: "the header already declares it" });
+});
+
+test("a line that uses another function's names is not put into this one", () => {
+  const two = "void UHealth::Start()\n{\n\tif (Owner)\n\t{\n\t\tSetHealth(MaxHealth);\n\t}\n}\n\nvoid UHealth::Damage(float Amount)\n{\n\tHealth -= Amount;\n}\n";
+  const wrong = { why: "Amount is not known in Start, where that line is: name a line in the function that has Amount" };
+  assert.deepEqual(into("T.cpp", two, "after", "if (Owner)", "if (Amount < 1.f) return;"), wrong);
+  assert.deepEqual(into("T.cpp", two, "before", "SetHealth(MaxHealth);", "if (Amount < 1.f) return;"), wrong);
+  assert.deepEqual(into("T.cpp", two, "instead of", "SetHealth(MaxHealth);", "SetHealth(Amount);"), wrong);
+  assert.ok("text" in into("T.cpp", two, "before", "Health -= Amount;", "if (Amount < 1.f) return;"));
+  assert.ok("text" in into("T.cpp", two, "before", "SetHealth(MaxHealth);", "const float Amount = 1.f;"), "one it declares itself is its own");
+  assert.ok("text" in applyEdit(two, { path: "T.cpp", where: "before", line: "SetHealth(MaxHealth);", code: "Log(Amount);", members: "class UHealth\n{\n\tfloat Amount = 0.f;\n};\n" }), "the class's own is known everywhere");
 });

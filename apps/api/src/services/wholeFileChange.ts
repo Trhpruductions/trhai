@@ -73,7 +73,7 @@ export function onlyPartOf(before: string, after: string): string | null {
   return null;
 }
 
-export type Edit = { path: string; where: "before" | "after" | "instead of"; line: string; code: string; /** Asked to be public: a new declaration goes where others can call it. */ open?: boolean };
+export type Edit = { path: string; where: "before" | "after" | "instead of"; line: string; code: string; /** Asked to be public: a new declaration goes where others can call it. */ open?: boolean; /** The header of a .cpp's class, for the names it holds. */ members?: string };
 
 /** The lines of a file, without their indentation, that are in it once: the places that can be named. */
 export function linesThereOnce(text: string): string[] {
@@ -168,7 +168,7 @@ function cppInsert(lines: string[], at: number, code: string[], header: boolean,
   if (header) {
     const there = new Set(lines.map((line) => line.trim()));
     const fresh = code.filter((line) => !(declaration.test(line) && there.has(line.trim())));
-    if (!fresh.some((line) => line.trim() && !unrealMarker.test(line))) return { why: "the header already declares it" };
+    if (!fresh.some((line) => line.trim() && !unrealMarker.test(line))) return { why: declaredAlready };
     const place = open && fresh.some((line) => declaration.test(line)) ? publicPlace(lines, start) : start;
     return { at: place, code: indented(lines, place, fresh) };
   }
@@ -182,7 +182,7 @@ function cppInsert(lines: string[], at: number, code: string[], header: boolean,
     // A function does not go inside another one: after the one this place is in.
     while (start < lines.length && depthAt(lines, start) > 0) start += 1;
   }
-  if (code.find((line) => line.trim())?.trim() === "{" && depthAt(lines, start) === 0) return { why: "it was a block of code with no function name above it" };
+  if (firstOf(code).startsWith("{") && depthAt(lines, start) === 0) return { why: "it was a block of code with no function name above it" };
   return { at: start, code };
 }
 
@@ -227,12 +227,175 @@ function indented(lines: string[], at: number, code: string[]): string[] {
   return code.map((line) => (line ? indent + line : line));
 }
 
-/** For a whole new function put in place of another's name line: how many lines the old one takes. */
-function oldFunctionLines(lines: string[], at: number, code: string): number | null {
-  if (!definition.test(code) || !code.includes("{") || lines[at + 1]?.trim() !== "{") return null;
-  let end = at + 2;
-  while (end < lines.length && depthAt(lines, end) > depthAt(lines, at)) end += 1;
+/** Whether a function's name is on this line, with its body to follow. */
+const opensFunction = (line: string): boolean => writtenFunction.test(line) || /^\s*\w+::~?\w+\s*\([^;]*$|^\s*\w+::~?\w+\s*\([^;]*\)\s*(?::.*)?$/.test(line);
+
+/** How many lines the function beginning at `at` takes, to its closing brace; null when none begins there. */
+function functionSpan(lines: string[], at: number): number | null {
+  if (!opensFunction(lines[at] ?? "")) return null;
+  let open = at;
+  while (open < at + 5 && open < lines.length && !lines[open].includes("{")) {
+    if (/;\s*$/.test(lines[open])) return null;
+    open += 1;
+  }
+  if (!lines[open]?.includes("{") || open >= at + 5) return null;
+  const base = depthAt(lines, at);
+  let end = open + 1;
+  while (end < lines.length && depthAt(lines, end) > base) end += 1;
   return end - at;
+}
+
+/**
+ * What a whole function sent "instead of" a line takes the place of: the function that line begins,
+ * or the one of the same name that it is inside. Put in place of one line of a body, it would be a
+ * function inside a function, and half of the old one would be left behind.
+ */
+function replaced(lines: string[], at: number, code: string[]): { at: number; count: number } | { why: string } | null {
+  const first = code.find((line) => line.trim() && !unrealMarker.test(line)) ?? "";
+  if (!opensFunction(first) || !code.join("\n").includes("{")) return null;
+  const count = functionSpan(lines, at);
+  if (count !== null) return { at, count };
+  const same = head(first);
+  for (let from = at - 1; from >= 0; from -= 1) {
+    const span = head(lines[from]) === same ? functionSpan(lines, from) : null;
+    if (span !== null && from + span > at) return { at: from, count: span };
+  }
+  return depthAt(lines, at) > 0 && definition.test(code.join("\n")) ? { why: "a function cannot be written inside another one" } : null;
+}
+
+/** A replacement sent with no indentation takes that of the line it replaces; Python stops without it. */
+function asIndented(old: string, code: string[]): string[] {
+  const indent = /^[ \t]*/.exec(old)![0];
+  if (!indent || /^[ \t]/.test(code.find((line) => line.trim()) ?? "")) return code;
+  return code.map((line) => (line.trim() ? indent + line : line));
+}
+
+/**
+ * A header's declaration given a body, for a function the .cpp already writes: only the declaration
+ * is changed. Asked on 2027-01-01 to change what a function did, the app's model changed the .cpp and
+ * wrote a second body into the header as well, which does not compile.
+ */
+export function declarationOnly(edit: Edit, sources: string[]): { edit: Edit; name: string } | null {
+  if (!/\.h$/i.test(edit.path) || edit.where !== "instead of" || !declaration.test(edit.line) || !edit.code.includes("{")) return null;
+  const name = /(\w+)\s*\(/.exec(edit.line)?.[1];
+  if (!name || !new RegExp(`\\b${name}\\s*\\(`).test(edit.code)) return null;
+  if (!sources.some((source) => new RegExp(`::\\s*${name}\\s*\\(`).test(source))) return null;
+  return { edit: { ...edit, code: `${edit.code.slice(0, edit.code.indexOf("{")).replace(/\s+$/, "")};` }, name };
+}
+
+const firstOf = (code: string[]): string => (code.find((line) => line.trim())?.trim() ?? "");
+const indentOf = (line: string): string => /^[ \t]*/.exec(line ?? "")![0];
+/** A line that does something: not valid outside a function. Macros in capitals are left alone. */
+const statement = /^(?:(?:if|for|while|switch|return)\b|(?![A-Z0-9_]+\s*\()[\w.]+(?:->[\w.]+)*\s*(?:[-+*\/]?=(?!=)|\(.*\)\s*;))/;
+
+/**
+ * "override" that the change brought with it. It is not allowed on a definition outside its class,
+ * and on a declaration that never had it there is nothing to override: either stops the build.
+ */
+function withoutNewOverride(header: boolean, old: string | null, code: string[]): string[] {
+  if (header && (old === null || /\boverride\b/.test(old))) return code;
+  return code.map((line) => (header || line.includes("::") ? line.replace(/\)(\s*const)?\s+override\b/, ")$1") : line));
+}
+
+/**
+ * A new body sent "instead of" a function's name line keeps the name and takes the place of the old
+ * body. Anything else that is not a function would leave the old body with no name above it.
+ */
+function newBody(lines: string[], at: number, code: string[]): { at: number; count: number; code: string[] } | { why: string } | null {
+  const span = functionSpan(lines, at);
+  if (span === null || lines[at].includes("{")) return null;
+  const first = firstOf(code.filter((line) => !unrealMarker.test(line)));
+  if (opensFunction(first)) return null;
+  let open = at;
+  while (!lines[open].includes("{")) open += 1;
+  if (!first.startsWith("{")) {
+    // Told which line does the work, the model can name that one on its next try.
+    const once = new Set(linesThereOnce(lines.join("\n")));
+    const inner = lines.slice(open + 1, at + span - 1).map((line) => line.trim()).find((line) => once.has(line) && !line.startsWith("//"));
+    return { why: `that line is the function's name, so send the whole function in its place, or change a line inside its body${inner ? `, such as: ${inner}` : ""}` };
+  }
+  return { at: open, count: at + span - open, code: asIndented(lines[open], code) };
+}
+
+/**
+ * Where statements added "after" a line that opens a block belong: first inside it. Put above the
+ * function, as new functions are, they would be outside any function.
+ */
+function inside(lines: string[], after: number, code: string[]): { at: number; code: string[] } | null {
+  if (!statement.test(firstOf(code)) || definition.test(code.join("\n"))) return null;
+  let open = after;
+  while (open < lines.length && !lines[open].trim()) open += 1;
+  if (lines[open]?.trim() !== "{") return null;
+  const next = lines[open + 1] ?? "";
+  const indent = next.trim() && next.trim() !== "}" ? indentOf(next) : `${indentOf(lines[open])}\t`;
+  return { at: open + 1, code: indentOf(code[0]) ? code : code.map((line) => (line.trim() ? indent + line : line)) };
+}
+
+const declaredAlready = "the header already declares it";
+
+/** A condition with nothing under it of its own: added, it takes whatever line comes next. */
+const loneCondition = /^\s*(?:else\s+)?(?:if|for|while)\s*\(.*\)\s*$/;
+
+/** Why these lines cannot take the place of that line of a header, or null when they can. */
+function spoils(lines: string[], at: number, code: string[]): string | null {
+  if (unrealMarker.test(lines[at]) && !unrealMarker.test(firstOf(code))) return `that line marks what is under it, so leave it there: ${lines[at].trim()}`;
+  const others = new Set(lines.filter((_, index) => index !== at).map((line) => line.trim()));
+  return code.some((line) => declaration.test(line) && others.has(line.trim())) ? declaredAlready : null;
+}
+
+const bare = (line: string): string => line.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/.*$/g, "");
+/** The names a function's line gives what is passed to it. */
+const parameters = (line: string): string[] => (/\((.*)\)/.exec(bare(line))?.[1] ?? "").split(",").flatMap((part) => /(\w+)\s*(?:=[^,]*)?$/.exec(part.trim())?.[1] ?? []).filter((name) => name !== "void");
+
+/**
+ * A name the new lines use that is only another function's to use, and the function they would be in.
+ * Asked on 2027-01-01 to change Damage, the app's model put "if (Amount < 1.f)" into BeginPlay and
+ * into SetHealth, which have no Amount.
+ */
+function stray(lines: string[], at: number, code: string[], members: string): { name: string; in: string } | null {
+  let from = at - 1;
+  while (from >= 0 && !(depthAt(lines, from) === 0 && (functionSpan(lines, from) ?? 0) + from > at)) from -= 1;
+  if (from < 0) return null;
+  const inFunction = lines.slice(from, from + functionSpan(lines, from)!).join("\n");
+  const own = new Set(parameters(lines[from]));
+  const others = new Set(lines.filter((line, index) => opensFunction(line) && depthAt(lines, index) === 0).flatMap(parameters));
+  const used = new Set(code.flatMap((line) => bare(line).match(/(?<![\w.]|->|::)[A-Za-z_]\w*/g) ?? []));
+  const declared = (name: string, where: string): boolean => new RegExp(`(?!return\\b)\\b[\\w>\\]]+[\\s*&]+${name}\\s*(?:[=;:({\\[]|$)`, "m").test(where);
+  const name = [...used].find((one) => others.has(one) && !own.has(one) && !declared(one, inFunction) && !declared(one, code.join("\n")) && !declared(one, members));
+  return name ? { name, in: /(\w+)\s*\(/.exec(lines[from])![1] } : null;
+}
+
+const elsewhere = (found: { name: string; in: string }): { why: string } => ({ why: `${found.name} is not known in ${found.in}, where that line is: name a line in the function that has ${found.name}` });
+
+/** Where a .cpp writes this function: its first line and how many lines it takes. */
+function written(lines: string[], name: string): { at: number; count: number } | null {
+  const named = new RegExp(`::\\s*${name}\\s*\\(`);
+  for (let at = 0; at < lines.length; at += 1) {
+    const count = named.test(lines[at]) && depthAt(lines, at) === 0 ? functionSpan(lines, at) : null;
+    if (count !== null) return { at, count };
+  }
+  return null;
+}
+
+const functionText = (text: string, name: string): string => {
+  const lines = text.split("\n");
+  const found = written(lines, name);
+  return found ? lines.slice(found.at, found.at + found.count).join("\n") : "";
+};
+
+/** The .cpp with this function given the body that was sent for it, its name line left as it is. */
+function withBody(text: string, name: string, code: string): string | null {
+  const lines = text.split("\n");
+  const found = written(lines, name);
+  const body = code.slice(code.indexOf("{") + 1, code.lastIndexOf("}")).replace(/\r/g, "").replace(/^\s*\n|\n\s*$/g, "").split("\n");
+  if (!found || !body.some((line) => line.trim())) return null;
+  let open = found.at;
+  while (!lines[open].includes("{")) open += 1;
+  if (lines[open].trim() !== "{") return null;
+  const indent = Math.min(...body.filter((line) => line.trim()).map((line) => indentOf(line).length));
+  const unit = indentOf(lines.slice(open + 1, found.at + found.count - 1).find((line) => line.trim()) ?? "") || "\t";
+  lines.splice(open + 1, found.at + found.count - open - 2, ...body.map((line) => (line.trim() ? unit + (body.length > 1 ? line.slice(indent) : line.trim()) : "")));
+  return lines.join("\n");
 }
 
 /**
@@ -255,12 +418,37 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   const wrapped = /\.html?$/i.test(edit.path) && inScript(lines, start) ? /^\s*<script\b[^>]*>([\s\S]*?)<\/script>\s*$/i.exec(edit.code) : null;
   let code = (wrapped ? wrapped[1] : edit.code).replace(/\r/g, "").replace(/^\n+|\n+$/g, "").split("\n");
   const cpp = /\.(h|cpp)$/i.exec(edit.path);
-  if (edit.where === "instead of") lines.splice(start, (cpp && oldFunctionLines(lines, start, code.join("\n"))) || wanted.length, ...code);
-  else {
+  const header = cpp?.[1].toLowerCase() === "h";
+  if (cpp) code = withoutNewOverride(header, edit.where === "instead of" ? lines[start] : null, code);
+  if (cpp && edit.where !== "instead of" && loneCondition.test([...code].reverse().find((line) => line.trim()) ?? "")) {
+    return { why: 'a condition on its own would take the line after it: replace the old condition, "instead of" it' };
+  }
+  if (edit.where === "instead of") {
+    const spoilt = header ? spoils(lines, start, code) : null;
+    if (spoilt) return { why: spoilt };
+    const body = cpp ? newBody(lines, start, code) : null;
+    if (body && "why" in body) return body;
+    const whole = cpp && !body ? replaced(lines, start, code) : null;
+    if (whole && "why" in whole) return whole;
+    const from = body ? body.at : whole ? whole.at : start;
+    const astray = cpp && !header && !body && !whole ? stray(lines, from, code, edit.members ?? "") : null;
+    if (astray) return elsewhere(astray);
+    lines.splice(from, body ? body.count : whole ? whole.count : wanted.length, ...(body ? body.code : asIndented(lines[from], code)));
+  } else {
+    const within = cpp && !header && edit.where === "after" ? inside(lines, start, code) : null;
+    if (within) {
+      const astray = stray(lines, within.at, within.code, edit.members ?? "");
+      if (astray) return elsewhere(astray);
+      lines.splice(within.at, 0, ...within.code);
+      return { text: lines.join("\n") };
+    }
     if (cpp) {
-      const placed = cppInsert(lines, start, code, cpp[1].toLowerCase() === "h", edit.open);
+      const placed = cppInsert(lines, start, code, header, edit.open);
       if ("why" in placed) return placed;
       ({ at: start, code } = placed);
+      if (!header && statement.test(firstOf(code)) && depthAt(lines, start) === 0) return { why: "a statement has to be inside a function's body" };
+      const astray = !header && statement.test(firstOf(code)) ? stray(lines, start, code, edit.members ?? "") : null;
+      if (astray) return elsewhere(astray);
     }
     // A page's script written beside its script tag would show on the page as words. It goes inside.
     if (/\.html?$/i.test(edit.path) && scriptCode.test(edit.code) && !inScript(lines, start)) {
@@ -514,16 +702,34 @@ export async function changeWholeFiles(options: {
     if (!reply.ok) break;
     const refused: string[] = [];
     const drafts = new Map<string, string>();
+    const heldBack: Array<{ header: string; name: string; code: string }> = [];
+    const there: string[] = [];
     for (const sent of whole ? [] : editsInReply(reply.text)) {
       answered = true;
       const name = local(sent.path);
       // Only in what was shown: a change to a file it has not seen is a guess.
       const before = drafts.get(name) ?? (files.some((file) => file.path === name) ? known.get(name) : undefined);
       if (before === undefined) continue;
-      const made = applyEdit(before, { ...sent, open: /\bpublic\b/i.test(goal) });
-      if ("why" in made) refused.push(`- ${name}: ${made.why}.`);
+      const stem = path.posix.parse(name).name;
+      const bodied = unreal ? declarationOnly({ ...sent, path: name }, every.filter((file) => path.posix.parse(file.path).name === stem && /\.cpp$/i.test(file.path)).map((file) => known.get(file.path) ?? file.text)) : null;
+      if (bodied) heldBack.push({ header: name, name: bodied.name, code: sent.code });
+      const members = every.find((file) => path.posix.parse(file.path).name === stem && /\.h$/i.test(file.path));
+      const made = applyEdit(before, { ...(bodied?.edit ?? sent), open: /\bpublic\b/i.test(goal), members: members ? known.get(members.path) ?? members.text : "" });
+      if ("why" in made) (made.why === declaredAlready ? there : refused).push(`- ${name}: ${made.why}.`);
       else drafts.set(name, made.text);
     }
+    // A body written only into the header is the one the .cpp was to have: it is put there.
+    for (const held of heldBack) {
+      const stem = path.posix.parse(held.header).name;
+      const home = files.find((file) => /\.cpp$/i.test(file.path) && path.posix.parse(file.path).name === stem && functionText(known.get(file.path) ?? "", held.name));
+      const now = home ? drafts.get(home.path) ?? known.get(home.path)! : "";
+      if (home && functionText(now, held.name) !== functionText(known.get(home.path)!, held.name)) continue;
+      const moved = home ? withBody(now, held.name, held.code) : null;
+      if (home && moved !== null) drafts.set(home.path, moved);
+      else refused.push(`- ${held.header}: ${held.name} has its body in the .cpp file: change it there, and leave its line in the header as it is.`);
+    }
+    // Declaring again what is declared is nothing to ask again about, unless nothing else came of it.
+    if (![...drafts].some(([name, text]) => text !== known.get(name))) refused.push(...there);
     if (unreal) {
       const sources = every.filter((file) => /\.cpp$/i.test(file.path)).map((file) => drafts.get(file.path) ?? known.get(file.path) ?? file.text);
       for (const [name, text] of drafts) {
