@@ -1530,7 +1530,7 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
 - Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private.
 - Time: estimated 45 m.
-- Notes: In the installed app with the placement guards. The public-section fix is not installed yet.
+- Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested.
 
 #### 145. Build and test an Unreal game when memory is tight (Backlog)
 
