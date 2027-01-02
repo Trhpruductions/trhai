@@ -119,7 +119,7 @@ const block = (name: string, text: string) => `=== ${name} ===\n\`\`\`\n${text}\
 async function wholeFiles(project: string, reply: string) {
   const engine = await fakeEngine({ models: ["qwen3:4b"], reply: () => ({ message: { content: reply } }) });
   try {
-    return await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "qwen3:4b", timeoutMs: 20_000 }, project, goal: "implement subtraction" });
+    return await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "qwen3:4b", modelFromEnv: true, timeoutMs: 20_000 }, project, goal: "implement subtraction" });
   } finally {
     await engine.close();
   }

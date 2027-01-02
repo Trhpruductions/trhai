@@ -228,12 +228,22 @@ async function startServer(folder: string, script: string): Promise<{ child: Chi
   return { failed: `${script} does not start: ${why.slice(0, 200)}` };
 }
 
-type Message = { id?: number; method?: string; params?: any; result?: any; error?: { message: string }; sessionId?: string };
+/** The parts of the browser's events and answers that are read here; each event carries only some of them. */
+type Params = {
+  type?: string;
+  requestId?: string;
+  request: { url: string };
+  response: { url: string; status: number };
+  exceptionDetails: { text?: string; url?: string; lineNumber: number; exception?: { description?: string } };
+  args: Array<{ value?: unknown; description?: string }>;
+};
+type Answer = { targetId?: string; sessionId?: string; result?: { value?: unknown } };
+type Message = { id?: number; method?: string; params?: Params; result?: Answer; error?: { message: string }; sessionId?: string };
 
 /** A browser driven over the two pipes it opens for that, so no port is opened for another program to use. */
 class Browser {
   private next = 1;
-  private waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
+  private waiting = new Map<number, { resolve: (value: Answer) => void; reject: (error: Error) => void }>();
   private buffer = "";
   onEvent: (message: Message) => void = () => {};
 
@@ -250,7 +260,7 @@ class Browser {
         if (!asked) { this.onEvent(message); continue; }
         this.waiting.delete(message.id!);
         if (message.error) asked.reject(new Error(message.error.message));
-        else asked.resolve(message.result);
+        else asked.resolve(message.result ?? {});
       }
     });
     const fail = () => {
@@ -274,7 +284,7 @@ class Browser {
     return new Browser(child, profile);
   }
 
-  send(method: string, params: object = {}, sessionId?: string): Promise<any> {
+  send(method: string, params: object = {}, sessionId?: string): Promise<Answer> {
     const id = this.next++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error(`the browser did not answer ${method}`)); }, loadMs);
@@ -369,7 +379,7 @@ async function openTab(browser: Browser, url: string, ownOnly = false) {
   const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
   const send = (method: string, params: object = {}) => browser.send(method, params, sessionId);
   browser.onEvent = ({ method, params, sessionId: from }) => {
-    if (from !== sessionId) return;
+    if (from !== sessionId || !params) return;
     if (method === "Page.loadEventFired") loaded = true;
     else if (method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: false }).catch(() => {});
     else if (method === "Fetch.requestPaused") {
@@ -381,7 +391,7 @@ async function openTab(browser: Browser, url: string, ownOnly = false) {
       const file = String(details.url ?? "").split(origin).join("").replace(/^\//, "");
       note(`${what}${file ? ` (${file}, line ${details.lineNumber + 1})` : ` (line ${details.lineNumber + 1} of the page)`}`);
     } else if (method === "Runtime.consoleAPICalled" && params.type === "error") {
-      note(params.args.map((arg: any) => String(arg.value ?? arg.description ?? "")).join(" "));
+      note(params.args.map((arg) => String(arg.value ?? arg.description ?? "")).join(" "));
     } else if (method === "Network.requestWillBeSent") {
       busy += 1;
       if (/^https?:/i.test(params.request.url) && !/^https?:\/\/(?:localhost|127\.0\.0\.1)[:/]/i.test(params.request.url)) offline = true;
@@ -408,7 +418,7 @@ async function openTab(browser: Browser, url: string, ownOnly = false) {
   return {
     errors,
     offline: () => offline,
-    read: async () => (await send("Runtime.evaluate", { expression: readPage, returnByValue: true })).result.value as Reading,
+    read: async () => (await send("Runtime.evaluate", { expression: readPage, returnByValue: true })).result?.value as Reading,
     /** Runs a script on the page and waits for what it sets off. */
     act: async (expression: string): Promise<unknown> => {
       const answer = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }).catch(() => null);
