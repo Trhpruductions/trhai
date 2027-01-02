@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 113. Updated 2027-01-01.
+114 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 114. Updated 2027-01-01.
 
-Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 6 of 7 | 0 | 1 | 0 |
+| Priority 0: Know the system | 7 of 7 | 0 | 0 | 0 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -34,6 +34,7 @@ Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking befo
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 - Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
+- One privacy test (an account made before agreements were kept) failed once on GitHub with a dropped connection and passed on a rerun. It can happen again until the test is made steadier.
 
 ### Priority 0: Know the system
 
@@ -77,15 +78,15 @@ A changed page whose script asks for boxes that are not there, or changed code t
 - Verification: 2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.
 - Time: estimated 40 m, 19 m counted.
 
-#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (In Progress)
+#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (Completed)
 
 Version, release note, checks, publish; the installed app then updates itself.
 
 - Priority: Critical. Category: App. Depends on: 127, 128.
 - Accepted when: Published on the owner’s go, as a required update..
 - Tested by: Every test suite, the pull request checks, then the published download..
-- Verification: not yet
-- Time: estimated 1 h 00 m, under a minute counted.
+- Verification: 2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in.
+- Time: estimated 1 h 00 m, 11 m counted.
 - Notes: Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.
 
 #### 130. Make sure changes fully work in the installed 0.1.26 (Completed)
