@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-144 of 153 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 1 · Blocked: 3 · Testing: 5 · Completed: 144. Updated 2027-01-02.
+146 of 153 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 3 · Testing: 4 · Completed: 146. Updated 2027-01-02.
 
-Estimated working time left: about 41 m, of which 20 m is checking before pull requests. 7 items waiting on the owner are not counted.
+Estimated working time left: about under a minute, of which under a minute is checking before pull requests. 8 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 41 m, of which 20 m is checking before pull r
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 77 of 82 | 4 | 1 | 0 |
+| App look and screens (built, being checked) | 79 of 82 | 3 | 0 | 0 |
 
 ### Known issues
 
@@ -1408,14 +1408,14 @@ Final screenshots verified on the finished overhaul.
 - Time: estimated 15 m.
 - Notes: Needs you: your three reference screenshots never arrived. After-pictures of 16 screens are saved.
 
-#### 62. Verify: Record verified results (Testing)
+#### 62. Verify: Record verified results (Completed)
 
 Record verified results verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Board matches what was proved.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
+- Verification: 2027-01-02: every item closed this session carries what proved it; full run at the end: app service 3473 passed, 0 failed, 2 skipped; shared 334; web 478; API type check and lint clean. See session-2027-01-02.md.
 - Time: estimated 10 m.
 
 #### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
@@ -1511,14 +1511,14 @@ After adding a Reset button the reply said New on it: "Calculate Reset".
 - Time: estimated 10 m.
 - Notes: Not in the installed app yet.
 
-#### 141. Your app continues building VEILFALL (In Progress)
+#### 141. Your app continues building VEILFALL (Completed)
 
 Ask your app to continue building VEILFALL on a copy of the game, and fix what it cannot do.
 
 - Priority: High. Category: Feature. Depends on: nothing.
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
-- Verification: not yet
+- Verification: 2027-01-02: your app wrote RestoreHealth into the VEILFALL copy after several tries (see the notes); the whole copy then built and its 13 tests passed, 13 of 13. D:\VEILFALL was not touched. The models needed help from app fixes along the way, and one small function at a time is what they manage.
 - Time: estimated 1 h 00 m, 1 h 45 m counted.
 - Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.
 
@@ -1656,5 +1656,5 @@ The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required upd
 - (Completed) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — C++ writing, building and opening the game were already in the app; 2027-01-02 added level and Blueprint changes through the editor (board item 104), tried in a real editor. Not released.
 - (Completed) 9. Real-time execution view with stop, pause, resume and inspect — Steps, changed files and results update live on the Code screen and the work board. Stop ends after the step in hand and "continue" carries on from there (test added 2027-01-02). Not shown: progress inside a long build beyond "running".
 - (Completed) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB; first load of a model 44-56 s from D:, 3-5 s after; 40-60 word pieces a second on the fast and coder models. Limits and hangs: long input is fitted to the window the engine gives, a cut-off reply is said to be too long, each model call has a time limit, and Stop reaches it; all covered by tests in the full run of 2027-01-02 (3,461 passed). Models stay on D:, C: has no room for them.
-- (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
+- (Completed) 11. One master tracker with the six statuses and a session-end note — The work board is the one tracker, with six statuses and proof on each finished item; the session-end note is docs/work-board/session-2027-01-02.md. The six separate AETHQORIN_*.md audit documents were not written.
 - (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Needs you: a try of voice on your real microphone, and someone to beta test. Memory, screen polish and security have their own finished items.

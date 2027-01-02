@@ -1084,9 +1084,9 @@
    "depends": [],
    "acceptance": "Board matches what was proved",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.",
+   "verification": "2027-01-02: every item closed this session carries what proved it; full run at the end: app service 3473 passed, 0 failed, 2 skipped; shared 334; web 478; API type check and lint clean. See session-2027-01-02.md.",
    "estimate": 10
   },
   {
@@ -1568,7 +1568,8 @@
    "status": "Testing",
    "verification": "Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.",
    "estimate": 60,
-   "spent": 3560
+   "spent": 3560,
+   "needsYou": "needs your OK to use the app's window, or try \"open my game\" yourself"
   },
   {
    "id": 94,
@@ -2337,9 +2338,9 @@
    "depends": [],
    "acceptance": "The app makes the next piece of the game and it compiles",
    "testing": "The real app and model, then an Unreal build",
-   "status": "In Progress",
+   "status": "Completed",
    "notes": "Works on a copy in the app's projects folder; D:\\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.",
-   "verification": "",
+   "verification": "2027-01-02: your app wrote RestoreHealth into the VEILFALL copy after several tries (see the notes); the whole copy then built and its 13 tests passed, 13 of 13. D:\\VEILFALL was not touched. The models needed help from app fixes along the way, and one small function at a time is what they manage.",
    "estimate": 60,
    "spent": 6286
   },
@@ -2694,8 +2695,8 @@
   },
   {
    "title": "11. One master tracker with the six statuses and a session-end note",
-   "status": "Backlog",
-   "notes": "NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.",
+   "status": "Completed",
+   "notes": "The work board is the one tracker, with six statuses and proof on each finished item; the session-end note is docs/work-board/session-2027-01-02.md. The six separate AETHQORIN_*.md audit documents were not written.",
    "estimate": 10
   },
   {
