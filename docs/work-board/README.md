@@ -2,7 +2,7 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-114 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 114. Updated 2027-01-01.
+115 of 147 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 115. Updated 2027-01-01.
 
 Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 56 of 77 | 19 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 78 | 19 | 1 | 0 |
 
 ### Known issues
 
@@ -1552,6 +1552,16 @@ Reported by another user on 2027-01-01: every model failed to load. The app gave
 - Verification: 2027-01-01: setup and engine tests 56 of 56.
 - Time: estimated 20 m.
 - Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
+
+#### 147. Steady the privacy test that failed once on GitHub (Completed)
+
+It stalled long enough hashing passwords for its own server to drop the connection it then reused.
+
+- Priority: Medium. Category: Bug fix. Depends on: nothing.
+- Accepted when: The stall no longer drops the connection.
+- Tested by: Reproduced outside the test with and without the change, then the test itself.
+- Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
+- Time: estimated 10 m.
 
 ## Earlier work on this board
 

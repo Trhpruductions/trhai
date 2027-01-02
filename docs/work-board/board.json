@@ -2412,6 +2412,21 @@
    "notes": "Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.",
    "verification": "2027-01-01: setup and engine tests 56 of 56.",
    "estimate": 20
+  },
+  {
+   "id": 147,
+   "phase": 12,
+   "title": "Steady the privacy test that failed once on GitHub",
+   "description": "It stalled long enough hashing passwords for its own server to drop the connection it then reused.",
+   "priority": "Medium",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The stall no longer drops the connection",
+   "testing": "Reproduced outside the test with and without the change, then the test itself",
+   "status": "Completed",
+   "verification": "2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.",
+   "notes": "",
+   "estimate": 10
   }
  ],
  "knownIssues": [
