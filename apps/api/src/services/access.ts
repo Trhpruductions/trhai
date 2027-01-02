@@ -312,7 +312,9 @@ export function requireSignInOnSharedCopy() {
     if (
       req.method === "POST" &&
       (req.path === "/v1/unreal/bridge/poll" ||
-        req.path === "/v1/unreal/bridge/complete") &&
+        req.path === "/v1/unreal/bridge/complete" ||
+        req.path === "/v1/unreal/changes/poll" ||
+        req.path === "/v1/unreal/changes/complete") &&
       res.locals.unrealBridgeAuthenticated === true
     ) {
       next();

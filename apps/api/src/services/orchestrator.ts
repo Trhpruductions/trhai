@@ -1,4 +1,6 @@
 import { asksWhatItChanged, noteTurn, whatItChanged } from "./changeReport.js";
+import { asEditorChange, describeEditorChange, editorChangeAfterwards, editorChangeRefusal, editorChangeRequest, submitEditorChange } from "./unrealEditorChanges.js";
+import { unrealEditorConnected } from "./unrealInspectionQueue.js";
 import { recordActivity } from "./activityRecord.js";
 import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
@@ -392,6 +394,10 @@ async function answerTurn(
     });
     if (about) return deterministicResult(effectiveMessage, about.text, about.strategy);
   }
+
+  // "add a cube to the level": a change in the editor, held for a yes. See unrealEditorChanges.ts.
+  const editing = await resolveEditorChange(input, approving, effectiveMessage);
+  if (editing) return editing;
 
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
   // steps below, which would take "build and open it" apart and lose what "it" was.
@@ -1327,6 +1333,44 @@ function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string)
   noteProjectTouched(sessionId, `${project}/${gameSettingsFile}`);
   const open = isUnrealGameOpen(dir) ? " The game is open now, so close it and open it again." : " It counts from the next time the game starts.";
   return say(`${named} in ${project} is now ${value} (it was ${setting.value}).${open}`);
+}
+
+/**
+ * One change to make in the Unreal Editor. Only with the person's switch on, only after a yes, and
+ * the change made is the one that was held: a yes is never read again for a different one.
+ */
+async function resolveEditorChange(input: OrchestratorInput, approving: PendingConfirmation | null, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const say = (text: string, strategy = "game") => deterministicResult(effectiveMessage, text, strategy);
+  if (approving) {
+    if (approving.tool !== "unreal_change") return null;
+    const change = asEditorChange(approving.arguments.change);
+    if (!change) return say("That change is no longer one I can make. Nothing was changed.", "failed");
+    const outcome = await submitEditorChange(change);
+    return say(outcome.text, outcome.ok ? "game" : "failed");
+  }
+  if (isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "unreal_change") {
+    clearPendingConfirmation(sessionId);
+    return say("Not done. Nothing in the editor was changed.");
+  }
+  const change = editorChangeRequest(effectiveMessage);
+  if (!change) return null;
+  // With no Unreal project and no editor, "add a light to the scene" is about something else.
+  if (change.action !== "blueprint" && unrealFolders().length === 0 && !unrealEditorConnected()) return null;
+  // Nobody is there to say yes.
+  if (input.unattended) return say("A scheduled run cannot change the Unreal Editor, because nobody is watching it. Nothing was changed.", "cannot");
+  const refusal = editorChangeRefusal();
+  if (refusal) return say(refusal, "cannot");
+  const said = describeEditorChange(change);
+  const pending = { tool: "unreal_change", arguments: { change, said }, request: effectiveMessage };
+  recordPendingConfirmation(sessionId, pending);
+  return deterministicResult(
+    effectiveMessage,
+    `This would ${said}. ${editorChangeAfterwards(change)} Say yes to do it, or no to leave it.`,
+    "confirm",
+    { tool: "unreal_change", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
+  );
 }
 
 /**

@@ -1,9 +1,9 @@
 {
   "FileVersion": 3,
-  "Version": 1,
-  "VersionName": "0.1.0",
+  "Version": 2,
+  "VersionName": "0.2.0",
   "FriendlyName": "AETHQORIN Bridge",
-  "Description": "Lets AETHQORIN on this PC read what the Unreal Editor has open. It reads only: it cannot change, save or run anything.",
+  "Description": "Lets AETHQORIN on this PC read what the Unreal Editor has open and, only when you switch it on and say yes to each one, add, move or remove things in the level and make an empty Blueprint. It saves nothing.",
   "Category": "Editor",
   "CreatedBy": "TRH Development",
   "CanContainContent": false,

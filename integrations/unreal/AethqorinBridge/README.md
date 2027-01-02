@@ -1,7 +1,20 @@
 # AETHQORIN Bridge (Unreal Editor plugin)
 
 Lets AETHQORIN answer questions about what your Unreal Editor has open: whether it is running or in play mode, how
-many actors are in the level and of which classes, and what is selected (actors, assets, a Blueprint). It reads only.
+many actors are in the level and of which classes, and what is selected (actors, assets, a Blueprint).
+
+It can also make a few changes, which is off until you turn on "Let it make changes" in the Unreal Editor panel on the
+Code screen, and each one is held for your yes:
+
+- "add a cube to the level at 0 0 100" (cube, sphere, cylinder, cone, plane, point light, spot light, sun, player start, camera)
+- "add a point light called Lamp to the level"
+- "move Lamp in the level to 200 0 300"
+- "remove Lamp from the level" (only what AETHQORIN added; your own things are left alone)
+- "make a character blueprint called Hero" (empty, under Content/AETHQORIN)
+- "undo that in the editor" (only when the last change in the editor was AETHQORIN's)
+
+Changes to the level are inside editor transactions, so Ctrl+Z undoes them. A new Blueprint is not part of that:
+closing the editor without saving it leaves nothing behind. Nothing is saved until you save.
 
 ## Install
 

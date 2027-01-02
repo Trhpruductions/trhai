@@ -193,6 +193,7 @@ import {
   unrealInspectionScopes,
   type UnrealInspectionScope
 } from "./services/unrealInspectionQueue.js";
+import { allowEditorChanges, claimEditorChange, completeEditorChange, editorChangesAllowed, editorTakesChanges } from "./services/unrealEditorChanges.js";
 import { ownsUnrealBridge, provisionUnrealBridgeCredential } from "./services/unrealBridgeCredential.js";
 import { authorityMode, requireOwnerForCopyChangesOnSharedCopy, requirePermission, requireSignInOnSharedCopy } from "./services/access.js";
 import { modelUsageSummaries } from "./services/modelUsage.js";
@@ -608,7 +609,9 @@ export function createApp(options: AppOptions = {}) {
   app.use((req, res, next) => {
     if (req.method !== "POST" ||
       (req.path !== "/v1/unreal/bridge/poll" &&
-        req.path !== "/v1/unreal/bridge/complete")) {
+        req.path !== "/v1/unreal/bridge/complete" &&
+        req.path !== "/v1/unreal/changes/poll" &&
+        req.path !== "/v1/unreal/changes/complete")) {
       next();
       return;
     }
@@ -669,7 +672,36 @@ export function createApp(options: AppOptions = {}) {
     requirePermission("settings.manage")(req, res, next);
   };
   app.get("/v1/unreal/status", ownerOnSharedCopy, (_req, res) => {
-    res.json({ data: { connected: unrealEditorConnected(), servesPlugin: ownsUnrealBridge() }, traceId: "trace-local" });
+    res.json({ data: { connected: unrealEditorConnected(), servesPlugin: ownsUnrealBridge(), changesAllowed: editorChangesAllowed(), takesChanges: editorTakesChanges() }, traceId: "trace-local" });
+  });
+  // The switch for changing the editor, off until the person turns it on (unrealEditorChanges.ts).
+  app.post("/v1/unreal/changes", ownerOnSharedCopy, (req, res) => {
+    if (typeof req.body?.allowed !== "boolean") {
+      res.status(400).json({ code: "INVALID_REQUEST", message: "Say whether changes are allowed.", traceId: "trace-local" });
+      return;
+    }
+    allowEditorChanges(req.body.allowed);
+    res.json({ data: { changesAllowed: editorChangesAllowed() }, traceId: "trace-local" });
+  });
+
+  // The plugin's own side of changes: the same key as reading, a queue of its own.
+  app.post("/v1/unreal/changes/poll", (_req, res) => {
+    if (res.locals.unrealBridgeAuthenticated !== true) {
+      res.status(401).json({ code: "UNAUTHORIZED", message: "Unreal Bridge authentication required.", traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { change: claimEditorChange() }, traceId: "trace-local" });
+  });
+  app.post("/v1/unreal/changes/complete", (req, res) => {
+    if (res.locals.unrealBridgeAuthenticated !== true) {
+      res.status(401).json({ code: "UNAUTHORIZED", message: "Unreal Bridge authentication required.", traceId: "trace-local" });
+      return;
+    }
+    if (!completeEditorChange(req.body?.id, req.body?.claimToken, req.body?.ok, req.body?.text)) {
+      res.status(409).json({ code: "NOT_CLAIMED", message: "Unknown or inactive Unreal change claim.", traceId: "trace-local" });
+      return;
+    }
+    res.json({ data: { taken: true }, traceId: "trace-local" });
   });
   app.post("/v1/unreal/inspect", ownerOnSharedCopy, async (req, res) => {
     const scope = typeof req.body?.scope === "string" ? req.body.scope : "";

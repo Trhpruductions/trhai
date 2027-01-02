@@ -180,6 +180,9 @@ export function describePendingAction(pending: PendingConfirmation): {
     // What will be built and where, so a yes is to that task and nothing else.
     case "dev_task":
       return { verb: "Start this development task", target: `${argument("goal")} in ${argument("project")}` };
+    // The change itself, in words, so a yes is to that one change.
+    case "unreal_change":
+      return { verb: "Change what is open in Unreal Editor", target: argument("said") };
     // The folder and the exact command, so a yes is to that command and nothing else.
     case "run_tests":
       return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}${argument("script") ? `, which runs ${argument("script")}` : ""}` };

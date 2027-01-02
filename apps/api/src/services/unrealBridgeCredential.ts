@@ -22,11 +22,18 @@ export function ownsUnrealBridge(options: BridgeCredentialOptions = {}): boolean
   const env = options.env ?? process.env;
   if ((options.platform ?? process.platform) !== "win32") return false;
   if (env.NODE_TEST_CONTEXT || env.TRHAI_UNREAL_BRIDGE?.trim().toLowerCase() === "off") return false;
+  // A copy told to write a file of its own cannot replace the real one, on any port.
+  if (env.TRHAI_UNREAL_BRIDGE_FILE?.trim()) return true;
   return Number(env.PORT ?? unrealBridgePort) === unrealBridgePort;
 }
 
-/** Where the plugin reads it: %LOCALAPPDATA%\\TRHAI\\unreal-bridge.dpapi. */
+/**
+ * Where the plugin reads it: %LOCALAPPDATA%\\TRHAI\\unreal-bridge.dpapi. A test copy names its own
+ * file in TRHAI_UNREAL_BRIDGE_FILE and starts an editor told to read that one.
+ */
 export function unrealBridgeCredentialFile(env: NodeJS.ProcessEnv = process.env): string | null {
+  const own = env.TRHAI_UNREAL_BRIDGE_FILE?.trim();
+  if (own) return path.resolve(own);
   const localAppData = env.LOCALAPPDATA?.trim();
   return localAppData ? path.join(localAppData, "TRHAI", "unreal-bridge.dpapi") : null;
 }
@@ -47,14 +54,13 @@ export async function provisionUnrealBridgeCredential(options: BridgeCredentialO
     return false;
   }
 
-  const localAppData = (options.env ?? process.env).LOCALAPPDATA?.trim();
-  if (!localAppData) {
+  const destination = unrealBridgeCredentialFile(options.env ?? process.env);
+  if (!destination) {
     throw new Error("LOCALAPPDATA is unavailable; cannot provision the Unreal Bridge credential.");
   }
 
   const secret = unrealBridgeSecret();
-  const directory = path.join(localAppData, "TRHAI");
-  const destination = path.join(directory, "unreal-bridge.dpapi");
+  const directory = path.dirname(destination);
   const temporary = `${destination}.tmp-${process.pid}`;
 
   const script = [
