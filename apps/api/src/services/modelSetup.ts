@@ -30,6 +30,7 @@ import {
 import { once } from "node:events";
 import os from "node:os";
 import path from "node:path";
+import { computeCapability, runsCuda13 } from "./cardSupport.js";
 import { discoverModels, enginePaths, engineState, modelsThatTalk, restartEngine, sameModel } from "./modelEngine.js";
 import { movingStorage, placeNewRuntime, storageStatus, type StorageStatus } from "./storagePlacement.js";
 import { catalogueTool, toolCatalogue, toolStatuses, type ToolDef, type ToolStatus } from "./toolCatalog.js";
@@ -37,7 +38,7 @@ import { DownloadPace } from "./downloadPace.js";
 
 // ------------------------------------------------------------------ this PC
 
-export type Gpu = { vendor: "nvidia"; name: string; memoryMiB: number; driver: string };
+export type Gpu = { vendor: "nvidia"; name: string; memoryMiB: number; driver: string; /** 6.1 for a GTX 1080; left out where nvidia-smi does not say. */ computeCap?: number };
 
 export type Hardware = {
   totalMemoryBytes: number;
@@ -62,7 +63,10 @@ export function readHardware(run: Run = spawnSync): Hardware {
     if (answer.status === 0 && line) {
       const [name, memory, driver] = line.split(",").map((part) => part.trim());
       const memoryMiB = Number(memory);
-      if (name && Number.isFinite(memoryMiB)) gpu = { vendor: "nvidia", name, memoryMiB, driver: driver ?? "" };
+      if (name && Number.isFinite(memoryMiB)) {
+        const computeCap = computeCapability(process.env, run);
+        gpu = { vendor: "nvidia", name, memoryMiB, driver: driver ?? "", ...(computeCap === null ? {} : { computeCap }) };
+      }
     }
   } catch {
     gpu = null;
@@ -134,11 +138,11 @@ export function engineParts(engineExe: string | null, variant: EngineVariant): E
   return cuda ? [llamaCppPart, cudaRuntimePart] : [llamaCppPart];
 }
 
-/** CUDA 13 needs NVIDIA's 580 drivers or later; an older driver gets the CUDA 12 build. */
+/** CUDA 13 needs NVIDIA's 580 drivers or later and a Turing card or newer; the rest get the CUDA 12 build. */
 export function engineVariantFor(hardware: Pick<Hardware, "gpu">): EngineVariant {
   if (!hardware.gpu) return "cpu";
   const major = Number(/^(\d+)/.exec(hardware.gpu.driver)?.[1] ?? 0);
-  return major >= 580 ? "cuda-13.4" : "cuda-12.4";
+  return major >= 580 && runsCuda13(hardware.gpu.computeCap) ? "cuda-13.4" : "cuda-12.4";
 }
 
 // ------------------------------------------------------------------ the models

@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-113 of 145 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 22 · Completed: 113. Updated 2027-01-01.
+113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 23 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 27 h 03 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 03 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 56 of 76 | 18 | 1 | 0 |
+| App look and screens (built, being checked) | 56 of 77 | 19 | 1 | 0 |
 
 ### Known issues
 
@@ -1497,7 +1497,7 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Tested by: The real app and model, then an Unreal build.
 - Verification: not yet
 - Time: estimated 1 h 00 m, 1 h 45 m counted.
-- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.
 
 #### 142. "Continue building" names the next thing on the project's list (Testing)
 
@@ -1528,9 +1528,9 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
-- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private.
+- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private. 2027-01-01: full server tests 3435 passed, 0 failed, 2 skipped. Real model through the installed app: RestoreHealth changed correctly.
 - Time: estimated 45 m, under a minute counted.
-- Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line.
+- Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.
 
 #### 145. Build and test an Unreal game when memory is tight (Backlog)
 
@@ -1541,6 +1541,17 @@ With less than 9 GB to spare the app only compiles the changed files, so a chang
 - Tested by: The app's own check on the VEILFALL copy.
 - Verification: not yet
 - Time: estimated 45 m.
+
+#### 146. Older graphics cards get an engine they can run (Testing)
+
+Reported by another user on 2027-01-01: every model failed to load. The app gave the CUDA 13 engine to any card with a recent driver; CUDA 13 has no code for GTX 900 and 10 series or Volta cards.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: A PC with such a card gets the CUDA 12 engine, including one that already downloaded the wrong build.
+- Tested by: Tests with a named card capability, then the reporting user's PC after a release.
+- Verification: 2027-01-01: setup and engine tests 56 of 56.
+- Time: estimated 20 m.
+- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release.
 
 ## Earlier work on this board
 

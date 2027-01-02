@@ -2396,6 +2396,21 @@
    "notes": "",
    "verification": "",
    "estimate": 45
+  },
+  {
+   "id": 146,
+   "phase": 12,
+   "title": "Older graphics cards get an engine they can run",
+   "description": "Reported by another user on 2027-01-01: every model failed to load. The app gave the CUDA 13 engine to any card with a recent driver; CUDA 13 has no code for GTX 900 and 10 series or Volta cards.",
+   "priority": "Critical",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "A PC with such a card gets the CUDA 12 engine, including one that already downloaded the wrong build",
+   "testing": "Tests with a named card capability, then the reporting user's PC after a release",
+   "status": "Testing",
+   "notes": "Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release.",
+   "verification": "2027-01-01: setup and engine tests 56 of 56.",
+   "estimate": 20
   }
  ],
  "knownIssues": [
