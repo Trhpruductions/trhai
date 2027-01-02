@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-121 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 121. Updated 2027-01-02.
+125 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 20 · Completed: 125. Updated 2027-01-02.
 
-Estimated working time left: about 29 h 14 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 25 h 49 m, of which 2 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 29 h 14 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 59 of 82 | 20 | 2 | 0 |
+| App look and screens (built, being checked) | 63 of 82 | 17 | 1 | 0 |
 
 ### Known issues
 
@@ -1587,47 +1587,46 @@ It stalled long enough hashing passwords for its own server to drop the connecti
 - Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
 - Time: estimated 10 m.
 
-#### 150. A built app that loads but does not work is still reported as built (Testing)
+#### 150. A built app that loads but does not work is still reported as built (Completed)
 
 Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.
 
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: The buttons of a built app are tried before it is reported.
 - Tested by: The real model, then using the app.
-- Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked.
+- Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked. Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 1 h 30 m, 34 m counted.
-- Notes: On this PC only. Still not seen by the check: whether the numbers shown are right, and how a game plays.
+- Notes: Still not seen by the check: whether the numbers shown are right, and how a game plays.
 
-#### 151. A change asked for in chat is tried, and an unchanged reply is asked again (Testing)
+#### 151. A change asked for in chat is tried, and an unchanged reply is asked again (Completed)
 
 The app says "ask me to fix that", so asking has to work. Reset came back unchanged twice, and a change was only opened, never pressed.
 
 - Priority: High. Category: Bug fix. Depends on: 150.
 - Accepted when: A broken button after a change is sent back; a fix the model missed is tried once more.
 - Tested by: Real model changes to built apps, then judged by pressing them.
-- Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).
+- Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice). Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 40 m.
-- Notes: On this PC only.
 
-#### 152. A change asked for through chat failed and changed nothing (Testing)
+#### 152. A change asked for through chat failed and changed nothing (Completed)
 
 "add a score to my snake game" in chat: the model was shown the app's own server, rewrote it to need a package that is not there, and the worse retry was the one judged.
 
 - Priority: High. Category: Bug fix. Depends on: 151.
 - Accepted when: The same words through the app's chat add the score.
 - Tested by: Real model through the app's chat route, then the page used in the browser.
-- Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it.
+- Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it. Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 30 m, under a minute counted.
-- Notes: On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
+- Notes: Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
 
-#### 153. Release 0.1.29: buttons are tried, and chat changes work on built websites (In Progress)
+#### 153. Release 0.1.29: buttons are tried, and chat changes work on built websites (Completed)
 
 The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required update.
 
 - Priority: Critical. Category: Release. Depends on: 150, 151, 152.
 - Accepted when: v0.1.29 is published and the installer, the portable copy and latest.yml download without signing in.
 - Tested by: All tests here and on GitHub, then the published files.
-- Verification: not yet
+- Verification: 2027-01-02: all tests passed here and on GitHub; the merged code matches what was tested; v0.1.29 published 11:27 UTC as required; the installer, portable copy, latest.yml and checksums download without signing in.
 - Time: estimated 1 h 00 m, 1 m counted.
 
 ## Earlier work on this board
