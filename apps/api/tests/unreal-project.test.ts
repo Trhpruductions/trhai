@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import os from "node:os";
 import path from "node:path";
 
 // The workspace is a folder of its own, made before anything reads where it is. Unreal itself is
@@ -200,7 +201,13 @@ test("when memory is tight fewer compilers run, and a build that runs it down sa
   });
   try {
     await testUnreal(game);
-    assert.match(commands[0], /-MaxParallelActions=[12]"/);
+    assert.match(commands[0], /-MaxParallelActions=1"/, "8 GB spare has room for one compiler above where it stops");
+    // 13 GB had five started, at 2.3 GB each, and the build was stopped for it.
+    spare = 13;
+    commands.length = 0;
+    await testUnreal(game);
+    assert.match(commands[0], new RegExp(`-MaxParallelActions=${Math.max(1, Math.min(Math.floor(os.cpus().length / 2), 3))}"`));
+    spare = 8;
     shortOfMemory = 1.4;
     const stopped = await testUnreal(game);
     assert.equal(stopped.ran, false, "it says nothing about the code");
