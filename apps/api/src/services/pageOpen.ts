@@ -8,7 +8,7 @@
 // card, and no way to the internet.
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, createServer as createSocket } from "node:net";
 import os from "node:os";
@@ -663,6 +663,163 @@ export function compare(before: Seen | null, after: Seen): PageCheck {
   return { broken: broken.map((error) => `When the page is opened: ${error}`), doubts, note };
 }
 
+/**
+ * Fills the boxes with samples and presses the buttons. Names the ones that say they do something
+ * (start, convert, add, send) and change nothing. A game drawn on a canvas is only pressed. Each of
+ * `wanted` must be the name of some button, at load or after pressing (Start often turns into Pause).
+ */
+const pressAll = (wanted: string[]): string => `(async () => {
+  let missing = ${JSON.stringify(wanted)};
+  const lookForWanted = () => {
+    const names = [...document.querySelectorAll("button, input[type=button], input[type=submit], [role=button], [onclick]")]
+      .map((one) => [one.innerText, one.value, one.getAttribute("aria-label"), one.title, one.id].join(" ")).join(" \\n ");
+    missing = missing.filter((word) => !new RegExp("(?:^|[^a-z])" + word + "(?![a-z])", "i").test(names));
+  };
+  let said = 0;
+  window.alert = window.confirm = window.prompt = () => { said += 1; return null; };
+  window.addEventListener("submit", (event) => event.preventDefault(), true);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const values = { number: "10", date: "2026-01-01", email: "test@example.com", url: "http://example.com", time: "12:00", tel: "5550100" };
+  const fill = () => {
+    for (const box of document.querySelectorAll("input, textarea")) {
+      if (box.value || /^(button|submit|reset|checkbox|radio|file|hidden)$/.test(box.type)) continue;
+      box.value = values[box.type] ?? "a";
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  };
+  const state = () => said + document.documentElement.outerHTML
+    + [...document.querySelectorAll("input, textarea, select")].map((box) => box.value + box.checked).join("|");
+  const clocks = () => (document.body.innerText.match(/\\b\\d{1,2}:\\d{1,2}(?:[:.]\\d{1,3})*/g) ?? []).join();
+  const label = (button) => (button.innerText || button.value || "").trim().slice(0, 40);
+  const acts = /^\\W*(start|play|go|begin|roll|flip|spin|shuffle|generate|convert|calculate|add|send|submit|subscribe|book|order)\\b/i;
+  const buttons = [...document.querySelectorAll("button, input[type=button], input[type=submit]")]
+    .filter((button) => button.getClientRects().length > 0 && !button.disabled);
+  lookForWanted();
+  const zero = /^0{1,2}:00/;
+  const startsAtZero = zero.test(clocks());
+  const faults = [];
+  const nothingAt = (button) => faults.push('pressing "' + label(button) + '" changes nothing on the page');
+  // A timer is used the way a person uses one: started, lapped, stopped. Its other buttons may be
+  // switched off until it runs, and must be switched on once it does.
+  const shownButton = (name) => [...document.querySelectorAll("button, input[type=button]")]
+    .find((one) => one.getClientRects().length > 0 && name.test(label(one)));
+  const start = shownButton(/^\\W*(start|play|begin)\\b/i);
+  const halt = shownButton(/^\\W*(stop|pause)\\b/i);
+  const lap = shownButton(/^\\W*lap\\b/i);
+  if (start && halt && start !== halt && clocks() && !start.disabled) {
+    fill();
+    const times = () => clocks().split(",").length;
+    const before = clocks();
+    start.click();
+    await wait(1500);
+    lookForWanted();
+    if (clocks() !== before) {
+      if (lap && !lap.disabled) {
+        const had = times();
+        lap.click();
+        await wait(200);
+        if (times() <= had) nothingAt(lap);
+      }
+      const off = [halt, lap].filter((one) => one && one.isConnected && one.disabled);
+      for (const one of off) faults.push('the "' + label(one) + '" button stays switched off while it runs');
+      if (!off.includes(halt) && halt.isConnected) {
+        halt.click();
+        await wait(300);
+        const held = clocks();
+        await wait(1300);
+        lookForWanted();
+        if (clocks() !== held) faults.push('pressing "' + label(halt) + '" does not stop the time');
+      }
+    }
+  }
+  for (const button of buttons.filter((one) => acts.test(label(one))).slice(0, 6)) {
+    let moved = false;
+    for (let go = 0; go < 3 && !moved && button.isConnected; go += 1) {
+      fill();
+      const before = state();
+      const timed = /start|begin|play/i.test(label(button)) ? clocks() : "";
+      button.click();
+      await wait(timed ? 2200 : 500);
+      lookForWanted();
+      moved = timed ? clocks() !== timed : state() !== before;
+    }
+    if (!moved && !document.querySelector("canvas, video")) nothingAt(button);
+  }
+  for (const button of buttons.filter((one) => !acts.test(label(one))).slice(0, 20)) {
+    if (!button.isConnected) continue;
+    fill();
+    button.click();
+    await wait(200);
+    lookForWanted();
+    if (startsAtZero && /^\\W*reset\\b/i.test(label(button)) && clocks() && !zero.test(clocks())) {
+      faults.push('pressing "' + label(button) + '" does not put the time back to zero');
+    }
+  }
+  return [...missing.map((word) => "there is no " + word + " button"), ...faults];
+})()`;
+
+/**
+ * Presses the buttons of the page in a folder. Null when it could not be tried: there is no browser,
+ * or it needs its own server and that has not been allowed.
+ */
+export async function pressFolder(folder: string, mayRun: boolean, wanted: string[] = []): Promise<string[] | null> {
+  const program = pageBrowser();
+  if (!program) return null;
+  let browser: Browser | null = null;
+  let served: ChildProcess | null = null;
+  let own: Server | null = null;
+  try {
+    const files = filesOf(folder);
+    const page = mainPage(files);
+    if (!page) return null;
+    const script = serverScript(folder);
+    // A page that asks its server for nothing can be served as plain files, which runs none of its code.
+    const asks = files.some((file) => /\.(?:html|js)$/i.test(file) && file !== script && /\bfetch\s*\(|XMLHttpRequest|<form[^>]*\saction=/i.test(readText(path.join(folder, file))));
+    let url: string;
+    if (script && mayRun) {
+      const started = await startServer(folder, script);
+      if ("failed" in started) return null;
+      served = started.child;
+      url = `http://localhost:${started.port}/`;
+    } else {
+      if (script && asks) return null;
+      const started = await staticServer(folder);
+      own = started.server;
+      url = `http://127.0.0.1:${started.port}/${page}`;
+    }
+    browser = Browser.start(program);
+    const tab = await openTab(browser, url, true);
+    const found = (await tab.act(pressAll(wanted)) ?? []) as string[];
+    await tab.close();
+    const errors = tab.offline() ? [] : tab.errors.slice(0, 3);
+    return [...errors, ...found];
+  } catch {
+    return null;
+  } finally {
+    await browser?.close().catch(() => {});
+    if (served) await end(served);
+    if (own) { own.closeAllConnections(); own.close(); }
+  }
+}
+
+/** The same for files that are not on disk yet: a page that was just written. */
+export async function tryButtons(files: Array<{ path: string; content: string }>, mayRun: boolean, wanted: string[] = []): Promise<string[] | null> {
+  if (!pageBrowser()) return null;
+  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-press-"));
+  try {
+    for (const file of files) {
+      const at = path.resolve(folder, file.path);
+      if (!at.startsWith(folder + path.sep)) continue;
+      mkdirSync(path.dirname(at), { recursive: true });
+      writeFileSync(at, file.content, "utf8");
+    }
+    return await pressFolder(folder, mayRun, wanted);
+  } finally {
+    try { rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch { /* left in the temp folder */ }
+  }
+}
+
 const lookedAt = new Map<string, string>();
 
 /** Whether a folder's page has been checked since a time, so one turn does not check it twice. */
@@ -688,7 +845,21 @@ export async function checkPage(before: string, folder: string, options: { mayRu
     const was = old && !("failed" in old) ? old : null;
     const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null, page, true);
     if (!now) return nothing;
-    if (!("failed" in now)) return compare(was, now);
+    if (!("failed" in now)) {
+      const seen = compare(was, now);
+      // Pressed as it was and as it is, without running any of its code: what the change broke is sent
+      // back, and what was already wrong is said.
+      const after = await pressFolder(folder, false);
+      if (!after || after.length === 0) return seen;
+      const earlier = existsSync(before) ? await pressFolder(before, false) ?? [] : [];
+      const fresh = after.filter((fault) => !earlier.includes(fault) && !seen.broken.some((line) => line.endsWith(fault)));
+      const still = after.filter((fault) => earlier.includes(fault));
+      return {
+        ...seen,
+        broken: [...seen.broken, ...fresh.map((fault) => `When its buttons are pressed: ${fault}`)],
+        note: still.length > 0 ? `${seen.note} Pressing its buttons, I still find: ${still.join("; ")}.` : seen.note
+      };
+    }
     // A server that stopped starting is the change's doing only if it started before.
     if (now.server && was) return { ...nothing, broken: [`When the page is opened: ${now.failed}`] };
     return { ...nothing, note: `I could not open the page to check it: ${now.failed}.` };
