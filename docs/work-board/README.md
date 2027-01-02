@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-129 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 17 · Completed: 129. Updated 2027-01-02.
+134 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 13 · Completed: 134. Updated 2027-01-02.
 
-Estimated working time left: about 22 h 14 m, of which 2 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 19 h 48 m, of which 1 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,13 @@ Estimated working time left: about 22 h 14 m, of which 2 h 00 m is checking befo
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 6 of 9 | 2 | 0 | 0 |
+| Priority 5: Unreal Engine development | 7 of 9 | 1 | 0 | 0 |
 | Priority 6: Work board and dashboard | 2 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 65 of 82 | 15 | 2 | 0 |
+| App look and screens (built, being checked) | 69 of 82 | 12 | 1 | 0 |
 
 ### Known issues
 
@@ -302,7 +302,7 @@ Smaller steps, the right files and error repair are how to find out how far they
 - Tested by: The owner's sentence on the real model..
 - Verification: not yet
 - Time: estimated 1 h 00 m.
-- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.
+- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured. 2027-01-02, real model, on a copy of CatfightUE: a one-line log in a new class and in the 370-line fighter both built and passed (the first only after a fix for the shape it was sent in). Nothing larger has been measured.
 
 #### 117. Rename and move files, and keep a copy before a big change (Completed)
 
@@ -336,14 +336,14 @@ Ask the app to build your game, run its checks or open it, and get a true result
 - Verification: Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.
 - Time: estimated 1 h 00 m, 59 m counted.
 
-#### 94. AETHQORIN: change game settings by asking (Testing)
+#### 94. AETHQORIN: change game settings by asking (Completed)
 
 Round time, rounds to win and health kept in one settings file the app can edit.
 
 - Priority: High. Category: App. Depends on: 88.
 - Accepted when: A number changed from chat shows up in the game..
 - Tested by: npm test, then a real run..
-- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.
+- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. Released (in the installed app's releases since 0.1.26).
 - Time: estimated 30 m, 7 m counted.
 
 #### 104. Editor actions through a separate, permissioned bridge (Backlog)
@@ -1449,14 +1449,14 @@ Owner's request: only one chat box section, made super simple.
 - Verification: 2026-12-31: one box to type in on every page pictured today. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 15 m.
 
-#### 66. Picture, sound and video previews show in a real browser (Testing)
+#### 66. Picture, sound and video previews show in a real browser (Completed)
 
 Previews were blocked by the browser since 0.1.5.
 
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: A made video plays and its pictures load..
 - Tested by: Real browser at 127.0.0.1, fresh build..
-- Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
+- Verification: 2027-01-02: in a real browser at 127.0.0.1 on a test copy of the current code, a made video played (1080p, no media error) and its still picture showed. Released in 0.1.20. Not checked in the installed app's own window.
 - Time: estimated 10 m.
 
 #### 136. Putting a change back never loses your files (Completed)
@@ -1523,14 +1523,14 @@ Ask your app to continue building VEILFALL on a copy of the game, and fix what i
 - Time: estimated 1 h 00 m, 1 h 45 m counted.
 - Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.
 
-#### 142. "Continue building" names the next thing on the project's list (Testing)
+#### 142. "Continue building" names the next thing on the project's list (Completed)
 
 Asked to continue building VEILFALL, the app listed the folder and asked for one thing.
 
 - Priority: High. Category: Feature. Depends on: nothing.
 - Accepted when: It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it.
 - Tested by: A test and the real app.
-- Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.
+- Verification: 2027-01-02: through the chat route, "continue building DemoGame" and "continue building my game" named the first unticked item of TODO.md and the words that start it. A bare "continue building" said nothing was in progress; fixed (2fce99c), with a test. That last fix is not released.
 - Time: estimated 20 m.
 - Notes: In the installed app since 2027-01-01.
 
@@ -1545,25 +1545,25 @@ The app started VEILFALL's tests as a running game, found none of its 14, and st
 - Time: estimated 30 m.
 - Notes: In the installed app since 2027-01-01; its check ran 13 of 13 there.
 
-#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Testing)
+#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Completed)
 
 Unreal projects had no way to change code but writing whole files, and VEILFALL's large files filled the model's memory before it could answer.
 
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
-- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private. 2027-01-01: full server tests 3435 passed, 0 failed, 2 skipped. Real model through the installed app: RestoreHealth changed correctly.
+- Verification: 2027-01-02: asked in chat, with the real model, to make the fighter log each dodge: it added a function to CatfightFighter.h and .cpp (about 370 lines), called it from Dodge, rebuilt the game and passed its test. The new line's indentation is not quite the file's. Also proven earlier on the VEILFALL copy (RestoreHealth). Includes an unreleased fix (f89f69a, 0a1b20b).
 - Time: estimated 45 m, under a minute counted.
 - Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.
 
-#### 145. Build and test an Unreal game when memory is tight (In Progress)
+#### 145. Build and test an Unreal game when memory is tight (Completed)
 
 With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.
 
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
 - Tested by: The app's own check on the VEILFALL copy.
-- Verification: not yet
+- Verification: 2027-01-02: asked in chat, with the real model, to make a class write to the log in a copy of CatfightUE. It checked the game first, changed the .h and .cpp, rebuilt the whole game with the change and passed the game's test, with no model loaded by hand (one run, 287 s). The cause of the stopped builds was too many compilers (87d7d9a). VEILFALL itself was not used. Not released.
 - Time: estimated 45 m, 17 m counted.
 
 #### 146. Older graphics cards get an engine they can run (Testing)

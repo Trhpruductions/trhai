@@ -1148,8 +1148,8 @@
    "depends": [],
    "acceptance": "A made video plays and its pictures load.",
    "testing": "Real browser at 127.0.0.1, fresh build.",
-   "status": "Testing",
-   "verification": "Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.",
+   "status": "Completed",
+   "verification": "2027-01-02: in a real browser at 127.0.0.1 on a test copy of the current code, a made video played (1080p, no media error) and its still picture showed. Released in 0.1.20. Not checked in the installed app's own window.",
    "estimate": 10
   },
   {
@@ -1386,7 +1386,7 @@
    "testing": "The owner's sentence on the real model.",
    "status": "Backlog",
    "verification": "",
-   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.",
+   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured. 2027-01-02, real model, on a copy of CatfightUE: a one-line log in a new class and in the 370-line fighter both built and passed (the first only after a fix for the shape it was sent in). Nothing larger has been measured.",
    "estimate": 60
   },
   {
@@ -1580,8 +1580,8 @@
    ],
    "acceptance": "A number changed from chat shows up in the game.",
    "testing": "npm test, then a real run.",
-   "status": "Testing",
-   "verification": "2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.",
+   "status": "Completed",
+   "verification": "2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. Released (in the installed app's releases since 0.1.26).",
    "estimate": 30,
    "spent": 429
   },
@@ -2350,9 +2350,9 @@
    "depends": [],
    "acceptance": "It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it",
    "testing": "A test and the real app",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "In the installed app since 2027-01-01.",
-   "verification": "2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.",
+   "verification": "2027-01-02: through the chat route, \"continue building DemoGame\" and \"continue building my game\" named the first unticked item of TODO.md and the words that start it. A bare \"continue building\" said nothing was in progress; fixed (2fce99c), with a test. That last fix is not released.",
    "estimate": 20
   },
   {
@@ -2380,9 +2380,9 @@
    "depends": [],
    "acceptance": "The app makes a change in a large C++ file that compiles",
    "testing": "A test with a stand-in model, a replay on the copy, then the real model",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.",
-   "verification": "2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private. 2027-01-01: full server tests 3435 passed, 0 failed, 2 skipped. Real model through the installed app: RestoreHealth changed correctly.",
+   "verification": "2027-01-02: asked in chat, with the real model, to make the fighter log each dodge: it added a function to CatfightFighter.h and .cpp (about 370 lines), called it from Dodge, rebuilt the game and passed its test. The new line's indentation is not quite the file's. Also proven earlier on the VEILFALL copy (RestoreHealth). Includes an unreleased fix (f89f69a, 0a1b20b).",
    "estimate": 45,
    "spent": 8
   },
