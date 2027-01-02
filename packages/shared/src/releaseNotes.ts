@@ -81,6 +81,20 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.29",
+    date: "2027-01-02",
+    title: "It tries the buttons before it says an app works",
+    required: true,
+    notes: [
+      "An app it writes now has its buttons pressed before you are told it is ready. A stopwatch whose time never moved used to be called built; now you are told what is wrong with it.",
+      "Small tools and games, such as a stopwatch, a converter or a snake game, are written as one page with the app's own server behind it, so there is less to go wrong.",
+      "A change you ask for in chat is tried the same way, and a button the change breaks is sent back to be fixed.",
+      "A change to a website it built could end with nothing changed, because the model rewrote the app's own server. That server is now left alone.",
+      "A second try that comes out worse no longer throws away a better first one, and files sent back unchanged are asked for once more.",
+      "It tries the buttons, but it does not check that the numbers shown are right or how a game plays. Try what it makes."
+    ]
+  },
+  {
     version: "0.1.28",
     date: "2027-01-02",
     title: "Ask for a website, and get a website",

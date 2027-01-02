@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 152 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 26 · Completed: 118. Updated 2027-01-02.
+118 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 26 · Completed: 118. Updated 2027-01-02.
 
-Estimated working time left: about 29 h 00 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 59 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 29 h 00 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 81 | 22 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 82 | 22 | 2 | 0 |
 
 ### Known issues
 
@@ -1618,6 +1618,16 @@ The app says "ask me to fix that", so asking has to work. Reset came back unchan
 - Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it.
 - Time: estimated 30 m, under a minute counted.
 - Notes: On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
+
+#### 153. Release 0.1.29: buttons are tried, and chat changes work on built websites (In Progress)
+
+The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required update.
+
+- Priority: Critical. Category: Release. Depends on: 150, 151, 152.
+- Accepted when: v0.1.29 is published and the installer, the portable copy and latest.yml download without signing in.
+- Tested by: All tests here and on GitHub, then the published files.
+- Verification: not yet
+- Time: estimated 1 h 00 m, 1 m counted.
 
 ## Earlier work on this board
 

@@ -2509,6 +2509,25 @@
    "notes": "On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.",
    "estimate": 30,
    "spent": 11
+  },
+  {
+   "id": 153,
+   "phase": 12,
+   "title": "Release 0.1.29: buttons are tried, and chat changes work on built websites",
+   "description": "The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required update.",
+   "priority": "Critical",
+   "category": "Release",
+   "depends": [
+    150,
+    151,
+    152
+   ],
+   "acceptance": "v0.1.29 is published and the installer, the portable copy and latest.yml download without signing in",
+   "testing": "All tests here and on GitHub, then the published files",
+   "status": "In Progress",
+   "notes": "",
+   "estimate": 60,
+   "spent": 64
   }
  ],
  "knownIssues": [
