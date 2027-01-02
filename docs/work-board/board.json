@@ -1,6 +1,6 @@
 {
  "initiative": "AETHQORIN: a local AI development environment that really builds things",
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "phases": [
   "Priority 0: Know the system",
   "Priority 1: Development tasks from chat",
@@ -2442,6 +2442,37 @@
    "verification": "2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.",
    "notes": "Fixed on this PC only. Reaches the installed app with a release or a local install.",
    "estimate": 45
+  },
+  {
+   "id": 149,
+   "phase": 1,
+   "title": "Release 0.1.28: a website asked for is a website",
+   "description": "Version, release note, checks, publish.",
+   "priority": "Critical",
+   "category": "Release",
+   "depends": [],
+   "acceptance": "Published on the owner's go, as a required update.",
+   "testing": "Every test suite, the pull request checks, then the published download.",
+   "status": "In Progress",
+   "verification": "",
+   "notes": "Owner, 2027-01-01: release 0.1.28 once the tests pass.",
+   "estimate": 60,
+   "since": "2027-01-02T04:58:03.237Z"
+  },
+  {
+   "id": 150,
+   "phase": 12,
+   "title": "A built app that loads but does not work is still reported as built",
+   "description": "Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The buttons of a built app are tried before it is reported",
+   "testing": "The real model, then using the app",
+   "status": "Backlog",
+   "verification": "",
+   "notes": "0.1.28 says the app has not been tried. Trying it in a hidden browser is not built.",
+   "estimate": 90
   }
  ],
  "knownIssues": [
@@ -2455,7 +2486,8 @@
   "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
   "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\".",
   "The installed app (0.1.25) can run a scheduled \"run the tests\" with nobody watching. Fixed on this PC, not released.",
-  "Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked)."
+  "Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).",
+  "An app the small model writes can load and still not work (a stopwatch whose time never moves). The reply says it has not been tried."
  ],
  "earlier": [
   {

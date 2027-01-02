@@ -81,6 +81,19 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.28",
+    date: "2027-01-02",
+    title: "Ask for a website, and get a website",
+    required: true,
+    notes: [
+      "Asking for a website now writes a web page with what you asked for on it. Before, a coffee shop with a menu and opening hours could come out as a data-entry form.",
+      "If something you named is not on the page, it says which, so you can ask for it.",
+      "A name you give is kept: a project called trial-coffee is named Trial Coffee.",
+      "An app it writes is only called ready when its page really loads, and it says that it has not tried what the page does.",
+      "The small models on this PC write simple pages and can get the working parts wrong. Try what they make, and ask for one change at a time."
+    ]
+  },
+  {
     version: "0.1.27",
     date: "2027-01-01",
     title: "Older graphics cards work again, and changes to your projects are safer",

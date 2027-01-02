@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-116 of 148 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 24 · Completed: 116. Updated 2027-01-01.
+116 of 150 tasks completed. Backlog: 6 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 24 · Completed: 116. Updated 2027-01-02.
 
-Estimated working time left: about 27 h 39 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 09 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 7 of 7 | 0 | 0 | 0 |
+| Priority 0: Know the system | 7 of 8 | 0 | 1 | 0 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 39 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 2 of 4 | 1 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 78 | 19 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 79 | 19 | 1 | 0 |
 
 ### Known issues
 
@@ -34,6 +34,7 @@ Estimated working time left: about 27 h 39 m, of which 2 h 40 m is checking befo
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 - Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
+- An app the small model writes can load and still not work (a stopwatch whose time never moves). The reply says it has not been tried.
 
 ### Priority 0: Know the system
 
@@ -107,6 +108,17 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 - Tested by: Automated tests, the real model on a copy, then the installed app..
 - Verification: 2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).
 - Time: estimated 40 m, 1 h 43 m counted.
+
+#### 149. Release 0.1.28: a website asked for is a website (In Progress)
+
+Version, release note, checks, publish.
+
+- Priority: Critical. Category: Release. Depends on: nothing.
+- Accepted when: Published on the owner's go, as a required update..
+- Tested by: Every test suite, the pull request checks, then the published download..
+- Verification: not yet
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Owner, 2027-01-01: release 0.1.28 once the tests pass.
 
 ### Priority 1: Development tasks from chat
 
@@ -1573,6 +1585,17 @@ It stalled long enough hashing passwords for its own server to drop the connecti
 - Tested by: Reproduced outside the test with and without the change, then the test itself.
 - Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
 - Time: estimated 10 m.
+
+#### 150. A built app that loads but does not work is still reported as built (Backlog)
+
+Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: The buttons of a built app are tried before it is reported.
+- Tested by: The real model, then using the app.
+- Verification: not yet
+- Time: estimated 1 h 30 m.
+- Notes: 0.1.28 says the app has not been tried. Trying it in a hidden browser is not built.
 
 ## Earlier work on this board
 
