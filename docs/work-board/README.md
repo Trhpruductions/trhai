@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 151 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 25 · Completed: 118. Updated 2027-01-02.
+118 of 152 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 26 · Completed: 118. Updated 2027-01-02.
 
-Estimated working time left: about 28 h 30 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 00 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 28 h 30 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 80 | 21 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 81 | 22 | 1 | 0 |
 
 ### Known issues
 
@@ -1607,6 +1607,17 @@ The app says "ask me to fix that", so asking has to work. Reset came back unchan
 - Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).
 - Time: estimated 40 m.
 - Notes: On this PC only.
+
+#### 152. A change asked for through chat failed and changed nothing (Testing)
+
+"add a score to my snake game" in chat: the model was shown the app's own server, rewrote it to need a package that is not there, and the worse retry was the one judged.
+
+- Priority: High. Category: Bug fix. Depends on: 151.
+- Accepted when: The same words through the app's chat add the score.
+- Tested by: Real model through the app's chat route, then the page used in the browser.
+- Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it.
+- Time: estimated 30 m, under a minute counted.
+- Notes: On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
 
 ## Earlier work on this board
 

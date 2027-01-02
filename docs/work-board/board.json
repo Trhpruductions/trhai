@@ -2491,6 +2491,24 @@
    "verification": "2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).",
    "notes": "On this PC only.",
    "estimate": 40
+  },
+  {
+   "id": 152,
+   "phase": 12,
+   "title": "A change asked for through chat failed and changed nothing",
+   "description": "\"add a score to my snake game\" in chat: the model was shown the app's own server, rewrote it to need a package that is not there, and the worse retry was the one judged.",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [
+    151
+   ],
+   "acceptance": "The same words through the app's chat add the score",
+   "testing": "Real model through the app's chat route, then the page used in the browser",
+   "status": "Testing",
+   "verification": "2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it.",
+   "notes": "On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.",
+   "estimate": 30,
+   "spent": 11
   }
  ],
  "knownIssues": [

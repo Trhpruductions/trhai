@@ -70,9 +70,23 @@ export function pageFrom(reply: string): string | null {
   return /(?:<!doctype html[^>]*>\s*)?<html\b[\s\S]*<\/html>/i.exec(reply)?.[0] ?? null;
 }
 
+/** How the server written for a page begins, and so how it is known again. */
+const ownServer = "// Serves the page in public/. Written by AETHQORIN.";
+
+/** A change that names the server or what it runs on is about those files too. */
+const aboutTheServer = /\b(?:server|back[ -]?end|port|package|packages|depend\w*|express|npm|node|api|endpoint|route|database)\b/i;
+
+/**
+ * The files of a page app that a change to the page has no business in: the app's own server and the
+ * list that starts it. Shown them, the model rewrote the server to need a package that is not there.
+ */
+export function ownPlumbing(server: string | null, goal: string): string[] {
+  return server?.startsWith(ownServer) && !aboutTheServer.test(goal) ? ["server.js", "package.json"] : [];
+}
+
 /** The page and the app's own server for it. The startup check is added by withOwnCheck. */
 export function siteFiles(title: string, html: string): AuthoredFile[] {
-  const server = `// Serves the page in public/. Written by AETHQORIN.
+  const server = `${ownServer}
 const http = require("http");
 const fs = require("fs");
 const path = require("path");

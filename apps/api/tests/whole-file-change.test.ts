@@ -7,6 +7,7 @@ import { pageProblems } from "../src/services/pageCheck.js";
 import { applyEdit, changeWholeFiles, editShape, editsInReply, filesInReply, linesThereOnce, onlyPartOf, partsAbout, withoutBody } from "../src/services/wholeFileChange.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { workspaceRoot } from "../src/services/workspace.js";
+import { ownPlumbing, siteFiles } from "../src/services/sitePage.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
 
 const root = workspaceRoot();
@@ -86,6 +87,46 @@ test("a change that stays broken is taken back out", async () => {
   assert.equal(asked, 2, "once, then a try to mend it that sent the same back: no point in a third");
   assert.equal(read("broken-page/index.html"), before);
   assert.match(reply, /FAILED[\s\S]*put it back as it was/);
+});
+
+// On 2027-01-02 a first try that added a score was thrown away because the try after it broke the page.
+test("a retry that comes out worse does not cost the try before it", async () => {
+  project("fallback-page");
+  const partly = `=== index.html ===\n\`\`\`\n${whole}\`\`\`\n=== server.js ===\n\`\`\`\n// ... rest of the code\n\`\`\`\n`;
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"],
+    reply: (asked) => (JSON.stringify(asked.messages).includes("An earlier try") ? sent(half) : { message: { content: partly } })
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const reply = await runAssistantOrchestrator({ mode: "general", sessionId: "fallback-page", userMessage: request.replace("sum-page", "fallback-page") });
+    assert.equal(read("fallback-page/index.html"), whole, reply.assistantMessage);
+    assert.match(reply.assistantMessage, /Part of it was not made[\s\S]*The change is still there/);
+  } finally {
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
+  }
+});
+
+test("a change to a page app leaves the app's own server alone", async () => {
+  const [page, server, manifest] = siteFiles("Own page", before);
+  for (const file of [page, server, manifest]) put(`own-page/${file.path}`, file.content);
+  const engine = await fakeEngine({
+    models: ["qwen3:4b"],
+    reply: () => ({ message: { content: `=== server.js ===\n\`\`\`\nconst express = require("express");\n\`\`\`\n=== public/index.html ===\n\`\`\`\n${whole}\`\`\`\n` } })
+  });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const reply = await runAssistantOrchestrator({ mode: "general", sessionId: "own-page", userMessage: "In my own-page project, change it so I type the bill and a percent." });
+    assert.equal(read("own-page/server.js"), server.content, reply.assistantMessage);
+    assert.equal(read("own-page/public/index.html"), whole);
+    assert.doesNotMatch(JSON.stringify(engine.chats[0].messages), /createServer/);
+  } finally {
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
+  }
+  assert.deepEqual(ownPlumbing(server.content, "make the server use another port"), []);
+  assert.deepEqual(ownPlumbing("const a = 1;\n", "add a score"), []);
 });
 
 // Asked of the installed app on 2026-12-31: it ran add_task, and the project was not touched.

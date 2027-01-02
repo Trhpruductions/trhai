@@ -209,6 +209,9 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
     // The parts the latest try could not write count against it as much as what the page shows.
     let unmade = outcome.unmade ?? [];
     let seen = await examine();
+    // A retry can come out worse than what it was to repair, so the last try that broke nothing is kept.
+    const sound = () => ({ contents: [...files].map((file) => [file, contents(file)] as const), seen, unmade });
+    let fallback = seen.wrong.length === 0 ? sound() : null;
     for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length + unmade.length > 0; attempt += 1) {
       // Each try is made on the files as they were: built on the last one, a small model writes its
       // button and script in a second time beside the first.
@@ -233,6 +236,18 @@ function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): D
       if (repeated) break;
       unmade = again.unmade ?? [];
       seen = await examine();
+      if (seen.wrong.length === 0) fallback = sound();
+    }
+    if (seen.wrong.length > 0 && fallback) {
+      restore();
+      files.clear();
+      for (const [file, content] of fallback.contents) {
+        files.add(file);
+        if (content === null) continue;
+        mkdirSync(path.dirname(path.join(folder, inProject(file))), { recursive: true });
+        writeFileSync(path.join(folder, inProject(file)), content);
+      }
+      ({ seen, unmade } = fallback);
     }
     const { wrong } = seen;
     const changed = `Changed: ${[...files].join(", ")}`;

@@ -12,6 +12,7 @@ import { estimateTokens } from "./contextBudget.js";
 import { contextWindow, generate, type LocalModelConfig } from "./localModel.js";
 import { loadEngineModel } from "./modelEngine.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
+import { ownPlumbing } from "./sitePage.js";
 import { unrealProject } from "./unrealProject.js";
 import { workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 
@@ -475,7 +476,10 @@ function projectFiles(project: string, goal: string): ProjectFile[] | null {
   if (/\bread ?me\b|\.md\b/i.test(goal)) return null;
   const testsAsked = /\b(?:tests?|specs?)\b/i.test(goal);
   const unreal = unrealProject(folder) !== null;
+  const server = path.join(folder, "server.js");
+  const leftAlone = ownPlumbing(existsSync(server) && existsSync(path.join(folder, "public/index.html")) ? readFileSync(server, "utf8") : null, goal);
   const files = indexProject(folder)
+    .filter((file) => !leftAlone.includes(file.relative))
     .filter((file) => unreal
       ? cppCode.test(file.relative) && (testsAsked || !/(?:^|\/)Tests\/|Tests?\.cpp$/i.test(file.relative))
       : shown.test(file.relative) && !kept.test(file.relative) && (testsAsked || !checks.test(file.relative)))
