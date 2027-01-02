@@ -2130,7 +2130,7 @@
   {
    "id": 129,
    "phase": 1,
-   "title": "Put the working changes into the installed app (release 0.1.27)",
+   "title": "Release 0.1.27: older graphics cards, and the project-change fixes",
    "priority": "Critical",
    "category": "App",
    "description": "Version, release note, checks, publish; the installed app then updates itself.",
@@ -2138,12 +2138,13 @@
     127,
     128
    ],
-   "acceptance": "The installed app makes the tip calculator change asked in chat.",
-   "testing": "Release checks, then the same request in the installed app.",
-   "status": "Blocked",
+   "acceptance": "Published on the owner’s go, as a required update.",
+   "testing": "Every test suite, the pull request checks, then the published download.",
+   "status": "In Progress",
    "verification": "",
-   "notes": "Owner, 2026-12-31: no new version until the fix is proven to fully work. It was put into the installed 0.1.26 instead (task 130).",
-   "estimate": 60
+   "notes": "Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.",
+   "estimate": 60,
+   "since": "2027-01-02T02:31:42.062Z"
   },
   {
    "id": 130,
@@ -2408,7 +2409,7 @@
    "acceptance": "A PC with such a card gets the CUDA 12 engine, including one that already downloaded the wrong build",
    "testing": "Tests with a named card capability, then the reporting user's PC after a release",
    "status": "Testing",
-   "notes": "Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release.",
+   "notes": "Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.",
    "verification": "2027-01-01: setup and engine tests 56 of 56.",
    "estimate": 20
   }

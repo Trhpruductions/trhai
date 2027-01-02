@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 3 · Testing: 23 · Completed: 113. Updated 2027-01-01.
+113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking before pull requests. 3 items waiting on the owner are not counted.
+Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 6 of 7 | 0 | 0 | 1 |
+| Priority 0: Know the system | 6 of 7 | 0 | 1 | 0 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -77,16 +77,16 @@ A changed page whose script asks for boxes that are not there, or changed code t
 - Verification: 2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.
 - Time: estimated 40 m, 19 m counted.
 
-#### 129. Put the working changes into the installed app (release 0.1.27) (Blocked)
+#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (In Progress)
 
 Version, release note, checks, publish; the installed app then updates itself.
 
 - Priority: Critical. Category: App. Depends on: 127, 128.
-- Accepted when: The installed app makes the tip calculator change asked in chat..
-- Tested by: Release checks, then the same request in the installed app..
+- Accepted when: Published on the owner’s go, as a required update..
+- Tested by: Every test suite, the pull request checks, then the published download..
 - Verification: not yet
-- Time: estimated 1 h 00 m.
-- Notes: Owner, 2026-12-31: no new version until the fix is proven to fully work. It was put into the installed 0.1.26 instead (task 130).
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.
 
 #### 130. Make sure changes fully work in the installed 0.1.26 (Completed)
 
@@ -1551,7 +1551,7 @@ Reported by another user on 2027-01-01: every model failed to load. The app gave
 - Tested by: Tests with a named card capability, then the reporting user's PC after a release.
 - Verification: 2027-01-01: setup and engine tests 56 of 56.
 - Time: estimated 20 m.
-- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release.
+- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
 
 ## Earlier work on this board
 
