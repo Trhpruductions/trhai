@@ -283,6 +283,9 @@ export type UnrealTestResult =
 /** Said whenever only the changed files were compiled: nothing may read such a run as a built game. */
 export const notBuiltWords = "The game itself has not been built or tested.";
 
+/** Past this many, the reply gives a count and not the names. */
+const namedFiles = 8;
+
 /** A whole build does not fit: compile what changed, so an error is still found and nothing is claimed that was not done. */
 async function compileOnly(project: UnrealProject, engine: string, why: string): Promise<UnrealTestResult> {
   const needed = Number(process.env.TRHAI_UNREAL_CHECK_MIN_FREE_GB ?? 4.5);
@@ -291,9 +294,12 @@ async function compileOnly(project: UnrealProject, engine: string, why: string):
   if (check.outcome === "failed") return { ran: true, built: false, problem: "the code did not compile", lines: check.lines };
   if (check.outcome === "stopped") return { ran: false, reason: stoppedShort(check.shortOfMemory) };
   if (check.outcome === "impossible") return { ran: false, reason: `${why}. Its changed files could not be checked either: ${check.reason}` };
-  const compiled = check.files.length > 0
-    ? `Its changed files do compile: ${check.files.join(", ")}.`
-    : "Nothing in its code has changed since it was last built.";
+  // A project never built has every file changed: fifty names would bury what matters.
+  const compiled = check.files.length > namedFiles
+    ? `Its ${check.files.length} changed files do compile.`
+    : check.files.length > 0
+      ? `Its changed files do compile: ${check.files.join(", ")}.`
+      : "Nothing in its code has changed since it was last built.";
   return {
     ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false,
     partial: `The whole game was not rebuilt, because there is not enough spare memory. ${compiled} ${notBuiltWords}`

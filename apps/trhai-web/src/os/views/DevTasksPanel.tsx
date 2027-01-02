@@ -50,6 +50,8 @@ export function DevTasksPanel() {
             return (
               <li key={task.id} className="os-app">
                 <div className="os-app-head">
+                  {/* The head is a three-column grid: dot, names, chip. */}
+                  <span className={`os-dot ${state.tone === "accent" ? "ok live" : state.tone}`} aria-hidden="true" />
                   <div className="os-app-names">
                     <strong>{task.goal}</strong>
                     <span className="os-mono os-faint">{task.project} · {whenUsed(task.updatedAt, now)}</span>

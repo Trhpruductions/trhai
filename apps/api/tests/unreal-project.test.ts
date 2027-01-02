@@ -292,6 +292,29 @@ test("when a whole build does not fit, the changed files are compiled in a copy,
   }
 });
 
+test("with many changed files the reply says how many compile, not every name", async () => {
+  const files = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`Source/Many/Part${i}.cpp`, "// new"]));
+  const dir = project("Many", { "Many.uproject": '{ "EngineAssociation": "5.8" }', "Source/ManyEditor.Target.cs": "// target", ...files });
+  const restore = useUnrealRunner({
+    spare: async () => 6 * 1024 ** 3,
+    async run(_program, args) {
+      const one = args.join(" ").includes("-SingleFile");
+      return { code: 0, output: one ? Array.from({ length: 12 }, (_, i) => `[${i + 1}/12] Compile [x64] Part${i}.cpp`).join("\n") : "", timedOut: false };
+    },
+    open: () => ({ pid: 1, exited: () => true, stop: () => {} })
+  });
+  process.env.TRHAI_UNREAL_MIN_FREE_GB = "9";
+  try {
+    const built = await testUnreal(dir);
+    assert.ok(built.ran && built.built && built.partial, JSON.stringify(built));
+    assert.match(built.partial, /Its 12 changed files do compile\. The game itself has not been built or tested\./);
+    assert.doesNotMatch(built.partial, /Part3\.cpp/);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
 test("with no room to rebuild, the last built game is opened and said to be that", async () => {
   const dir = path.join(workspace, "Tight");
   const opened: string[][] = [];

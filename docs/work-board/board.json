@@ -634,9 +634,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "Needs a real video made to check the page end to end.",
-   "verification": "2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.",
+   "verification": "2027-01-02: on the Music video screen of a test copy, a 40 second song was uploaded, the video was made at 1080p (20 MB) and played; title and artist read from the song; it said honestly that no words could be heard. A second run with pasted lyrics showed them on a 720p video. Nothing in the layout needed changing.",
    "estimate": 15,
    "spent": 25
   },
@@ -1981,8 +1981,8 @@
    "status": "Testing",
    "verification": "2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.",
    "estimate": 45,
-   "spent": 1052,
-   "since": "2027-01-02T11:29:18.930Z"
+   "spent": 2495,
+   "since": "2027-01-02T11:53:22.046Z"
   },
   {
    "id": 120,
