@@ -135,9 +135,9 @@
    ],
    "acceptance": "New screen at all window sizes, both themes, reduced motion respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "Checked 2026-12-31 in the preview at all sizes; it is dark in both themes by design. The small grey words were hard to read and are sharpened (not released). Still to watch: the startup screen in the installed window.",
-   "verification": "Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.",
+   "verification": "2026-12-31: seen live at all window sizes (dark in both themes by design), failed screen and Try again included. Released in 0.1.27 and later. 2027-01-02: 478 web tests pass. Not watched again in the installed window.",
    "estimate": 15
   },
   {
@@ -456,10 +456,11 @@
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
    "status": "Testing",
-   "notes": "Needs you: the real microphone has not been tried.",
+   "notes": "Needs you: try the real microphone on the Voice screen. Everything else on it is there.",
    "verification": "2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.",
    "estimate": 30,
-   "spent": 69
+   "spent": 69,
+   "needsYou": "only your microphone can show it"
   },
   {
    "id": 26,
@@ -1068,9 +1069,10 @@
    "acceptance": "Before and after of each screen",
    "testing": "Run it and keep the result",
    "status": "Testing",
-   "notes": "Needs your three reference screenshots; before pictures exist for the dashboard only.",
+   "notes": "Needs you: your three reference screenshots never arrived. After-pictures of 16 screens are saved.",
    "verification": "2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.",
-   "estimate": 15
+   "estimate": 15,
+   "needsYou": "needs your reference screenshots"
   },
   {
    "id": 62,
@@ -2413,9 +2415,10 @@
    "acceptance": "A PC with such a card gets the CUDA 12 engine, including one that already downloaded the wrong build",
    "testing": "Tests with a named card capability, then the reporting user's PC after a release",
    "status": "Testing",
-   "notes": "Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.",
+   "notes": "Needs you: the other user's graphics card name, or their engine.log. The fix is released since 0.1.27.",
    "verification": "2027-01-01: setup and engine tests 56 of 56.",
-   "estimate": 20
+   "estimate": 20,
+   "needsYou": "needs the other user's card name"
   },
   {
    "id": 147,

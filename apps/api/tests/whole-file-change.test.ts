@@ -292,8 +292,9 @@ test("new C++ lines never part a marker or a name from what belongs to it", () =
     assert.match(made.text, /void UThing::SetNeeds\(float Food\)\n\{\n\tValue = Food;\n\}/, `${where} ${line}`);
     assert.ok(made.text.includes(added));
   }
-  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{\n\tTell();\n}"), { why: "it was a block of code with no function name above it" });
-  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{ Tell(); }"), { why: "it was a block of code with no function name above it" }, "on one line too");
+  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{\n\tTell();\n}"), { why: "that function is already written exactly that way" });
+  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{ Tell(); }"), { why: "that function is already written exactly that way" }, "on one line too");
+  assert.deepEqual(into("T.cpp", source, "after", "void UThing::OnRep_Needs()", "{\n\tShout();\n}"), { why: "it was a block of code with no function name above it" });
 
   const replaced = into("T.cpp", source, "instead of", "void UThing::SetNeeds(float Food)", "void UThing::SetNeeds(float Food)\n{\n\tValue = Food * 2;\n}");
   assert.ok("text" in replaced);
@@ -438,4 +439,21 @@ test("a whole body sent after a function's name becomes its body, unless a line 
   assert.deepEqual(applyEdit(text, edit), { text: '#include "Pickup.h"\n\nvoid APickup::BeginPlay()\n{\n\tSuper::BeginPlay();\n\tUE_LOG(LogTemp, Log, TEXT("ready"));\n}\n' });
   const losing = applyEdit(text, { ...edit, code: '{\n\tUE_LOG(LogTemp, Log, TEXT("ready"));\n}' });
   assert.ok("why" in losing, "the call to the parent would be gone");
+});
+
+// The pause request on 2027-01-02: the game already paused on Escape, and the model sent that code back.
+test("code the project already has is said to be there, not refused in the reader's terms", async () => {
+  put("ThereGame/ThereGame.uproject", '{ "EngineAssociation": "5.8" }');
+  put("ThereGame/Source/Game/Public/Health.h", healthHeader);
+  put("ThereGame/Source/Game/Private/Health.cpp", healthSource);
+  const changes = [{ what: "w", file: "Source/Game/Private/Health.cpp", where: "after", line: "void UHealth::RestoreHealth(float Amount)", code: "{\n\tHeal(Amount);\n}" }];
+  const engine = await fakeEngine({ models: ["m"], window: 13_056, reply: () => ({ message: { content: JSON.stringify({ changes }) } }) });
+  try {
+    const done = await changeWholeFiles({ config: { baseUrl: engine.baseUrl, model: "m", timeoutMs: 20_000 } as never, project: "ThereGame", goal: "change RestoreHealth so that it heals" });
+    assert.equal(done?.ok, false);
+    assert.match(done?.result ?? "", /in the project already, so nothing was changed/);
+    assert.equal(read("ThereGame/Source/Game/Private/Health.cpp"), healthSource);
+  } finally {
+    await engine.close();
+  }
 });
