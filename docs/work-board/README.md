@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 150 tasks completed. Backlog: 6 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 118. Updated 2027-01-02.
+118 of 150 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 24 · Completed: 118. Updated 2027-01-02.
 
-Estimated working time left: about 28 h 24 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 27 h 50 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 28 h 24 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 79 | 19 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 79 | 20 | 1 | 0 |
 
 ### Known issues
 
@@ -34,7 +34,7 @@ Estimated working time left: about 28 h 24 m, of which 2 h 40 m is checking befo
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 - Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
-- An app the small model writes can load and still not work (a stopwatch whose time never moves). The reply says it has not been tried.
+- A small model can still write an app whose answers are wrong or a game that plays badly; the buttons are pressed, the results are not checked.
 
 ### Priority 0: Know the system
 
@@ -1586,16 +1586,16 @@ It stalled long enough hashing passwords for its own server to drop the connecti
 - Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
 - Time: estimated 10 m.
 
-#### 150. A built app that loads but does not work is still reported as built (Backlog)
+#### 150. A built app that loads but does not work is still reported as built (Testing)
 
 Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.
 
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: The buttons of a built app are tried before it is reported.
 - Tested by: The real model, then using the app.
-- Verification: not yet
-- Time: estimated 1 h 30 m.
-- Notes: 0.1.28 says the app has not been tried. Trying it in a hidden browser is not built.
+- Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked.
+- Time: estimated 1 h 30 m, 34 m counted.
+- Notes: On this PC only. Still not seen by the check: whether the numbers shown are right, and how a game plays.
 
 ## Earlier work on this board
 

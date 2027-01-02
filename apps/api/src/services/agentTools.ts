@@ -26,7 +26,8 @@ import { noteMadeFiles } from "./madeFiles.js";
 import { noteStepFile, noteStepItem, type StepItem } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
 import { authorPrompt, codePrompt, findAppFault, withOwnCheck, findCodeFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
-import { missingFromPage, pageFrom, pagePrompt, siteFiles } from "./sitePage.js";
+import { fitsOnOnePage, namedControls, missingFromPage, pageFrom, pagePrompt, siteFiles } from "./sitePage.js";
+import { tryButtons } from "./pageOpen.js";
 import { makeKindOf, wantsAnInstalledApp } from "./makeRequests.js";
 import { verifyBuiltProject } from "./buildVerification.js";
 import { describeConfirmationNeeded, requiresConfirmation } from "./toolPermissions.js";
@@ -4293,6 +4294,12 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       let files: AuthoredFile[];
       let folder: string;
+      // Code the model wrote runs only when that has been allowed.
+      const mayRunWritten = commandsArmed() && !context.unattended;
+      /** What pressing a written page's buttons found: nothing, its faults, or null when not tried. */
+      let tried: string[] | null = null;
+      /** Served and checked by the app's own code, with only the page written by the model. */
+      let isSite = false;
       /** What was asked for and is not on a written page, said with the result. */
       let leftOut = "";
 
@@ -4305,13 +4312,14 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           };
         }
 
-        if (askedFor && asksForASite(askedFor)) {
+        if (askedFor && (asksForASite(askedFor) || fitsOnOnePage(askedFor))) {
           // The model writes the page; what serves and checks it is the app's own (sitePage.ts).
-          let best: { html: string; missing: string[] } | null = null;
+          let best: { html: string; missing: string[]; faults: string[] | null } | null = null;
           let lastFault = "";
-          for (let attempt = 1; attempt <= 3 && (!best || best.missing.length > 0); attempt += 1) {
+          const wrongWith = (page: { missing: string[]; faults: string[] | null }) => page.missing.length + (page.faults?.length ?? 0);
+          for (let attempt = 1; attempt <= 3 && (!best || wrongWith(best) > 0); attempt += 1) {
             const tryEvent = beginEvent(context.sessionId, "create", `Writing the page${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
-            const authored = await context.authorApp(pagePrompt(askedFor, best?.missing), context.cancel);
+            const authored = await context.authorApp(pagePrompt(askedFor, best?.missing, best?.faults ?? []), context.cancel);
             const html = authored.ok ? pageFrom(authored.text) : null;
             if (!html) {
               lastFault = authored.ok ? "the reply held no whole page" : authored.reason;
@@ -4320,12 +4328,17 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
               continue;
             }
             const missing = missingFromPage(askedFor, html);
-            endEvent(context.sessionId, tryEvent, "ok", missing.length > 0 ? `left out ${missing.join(", ")}` : "one page");
-            if (!best || missing.length < best.missing.length) best = { html, missing };
+            const faults = await tryButtons(siteFiles(spec.title, html), mayRunWritten, namedControls(askedFor));
+            const page = { html, missing, faults };
+            endEvent(context.sessionId, tryEvent, "ok",
+              [missing.length > 0 ? `left out ${missing.join(", ")}` : "", ...(faults ?? [])].filter(Boolean).join("; ") || "one page");
+            if (!best || wrongWith(page) < wrongWith(best)) best = page;
           }
           if (!best) {
             return { ok: false, content: `I could not write that page. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
           }
+          tried = best.faults;
+          isSite = true;
           if (best.missing.length > 0) leftOut = `\n\nI could not get these onto the page: ${best.missing.join(", ")}. Ask me to add them.`;
           files = withOwnCheck(siteFiles(spec.title, best.html));
           // A new folder each time: a site asked for again never writes over the first.
@@ -4343,12 +4356,15 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           const attempts = 3;
           let authoredFiles: AuthoredFile[] | null = null;
           let lastFault = "";
+          // The one whose buttons did best, in case none of the three is right.
+          let pressed: { files: AuthoredFile[]; faults: string[] } | null = null;
 
           for (let attempt = 1; attempt <= attempts && !authoredFiles; attempt += 1) {
             const tryEvent = beginEvent(context.sessionId, "create",
               `Writing the app${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
 
-            const authored = await context.authorApp(authorPrompt(description), context.cancel);
+            const authored = await context.authorApp(authorPrompt(description)
+              + (pressed ? `\n\nYour last version did not work: ${pressed.faults.join("; ")}. Fix that.` : ""), context.cancel);
             if (!authored.ok) {
               lastFault = authored.reason;
               endEvent(context.sessionId, tryEvent, "failed", lastFault);
@@ -4378,8 +4394,22 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
               continue;
             }
 
+            const faults = await tryButtons(written, mayRunWritten, namedControls(askedFor || description));
+            if (faults && faults.length > 0) {
+              lastFault = faults.join("; ");
+              endEvent(context.sessionId, tryEvent, "failed", lastFault);
+              if (!pressed || faults.length < pressed.faults.length) pressed = { files: written, faults };
+              continue;
+            }
+
             authoredFiles = written;
+            tried = faults;
             endEvent(context.sessionId, tryEvent, "ok", `${written.length} files`);
+          }
+
+          if (!authoredFiles && pressed) {
+            authoredFiles = pressed.files;
+            tried = pressed.faults;
           }
 
           if (!authoredFiles) {
@@ -4445,7 +4475,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       enterStage(sessionId, "verifying");
       const verifying = beginEvent(sessionId, "verify", "Running its own checks");
       // A template's checks are the app's own code; a model-written app's are the model's.
-      const verification = await verifyBuiltProject(folder, archetype !== "authored" || (commandsArmed() && !context.unattended));
+      const verification = await verifyBuiltProject(folder, archetype !== "authored" || isSite || mayRunWritten);
       // No install step, because there is nothing to install.
       //
       // This said "npm install && npm start" for every build, and the generated
@@ -4487,6 +4517,13 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       // A build you just asked for is the project you are working in.
       noteProjectTouched(context.sessionId, folder);
+      if (tried && tried.length > 0) {
+        return {
+          ok: false,
+          content: `Wrote "${spec.title}" at ${folder}/, but it is not working yet. I tried it:\n`
+            + tried.map((fault) => `- ${fault}`).join("\n") + `\n\nAsk me to fix that.${leftOut}`
+        };
+      }
       // What it was built from, for change_app. The user's own words when
       // they were given; the model's description otherwise.
       if (archetype !== "authored") {
@@ -4495,7 +4532,9 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const built = archetype === "authored"
         ? "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
-          + written.length + " files. The page loads. I have not tried what it does, so use it and tell me what is wrong."
+          + written.length + " files. " + (tried
+            ? "The page loads and its buttons respond. I have not checked that what they show is right, so use it and tell me what is wrong."
+            : "The page loads. I have not tried what it does, so use it and tell me what is wrong.")
         : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
           + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);

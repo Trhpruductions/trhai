@@ -24,7 +24,25 @@ export function missingFromPage(request: string, html: string): string[] {
   return askable.filter((item) => item.asked.test(request) && !item.shown.test(item.inScripts ? all : seen)).map((item) => item.name);
 }
 
-export function pagePrompt(request: string, leftOut: string[] = []): string {
+/**
+ * Something that lives entirely on its page, so there is no server for the model to get wrong. One
+ * that names accounts, a database, other people or another language is left to be written whole.
+ */
+export function fitsOnOnePage(request: string): boolean {
+  return /\b(?:stop ?watch|timer|countdown|clock|converter|quiz|generator|picker|counter|metronome|game)\b/i.test(request)
+    && !/\b(?:server|api|database|back ?end|accounts?|log ?in|users?|multi ?player|online|bot|command[- ]line|terminal|python|node\.?js|express|discord|unreal|unity|godot|roblox|fivem|dayz)\b/i.test(request);
+}
+
+/**
+ * Controls the request lists by name ("start, stop, reset and lap times"), to be found among the
+ * buttons. One such word alone is not a list: "start by making me a converter".
+ */
+export function namedControls(request: string): string[] {
+  const named = ["start", "stop", "pause", "reset", "lap", "undo", "shuffle"].filter((word) => new RegExp(`\\b${word}s?\\b`, "i").test(request));
+  return named.length < 2 ? [] : named;
+}
+
+export function pagePrompt(request: string, leftOut: string[] = [], faults: string[] = []): string {
   return [
     "Write one complete web page: a single HTML file with its CSS and JavaScript inside it.",
     "",
@@ -35,7 +53,13 @@ export function pagePrompt(request: string, leftOut: string[] = []): string {
     "- Make it look finished: a header, clear sections, readable colours, and a layout that works on a phone.",
     "- No outside files, fonts, pictures or libraries: it must work with no internet.",
     "- A form shows its answer on the page itself, not in a pop-up, and sends nothing anywhere.",
+    ...(/\bgame\b/i.test(request) ? [
+      "- The game waits for a Start button, says when it is over, and can be started again without reloading the page.",
+      "- It is played with the keyboard (arrow keys or WASD, listened for on document) and with on-screen buttons."
+    ] : []),
+    ...(namedControls(request).length > 0 ? [`- Give each of these its own button, with that word on it, switched on whenever it can be used: ${namedControls(request).join(", ")}.`] : []),
     ...(leftOut.length > 0 ? [`- Your last page left these out: ${leftOut.join(", ")}. Put them in.`] : []),
+    ...(faults.length > 0 ? [`- Your last page did not work: ${faults.join("; ")}. Fix that.`] : []),
     "",
     "Reply with the HTML only. Start with <!DOCTYPE html> and end with </html>."
   ].join("\n");
