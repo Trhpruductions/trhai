@@ -81,6 +81,23 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.30",
+    date: "2027-01-02",
+    title: "See the work it is doing, and let it make changes in Unreal Editor",
+    required: true,
+    notes: [
+      "The Code screen lists the development tasks you asked for, with each step, the files it changed and the result.",
+      "A long brief typed into chat is kept as a file instead of being refused, and \"summarize\" with the file's name reads it.",
+      "Unreal Editor: it can add, move and remove things in your level, make an empty Blueprint and undo its own last change. This is off until you switch it on in the Unreal Editor panel, and each change waits for your yes.",
+      "Those editor changes need the newer AETHQORIN Bridge plugin copied into your project. The installer does not include it.",
+      "Unreal builds no longer start more compilers than your memory can hold, which could stop a whole build.",
+      "Fewer code changes are thrown away, and it says so when what you asked for is already in the project.",
+      "Saying just \"continue building\" names the next thing on your project's list.",
+      "Refresh and Retry now show they were pressed, and Speak says why the microphone did not work.",
+      "The small models on this PC manage small changes to code better than large ones. Ask for one piece at a time."
+    ]
+  },
+  {
     version: "0.1.29",
     date: "2027-01-02",
     title: "It tries the buttons before it says an app works",
