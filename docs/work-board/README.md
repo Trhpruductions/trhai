@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 113. Updated 2027-01-01.
+116 of 150 tasks completed. Backlog: 6 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 24 · Completed: 116. Updated 2027-01-02.
 
-Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 30 h 09 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 6 of 7 | 0 | 1 | 0 |
+| Priority 0: Know the system | 7 of 8 | 0 | 1 | 0 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -16,10 +16,10 @@ Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking befo
 | Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
 | Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
-| Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
+| Releases and your decisions | 2 of 4 | 1 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 56 of 77 | 19 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 79 | 19 | 1 | 0 |
 
 ### Known issues
 
@@ -34,6 +34,7 @@ Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking befo
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 - Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
+- An app the small model writes can load and still not work (a stopwatch whose time never moves). The reply says it has not been tried.
 
 ### Priority 0: Know the system
 
@@ -77,15 +78,15 @@ A changed page whose script asks for boxes that are not there, or changed code t
 - Verification: 2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.
 - Time: estimated 40 m, 19 m counted.
 
-#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (In Progress)
+#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (Completed)
 
 Version, release note, checks, publish; the installed app then updates itself.
 
 - Priority: Critical. Category: App. Depends on: 127, 128.
 - Accepted when: Published on the owner’s go, as a required update..
 - Tested by: Every test suite, the pull request checks, then the published download..
-- Verification: not yet
-- Time: estimated 1 h 00 m, under a minute counted.
+- Verification: 2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in. The owner's app updated itself to 0.1.27 at 22:14 on 2027-01-01 and answered healthy.
+- Time: estimated 1 h 00 m, 11 m counted.
 - Notes: Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.
 
 #### 130. Make sure changes fully work in the installed 0.1.26 (Completed)
@@ -107,6 +108,17 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 - Tested by: Automated tests, the real model on a copy, then the installed app..
 - Verification: 2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).
 - Time: estimated 40 m, 1 h 43 m counted.
+
+#### 149. Release 0.1.28: a website asked for is a website (In Progress)
+
+Version, release note, checks, publish.
+
+- Priority: Critical. Category: Release. Depends on: nothing.
+- Accepted when: Published on the owner's go, as a required update..
+- Tested by: Every test suite, the pull request checks, then the published download..
+- Verification: not yet
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Owner, 2027-01-01: release 0.1.28 once the tests pass.
 
 ### Priority 1: Development tasks from chat
 
@@ -462,14 +474,14 @@ Owner's request, 2026-12-29.
 - Time: estimated 30 m.
 - Notes: You said not to worry about nfgcord (2026-12-30). Not counted until you ask for it again.
 
-#### 97. Try making a game and a website on the real model (Ready)
+#### 97. Try making a game and a website on the real model (Completed)
 
 The run with OBS open stopped itself at 1.3 GB of spare memory. The second half now runs on the processor, leaving the graphics card to OBS.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: The messages in the second batch give working results on the real model..
 - Tested by: Real-model run of the second batch..
-- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
+- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it. 2027-01-01: a website was asked for in the installed 0.1.27 and failed, which made task 148.
 - Time: estimated 30 m, 2 m counted.
 
 #### 122. Release 0.1.26 with today's fixes (Completed)
@@ -481,6 +493,17 @@ Built and held on this PC.
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app updated to 0.1.26 and answered healthy at 09:32 on 2026-12-31.
 - Time: estimated 20 m, 15 m counted.
+
+#### 148. A website asked for in chat is written as a website, named as asked (Testing)
+
+In 0.1.27 a coffee shop website became a data-entry form with sections called Ones, Shops and Sents, was named In A New Project Called, and reported 25 of 25 checks passed.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: The page has what was asked for, works, and carries the name given.
+- Tested by: The real model, then using the page.
+- Verification: 2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.
+- Time: estimated 45 m.
+- Notes: Fixed on this PC only. Reaches the installed app with a release or a local install.
 
 ### CATFIGHT game built so far
 
@@ -1552,6 +1575,27 @@ Reported by another user on 2027-01-01: every model failed to load. The app gave
 - Verification: 2027-01-01: setup and engine tests 56 of 56.
 - Time: estimated 20 m.
 - Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
+
+#### 147. Steady the privacy test that failed once on GitHub (Completed)
+
+It stalled long enough hashing passwords for its own server to drop the connection it then reused.
+
+- Priority: Medium. Category: Bug fix. Depends on: nothing.
+- Accepted when: The stall no longer drops the connection.
+- Tested by: Reproduced outside the test with and without the change, then the test itself.
+- Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
+- Time: estimated 10 m.
+
+#### 150. A built app that loads but does not work is still reported as built (Backlog)
+
+Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: The buttons of a built app are tried before it is reported.
+- Tested by: The real model, then using the app.
+- Verification: not yet
+- Time: estimated 1 h 30 m.
+- Notes: 0.1.28 says the app has not been tried. Trying it in a hidden browser is not built.
 
 ## Earlier work on this board
 

@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import {
-  authorPrompt, compiles, fileMarker, findAppFault, isSafePath, maxFiles, parseAuthoredFiles,
+  authorPrompt, withOwnCheck, compiles, fileMarker, findAppFault, isSafePath, maxFiles, parseAuthoredFiles,
   pickAuthorModel, findForeignImport, findHangingPromise } from "../src/services/appAuthor.js";
 
 // This parses text produced by a model and turns it into files on disk. Every
@@ -274,14 +278,31 @@ test("the first listed coding preference wins", () => {
   );
 });
 
-test("the prompt tells the model the smoke check must wait for the server", () => {
-  // The failure this prevents, seen live: a generated smoke.js spawned the
-  // server and requested the page in the same tick, got ECONNREFUSED, and
-  // exited 1. The app worked perfectly and was reported as broken.
-  const prompt = authorPrompt("a pomodoro timer");
-  assert.match(prompt, /retry|wait for the server/i);
-  assert.match(prompt, /ECONNREFUSED/);
-  assert.match(prompt, /SMOKE_PORT/);
+test("the startup check is the app's own, and the model is told not to write one", () => {
+  // Seen live: a generated smoke.js requested the page before the server was up and called a working
+  // app broken; another started copies of itself and exited 0 after ECONNREFUSED.
+  assert.match(authorPrompt("a pomodoro timer"), /Do not write a smoke\.js/);
+  const files = withOwnCheck([
+    { path: "server.js", content: "require('http').createServer((q, r) => r.end('ok')).listen(process.env.PORT);\n" },
+    { path: "smoke.js", content: "require('child_process').spawn('node', [__filename]);\n" }
+  ]);
+  assert.equal(files.filter((file) => file.path === "smoke.js").length, 1);
+  assert.doesNotMatch(files.find((file) => file.path === "smoke.js")!.content, /__filename/);
+  assert.equal(findAppFault(files), null);
+});
+
+test("the added check passes only a page that is served", () => {
+  const run = (server: string) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "trhai-own-check-"));
+    for (const file of withOwnCheck([{ path: "server.js", content: server }])) writeFileSync(path.join(dir, file.path), file.content);
+    return spawnSync(process.execPath, ["smoke.js"], { cwd: dir, encoding: "utf8", env: { ...process.env, SMOKE_PORT: String(4900 + Math.floor(Math.random() * 90)) }, timeout: 20_000 });
+  };
+  const serving = (status: number) => `require('http').createServer((q, r) => { r.statusCode = ${status}; r.end('x'); }).listen(process.env.PORT);\n`;
+  assert.equal(run(serving(200)).status, 0);
+  assert.equal(run(serving(500)).status, 1);
+  const stops = run("process.exitCode = 0;\n");
+  assert.equal(stops.status, 1);
+  assert.match(stops.stdout, /stopped before answering/);
 });
 
 // Generated apps run on the standard library alone.

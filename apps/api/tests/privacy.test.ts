@@ -49,6 +49,10 @@ const { createApp } = await import("../src/server.js");
 const { resetRateLimits } = await import("../src/services/rateLimit.js");
 
 const server = createApp().listen(0, "127.0.0.1");
+// Accounts are made here without a request, and each one hashes a password while nothing else can
+// run. On a slow machine that outlasts the server's five idle seconds, and the next request goes out
+// on a connection the server is closing: "fetch failed" on GitHub, 2027-01-02.
+server.keepAliveTimeout = 0;
 await once(server, "listening");
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 

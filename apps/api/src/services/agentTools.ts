@@ -9,7 +9,7 @@ import { evaluateArithmetic, formatNumber } from "./arithmetic.js";
 import { describeDifference, shiftDate } from "./dateMath.js";
 import { shiftClock } from "./clockMath.js";
 import {
-  amendProject, changesFrom, classifyRequest, deriveTitle, findScriptFault, generateProject, originalRequestFrom,
+  amendProject, changesFrom, asksForASite, classifyRequest, deriveTitle, findScriptFault, generateProject, originalRequestFrom,
   parseVideoScript, planProject, slugify, titleFrom, videoScriptPrompt, withChanges, type VideoScript
 } from "@ascend/shared";
 import { renderVideo } from "./videoRender.js";
@@ -25,7 +25,8 @@ import { expandKnownFolder } from "./knownFolders.js";
 import { noteMadeFiles } from "./madeFiles.js";
 import { noteStepFile, noteStepItem, type StepItem } from "./stepWorld.js";
 import type { RunningApp, StartResult } from "./appRunner.js";
-import { authorPrompt, codePrompt, findAppFault, findCodeFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { authorPrompt, codePrompt, findAppFault, withOwnCheck, findCodeFault, parseAuthoredFiles, type AuthoredFile } from "./appAuthor.js";
+import { missingFromPage, pageFrom, pagePrompt, siteFiles } from "./sitePage.js";
 import { makeKindOf, wantsAnInstalledApp } from "./makeRequests.js";
 import { verifyBuiltProject } from "./buildVerification.js";
 import { describeConfirmationNeeded, requiresConfirmation } from "./toolPermissions.js";
@@ -2280,12 +2281,6 @@ function titledFromRequest<T extends { title: string }>(spec: T, request?: strin
  * HTTP 200 and rendered its own UI was described in words that gave no reason
  * to believe any of it.
  */
-/** What the check printed, as the end of a sentence that already says it passed. */
-function checkSaid(output: string): string {
-  const said = verifiedDetail(output);
-  return said === "its own checks passed" ? "." : `: ${said}`;
-}
-
 export function verifiedDetail(output: string): string {
   // The port a check ran on is closed again by now; quoted, it read as where the app is running.
   const said = output.replace(/^.*\b(?:running|listening)\b.*(?:\bport\b|https?:\/\/).*$/gim, "").trim();
@@ -4291,12 +4286,15 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
       // decides something overrules the description.
       const askedFor = context.request?.trim();
       const fromRequest = askedFor ? classifyRequest(askedFor, namedFields) : "authored";
-      const archetype = fromRequest !== "authored"
+      // A site asked for stays one to be written, whatever the description's words suggest.
+      const archetype = fromRequest !== "authored" || (askedFor && asksForASite(askedFor))
         ? fromRequest
         : classifyRequest(description, namedFields);
 
       let files: AuthoredFile[];
       let folder: string;
+      /** What was asked for and is not on a written page, said with the result. */
+      let leftOut = "";
 
       if (archetype === "authored") {
         if (!context.authorApp) {
@@ -4307,64 +4305,94 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           };
         }
 
-        // Tried more than once, because the generation is genuinely random.
-        //
-        // Measured over three runs of the same request: one reply could not be
-        // parsed, one produced files that did not run, and one produced a
-        // working game. One attempt would therefore fail most of the time on a
-        // request the model is perfectly capable of. Each attempt is recorded,
-        // so a build that took three goes says so rather than looking clean.
-        const attempts = 3;
-        let authoredFiles: AuthoredFile[] | null = null;
-        let lastFault = "";
+        if (askedFor && asksForASite(askedFor)) {
+          // The model writes the page; what serves and checks it is the app's own (sitePage.ts).
+          let best: { html: string; missing: string[] } | null = null;
+          let lastFault = "";
+          for (let attempt = 1; attempt <= 3 && (!best || best.missing.length > 0); attempt += 1) {
+            const tryEvent = beginEvent(context.sessionId, "create", `Writing the page${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+            const authored = await context.authorApp(pagePrompt(askedFor, best?.missing), context.cancel);
+            const html = authored.ok ? pageFrom(authored.text) : null;
+            if (!html) {
+              lastFault = authored.ok ? "the reply held no whole page" : authored.reason;
+              endEvent(context.sessionId, tryEvent, "failed", lastFault);
+              if (context.cancel?.aborted) return { ok: false, content: `${stoppedBeforeFinishing} Nothing was written.` };
+              continue;
+            }
+            const missing = missingFromPage(askedFor, html);
+            endEvent(context.sessionId, tryEvent, "ok", missing.length > 0 ? `left out ${missing.join(", ")}` : "one page");
+            if (!best || missing.length < best.missing.length) best = { html, missing };
+          }
+          if (!best) {
+            return { ok: false, content: `I could not write that page. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
+          }
+          if (best.missing.length > 0) leftOut = `\n\nI could not get these onto the page: ${best.missing.join(", ")}. Ask me to add them.`;
+          files = withOwnCheck(siteFiles(spec.title, best.html));
+          // A new folder each time: a site asked for again never writes over the first.
+          const name = slugify(spec.title, "site", 60);
+          folder = name;
+          for (let n = 2; existsSync(resolveInWorkspace(folder) ?? ""); n += 1) folder = `${name}-${n}`;
+        } else {
+          // Tried more than once, because the generation is genuinely random.
+          //
+          // Measured over three runs of the same request: one reply could not be
+          // parsed, one produced files that did not run, and one produced a
+          // working game. One attempt would therefore fail most of the time on a
+          // request the model is perfectly capable of. Each attempt is recorded,
+          // so a build that took three goes says so rather than looking clean.
+          const attempts = 3;
+          let authoredFiles: AuthoredFile[] | null = null;
+          let lastFault = "";
 
-        for (let attempt = 1; attempt <= attempts && !authoredFiles; attempt += 1) {
-          const tryEvent = beginEvent(context.sessionId, "create",
-            `Writing the app${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+          for (let attempt = 1; attempt <= attempts && !authoredFiles; attempt += 1) {
+            const tryEvent = beginEvent(context.sessionId, "create",
+              `Writing the app${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
 
-          const authored = await context.authorApp(authorPrompt(description), context.cancel);
-          if (!authored.ok) {
-            lastFault = authored.reason;
-            endEvent(context.sessionId, tryEvent, "failed", lastFault);
-            // Stopped, not failed: not tried again. The next attempt would be
-            // stopped before it began, and still be logged as one that was made.
-            if (context.cancel?.aborted) return { ok: false, content: `${stoppedBeforeFinishing} Nothing was written.` };
-            continue;
+            const authored = await context.authorApp(authorPrompt(description), context.cancel);
+            if (!authored.ok) {
+              lastFault = authored.reason;
+              endEvent(context.sessionId, tryEvent, "failed", lastFault);
+              // Stopped, not failed: not tried again. The next attempt would be
+              // stopped before it began, and still be logged as one that was made.
+              if (context.cancel?.aborted) return { ok: false, content: `${stoppedBeforeFinishing} Nothing was written.` };
+              continue;
+            }
+
+            const parsed = parseAuthoredFiles(authored.text);
+            if (!parsed.ok) {
+              lastFault = parsed.reason;
+              endEvent(context.sessionId, tryEvent, "failed", lastFault);
+              continue;
+            }
+
+            // Compiled, never run: generated code has not earned the right to
+            // execute, and the machine-access switch that governs running things
+            // is off by default. This catches the breakage that is detectable
+            // without running - a file that does not parse, and the server that
+            // exits the moment it starts.
+            const written = withOwnCheck(parsed.files);
+            const fault = findAppFault(written);
+            if (fault) {
+              lastFault = fault;
+              endEvent(context.sessionId, tryEvent, "failed", lastFault);
+              continue;
+            }
+
+            authoredFiles = written;
+            endEvent(context.sessionId, tryEvent, "ok", `${written.length} files`);
           }
 
-          const parsed = parseAuthoredFiles(authored.text);
-          if (!parsed.ok) {
-            lastFault = parsed.reason;
-            endEvent(context.sessionId, tryEvent, "failed", lastFault);
-            continue;
+          if (!authoredFiles) {
+            return {
+              ok: false,
+              content: `I could not write that app. ${attempts} attempts were made and the last failed because `
+                + `${lastFault}. Nothing was written.`
+            };
           }
 
-          // Compiled, never run: generated code has not earned the right to
-          // execute, and the machine-access switch that governs running things
-          // is off by default. This catches the breakage that is detectable
-          // without running - a file that does not parse, and the server that
-          // exits the moment it starts.
-          const fault = findAppFault(parsed.files);
-          if (fault) {
-            lastFault = fault;
-            endEvent(context.sessionId, tryEvent, "failed", lastFault);
-            continue;
-          }
-
-          authoredFiles = parsed.files;
-          endEvent(context.sessionId, tryEvent, "ok", `${parsed.files.length} files`);
+          files = authoredFiles;
+          folder = slugify(spec.title, "app", 60);
         }
-
-        if (!authoredFiles) {
-          return {
-            ok: false,
-            content: `I could not write that app. ${attempts} attempts were made and the last failed because `
-              + `${lastFault}. Nothing was written.`
-          };
-        }
-
-        files = authoredFiles;
-        folder = slugify(spec.title, "app", 60);
       } else {
         // A calculator has nothing to store by design — spec.entities is
         // empty on purpose, not because nothing was understood. Caught live:
@@ -4467,14 +4495,14 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
 
       const built = archetype === "authored"
         ? "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
-          + written.length + " files. Startup smoke check passed" + checkSaid(verification.output)
+          + written.length + " files. The page loads. I have not tried what it does, so use it and tell me what is wrong."
         : "Built \"" + spec.title + "\" in the workspace at " + folder + "/ with "
           + written.length + " files, and verified it: " + verifiedDetail(verification.output);
       const liveLine = await launchLine(context, folder);
       const where = wantsAnInstalledApp(context.request ?? "")
         ? "\n\nThis is an app that runs in a web browser on this PC, not an installed phone or desktop app."
         : "";
-      return { ok: true, content: `${built}${where}\n\n${liveLine ?? runLine}` };
+      return { ok: true, content: `${built}${where}${leftOut}\n\n${liveLine ?? runLine}` };
     }
 
     case "run_app": {

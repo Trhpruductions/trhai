@@ -83,6 +83,15 @@ const fieldPhrases = [
   "each with", "containing"
 ];
 
+/**
+ * A site that shows something to whoever visits it. What it says "with" is what is on the page, not the
+ * columns of a record: "a website for a coffee shop with a menu, opening hours and a contact form" was
+ * built as a database with sections called "Ones", "Shops" and "Sents", and passed its own checks.
+ */
+export function asksForASite(request: string): boolean {
+  return /\b(?:web ?site|web ?page|landing page|home ?page|one[- ]page|portfolio)\b/i.test(request) && !saysAnyOf(request, recordVerbs);
+}
+
 function saysAnyOf(request: string, phrases: string[]): boolean {
   const text = ` ${request.toLowerCase()} `;
   return phrases.some((phrase) => text.includes(phrase));
@@ -98,6 +107,7 @@ export function classifyRequest(request: string, hasNamedFields: boolean): Arche
   // Either the request says it wants to keep things, or it describes the shape
   // of the thing being kept. Both are direct evidence of a records app.
   if (saysAnyOf(request, recordVerbs)) return "records";
+  if (asksForASite(request)) return "authored";
   if (hasNamedFields && saysAnyOf(request, fieldPhrases)) return "records";
 
   return "authored";

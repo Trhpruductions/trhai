@@ -1,0 +1,78 @@
+// A website asked for in chat: the model writes the page, and everything that serves it is the app's own.
+//
+// A small model asked to write the server as well was seen, on the owner's PC, writing one that answered
+// 500 to every request, writing a startup check that started copies of itself, and spending its
+// attention there while leaving the opening hours off the page.
+
+import type { AuthoredFile } from "./appAuthor.js";
+
+/** What a request can name that a page can be looked over for. */
+const askable: Array<{ name: string; asked: RegExp; shown: RegExp; inScripts?: boolean }> = [
+  { name: "opening hours", asked: /\b(?:opening|business) (?:hours|times)\b/i, shown: /\bhours\b|\b\d{1,2}(?::\d\d)?\s?(?:am|pm)\b|\b\d{1,2}:\d\d\b/i },
+  { name: "a menu", asked: /\bmenu\b/i, shown: /\bmenu\b/i },
+  { name: "prices", asked: /\bprices?\b/i, shown: /[$£€]\s?\d|\d\s?[€£]/ },
+  { name: "a form", asked: /\bform\b/i, shown: /<form\b/i, inScripts: true },
+  { name: "a thank-you message", asked: /\bthank/i, shown: /thank/i, inScripts: true },
+  { name: "an address", asked: /\baddress\b/i, shown: /\baddress\b|\b(?:street|road|avenue|lane)\b/i },
+  { name: "pictures", asked: /\b(?:gallery|photos?|pictures?|images?)\b/i, shown: /<img\b|<svg\b|<canvas\b|gallery/i, inScripts: true },
+  { name: "an about section", asked: /\babout (?:us|me|section)\b/i, shown: /\babout\b/i }
+];
+
+export function missingFromPage(request: string, html: string): string[] {
+  const all = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<style\b[\s\S]*?<\/style>/gi, "");
+  const seen = all.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  return askable.filter((item) => item.asked.test(request) && !item.shown.test(item.inScripts ? all : seen)).map((item) => item.name);
+}
+
+export function pagePrompt(request: string, leftOut: string[] = []): string {
+  return [
+    "Write one complete web page: a single HTML file with its CSS and JavaScript inside it.",
+    "",
+    `The user asked for: ${request}`,
+    "",
+    "Rules:",
+    "- Everything the request names must be on the page where it can be seen, with sensible example content: names, prices, days and times.",
+    "- Make it look finished: a header, clear sections, readable colours, and a layout that works on a phone.",
+    "- No outside files, fonts, pictures or libraries: it must work with no internet.",
+    "- A form shows its answer on the page itself, not in a pop-up, and sends nothing anywhere.",
+    ...(leftOut.length > 0 ? [`- Your last page left these out: ${leftOut.join(", ")}. Put them in.`] : []),
+    "",
+    "Reply with the HTML only. Start with <!DOCTYPE html> and end with </html>."
+  ].join("\n");
+}
+
+/** The page in the model's reply, without whatever was said around it. Null when it is cut off or absent. */
+export function pageFrom(reply: string): string | null {
+  return /(?:<!doctype html[^>]*>\s*)?<html\b[\s\S]*<\/html>/i.exec(reply)?.[0] ?? null;
+}
+
+/** The page and the app's own server for it. The startup check is added by withOwnCheck. */
+export function siteFiles(title: string, html: string): AuthoredFile[] {
+  const server = `// Serves the page in public/. Written by AETHQORIN.
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const port = process.env.PORT || 3000;
+const page = path.join(__dirname, "public", "index.html");
+
+http.createServer((request, response) => {
+  if (request.url === "/favicon.ico") {
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+  fs.readFile(page, (error, data) => {
+    response.writeHead(error ? 500 : 200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(error ? "The page could not be read." : data);
+  });
+}).listen(port, () => console.log("Running on port " + port));
+`;
+  const manifest = { name: "site", version: "1.0.0", private: true, scripts: { start: "node server.js", smoke: "node smoke.js" } };
+  return [
+    { path: "public/index.html", content: `${html.trim()}\n` },
+    { path: "server.js", content: server },
+    { path: "package.json", content: `${JSON.stringify(manifest, null, 2)}\n` },
+    { path: "README.md", content: `# ${title}\n\nStart it with \`npm start\`, then open http://localhost:3000. The page is public/index.html.\n` }
+  ];
+}
