@@ -4318,7 +4318,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
           let lastFault = "";
           const wrongWith = (page: { missing: string[]; faults: string[] | null }) => page.missing.length + (page.faults?.length ?? 0);
           for (let attempt = 1; attempt <= 3 && (!best || wrongWith(best) > 0); attempt += 1) {
-            const tryEvent = beginEvent(context.sessionId, "create", `Writing the page${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+            const tryEvent = beginEvent(context.sessionId, "create", `Writing the ${asksForASite(askedFor) ? "page" : "app"}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
             const authored = await context.authorApp(pagePrompt(askedFor, best?.missing, best?.faults ?? []), context.cancel);
             const html = authored.ok ? pageFrom(authored.text) : null;
             if (!html) {
@@ -4335,7 +4335,7 @@ async function runToolUncounted(call: ToolCall, context: ToolContext): Promise<T
             if (!best || wrongWith(page) < wrongWith(best)) best = page;
           }
           if (!best) {
-            return { ok: false, content: `I could not write that page. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
+            return { ok: false, content: `I could not write that ${asksForASite(askedFor) ? "page" : "app"}. 3 attempts were made and the last failed because ${lastFault}. Nothing was written.` };
           }
           tried = best.faults;
           isSite = true;

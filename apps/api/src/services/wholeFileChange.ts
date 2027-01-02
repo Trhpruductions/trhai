@@ -765,6 +765,11 @@ export async function changeWholeFiles(options: {
       if (failed) return { ok: false, files: written, result: failed };
     }
     unmade = refused;
+    // A small model that cannot see a fault sends the page back as it was. Told so once, it has found it.
+    if (whole && attempt === 0 && refused.length === 0 && written.length === 0 && sentFiles.length > 0) {
+      wrong = [wrong, "You sent the files back unchanged, but what was asked for is not done. Follow the code it concerns line by line and change the lines that are responsible."].filter(Boolean).join("\n");
+      continue;
+    }
     if (refused.length === 0) break;
     console.log(`[change] not made: ${refused.join(" ")}`);
     files.splice(0, files.length, ...files.map((file) => ({ path: file.path, text: known.get(file.path) ?? file.text })));

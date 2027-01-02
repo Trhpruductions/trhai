@@ -760,28 +760,22 @@ const pressAll = (wanted: string[]): string => `(async () => {
 })()`;
 
 /**
- * Opens a page that was just written and presses its buttons. Null when it could not be tried: there
- * is no browser, or it needs its own server and that has not been allowed.
+ * Presses the buttons of the page in a folder. Null when it could not be tried: there is no browser,
+ * or it needs its own server and that has not been allowed.
  */
-export async function tryButtons(files: Array<{ path: string; content: string }>, mayRun: boolean, wanted: string[] = []): Promise<string[] | null> {
+export async function pressFolder(folder: string, mayRun: boolean, wanted: string[] = []): Promise<string[] | null> {
   const program = pageBrowser();
   if (!program) return null;
-  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-press-"));
   let browser: Browser | null = null;
   let served: ChildProcess | null = null;
   let own: Server | null = null;
   try {
-    for (const file of files) {
-      const at = path.resolve(folder, file.path);
-      if (!at.startsWith(folder + path.sep)) continue;
-      mkdirSync(path.dirname(at), { recursive: true });
-      writeFileSync(at, file.content, "utf8");
-    }
-    const page = mainPage(filesOf(folder));
+    const files = filesOf(folder);
+    const page = mainPage(files);
     if (!page) return null;
     const script = serverScript(folder);
     // A page that asks its server for nothing can be served as plain files, which runs none of its code.
-    const asks = files.some((file) => /\.(?:html|js)$/i.test(file.path) && file.path !== script && /\bfetch\s*\(|XMLHttpRequest|<form[^>]*\saction=/i.test(file.content));
+    const asks = files.some((file) => /\.(?:html|js)$/i.test(file) && file !== script && /\bfetch\s*\(|XMLHttpRequest|<form[^>]*\saction=/i.test(readText(path.join(folder, file))));
     let url: string;
     if (script && mayRun) {
       const started = await startServer(folder, script);
@@ -806,6 +800,22 @@ export async function tryButtons(files: Array<{ path: string; content: string }>
     await browser?.close().catch(() => {});
     if (served) await end(served);
     if (own) { own.closeAllConnections(); own.close(); }
+  }
+}
+
+/** The same for files that are not on disk yet: a page that was just written. */
+export async function tryButtons(files: Array<{ path: string; content: string }>, mayRun: boolean, wanted: string[] = []): Promise<string[] | null> {
+  if (!pageBrowser()) return null;
+  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-press-"));
+  try {
+    for (const file of files) {
+      const at = path.resolve(folder, file.path);
+      if (!at.startsWith(folder + path.sep)) continue;
+      mkdirSync(path.dirname(at), { recursive: true });
+      writeFileSync(at, file.content, "utf8");
+    }
+    return await pressFolder(folder, mayRun, wanted);
+  } finally {
     try { rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch { /* left in the temp folder */ }
   }
 }
@@ -835,7 +845,21 @@ export async function checkPage(before: string, folder: string, options: { mayRu
     const was = old && !("failed" in old) ? old : null;
     const now = await openOne(browser, folder, packages, mayRun, was?.controls ?? null, page, true);
     if (!now) return nothing;
-    if (!("failed" in now)) return compare(was, now);
+    if (!("failed" in now)) {
+      const seen = compare(was, now);
+      // Pressed as it was and as it is, without running any of its code: what the change broke is sent
+      // back, and what was already wrong is said.
+      const after = await pressFolder(folder, false);
+      if (!after || after.length === 0) return seen;
+      const earlier = existsSync(before) ? await pressFolder(before, false) ?? [] : [];
+      const fresh = after.filter((fault) => !earlier.includes(fault) && !seen.broken.some((line) => line.endsWith(fault)));
+      const still = after.filter((fault) => earlier.includes(fault));
+      return {
+        ...seen,
+        broken: [...seen.broken, ...fresh.map((fault) => `When its buttons are pressed: ${fault}`)],
+        note: still.length > 0 ? `${seen.note} Pressing its buttons, I still find: ${still.join("; ")}.` : seen.note
+      };
+    }
     // A server that stopped starting is the change's doing only if it started before.
     if (now.server && was) return { ...nothing, broken: [`When the page is opened: ${now.failed}`] };
     return { ...nothing, note: `I could not open the page to check it: ${now.failed}.` };

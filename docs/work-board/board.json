@@ -2474,6 +2474,23 @@
    "notes": "On this PC only. Still not seen by the check: whether the numbers shown are right, and how a game plays.",
    "estimate": 90,
    "spent": 2044
+  },
+  {
+   "id": 151,
+   "phase": 12,
+   "title": "A change asked for in chat is tried, and an unchanged reply is asked again",
+   "description": "The app says \"ask me to fix that\", so asking has to work. Reset came back unchanged twice, and a change was only opened, never pressed.",
+   "priority": "High",
+   "category": "Bug fix",
+   "depends": [
+    150
+   ],
+   "acceptance": "A broken button after a change is sent back; a fix the model missed is tried once more",
+   "testing": "Real model changes to built apps, then judged by pressing them",
+   "status": "Testing",
+   "verification": "2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).",
+   "notes": "On this PC only.",
+   "estimate": 40
   }
  ],
  "knownIssues": [

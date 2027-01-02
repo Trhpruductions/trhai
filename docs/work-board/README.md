@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 150 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 24 · Completed: 118. Updated 2027-01-02.
+118 of 151 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 25 · Completed: 118. Updated 2027-01-02.
 
-Estimated working time left: about 27 h 50 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 28 h 30 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 27 h 50 m, of which 2 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 79 | 20 | 1 | 0 |
+| App look and screens (built, being checked) | 57 of 80 | 21 | 1 | 0 |
 
 ### Known issues
 
@@ -1596,6 +1596,17 @@ Asked for a stopwatch, the model wrote one whose time never moves. The check onl
 - Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked.
 - Time: estimated 1 h 30 m, 34 m counted.
 - Notes: On this PC only. Still not seen by the check: whether the numbers shown are right, and how a game plays.
+
+#### 151. A change asked for in chat is tried, and an unchanged reply is asked again (Testing)
+
+The app says "ask me to fix that", so asking has to work. Reset came back unchanged twice, and a change was only opened, never pressed.
+
+- Priority: High. Category: Bug fix. Depends on: 150.
+- Accepted when: A broken button after a change is sent back; a fix the model missed is tried once more.
+- Tested by: Real model changes to built apps, then judged by pressing them.
+- Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).
+- Time: estimated 40 m.
+- Notes: On this PC only.
 
 ## Earlier work on this board
 

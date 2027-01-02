@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 delete process.env.TRHAI_PAGE_BROWSER;
-const { pageBrowser, tryButtons } = await import("../src/services/pageOpen.js");
+const { checkPage, pageBrowser, tryButtons } = await import("../src/services/pageOpen.js");
 const skip = pageBrowser() ? false : "no browser on this PC";
 
 const page = (body: string) => [{ path: "index.html", content: `<!DOCTYPE html><html><body>${body}</body></html>` }];
@@ -49,4 +52,17 @@ test("a timer is started, lapped and stopped", { skip }, async () => {
   assert.deepEqual(await tryButtons(timer("", "clearInterval(tick)", "disabled"), false),
     ['the "Stop" button stays switched off while it runs', 'the "Lap" button stays switched off while it runs']);
   assert.deepEqual(await tryButtons(timer("", ""), false), ['pressing "Stop" does not stop the time']);
+});
+
+test("after a change, a button it broke is sent back and an old fault is only said", { skip }, async () => {
+  const folder = (body: string) => {
+    const at = mkdtempSync(path.join(os.tmpdir(), "press-change-"));
+    writeFileSync(path.join(at, "index.html"), page(body)[0].content);
+    return at;
+  };
+  const works = '<p id="o"></p><button onclick="o.textContent+=1">Add</button><button>Send</button>';
+  const broke = '<p id="o"></p><button>Add</button><button>Send</button>';
+  const seen = await checkPage(folder(works), folder(broke), { mayRun: false });
+  assert.deepEqual(seen.broken, ['When its buttons are pressed: pressing "Add" changes nothing on the page']);
+  assert.match(seen.note, /I still find: pressing "Send" changes nothing/);
 });
