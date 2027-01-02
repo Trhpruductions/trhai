@@ -12,6 +12,7 @@ import "./views.css";
 import "./dashboards.css";
 import "./projects.css";
 import { Waiting, useWhenBack } from "../ui/Waiting";
+import { RefreshButton } from "../ui/RefreshButton";
 
 // Each project's own record and the games in progress, read from the files in their folders. It reads; the changes
 // are made by saying them to AETHQORIN in chat (the prompts along the top), so the screen and the files can never
@@ -124,7 +125,7 @@ export function ProjectsView() {
   const issueCount = overview?.projects.reduce((sum, project) => sum + project.issues.length, 0) ?? 0;
 
   return (
-    <ViewFrame id="projects" actions={<button type="button" className="os-btn os-btn-sm" onClick={() => void load()}><Icon name="refresh" size={14} />Refresh</button>}>
+    <ViewFrame id="projects" actions={<RefreshButton load={load} />}>
       <AskChips onAsk={ask} prompts={[
         { label: "Start a game", text: "Help me make a game. Ask me what it is and which engine I want to use." },
         { label: "Keep notes on a project", text: "Start the project notes for one of my projects. Ask me which one, what it is and what it is made with." },

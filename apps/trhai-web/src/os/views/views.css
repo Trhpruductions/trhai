@@ -227,6 +227,8 @@ select.os-input { color-scheme: dark; }
 .os-code-search { flex: 1 1 180px; height: 30px; }
 .os-app-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--os-2); }
 .os-app { display: grid; gap: 6px; padding: var(--os-3); border-radius: var(--os-r-md); border: 1px solid var(--os-line); background: rgba(8, 13, 25, 0.55); min-width: 0; }
+.os-dev-steps { margin: 0; padding-left: 20px; display: grid; gap: var(--os-2); }
+.os-dev-steps p { margin: 2px 0; overflow-wrap: anywhere; }
 .os-app.running { border-color: rgba(61, 220, 151, 0.3); }
 .os-app.on { border-color: var(--os-accent-line); }
 .os-app-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--os-2); align-items: center; }

@@ -14,6 +14,7 @@ import { AskChips, EmptyNote, Tile } from "./dashboardParts";
 import "./views.css";
 import "./dashboards.css";
 import { Waiting, useWhenBack } from "../ui/Waiting";
+import { RefreshButton } from "../ui/RefreshButton";
 
 // The small business's books, drawn from what AETHQORIN keeps for the person: the month so far, what is owed, the
 // last six months, every invoice and quote, the best clients and the people they deal with. It reads; the changes
@@ -108,7 +109,7 @@ export function BusinessView() {
   const empty = dashboard !== null && dashboard.counts.invoices + dashboard.counts.ledger + dashboard.counts.contacts + dashboard.counts.time === 0;
 
   return (
-    <ViewFrame id="business" actions={<button type="button" className="os-btn os-btn-sm" onClick={() => void load()}><Icon name="refresh" size={14} />Refresh</button>}>
+    <ViewFrame id="business" actions={<RefreshButton load={load} />}>
       <AskChips onAsk={ask} prompts={[
         { label: "Make an invoice", text: "Make an invoice. Ask me who it is for and what for." },
         { label: "Log an expense", text: "Log an expense in my books. Ask me what it was and how much." },

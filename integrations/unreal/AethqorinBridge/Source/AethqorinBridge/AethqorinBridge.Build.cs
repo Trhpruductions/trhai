@@ -12,6 +12,8 @@ public class AethqorinBridge : ModuleRules
             "CoreUObject",
             "Engine",
             "UnrealEd",
+            "EditorSubsystem",
+            "AssetRegistry",
             "HTTP",
             "Json"
         });

@@ -1,13 +1,14 @@
 "use client";
 
-// Unreal Editor, read only: whether the AETHQORIN Bridge plugin is asking for work, and one look at
-// a time at what the editor has open. Nothing here can change the project.
+// Unreal Editor: whether the AETHQORIN Bridge plugin is asking for work, and one look at a time at
+// what the editor has open. The looks change nothing. The switch lets the app make changes when
+// asked in chat, each one after a yes; it is off until it is turned on here.
 
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiPost } from "../../lib/api";
 import { Waiting } from "../ui/Waiting";
 
-type Status = { connected: boolean; servesPlugin: boolean };
+type Status = { connected: boolean; servesPlugin: boolean; changesAllowed?: boolean; takesChanges?: boolean };
 type Outcome = { ok: true; text: string } | { ok: false; reason: string };
 
 const looks = [
@@ -32,6 +33,14 @@ export function UnrealPanel() {
     return () => window.clearInterval(timer);
   }, [read]);
 
+  const [switching, setSwitching] = useState<string | null>(null);
+  const allow = async (allowed: boolean) => {
+    setSwitching("Saving…");
+    const result = await apiPost<{ changesAllowed: boolean }>("/v1/unreal/changes", { allowed });
+    setSwitching(result.ok ? null : result.reason);
+    void read();
+  };
+
   const look = async (scope: string, label: string) => {
     setAsking(scope);
     const result = await apiPost<Outcome>("/v1/unreal/inspect", { scope });
@@ -44,7 +53,7 @@ export function UnrealPanel() {
     <section className="os-panel" aria-label="Unreal Editor">
       <header className="os-panel-head">
         <h3 className="os-panel-title">Unreal Editor</h3>
-        <span className="os-chip">Read only</span>
+        <span className="os-chip">{status?.changesAllowed ? "Changes on" : "Read only"}</span>
         {status ? <span className={`os-chip ${status.connected ? "ok" : ""}`}>{status.connected ? "Connected" : "Not connected"}</span> : null}
       </header>
       <div className="os-panel-body os-stack">
@@ -55,6 +64,24 @@ export function UnrealPanel() {
               : "The plugin talks to AETHQORIN on port 4000, and this copy is not the one there."}
           </p>
         )}
+        {status ? (
+          <div className="os-keys-switch">
+            <span>
+              <strong>Let it make changes</strong>
+              <span className="os-small os-dim" id="unreal-changes-note">
+                Ask in chat, like &quot;add a cube to the level&quot;. Each change waits for your yes, and nothing is saved until you save.
+              </span>
+            </span>
+            <button type="button" role="switch" className="os-switch" aria-checked={status.changesAllowed === true} aria-label="Let it make changes"
+              aria-describedby="unreal-changes-note" disabled={switching === "Saving…"} onClick={() => void allow(status.changesAllowed !== true)}>
+              <span className="os-switch-knob" />
+            </button>
+          </div>
+        ) : null}
+        {switching && switching !== "Saving…" ? <p className="os-small os-warn-text" role="alert">{switching}</p> : null}
+        {status?.changesAllowed && status.connected && status.takesChanges === false
+          ? <p className="os-small os-warn-text">The plugin in your project can only read. Copy the newer one into the project and open it again.</p>
+          : null}
         <div className="os-unreal-looks">
           {looks.map(([scope, label]) => (
             <button key={scope} type="button" className="os-btn os-btn-sm" disabled={asking !== null || !status} onClick={() => void look(scope, label)}>

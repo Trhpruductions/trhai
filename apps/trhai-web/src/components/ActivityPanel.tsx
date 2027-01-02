@@ -10,6 +10,7 @@ import {
   type ActivityEntry, type ActivityFilter
 } from "../lib/activity";
 import { Waiting } from "../os/ui/Waiting";
+import { RefreshButton } from "../os/ui/RefreshButton";
 
 // Settings > Activity: what AETHQORIN did for you, and when (TASKS P6-3).
 //
@@ -69,9 +70,7 @@ export function ActivityPanel() {
     <section className="os-panel">
       <header className="os-panel-head">
         <h3 className="os-panel-title">What AETHQORIN did</h3>
-        <button type="button" className="os-btn os-btn-ghost os-btn-sm" onClick={() => void load()}>
-          <Icon name="refresh" size={13} />Refresh
-        </button>
+        <RefreshButton load={load} className="os-btn os-btn-ghost os-btn-sm" size={13} />
       </header>
       <div className="os-panel-body os-stack">
         <p className="os-small os-dim">

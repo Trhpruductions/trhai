@@ -116,7 +116,7 @@ export function HealthWidget({ expanded }: { expanded: boolean }) {
             <span>{row.label}</span>
             <span className="os-faint os-mono">
               {row.state}
-              {row.ok === false ? <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={row.retry} aria-label={`Check ${row.label} again`}>Retry</button> : null}
+              {row.ok === false ? <button type="button" className="os-btn os-btn-sm os-btn-ghost" onClick={checkAgain} disabled={checking} aria-label={`Check ${row.label} again`}>{checking ? "Checking…" : "Retry"}</button> : null}
             </span>
           </li>
         ))}
@@ -385,6 +385,7 @@ export function VoiceWidget() {
           <Icon name="wave" size={14} />Hands-free {handsFree ? "on" : "off"}
         </button>
       </div>
+      {mic.error ? <p className="os-small os-warn-text" role="status">{mic.error}</p> : null}
     </div>
   );
 }

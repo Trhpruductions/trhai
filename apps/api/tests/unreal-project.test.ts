@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import os from "node:os";
 import path from "node:path";
 
 // The workspace is a folder of its own, made before anything reads where it is. Unreal itself is
@@ -200,7 +201,13 @@ test("when memory is tight fewer compilers run, and a build that runs it down sa
   });
   try {
     await testUnreal(game);
-    assert.match(commands[0], /-MaxParallelActions=[12]"/);
+    assert.match(commands[0], /-MaxParallelActions=1"/, "8 GB spare has room for one compiler above where it stops");
+    // 13 GB had five started, at 2.3 GB each, and the build was stopped for it.
+    spare = 13;
+    commands.length = 0;
+    await testUnreal(game);
+    assert.match(commands[0], new RegExp(`-MaxParallelActions=${Math.max(1, Math.min(Math.floor(os.cpus().length / 2), 3))}"`));
+    spare = 8;
     shortOfMemory = 1.4;
     const stopped = await testUnreal(game);
     assert.equal(stopped.ran, false, "it says nothing about the code");
@@ -286,6 +293,29 @@ test("when a whole build does not fit, the changed files are compiled in a copy,
     const line = failed.ran && !failed.built ? failed.lines[0] : "";
     assert.match(line, /Hud\.cpp\(3,1\): error C2143/);
     assert.ok(line.startsWith(dir), `the path is the game's, not the copy's: ${line}`);
+  } finally {
+    process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
+    restore();
+  }
+});
+
+test("with many changed files the reply says how many compile, not every name", async () => {
+  const files = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`Source/Many/Part${i}.cpp`, "// new"]));
+  const dir = project("Many", { "Many.uproject": '{ "EngineAssociation": "5.8" }', "Source/ManyEditor.Target.cs": "// target", ...files });
+  const restore = useUnrealRunner({
+    spare: async () => 6 * 1024 ** 3,
+    async run(_program, args) {
+      const one = args.join(" ").includes("-SingleFile");
+      return { code: 0, output: one ? Array.from({ length: 12 }, (_, i) => `[${i + 1}/12] Compile [x64] Part${i}.cpp`).join("\n") : "", timedOut: false };
+    },
+    open: () => ({ pid: 1, exited: () => true, stop: () => {} })
+  });
+  process.env.TRHAI_UNREAL_MIN_FREE_GB = "9";
+  try {
+    const built = await testUnreal(dir);
+    assert.ok(built.ran && built.built && built.partial, JSON.stringify(built));
+    assert.match(built.partial, /Its 12 changed files do compile\. The game itself has not been built or tested\./);
+    assert.doesNotMatch(built.partial, /Part3\.cpp/);
   } finally {
     process.env.TRHAI_UNREAL_MIN_FREE_GB = "0";
     restore();

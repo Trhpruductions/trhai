@@ -319,6 +319,25 @@ function newBody(lines: string[], at: number, code: string[]): { at: number; cou
 }
 
 /**
+ * A whole body sent "after" a function's name line, which the app's model did both times it was asked
+ * on 2027-01-02 to add a log line. What it means is the new body, and it is taken as that only when
+ * every line the old body had is still in it, so nothing can be lost.
+ */
+function bodyKeeping(lines: string[], at: number, code: string[]): { at: number; count: number; code: string[] } | null {
+  if (!firstOf(code).startsWith("{") || firstOf([...code].reverse()) !== "}" || depthAt(code, code.length) !== 0) return null;
+  const span = functionSpan(lines, at);
+  if (span === null || lines[at].includes("{")) return null;
+  let open = at;
+  while (!lines[open].includes("{")) open += 1;
+  const sent = new Set(code.map((line) => line.trim()));
+  const old = lines.slice(open + 1, at + span - 1).map((line) => line.trim()).filter(Boolean);
+  // A body with nothing in it gives no sign the block was meant for it, and one that adds nothing
+  // is no change, so both are still refused.
+  const adds = [...sent].some((line) => line && line !== "{" && line !== "}" && !old.includes(line));
+  return old.length > 0 && adds && old.every((line) => sent.has(line)) ? { at: open, count: at + span - open, code: asIndented(lines[open], code) } : null;
+}
+
+/**
  * Where statements added "after" a line that opens a block belong: first inside it. Put above the
  * function, as new functions are, they would be outside any function.
  */
@@ -333,6 +352,17 @@ function inside(lines: string[], after: number, code: string[]): { at: number; c
 }
 
 const declaredAlready = "the header already declares it";
+const alreadyWritten = "that function is already written exactly that way";
+
+/** Whether the block sent to go after a function's name is the body it has, spacing aside. */
+function sameBody(lines: string[], at: number, code: string[]): boolean {
+  if (!firstOf(code).startsWith("{") || lines[at].includes("{")) return false;
+  const span = functionSpan(lines, at);
+  if (span === null) return false;
+  let open = at;
+  while (!lines[open].includes("{")) open += 1;
+  return lines.slice(open, at + span).join("").replace(/\s+/g, "") === code.join("").replace(/\s+/g, "");
+}
 
 /** A condition with nothing under it of its own: added, it takes whatever line comes next. */
 const loneCondition = /^\s*(?:else\s+)?(?:if|for|while)\s*\(.*\)\s*$/;
@@ -423,6 +453,12 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   if (cpp) code = withoutNewOverride(header, edit.where === "instead of" ? lines[start] : null, code);
   if (cpp && edit.where !== "instead of" && loneCondition.test([...code].reverse().find((line) => line.trim()) ?? "")) {
     return { why: 'a condition on its own would take the line after it: replace the old condition, "instead of" it' };
+  }
+  if (cpp && !header && edit.where === "after" && wanted.length === 1 && sameBody(lines, at[0], code)) return { why: alreadyWritten };
+  const kept = cpp && !header && edit.where === "after" && wanted.length === 1 ? bodyKeeping(lines, at[0], code) : null;
+  if (kept) {
+    lines.splice(kept.at, kept.count, ...kept.code);
+    return { text: lines.join("\n") };
   }
   if (edit.where === "instead of") {
     const spoilt = header ? spoils(lines, start, code) : null;
@@ -696,6 +732,8 @@ export async function changeWholeFiles(options: {
   let wrong = problem;
   let answered = false;
   let unmade: string[] = [];
+  /** Everything the model sent was in the project already. */
+  let nothingNew = false;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const others = every.map((file) => file.path).filter((name) => !files.some((file) => file.path === name));
     const rawPrompt = whole ? ask(project, goal, files, wrong) : askForEdits(project, goal, files, others, wrong);
@@ -719,7 +757,7 @@ export async function changeWholeFiles(options: {
       if (bodied) heldBack.push({ header: name, name: bodied.name, code: sent.code });
       const members = every.find((file) => path.posix.parse(file.path).name === stem && /\.h$/i.test(file.path));
       const made = applyEdit(before, { ...(bodied?.edit ?? sent), open: /\bpublic\b/i.test(goal), members: members ? known.get(members.path) ?? members.text : "" });
-      if ("why" in made) (made.why === declaredAlready ? there : refused).push(`- ${name}: ${made.why}.`);
+      if ("why" in made) (made.why === declaredAlready || made.why === alreadyWritten ? there : refused).push(`- ${name}: ${made.why}.`);
       else drafts.set(name, made.text);
     }
     // A body written only into the header is the one the .cpp was to have: it is put there.
@@ -733,7 +771,9 @@ export async function changeWholeFiles(options: {
       else refused.push(`- ${held.header}: ${held.name} has its body in the .cpp file: change it there, and leave its line in the header as it is.`);
     }
     // Declaring again what is declared is nothing to ask again about, unless nothing else came of it.
-    if (![...drafts].some(([name, text]) => text !== known.get(name))) refused.push(...there);
+    const drafted = [...drafts].some(([name, text]) => text !== known.get(name));
+    nothingNew = !drafted && refused.length === 0 && there.length > 0;
+    if (!drafted) refused.push(...there);
     if (unreal) {
       const sources = every.filter((file) => /\.cpp$/i.test(file.path)).map((file) => drafts.get(file.path) ?? known.get(file.path) ?? file.text);
       for (const [name, text] of drafts) {
@@ -786,6 +826,10 @@ export async function changeWholeFiles(options: {
   // A game's code does not fit the other way of changing it: the model's memory fills before it can answer.
   if (unreal) {
     const why = unmade.length > 0 ? `\n${unmade.join("\n")}` : "";
+    if (nothingNew) {
+      return { ok: false, files: written, result: "What the AI wrote is in the project already, so nothing was changed. The project may "
+        + `already do this: open it and try it. If it does not, say what happens now and what should happen.${why}` };
+    }
     return { ok: false, files: written, result: `It did not name a change that could be made, so the code is as it was. A smaller piece of the request may work.${why}` };
   }
   // Asked to mend something and sending it back as it was: asking another way would get the same.

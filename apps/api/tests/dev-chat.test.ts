@@ -167,3 +167,23 @@ test("with machine access on, which already lets a project's commands run, the t
     await engine.close();
   }
 });
+
+test("the saved tasks are read over the service, newest first, for the one who asked", async () => {
+  const { createApp } = await import("../src/server.js");
+  const { createDevTask } = await import("../src/services/devTaskStore.js");
+  createDevTask("panel-session-1", { goal: "first", project: "a", steps: [{ kind: "look", title: "Look" }] });
+  createDevTask("panel-session-1", { goal: "second", project: "b", steps: [{ kind: "look", title: "Look" }] });
+  const server = createApp().listen(0, "127.0.0.1");
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/v1/dev-tasks`;
+    const got = await (await fetch(`${url}?sessionId=panel-session-1`)).json() as { data: { tasks: Array<{ goal: string }> } };
+    assert.deepEqual(got.data.tasks.map((task) => task.goal), ["second", "first"]);
+    const other = await (await fetch(`${url}?sessionId=panel-session-2`)).json() as { data: { tasks: unknown[] } };
+    assert.deepEqual(other.data.tasks, []);
+    assert.equal((await fetch(url)).status, 400);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+});

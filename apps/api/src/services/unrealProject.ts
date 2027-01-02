@@ -58,6 +58,11 @@ const asWritten = (program: string) => ({ windowsVerbatimArguments: true, argv0:
 
 const gigabyte = 1024 ** 3;
 
+/** The spare, in GB, below which a run of Unreal's is stopped. */
+const stopBelow = (): number => Number(process.env.TRHAI_UNREAL_STOP_BELOW_GB ?? 3);
+/** Measured on a copy of CATFIGHT, 2027-01-02: each compiler takes 2.3 GB as soon as it starts. */
+const perCompiler = 2.5;
+
 export const realUnrealRunner: UnrealRunner = {
   spare: spareMemory,
   watch: watchMemory,
@@ -85,7 +90,7 @@ export const realUnrealRunner: UnrealRunner = {
       const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
       // Only what this run started is stopped; the person's programs are never touched.
       let shortOfMemory: number | undefined;
-      const floor = Number(process.env.TRHAI_UNREAL_STOP_BELOW_GB ?? 3) * gigabyte;
+      const floor = stopBelow() * gigabyte;
       const unwatch = watchMemory(floor, (spare) => { shortOfMemory = spare / gigabyte; killTree(child); }, timeoutMs);
       const done = (code: number | null, extra = "") => {
         clearTimeout(timer);
@@ -260,8 +265,10 @@ export async function buildUnreal(project: UnrealProject, engine: string): Promi
   if ([script, project.file].some((value) => /[%"]/.test(value))) {
     return { ok: false, problem: "the project or engine folder has a % in its name, which the build script cannot take", lines: [] };
   }
-  // Each compiler takes about 2 GB, and Unreal's own limit counts only free RAM.
-  const room = Math.floor(((await spareNow()) / gigabyte - 3) / 2);
+  // Unreal's own limit counts only free RAM. What the compilers may take is what is left above the
+  // point where this is stopped, less about 1 GB for the build tool itself: five of them on 13 GB
+  // spare took it to nothing in two seconds, and the build was stopped every time.
+  const room = Math.floor(((await spareNow()) / gigabyte - stopBelow() - 1) / perCompiler);
   const jobs = Math.max(1, Math.min(Math.floor(os.cpus().length / 2), room));
   const command = `""${script}" ${project.editorTarget} Win64 Development -Project="${project.file}" -WaitMutex -MaxParallelActions=${jobs}"`;
   const result = await runner.run("cmd.exe", ["/d", "/s", "/c", command], { cwd: project.dir, timeoutMs: buildTimeoutMs });
@@ -283,6 +290,9 @@ export type UnrealTestResult =
 /** Said whenever only the changed files were compiled: nothing may read such a run as a built game. */
 export const notBuiltWords = "The game itself has not been built or tested.";
 
+/** Past this many, the reply gives a count and not the names. */
+const namedFiles = 8;
+
 /** A whole build does not fit: compile what changed, so an error is still found and nothing is claimed that was not done. */
 async function compileOnly(project: UnrealProject, engine: string, why: string): Promise<UnrealTestResult> {
   const needed = Number(process.env.TRHAI_UNREAL_CHECK_MIN_FREE_GB ?? 4.5);
@@ -291,9 +301,12 @@ async function compileOnly(project: UnrealProject, engine: string, why: string):
   if (check.outcome === "failed") return { ran: true, built: false, problem: "the code did not compile", lines: check.lines };
   if (check.outcome === "stopped") return { ran: false, reason: stoppedShort(check.shortOfMemory) };
   if (check.outcome === "impossible") return { ran: false, reason: `${why}. Its changed files could not be checked either: ${check.reason}` };
-  const compiled = check.files.length > 0
-    ? `Its changed files do compile: ${check.files.join(", ")}.`
-    : "Nothing in its code has changed since it was last built.";
+  // A project never built has every file changed: fifty names would bury what matters.
+  const compiled = check.files.length > namedFiles
+    ? `Its ${check.files.length} changed files do compile.`
+    : check.files.length > 0
+      ? `Its changed files do compile: ${check.files.join(", ")}.`
+      : "Nothing in its code has changed since it was last built.";
   return {
     ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false,
     partial: `The whole game was not rebuilt, because there is not enough spare memory. ${compiled} ${notBuiltWords}`

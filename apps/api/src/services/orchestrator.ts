@@ -1,4 +1,6 @@
 import { asksWhatItChanged, noteTurn, whatItChanged } from "./changeReport.js";
+import { asEditorChange, describeEditorChange, editorChangeAfterwards, editorChangeRefusal, editorChangeRequest, submitEditorChange } from "./unrealEditorChanges.js";
+import { unrealEditorConnected } from "./unrealInspectionQueue.js";
 import { recordActivity } from "./activityRecord.js";
 import { parseChangeScheduleRequest, type RequestedScheduleChange, type ScheduleChangeOutcome } from "./scheduleChange.js";
 import { ModelRouter, type ComposerKnowledge, type MemoryWriteOutcome } from "./modelRouter.js";
@@ -15,7 +17,7 @@ import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
-import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { readWorkspaceFile, resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { commandsArmed } from "./commandRunner.js";
 import { checkTurnPages } from "./turnPageCheck.js";
 import { readdirSync } from "node:fs";
@@ -392,6 +394,10 @@ async function answerTurn(
     });
     if (about) return deterministicResult(effectiveMessage, about.text, about.strategy);
   }
+
+  // "add a cube to the level": a change in the editor, held for a yes. See unrealEditorChanges.ts.
+  const editing = await resolveEditorChange(input, approving, effectiveMessage);
+  if (editing) return editing;
 
   // "build CatfightUE", "open my game": the project says how, so no model is needed. Before the
   // steps below, which would take "build and open it" apart and lose what "it" was.
@@ -912,7 +918,8 @@ async function answerTurn(
       };
     }
 
-    if (!generated && !deterministicBuild && failedIntent.action) {
+    // A long brief reads as an order too, and goes on to where it is kept.
+    if (!generated && !deterministicBuild && failedIntent.action && effectiveMessage.length <= longRequest) {
       const text = "I could not complete that. The local model did not manage to carry it out - "
         + "nothing was changed. Try again, or say the file or command in full.";
       return {
@@ -1013,7 +1020,8 @@ async function answerTurn(
         : null;
       // A long brief the model could not act on is kept, with a next step, rather than ending at "nothing was done".
       const briefNotTaken = effectiveMessage.length > longRequest
-        && (generated.actionAudit?.outcome === "no-tool-failure" || generated.text === nothingWasStarted);
+        // Nor with "which file do you mean?": a brief of pages was not a question about one file.
+        && (["no-tool-failure", "clarified"].includes(generated.actionAudit?.outcome ?? "") || generated.text === nothingWasStarted);
       const kept = briefNotTaken ? keepLongRequest(effectiveMessage) : "";
       const text = heldMessage ?? (kept ? `That is more than I can act on in one go, so nothing was started.${kept}` : generated.text);
       return {
@@ -1328,6 +1336,44 @@ function resolveGameSettings(input: OrchestratorInput, effectiveMessage: string)
 }
 
 /**
+ * One change to make in the Unreal Editor. Only with the person's switch on, only after a yes, and
+ * the change made is the one that was held: a yes is never read again for a different one.
+ */
+async function resolveEditorChange(input: OrchestratorInput, approving: PendingConfirmation | null, effectiveMessage: string): Promise<OrchestratorResult | null> {
+  const sessionId = input.sessionId;
+  if (!sessionId) return null;
+  const say = (text: string, strategy = "game") => deterministicResult(effectiveMessage, text, strategy);
+  if (approving) {
+    if (approving.tool !== "unreal_change") return null;
+    const change = asEditorChange(approving.arguments.change);
+    if (!change) return say("That change is no longer one I can make. Nothing was changed.", "failed");
+    const outcome = await submitEditorChange(change);
+    return say(outcome.text, outcome.ok ? "game" : "failed");
+  }
+  if (isDecline(effectiveMessage) && getPendingConfirmation(sessionId)?.tool === "unreal_change") {
+    clearPendingConfirmation(sessionId);
+    return say("Not done. Nothing in the editor was changed.");
+  }
+  const change = editorChangeRequest(effectiveMessage);
+  if (!change) return null;
+  // With no Unreal project and no editor, "add a light to the scene" is about something else.
+  if (change.action !== "blueprint" && unrealFolders().length === 0 && !unrealEditorConnected()) return null;
+  // Nobody is there to say yes.
+  if (input.unattended) return say("A scheduled run cannot change the Unreal Editor, because nobody is watching it. Nothing was changed.", "cannot");
+  const refusal = editorChangeRefusal();
+  if (refusal) return say(refusal, "cannot");
+  const said = describeEditorChange(change);
+  const pending = { tool: "unreal_change", arguments: { change, said }, request: effectiveMessage };
+  recordPendingConfirmation(sessionId, pending);
+  return deterministicResult(
+    effectiveMessage,
+    `This would ${said}. ${editorChangeAfterwards(change)} Say yes to do it, or no to leave it.`,
+    "confirm",
+    { tool: "unreal_change", ...describePendingAction({ ...pending, askedAt: Date.now() }) }
+  );
+}
+
+/**
  * A message that is only "build <game>" or "open <game>", for an Unreal project in the workspace.
  * Building is held for a yes like running tests, which it goes through; opening is the game the
  * person named, as run_app runs an app. See unrealProject.ts.
@@ -1576,6 +1622,19 @@ function summaryFocus(asked: string): string {
 }
 
 /**
+ * "summarize briefs/brief.md", which is what a brief too long to act on is answered with: a text
+ * file in the workspace, asked for outright and for nothing else. The model, left to it, said it
+ * would read the file and stopped.
+ */
+function fileToSummarize(asked: string): { title: string; body: string } | null {
+  const named = /^\W*(?:(?:can|could|will) you |please )?(?:summari[sz]e|sum up|(?:give|tell) me (?:a |the )?(?:summary|gist|key points|main points) (?:of|from|in))\s+(?:the (?:file |brief )?)?["'`]?([\w./\\ -]+?\.(?:md|txt|log|csv|json|html?|[cm]?[jt]sx?|py|ya?ml))["'`]?(?:\s+(?:for me|please|focus(?:ing)? on [^\n]+))?[\s.?!]*$/i.exec(asked)?.[1];
+  if (!named) return null;
+  const read = readWorkspaceFile(named);
+  if (!read.ok || !read.content.trim()) return null;
+  return { title: read.truncated ? `${named} (the first 100,000 characters)` : named, body: read.content };
+}
+
+/**
  * "summarize the Harbor Town Handbook" - a saved document, named outright,
  * read in full and summarized without leaving the reading to the model.
  *
@@ -1586,7 +1645,7 @@ function summaryFocus(asked: string): string {
  */
 async function resolveDocumentSummary(input: OrchestratorInput, asked: string): Promise<OrchestratorResult | null> {
   if (!input.generateText || !wantsASummary(asked)) return null;
-  const document = documentNamedIn(asked, input.documents ?? []);
+  const document = documentNamedIn(asked, input.documents ?? []) ?? fileToSummarize(asked);
   if (!document) return null;
   if (input.sessionId) setActivity(input.sessionId, "summarize_document");
   const written = await summarizeDocument(document.title, document.body,

@@ -14,6 +14,7 @@ import { AskChips, EmptyNote, Tile } from "./dashboardParts";
 import "./views.css";
 import "./dashboards.css";
 import { Waiting, useWhenBack } from "../ui/Waiting";
+import { RefreshButton } from "../ui/RefreshButton";
 
 // Goals, flashcards and the career log, drawn from the same records the assistant keeps for the person. A card can
 // be studied and a milestone ticked right here (the same code the assistant's tools run); everything else is said
@@ -230,7 +231,7 @@ export function GrowthView() {
   const topActivity = Math.max(1, ...(dashboard?.recentActivity.map((day) => day.count) ?? [1]));
 
   return (
-    <ViewFrame id="growth" actions={<button type="button" className="os-btn os-btn-sm" onClick={() => void load()}><Icon name="refresh" size={14} />Refresh</button>}>
+    <ViewFrame id="growth" actions={<RefreshButton load={load} />}>
       <AskChips onAsk={ask} prompts={[
         { label: "Set a goal", text: "Help me set a professional goal with milestones." },
         { label: "Make flashcards", text: "Make flashcards for me. Ask me what I want to learn." },

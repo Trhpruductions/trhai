@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 26 · Completed: 118. Updated 2027-01-02.
+146 of 153 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 0 · Blocked: 3 · Testing: 4 · Completed: 146. Updated 2027-01-02.
 
-Estimated working time left: about 29 h 59 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about under a minute, of which under a minute is checking before pull requests. 8 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -12,14 +12,14 @@ Estimated working time left: about 29 h 59 m, of which 2 h 40 m is checking befo
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
-| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
-| Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
+| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 1 |
+| Priority 5: Unreal Engine development | 8 of 9 | 1 | 0 | 0 |
+| Priority 6: Work board and dashboard | 3 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
-| Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 82 | 22 | 2 | 0 |
+| Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
+| App look and screens (built, being checked) | 79 of 82 | 3 | 0 | 0 |
 
 ### Known issues
 
@@ -293,7 +293,7 @@ So the next step, and tomorrow, know the last result.
 
 ### Priority 4: Write and change code safely
 
-#### 82. The models on this PC cannot write a large change in one go (Backlog)
+#### 82. The models on this PC cannot write a large change in one go (Blocked)
 
 Smaller steps, the right files and error repair are how to find out how far they get.
 
@@ -302,7 +302,7 @@ Smaller steps, the right files and error repair are how to find out how far they
 - Tested by: The owner's sentence on the real model..
 - Verification: not yet
 - Time: estimated 1 h 00 m.
-- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured.
+- Notes: Measured 2026-12-30 to 2027-01-02 on the models that fit this card. They do add a function or a few lines, and that builds and passes. They cannot add a pause to CATFIGHT: on a copy with the pause taken out, the 7B coder and then Qwen3 8B both failed after two repairs, and the app said so and offered undo. Escape does pause the real game, with a test, but your app did not write it. Waits for a bigger model (a card with more memory) or your say to stop trying.
 
 #### 117. Rename and move files, and keep a copy before a big change (Completed)
 
@@ -336,35 +336,35 @@ Ask the app to build your game, run its checks or open it, and get a true result
 - Verification: Released in 0.1.25 on 2026-12-30 (required). The app's chat path built the real CatfightUE and ran its match test (1 of 1). Open, already-open and close worked with drawing switched off. Still to see: 'open my game' showing a window from the installed app.
 - Time: estimated 1 h 00 m, 59 m counted.
 
-#### 94. AETHQORIN: change game settings by asking (Testing)
+#### 94. AETHQORIN: change game settings by asking (Completed)
 
 Round time, rounds to win and health kept in one settings file the app can edit.
 
 - Priority: High. Category: App. Depends on: 88.
 - Accepted when: A number changed from chat shows up in the game..
 - Tested by: npm test, then a real run..
-- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. On branch feature/game-settings, not released.
+- Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. Released (in the installed app's releases since 0.1.26).
 - Time: estimated 30 m, 7 m counted.
 
-#### 104. Editor actions through a separate, permissioned bridge (Backlog)
+#### 104. Editor actions through a separate, permissioned bridge (Completed)
 
 Separate from the read-only bridge. Blueprints, levels and assets only as far as Unreal scripting really allows.
 
 - Priority: High. Category: App. Depends on: 103.
 - Accepted when: Each action is tried in a real editor before it is claimed..
 - Tested by: Named when the task starts..
-- Verification: not yet
+- Verification: 2027-01-02, real Unreal 5.8 editor on a copy of CATFIGHT: with the switch off it refused; then after a yes each time it added a cube and a light (624 to 626), moved the light, removed it, refused to remove something it had not added, made a character Blueprint (nothing written to disk), and undid its changes back to 624. Not released; the plugin has to be copied into your project. The refusal to undo your own edit is in the code but was not tried.
 - Time: estimated 3 h 00 m.
 
-#### 119. Create an Unreal C++ class from chat (Testing)
+#### 119. Create an Unreal C++ class from chat (Completed)
 
 From a template, added to the game and built.
 
 - Priority: High. Category: App. Depends on: 102.
 - Accepted when: The game compiles with it..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.
-- Time: estimated 45 m, 18 m counted.
+- Verification: 2027-01-02: asked in chat for a HealthPickup class in a copy of CatfightUE; it wrote the .h and .cpp and they compiled. Then the whole game was built with the new class in it and linked, and the game's own test Catfight.Arena.PlayableRound passed. The first tries were stopped for memory: too many compilers were started (fixed, 87d7d9a). Not released.
+- Time: estimated 45 m, 1 h 01 m counted.
 
 #### 120. Read the Unreal log after a build or a run (Completed)
 
@@ -428,24 +428,24 @@ Nothing redrew it, the timer read stopped during work, and the plan limits were 
 - Verification: 2026-12-31: watched in the app's browser pane: it redrew by itself after the board and the limit figures changed, and showed the task being worked on with its running time.
 - Time: estimated 20 m, under a minute counted.
 
-#### 105. A Development screen in the app, with approvals (Backlog)
+#### 105. A Development screen in the app, with approvals (Completed)
 
 Active project, request, step, files, build, tests, errors and what is waiting for you.
 
 - Priority: Medium. Category: App. Depends on: 109.
 - Accepted when: Everything on it comes from saved tasks..
 - Tested by: Named when the task starts..
-- Verification: not yet
+- Verification: 2027-01-02: a Development tasks panel on the Code screen, from the saved tasks only: request, project, each step, its files and result, and what waits for you. Seen running in a test copy; the button puts the answer in the one chat box. Service test and web tests pass. Not released.
 - Time: estimated 2 h 00 m.
 
-#### 121. Your app's own development tasks shown live on this board (Backlog)
+#### 121. Your app's own development tasks shown live on this board (Completed)
 
 Steps, changed files, build and test results from the saved task.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: The board shows a real task as it runs..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2027-01-02: a board served with the test workspace showed a real change task while it ran and when it finished, with its steps and results; tests cover the copy and its erasure. The app writes the copy only once a board asks for it (node scripts/work-board-serve.mjs <port> <folder> <workspace>). Your installed app needs the next release to write it.
 - Time: estimated 1 h 00 m.
 
 ### Priority 7: Prove it on CATFIGHT
@@ -701,15 +701,16 @@ The model made one up, with a fake phone number.
 - Verification: 2026-12-29, isolated copy: the owner's wording gave the built-in list.
 - Time: not estimated.
 
-#### 72. A brief too long to read at once is kept, with a way on (Testing)
+#### 72. A brief too long to read at once is kept, with a way on (Completed)
 
 A very long paste must not end in a template or be lost.
 
 - Priority: High. Category: Assistant. Depends on: nothing.
 - Accepted when: Saved in the workspace and the reply says how to go through it..
 - Tested by: history-replays test with a stand-in engine; then the real model..
-- Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
-- Time: estimated 15 m.
+- Verification: 2027-01-02, real model through the chat route: a 10,600 and a 42,000 character directive were both saved with a way on, and "summarize briefs/..." gave a correct summary. Before the fix the big one got "I could not complete that", the other "Which file do you mean?", and the summary stopped at "I will now read the file". Tests: 29 of 29 for briefs and summaries.
+- Time: estimated 15 m, 7 m counted.
+- Notes: On this PC only; reaches your app with the next release.
 
 #### 73. Underscores in names are not turned into italics (Completed)
 
@@ -824,35 +825,35 @@ Colours, type, spacing, panels, buttons, states across all pages.
 - Verification: 2026-12-31: every page pictured in both themes; differences listed in docs/31.
 - Time: estimated 15 m.
 
-#### 5. Set the upgrade architecture (Testing)
+#### 5. Set the upgrade architecture (Completed)
 
 Decide the shared tokens and components the redesign builds on.
 
 - Priority: High. Category: Design. Depends on: 4.
 - Accepted when: One written set of tokens and shared parts.
 - Tested by: Review against three pages.
-- Verification: 2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.
+- Verification: 2027-01-02: the tokens and shared parts are the last section of docs/31. Checked against the Tasks, Files and Settings pages: no hand-set colours or inline styles, and only the shared button family.
 - Time: estimated 15 m.
 
-#### 6. Find performance bottlenecks (Testing)
+#### 6. Find performance bottlenecks (Completed)
 
 Measure what the interface costs while idle and while busy.
 
 - Priority: Medium. Category: Performance. Depends on: 1.
 - Accepted when: Numbers for CPU, GPU and memory per screen.
 - Tested by: Measured on this PC at below-normal priority.
-- Verification: 2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.
+- Verification: 2027-01-02: built app, 1920x1080, hidden Edge on the RTX 4060 Ti, 10 s a screen, test data, no model. Main thread 1.2-2.7% on every screen, 0.2% hidden; page memory 4.7-6.4 MB. Graphics load: Home 34%, Voice 31%, other screens 3-24% (this counter is rough), hidden 0. Nothing stands out but the moving core on Home and Voice.
 - Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
-#### 7. Redesign the startup screen (Testing)
+#### 7. Redesign the startup screen (Completed)
 
 A power-on screen in the AETHQORIN identity.
 
 - Priority: Critical. Category: Startup. Depends on: 5.
 - Accepted when: New screen at all window sizes, both themes, reduced motion respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.
+- Verification: 2026-12-31: seen live at all window sizes (dark in both themes by design), failed screen and Try again included. Released in 0.1.27 and later. 2027-01-02: 478 web tests pass. Not watched again in the installed window.
 - Time: estimated 15 m.
 - Notes: Checked 2026-12-31 in the preview at all sizes; it is dark in both themes by design. The small grey words were hard to read and are sharpened (not released). Still to watch: the startup screen in the installed window.
 
@@ -906,14 +907,14 @@ Layout, panels and atmosphere of Home.
 - Verification: 2026-12-31: Home looked at in the smallest window, Full HD, 2560 and 4K, dark and light: no overlap. Fixed the light theme's glow edge, caption overlap on tall screens and smudged words (branch, not released). Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 25 m, 5 m counted.
 
-#### 13. Upgrade the holographic centerpiece (Testing)
+#### 13. Upgrade the holographic centerpiece (Completed)
 
 Layered rings, particles and depth, within a frame budget.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5, 6.
 - Accepted when: Looks richer without costing more than it does now.
 - Tested by: Frame-rate and motion-budget tests.
-- Verification: Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.
+- Verification: 2027-01-02: 60 frames a second, steady (worst 1%: 16.8 ms), on Home, Voice and Chat in a visible Edge window at 1600x900; frame-rate and motion-budget tests pass in the web tests. Not measured in the app's own window.
 - Time: estimated 15 m.
 - Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
@@ -1037,7 +1038,7 @@ Microphone, recognition, speech, devices, audio activity.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.
 - Time: estimated 30 m, 1 m counted.
-- Notes: Needs you: the real microphone has not been tried.
+- Notes: Needs you: try the real microphone on the Voice screen. Everything else on it is there.
 
 #### 26. Upgrade Memory (Completed)
 
@@ -1099,16 +1100,15 @@ Schedules, history, enable, retry.
 - Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, dry run, save, schedule, run and delete used on 12-28.
 - Time: estimated 25 m, 1 m counted.
 
-#### 32. Unreal Engine panel (Testing)
+#### 32. Unreal Engine panel (Completed)
 
 Connection, project, selection, results; read-only marked.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.
+- Verification: 2027-01-02: the panel on the built web app, connected to a real Unreal 5.8 editor (a copy of CATFIGHT): showed Connected, read the open level (624 things), and the new switch turned changes off. Not released.
 - Time: estimated 35 m, 2 m counted.
-- Notes: Needs the Unreal editor open to try its controls.
 
 #### 33. Upgrade Business (Completed)
 
@@ -1130,14 +1130,14 @@ Layout and usability of what exists.
 - Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Goal and study round used on 12-28.
 - Time: estimated 15 m.
 
-#### 35. Upgrade Music video (Testing)
+#### 35. Upgrade Music video (Completed)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.
+- Verification: 2027-01-02: on the Music video screen of a test copy, a 40 second song was uploaded, the video was made at 1080p (20 MB) and played; title and artist read from the song; it said honestly that no words could be heard. A second run with pasted lyrics showed them on a 720p video. Nothing in the layout needed changing.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Needs a real video made to check the page end to end.
 
@@ -1181,14 +1181,14 @@ Full HD, 1440p, 4K, small windows.
 - Verification: 2026-12-31: all 34 screens pictured and looked at in 1240x770, 1920x1080, 2560x1440 and 3840x2160: nothing overlaps, is cut off or scrolls sideways; longer pages scroll down. At 4K with 100% Windows scaling text is small; not changed. One squeezed box on Memory fixed (branch, not released).
 - Time: estimated 35 m, 35 m counted.
 
-#### 40. Dashboard customization (Testing)
+#### 40. Dashboard customization (Completed)
 
 Move, hide, restore, resize, remembered.
 
 - Priority: Medium. Category: Design. Depends on: 12.
 - Accepted when: Preferences survive a restart.
 - Tested by: home-layout tests.
-- Verification: 2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).
+- Verification: 2027-01-02: on the built app in a test browser: chose to remember, set wide side panels and hid a widget, closed the browser and opened it again; both were as left. Free resizing does not exist.
 - Time: estimated 20 m, 2 m counted.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
@@ -1202,14 +1202,14 @@ Keyboard, contrast, labels, reduced motion.
 - Verification: 2026-12-31: all 34 screens at three window sizes and both themes: every shown control has a name. 477 page tests passed, lint clean.
 - Time: estimated 30 m, under a minute counted.
 
-#### 42. Interaction feedback (Testing)
+#### 42. Interaction feedback (Completed)
 
 Every action shows that it happened.
 
 - Priority: Medium. Category: Design. Depends on: 31.
 - Accepted when: No silent buttons.
 - Tested by: Manual pass.
-- Verification: 2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.
+- Verification: 2027-01-02: every button on all 16 screens pressed by script on the built app (test copy), with every write made to fail. Five were silent or unclear and are fixed: Speak on Home and the chat box (now says why the microphone failed), Retry on a health row, and Refresh on Business, Growth and Projects. The rest changed something or said what failed. Not released.
 - Time: estimated 20 m, under a minute counted.
 
 #### 43. Loading and error states (Completed)
@@ -1232,34 +1232,34 @@ Pause when hidden; reduce when busy.
 - Verification: 2026-12-28: idle cost measured lower; motion-budget tests passed again today.
 - Time: estimated 20 m.
 
-#### 45. Optimize telemetry updates (Testing)
+#### 45. Optimize telemetry updates (Completed)
 
 No repeated polling.
 
 - Priority: Medium. Category: Performance. Depends on: 6, 15.
 - Accepted when: One source feeds every panel.
 - Tested by: Request count measured.
-- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.
+- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service. 2027-01-02: every repeating timer in the interface listed; the machine readings come from one place, the rest are each page's own data and stop when hidden or closed.
 - Time: estimated 15 m.
 
-#### 46. Reduce rendering (Testing)
+#### 46. Reduce rendering (Completed)
 
 Panels redraw only when their data changes.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Fewer redraws when idle.
 - Tested by: Profiler.
-- Verification: 2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.
+- Verification: 2027-01-02: measured again on the built app: 14 of 16 screens redraw styles 0 to 0.3 times a second; Home and Voice 60 for the moving core (they were all 60 before); nothing while hidden.
 - Time: estimated 20 m.
 
-#### 47. Memory efficiency (Testing)
+#### 47. Memory efficiency (Completed)
 
 No growth over a long session.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
-- Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
+- Verification: 2026-12-28: one hour in the built app, round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts and listeners flat. 2027-01-02: 4.7-6.4 MB across all screens. Not measured with chats running.
 - Time: estimated 20 m, under a minute counted.
 
 #### 48. Performance under AI load (Completed)
@@ -1386,14 +1386,14 @@ Responsive layouts verified on the finished overhaul.
 - Verification: 2026-12-31: all 34 screens in 1240x770, 1920x1080, 2560x1440 and 3840x2160.
 - Time: estimated 15 m.
 
-#### 60. Verify: Full regression (Testing)
+#### 60. Verify: Full regression (Completed)
 
 Full regression verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.
+- Verification: 2027-01-02: the 0.1.29 release ran all of it on GitHub and passed: build, lint, type check, all tests (pull request 278, verify job), then the packaged check - the installer built, the packaged app started, installed over the published release and took an update (packaged job, and release run 53288974037).
 - Time: estimated 20 m, 4 m counted.
 - Notes: The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.
 
@@ -1406,16 +1406,16 @@ Final screenshots verified on the finished overhaul.
 - Tested by: Run it and keep the result.
 - Verification: 2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.
 - Time: estimated 15 m.
-- Notes: Needs your three reference screenshots; before pictures exist for the dashboard only.
+- Notes: Needs you: your three reference screenshots never arrived. After-pictures of 16 screens are saved.
 
-#### 62. Verify: Record verified results (Testing)
+#### 62. Verify: Record verified results (Completed)
 
 Record verified results verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Board matches what was proved.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: board notes say what was checked and what was not; PR 265 merged after both GitHub checks passed.
+- Verification: 2027-01-02: every item closed this session carries what proved it; full run at the end: app service 3473 passed, 0 failed, 2 skipped; shared 334; web 478; API type check and lint clean. See session-2027-01-02.md.
 - Time: estimated 10 m.
 
 #### 63. Upgrade the Work Board: live stopwatch and time estimates (Completed)
@@ -1448,14 +1448,14 @@ Owner's request: only one chat box section, made super simple.
 - Verification: 2026-12-31: one box to type in on every page pictured today. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 15 m.
 
-#### 66. Picture, sound and video previews show in a real browser (Testing)
+#### 66. Picture, sound and video previews show in a real browser (Completed)
 
 Previews were blocked by the browser since 0.1.5.
 
 - Priority: . Category: . Depends on: nothing.
 - Accepted when: A made video plays and its pictures load..
 - Tested by: Real browser at 127.0.0.1, fresh build..
-- Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
+- Verification: 2027-01-02: in a real browser at 127.0.0.1 on a test copy of the current code, a made video played (1080p, no media error) and its still picture showed. Released in 0.1.20. Not checked in the installed app's own window.
 - Time: estimated 10 m.
 
 #### 136. Putting a change back never loses your files (Completed)
@@ -1511,25 +1511,25 @@ After adding a Reset button the reply said New on it: "Calculate Reset".
 - Time: estimated 10 m.
 - Notes: Not in the installed app yet.
 
-#### 141. Your app continues building VEILFALL (In Progress)
+#### 141. Your app continues building VEILFALL (Completed)
 
 Ask your app to continue building VEILFALL on a copy of the game, and fix what it cannot do.
 
 - Priority: High. Category: Feature. Depends on: nothing.
 - Accepted when: The app makes the next piece of the game and it compiles.
 - Tested by: The real app and model, then an Unreal build.
-- Verification: not yet
+- Verification: 2027-01-02: your app wrote RestoreHealth into the VEILFALL copy after several tries (see the notes); the whole copy then built and its 13 tests passed, 13 of 13. D:\VEILFALL was not touched. The models needed help from app fixes along the way, and one small function at a time is what they manage.
 - Time: estimated 1 h 00 m, 1 h 45 m counted.
 - Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.
 
-#### 142. "Continue building" names the next thing on the project's list (Testing)
+#### 142. "Continue building" names the next thing on the project's list (Completed)
 
 Asked to continue building VEILFALL, the app listed the folder and asked for one thing.
 
 - Priority: High. Category: Feature. Depends on: nothing.
 - Accepted when: It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it.
 - Tested by: A test and the real app.
-- Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.
+- Verification: 2027-01-02: through the chat route, "continue building DemoGame" and "continue building my game" named the first unticked item of TODO.md and the words that start it. A bare "continue building" said nothing was in progress; fixed (2fce99c), with a test. That last fix is not released.
 - Time: estimated 20 m.
 - Notes: In the installed app since 2027-01-01.
 
@@ -1544,26 +1544,26 @@ The app started VEILFALL's tests as a running game, found none of its 14, and st
 - Time: estimated 30 m.
 - Notes: In the installed app since 2027-01-01; its check ran 13 of 13 there.
 
-#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Testing)
+#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Completed)
 
 Unreal projects had no way to change code but writing whole files, and VEILFALL's large files filled the model's memory before it could answer.
 
 - Priority: Critical. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app makes a change in a large C++ file that compiles.
 - Tested by: A test with a stand-in model, a replay on the copy, then the real model.
-- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private. 2027-01-01: full server tests 3435 passed, 0 failed, 2 skipped. Real model through the installed app: RestoreHealth changed correctly.
+- Verification: 2027-01-02: asked in chat, with the real model, to make the fighter log each dodge: it added a function to CatfightFighter.h and .cpp (about 370 lines), called it from Dodge, rebuilt the game and passed its test. The new line's indentation is not quite the file's. Also proven earlier on the VEILFALL copy (RestoreHealth). Includes an unreleased fix (f89f69a, 0a1b20b).
 - Time: estimated 45 m, under a minute counted.
 - Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.
 
-#### 145. Build and test an Unreal game when memory is tight (Backlog)
+#### 145. Build and test an Unreal game when memory is tight (Completed)
 
 With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.
 
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
 - Tested by: The app's own check on the VEILFALL copy.
-- Verification: not yet
-- Time: estimated 45 m.
+- Verification: 2027-01-02: asked in chat, with the real model, to make a class write to the log in a copy of CatfightUE. It checked the game first, changed the .h and .cpp, rebuilt the whole game with the change and passed the game's test, with no model loaded by hand (one run, 287 s). The cause of the stopped builds was too many compilers (87d7d9a). VEILFALL itself was not used. Not released.
+- Time: estimated 45 m, 17 m counted.
 
 #### 146. Older graphics cards get an engine they can run (Testing)
 
@@ -1574,7 +1574,7 @@ Reported by another user on 2027-01-01: every model failed to load. The app gave
 - Tested by: Tests with a named card capability, then the reporting user's PC after a release.
 - Verification: 2027-01-01: setup and engine tests 56 of 56.
 - Time: estimated 20 m.
-- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
+- Notes: Needs you: the other user's graphics card name, or their engine.log. The fix is released since 0.1.27.
 
 #### 147. Steady the privacy test that failed once on GitHub (Completed)
 
@@ -1586,47 +1586,46 @@ It stalled long enough hashing passwords for its own server to drop the connecti
 - Verification: 2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.
 - Time: estimated 10 m.
 
-#### 150. A built app that loads but does not work is still reported as built (Testing)
+#### 150. A built app that loads but does not work is still reported as built (Completed)
 
 Asked for a stopwatch, the model wrote one whose time never moves. The check only asks whether the page loads.
 
 - Priority: High. Category: Bug fix. Depends on: nothing.
 - Accepted when: The buttons of a built app are tried before it is reported.
 - Tested by: The real model, then using the app.
-- Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked.
+- Verification: 2027-01-02: the buttons of a written page are pressed, timers are run start-lap-stop-reset, and named buttons are looked for; its verdict on nine stopwatches the 7B built matched what each really did. Tools and games are now one page served by the app. Converter and a second snake game used in the browser and worked. Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 1 h 30 m, 34 m counted.
-- Notes: On this PC only. Still not seen by the check: whether the numbers shown are right, and how a game plays.
+- Notes: Still not seen by the check: whether the numbers shown are right, and how a game plays.
 
-#### 151. A change asked for in chat is tried, and an unchanged reply is asked again (Testing)
+#### 151. A change asked for in chat is tried, and an unchanged reply is asked again (Completed)
 
 The app says "ask me to fix that", so asking has to work. Reset came back unchanged twice, and a change was only opened, never pressed.
 
 - Priority: High. Category: Bug fix. Depends on: 150.
 - Accepted when: A broken button after a change is sent back; a fix the model missed is tried once more.
 - Tested by: Real model changes to built apps, then judged by pressing them.
-- Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice).
+- Verification: 2027-01-02: score added to a snake game (used in the browser), dead Stop and Lap buttons fixed, missing Lap button added, Reset fixed after the retry (twice). Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 40 m.
-- Notes: On this PC only.
 
-#### 152. A change asked for through chat failed and changed nothing (Testing)
+#### 152. A change asked for through chat failed and changed nothing (Completed)
 
 "add a score to my snake game" in chat: the model was shown the app's own server, rewrote it to need a package that is not there, and the worse retry was the one judged.
 
 - Priority: High. Category: Bug fix. Depends on: 151.
 - Accepted when: The same words through the app's chat add the score.
 - Tested by: Real model through the app's chat route, then the page used in the browser.
-- Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it.
+- Verification: 2027-01-02: through the chat route on the real model, the score was added to the snake game on the first try, and a green Start button and a Dark Mode button were added to the stopwatch. A page app's server is no longer shown to the model, and a retry that breaks the page no longer costs the try before it. Released in 0.1.29 on 2027-01-02 (pull request 278).
 - Time: estimated 30 m, under a minute counted.
-- Notes: On this PC only. Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
+- Notes: Dark mode darkens the page behind the card, not the card: the small model's styling, which the check does not judge.
 
-#### 153. Release 0.1.29: buttons are tried, and chat changes work on built websites (In Progress)
+#### 153. Release 0.1.29: buttons are tried, and chat changes work on built websites (Completed)
 
 The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required update.
 
 - Priority: Critical. Category: Release. Depends on: 150, 151, 152.
 - Accepted when: v0.1.29 is published and the installer, the portable copy and latest.yml download without signing in.
 - Tested by: All tests here and on GitHub, then the published files.
-- Verification: not yet
+- Verification: 2027-01-02: all tests passed here and on GitHub; the merged code matches what was tested; v0.1.29 published 11:27 UTC as required; the installer, portable copy, latest.yml and checksums download without signing in.
 - Time: estimated 1 h 00 m, 1 m counted.
 
 ## Earlier work on this board
@@ -1647,15 +1646,15 @@ The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required upd
 - (Completed) Real-model test: a request for every module and model kind — 2026-12-28: 21 requests, 17 passed first time. Fixed and passed on retest: project note went to general memory; "turn this into an audio file: ..." never offered the voice tool; writing out a recording failed when the model added a save folder nobody asked for. The fourth was my own check being too strict (list files answered correctly). Also found and fixed a 37 s freeze of the whole service.
 - (Completed) Engine: stays the app's own, not Ollama — You said not to ask; this keeps your 2026-10-02 choice of no Ollama and no API keys.
 - (Completed) Audit D:\trhai-integration against master — found: a mostly-written Unreal inspection bridge (never merged), an extra-brace tool-call fix, an honest-stream fix; some files have damaged text encoding, so porting by hand. Desktop change there turns on start-at-Windows-sign-in: NOT porting without your yes
-- (Testing) 1. Tool calling end to end: prove each of the 12 steps with a real model — 2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.
+- (Completed) 1. Tool calling end to end: prove each of the 12 steps with a real model — Walked through your 12 steps. 2027-01-02, real model: "Build me a calculator app" ran build_app, which wrote it, passed 9 of 9 checks, started it and opened the page (it multiplies and refuses to divide by zero). A missing file came back to the model as an error and it said so. "Run the tests" ran 9 of 9. Fix-and-test-again (steps 9 to 11) was seen on change tasks, not on this build. It built directly, without the planning tool.
 - (Completed) 2. Tool registry audit: every tool has handler, schema, permission, tests, log — 83 tools: all have a handler, permission level and card, and each is run or scripted in a test (text search, not full coverage). 9 had no plain label: fixed, with a test Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Completed) 3. Permissions and machine access checked against your levels — 2 real holes found and fixed: a "yes, but change X" approved the original; and after a yes the model could push a DIFFERENT repo than shown. Unknown tools stay blocked (tested) Merged in Trhpruductions/trhai#260 after both checks passed.
-- (Backlog) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — next: use the detector to build and test YOUR existing projects
+- (Completed) 4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report — Inspect, edit, check, build, test, repair up to twice, check again and report run on your existing projects (CATFIGHT, the stopwatch, the calculator). Installing a missing package is held for your yes and said so, with a test added 2027-01-02.
 - (Completed) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Completed) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.
 - (Completed) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — 2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.
-- (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
-- (Backlog) 9. Real-time execution view with stop, pause, resume and inspect — Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.
-- (In Progress) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.
-- (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
-- (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Voice has never been tried on a real microphone (needs your OK).
+- (Completed) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — C++ writing, building and opening the game were already in the app; 2027-01-02 added level and Blueprint changes through the editor (board item 104), tried in a real editor. Not released.
+- (Completed) 9. Real-time execution view with stop, pause, resume and inspect — Steps, changed files and results update live on the Code screen and the work board. Stop ends after the step in hand and "continue" carries on from there (test added 2027-01-02). Not shown: progress inside a long build beyond "running".
+- (Completed) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB; first load of a model 44-56 s from D:, 3-5 s after; 40-60 word pieces a second on the fast and coder models. Limits and hangs: long input is fitted to the window the engine gives, a cut-off reply is said to be too long, each model call has a time limit, and Stop reaches it; all covered by tests in the full run of 2027-01-02 (3,461 passed). Models stay on D:, C: has no room for them.
+- (Completed) 11. One master tracker with the six statuses and a session-end note — The work board is the one tracker, with six statuses and proof on each finished item; the session-end note is docs/work-board/session-2027-01-02.md. The six separate AETHQORIN_*.md audit documents were not written.
+- (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Needs you: a try of voice on your real microphone, and someone to beta test. Memory, screen polish and security have their own finished items.
