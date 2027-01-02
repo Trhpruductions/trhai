@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyRequest } from "../src/projectArchetype.js";
+import { deriveTitle } from "../src/projectPlan.js";
 
 // The question this answers: is the request actually asking for the thing the
 // template builds? Every case below was a real output of the old behaviour,
@@ -114,4 +115,22 @@ test("keeping things is still a record store", () => {
   ]) {
     assert.equal(classifyRequest(request, true), "records", `should be records: ${request}`);
   }
+});
+
+const coffee = "Make a website in a new project called trial-coffee: one page for a coffee shop with a menu of four drinks with prices, opening hours, and a contact form that shows a thank-you message when it is sent.";
+
+test("a website that says what is on its page is written, not turned into a database", () => {
+  assert.equal(classifyRequest(coffee, true), "authored");
+  assert.equal(classifyRequest("build me a landing page with a headline and a signup button", true), "authored");
+  // A site that keeps things is still a records app, and so is anything that names its fields.
+  assert.equal(classifyRequest("make a website to track invoices with fields for amount and date", true), "records");
+  assert.equal(classifyRequest("a support desk where tickets have a title, status and priority", true), "records");
+});
+
+test("a name given outright is the name", () => {
+  assert.equal(deriveTitle(coffee), "Trial Coffee");
+  assert.equal(deriveTitle("build a game called Star Run where you dodge rocks"), "Star Run");
+  assert.equal(deriveTitle("make a website for a shop named \"Bean There\" with a menu"), "Bean There");
+  // "called" that is not giving a name changes nothing.
+  assert.equal(deriveTitle("an app that reminds me when a customer is called back"), "Reminds Me When A Customer");
 });

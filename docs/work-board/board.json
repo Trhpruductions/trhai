@@ -1624,8 +1624,8 @@
    "depends": [],
    "acceptance": "The messages in the second batch give working results on the real model.",
    "testing": "Real-model run of the second batch.",
-   "status": "Ready",
-   "verification": "2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.",
+   "status": "Completed",
+   "verification": "2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it. 2027-01-01: a website was asked for in the installed 0.1.27 and failed, which made task 148.",
    "estimate": 30,
    "spent": 100
   },
@@ -2427,6 +2427,21 @@
    "verification": "2027-01-01: the default setting dropped 1 of 3 stalled requests and the change dropped none; privacy tests 24 of 24.",
    "notes": "",
    "estimate": 10
+  },
+  {
+   "id": 148,
+   "phase": 9,
+   "title": "A website asked for in chat is written as a website, named as asked",
+   "description": "In 0.1.27 a coffee shop website became a data-entry form with sections called Ones, Shops and Sents, was named In A New Project Called, and reported 25 of 25 checks passed.",
+   "priority": "Critical",
+   "category": "Bug fix",
+   "depends": [],
+   "acceptance": "The page has what was asked for, works, and carries the name given",
+   "testing": "The real model, then using the page",
+   "status": "Testing",
+   "verification": "2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.",
+   "notes": "Fixed on this PC only. Reaches the installed app with a release or a local install.",
+   "estimate": 45
   }
  ],
  "knownIssues": [

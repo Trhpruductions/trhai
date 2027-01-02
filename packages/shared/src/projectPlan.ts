@@ -649,7 +649,15 @@ const containerConnectives = new Set(["to", "for", "that", "which", "where"]);
  * endpoint and the folder name. The name is the first thing anyone sees of the
  * generated app, and a sentence is not a name.
  */
+/** A name the request gives outright: "a new project called trial-coffee", "a game named Star Run". */
+const givenName = /\b(?:app|application|web ?site|site|web ?page|page|project|folder|game|tool|program|bot|shop|store|cafe|business|company)\s+(?:called|named)\s+["'`]?([A-Za-z0-9][A-Za-z0-9 _-]*)/i;
+
 export function deriveTitle(request: string): string {
+  const named = givenName.exec(request)?.[1].trim().split(/[\s_-]+/) ?? [];
+  const end = named.findIndex((word, at) => at > 0 && titleClauseWords.has(word.toLowerCase()));
+  const name = named.slice(0, end < 0 ? maxTitleWords : Math.min(end, maxTitleWords));
+  if (name.length > 0) return name.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+
   let text = request.trim().replace(/[.!?]+$/, "");
   for (const opener of requestOpeners) text = text.replace(opener, "");
 

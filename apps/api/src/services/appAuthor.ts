@@ -73,19 +73,11 @@ export function authorPrompt(description: string): string {
     "- Put the interface in public/index.html, with any CSS and JS inline in that file.",
     "- Resolve public/index.html relative to __dirname, not the working directory,",
     "  so it is found whatever folder the app is started from.",
-    "- Put the check in smoke.js and nowhere else: it starts the server as a child",
-    "  process, requests the page, and exits non-zero if that fails.",
-    "- smoke.js must WAIT for the server before requesting. Retry the request every",
-    "  200ms for up to 10 seconds and only fail after that. A check that requests",
-    "  immediately gets ECONNREFUSED and reports a working app as broken - this is",
-    "  the single most common way a correct app gets marked failed.",
-    "- smoke.js must kill the server it started and exit 0 on success, or it hangs",
-    "  forever and the build is reported as timed out.",
-    "- Read the port from process.env.SMOKE_PORT || process.env.PORT || 3000 in",
-    "  smoke.js, so it uses the port it is given rather than a fixed one.",
+    "- Do not write a smoke.js or any other test: one is added for you.",
     "- Include a package.json with a start script and a smoke script.",
     "- Include a README.md saying what it is and how to run it.",
     "- The app must actually do what was asked. Do not produce a generic CRUD API.",
+    "- Everything the request names must be on the page where it can be seen, with sensible example content. Check them off one by one before you finish.",
     ...(/\b(?:game|platformer|shooter|puzzle|snake|pong|tetris|flappy|arcade)\b/i.test(description)
       ? ["- It is a game: draw it on a canvas, playable with the keyboard and by touch, with a score and a way to restart."]
       : []),
@@ -102,6 +94,44 @@ export function authorPrompt(description: string): string {
     "content between two markers is written to disk exactly as it appears.",
     "Paths must be relative, with no leading slash and no '..'."
   ].join("\n");
+}
+
+/**
+ * The startup check of a written app is the app's own, never the model's. A model's smoke.js was seen
+ * starting copies of itself, and exiting 0 after "ECONNREFUSED", which was reported as a check passed.
+ */
+export function withOwnCheck(files: AuthoredFile[]): AuthoredFile[] {
+  const entry = files.some((file) => file.path === "server.js") ? "server.js" : "index.js";
+  const check = `// Added by AETHQORIN: starts ${entry}, asks for its page, and fails unless the page is served.
+(async () => {
+  const { spawn } = await import("node:child_process");
+  const { get } = await import("node:http");
+  const port = process.env.SMOKE_PORT || process.env.PORT || 3000;
+  const server = spawn(process.execPath, ["${entry}"], { env: { ...process.env, PORT: String(port) }, stdio: "inherit" });
+  let over = false;
+  const done = (code, line) => {
+    if (over) return;
+    over = true;
+    console.log(line);
+    server.kill();
+    process.exit(code);
+  };
+  server.on("exit", (code) => done(1, "FAIL ${entry} stopped before answering (exit " + code + ")"));
+  const until = Date.now() + 10000;
+  const ask = () => {
+    get("http://localhost:" + port + "/", (response) => {
+      response.resume();
+      const served = response.statusCode === 200;
+      done(served ? 0 : 1, (served ? "ok" : "FAIL") + " the page answers " + response.statusCode);
+    }).on("error", () => {
+      if (Date.now() > until) done(1, "FAIL the page never answered");
+      else setTimeout(ask, 200);
+    });
+  };
+  ask();
+})();
+`;
+  return [...files.filter((file) => file.path !== "smoke.js"), { path: "smoke.js", content: check }];
 }
 
 /**

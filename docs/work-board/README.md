@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-115 of 147 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 115. Updated 2027-01-01.
+116 of 148 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 24 · Completed: 116. Updated 2027-01-01.
 
-Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 27 h 39 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking befo
 | Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
 | Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
-| Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
+| Releases and your decisions | 2 of 4 | 1 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
 | App look and screens (built, being checked) | 57 of 78 | 19 | 1 | 0 |
@@ -462,14 +462,14 @@ Owner's request, 2026-12-29.
 - Time: estimated 30 m.
 - Notes: You said not to worry about nfgcord (2026-12-30). Not counted until you ask for it again.
 
-#### 97. Try making a game and a website on the real model (Ready)
+#### 97. Try making a game and a website on the real model (Completed)
 
 The run with OBS open stopped itself at 1.3 GB of spare memory. The second half now runs on the processor, leaving the graphics card to OBS.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: The messages in the second batch give working results on the real model..
 - Tested by: Real-model run of the second batch..
-- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
+- Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it. 2027-01-01: a website was asked for in the installed 0.1.27 and failed, which made task 148.
 - Time: estimated 30 m, 2 m counted.
 
 #### 122. Release 0.1.26 with today's fixes (Completed)
@@ -481,6 +481,17 @@ Built and held on this PC.
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app updated to 0.1.26 and answered healthy at 09:32 on 2026-12-31.
 - Time: estimated 20 m, 15 m counted.
+
+#### 148. A website asked for in chat is written as a website, named as asked (Testing)
+
+In 0.1.27 a coffee shop website became a data-entry form with sections called Ones, Shops and Sents, was named In A New Project Called, and reported 25 of 25 checks passed.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: The page has what was asked for, works, and carries the name given.
+- Tested by: The real model, then using the page.
+- Verification: 2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.
+- Time: estimated 45 m.
+- Notes: Fixed on this PC only. Reaches the installed app with a release or a local install.
 
 ### CATFIGHT game built so far
 
