@@ -2141,7 +2141,7 @@
    "acceptance": "Published on the owner’s go, as a required update.",
    "testing": "Every test suite, the pull request checks, then the published download.",
    "status": "Completed",
-   "verification": "2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in.",
+   "verification": "2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in. The owner's app updated itself to 0.1.27 at 22:14 on 2027-01-01 and answered healthy.",
    "notes": "Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.",
    "estimate": 60,
    "spent": 674
@@ -2425,8 +2425,7 @@
   "A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.",
   "Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it \"no result\".",
   "The installed app (0.1.25) can run a scheduled \"run the tests\" with nobody watching. Fixed on this PC, not released.",
-  "Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).",
-  "One privacy test (an account made before agreements were kept) failed once on GitHub with a dropped connection and passed on a rerun. It can happen again until the test is made steadier."
+  "Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked)."
  ],
  "earlier": [
   {

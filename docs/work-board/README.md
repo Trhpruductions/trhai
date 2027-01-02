@@ -34,7 +34,6 @@ Estimated working time left: about 27 h 23 m, of which 2 h 40 m is checking befo
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
 - Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
-- One privacy test (an account made before agreements were kept) failed once on GitHub with a dropped connection and passed on a rerun. It can happen again until the test is made steadier.
 
 ### Priority 0: Know the system
 
@@ -85,7 +84,7 @@ Version, release note, checks, publish; the installed app then updates itself.
 - Priority: Critical. Category: App. Depends on: 127, 128.
 - Accepted when: Published on the owner’s go, as a required update..
 - Tested by: Every test suite, the pull request checks, then the published download..
-- Verification: 2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in.
+- Verification: 2027-01-01: merged as pull request 276 after both checks passed, tagged v0.1.27 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in. The owner's app updated itself to 0.1.27 at 22:14 on 2027-01-01 and answered healthy.
 - Time: estimated 1 h 00 m, 11 m counted.
 - Notes: Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.
 
