@@ -30,3 +30,15 @@ test("a project with nothing left on its list is asked for one thing, as before"
   assert.match(reply, /I work one change at a time/);
   assert.doesNotMatch(reply, /Next on/);
 });
+
+// wharfgame above is the only project with something left, until the second is made here.
+test("a bare \"continue building\" names the next thing, or asks which project", () => {
+  const one = startOnProjectReply("continue building") ?? "";
+  assert.match(one, /nothing is half done/i);
+  assert.match(one, /Next on wharfgame's list/);
+  project("quaygame", { "TODO.md": "- [ ] Tides\n" });
+  const two = startOnProjectReply("Keep working on it.") ?? "";
+  assert.match(two, /- quaygame\n- wharfgame/);
+  assert.match(two, /"continue building quaygame"/);
+  assert.equal(startOnProjectReply("continue"), null, "a bare continue stays about unfinished work");
+});

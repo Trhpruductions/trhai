@@ -9,6 +9,8 @@ import path from "node:path";
 import { maxReadBytes, resolveInWorkspace, workspaceRoot } from "./workspace.js";
 
 const startsWork = /\b(?:(?:start|begin|continue|resume|keep|get)\s+(?:(?:working|to work)\s+on|building|developing)|work\s+on)\s+(?:(?:my|the|our)\s+)?([^.?!\n]{1,60})[.?!\s]*$/i;
+/** No project named: it means whatever there is a list for. */
+const justGoOn = /^\s*(?:please\s+)?(?:continue|keep|resume)\s+(?:on\s+)?(?:building|developing|working)(?:\s+on\s+it)?(?:\s+please)?[.?!\s]*$/i;
 /** A change or a check named with it is work for the tools, not a look around. */
 const namesAChange = /\b(?:add|fix|change|implement|update|make|remove|refactor|rename|improve|test|run|delete|write)\b/i;
 const plainWords = new Set(["game", "project", "app", "website", "site", "folder", "code", "please", "today", "tonight", "again", "from", "scratch", "called", "named", "with", "that", "this"]);
@@ -70,9 +72,27 @@ function nextStep(name: string, list: { file: string; items: string[] }): string
   ].filter((line): line is string => line !== null).join("\n");
 }
 
+/** "Continue building", with nothing in progress: the next thing on the one list there is, or which list. */
+function goOnReply(): string | null {
+  const withList = folderEntries(workspaceRoot())
+    .filter((entry) => entry.folder)
+    .flatMap((entry) => { const list = openOnList(entry.name); return list ? [{ name: entry.name, list }] : []; })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (withList.length === 0) return null;
+  if (withList.length === 1) return ["Nothing is changed yet, and nothing is half done.", "", nextStep(withList[0].name, withList[0].list)].join("\n");
+  return [
+    "Nothing is half done. These projects have things left on their list:",
+    "",
+    ...withList.slice(0, maxProjects).map((project) => `- ${project.name}`),
+    "",
+    `Name one, for example: "continue building ${withList[0].name}".`
+  ].join("\n");
+}
+
 /** The answer to a request to start on a project that is here, or null when it is not one. */
 export function startOnProjectReply(message: string): string | null {
   const text = (message ?? "").trim();
+  if (justGoOn.test(text)) return goOnReply();
   const asked = text.length <= 160 ? startsWork.exec(text) : null;
   if (!asked || namesAChange.test(text)) return null;
 
