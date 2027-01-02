@@ -119,7 +119,7 @@ export function CommandBar() {
       ) : null}
 
       <div className={`os-commandbar${busy ? " busy" : ""}`}>
-        {attachments.length > 0 || attachNote ? (
+        {attachments.length > 0 || attachNote || voice.mic.error ? (
           <div className="os-attachments">
             {attachments.map((attachment) => (
               <figure key={attachment.id} className="os-attachment">
@@ -131,6 +131,8 @@ export function CommandBar() {
               </figure>
             ))}
             {attachNote ? <p className="os-attach-note" role="status">{attachNote}</p> : null}
+            {/* The microphone's own trouble: without it here, pressing Speak outside the Voice screen said nothing. */}
+            {voice.mic.error ? <p className="os-attach-note" role="status">{voice.mic.error}</p> : null}
           </div>
         ) : null}
 

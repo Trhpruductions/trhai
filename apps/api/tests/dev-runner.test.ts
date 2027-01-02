@@ -55,3 +55,17 @@ test("nothing runs without the yes, or outside the workspace", async () => {
   const after = await runDevTask("outside", id);
   assert.match(after?.steps[0].result ?? "", /There is no folder called \.\./);
 });
+
+test("Stop pauses a task between steps, and running it again carries on from there", async () => {
+  project("paused-app", 0);
+  const id = task("paused", "paused-app");
+  const stop = new AbortController();
+  // Stop pressed while the first step runs: that step ends, and the next is not started.
+  const halted = await runDevTask("paused", id, { cancel: stop.signal, onStep: () => stop.abort() });
+  assert.deepEqual(halted?.steps.map((step) => step.state), ["done", "waiting", "waiting"]);
+  assert.equal(halted?.state, "ready");
+  reloadDevTasksFromDisk();
+  const after = await runDevTask("paused", id);
+  assert.equal(after?.state, "done", devTaskReport(after!));
+  assert.equal(after?.steps[0].tries, 1, "what was done is not done again");
+});
