@@ -64,6 +64,7 @@ details.Testing{border-left-color:var(--violet)}details.Testing i{color:var(--vi
 details.Completed{border-left-color:var(--ok)}details.Completed i{color:var(--ok)}
 details.Blocked{border-left-color:var(--warn)}details.Blocked i{color:var(--warn)}
 details.running{border-color:var(--cyan);box-shadow:0 0 18px rgba(59,212,255,.18)}
+.result{white-space:pre-wrap;font-family:Consolas,ui-monospace,monospace}
 dt{color:var(--dim);font-size:11px;text-transform:uppercase;margin-top:6px}dd{margin:0}p{margin:6px 0}ul{margin:0;padding-left:18px}
 [hidden]{display:none!important}`;
 
@@ -147,7 +148,21 @@ function usagePanel(usage) {
 <div class="sub">Read <span data-read="${Date.parse(usage.readAt)}"></span>; it updates when I next read it. The app reports percentages, not token counts, and there is no monthly token limit: the monthly figure is money.</div></div>`;
 }
 
-export function page(board, now, usage = null) {
+const appStates = { "waiting-for-yes": "waiting for your yes", ready: "under way", done: "done", failed: "failed", stopped: "stopped" };
+
+/** The development tasks your app runs, from the short copy it keeps for the board. */
+function appTasksPanel(feed) {
+  if (!feed?.tasks?.length) return "";
+  const rows = feed.tasks.map((task, n) => {
+    const steps = task.steps.map((step) => `<li>${e(step.title)} <span class="sub">${e(step.state === "waiting" ? "not started" : step.state)}</span>${step.files ? `<div class="sub">${e(step.files.join(", "))}</div>` : ""}${step.result ? `<div class="sub result">${e(step.result)}</div>` : ""}</li>`).join("");
+    const running = task.steps.some((step) => step.state === "running");
+    const state = task.undone ? "undone" : running ? "running" : appStates[task.state] ?? task.state;
+    return `<details data-k="a${n}-${e(task.updatedAt)}" class="${running ? "running" : task.state === "done" ? "Completed" : task.state === "failed" ? "Blocked" : "Testing"}"${running ? " open" : ""}><summary><span>${e(task.goal)} <span class="sub">${e(task.project)}</span></span><i>${e(state)}</i></summary><ol>${steps}</ol></details>`;
+  }).join("");
+  return `<h2>Your app's development tasks</h2>${rows}`;
+}
+
+export function page(board, now, usage = null, feed = null) {
   const count = (status) => board.tasks.filter((task) => task.status === status).length;
   const share = (status, of) => (100 * of.filter((task) => task.status === status).length) / (of.length || 1);
   const bar = (tasks) => `<div class="bar"><i class="d" style="width:${share("Completed", tasks)}%"></i><i class="t" style="width:${share("Testing", tasks)}%"></i><i class="p" style="width:${share("In Progress", tasks)}%"></i></div>`;
@@ -182,6 +197,7 @@ ${sum.waiting.length} item${sum.waiting.length === 1 ? "" : "s"} waiting on you 
   const body = `<h1>${e(board.initiative)}</h1>
 <div class="top">${nowPanel}${leftPanel}</div>
 <div class="tiles">${tiles}</div>
+${appTasksPanel(feed)}
 ${usagePanel(usage)}
 ${bar(board.tasks)}<div class="sub">${count("Completed")} of ${board.tasks.length} completed (green) · ${count("Testing")} being tested (violet) · ${count("In Progress")} in progress (cyan)</div>
 ${waiting ? `<h2>Waiting on you</h2><div class="panel"><ul>${waiting}</ul></div>` : ""}
@@ -193,7 +209,7 @@ ${waiting ? `<h2>Waiting on you</h2><div class="panel"><ul>${waiting}</ul></div>
 
   // Of what the board says, not of the drawing: a running clock changes the drawing every second,
   // and the page reloaded itself each time it looked.
-  const version = createHash("sha256").update(JSON.stringify([board, usage])).digest("hex").slice(0, 16);
+  const version = createHash("sha256").update(JSON.stringify([board, usage, feed])).digest("hex").slice(0, 16);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Work board</title><style>${styles}</style></head>
 <body data-v="${version}" data-built="${now}">${body}<script>${script}</script></body></html>`;
 }

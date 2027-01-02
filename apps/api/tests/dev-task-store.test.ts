@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import {
   approveDevTask, createDevTask, eraseDevTasks, finishDevStep, getDevTask, listDevTasks, maxDevTasks, maxStepTries,
   nextDevStep, openDevTask, reloadDevTasksFromDisk, startDevStep, stopDevTask
 } from "../src/services/devTaskStore.js";
+import { devTaskFeedFolder } from "../src/services/devTaskFeed.js";
 
 const steps = [{ kind: "look" as const, title: "Look at the project" }, { kind: "build" as const, title: "Build it" }, { kind: "test" as const, title: "Run its tests" }];
 const make = (key: string) => createDevTask(key, { goal: "check my game", project: "Fighter", steps });
@@ -78,4 +81,23 @@ test("the oldest finished tasks give way; an open one is kept", () => {
   for (let i = 0; i < maxDevTasks + 5; i += 1) stopDevTask("many", make("many").id);
   assert.equal(listDevTasks("many").length, maxDevTasks);
   assert.ok(getDevTask("many", open.id));
+});
+
+// The work board reads a short copy from the workspace, which is there only once the board asks for it.
+test("a copy of the tasks is kept for the work board, only when its folder is there, and erasure empties it", () => {
+  const feed = path.join(devTaskFeedFolder(), "dev-tasks.json");
+  make("unasked");
+  assert.equal(existsSync(feed), false, "nothing is written for someone with no board");
+  mkdirSync(devTaskFeedFolder(), { recursive: true });
+  const task = make("watched");
+  approveDevTask("watched", task.id);
+  startDevStep("watched", task.id, 1);
+  const during = JSON.parse(readFileSync(feed, "utf8")).tasks.find((shown: { goal: string; steps: { state: string }[] }) => shown.steps[0].state === "running");
+  assert.equal(during.goal, "check my game", "a step is shown while it runs");
+  finishDevStep("watched", task.id, 1, { ok: true, result: "one\ntwo\nthree\nfour\nfive", files: ["Fighter/a.cpp"] });
+  const after = JSON.parse(readFileSync(feed, "utf8")).tasks[0].steps[0];
+  assert.deepEqual([after.state, after.files, after.result], ["done", ["Fighter/a.cpp"], "one\ntwo\nthree\nfour"]);
+  eraseDevTasks("watched");
+  eraseDevTasks("unasked");
+  assert.doesNotMatch(readFileSync(feed, "utf8"), /"project": "Fighter"[\s\S]*one\\ntwo/);
 });

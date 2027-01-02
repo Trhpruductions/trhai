@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
 import { dataFile } from "./dataDirectory.js";
+import { writeDevTaskFeed } from "./devTaskFeed.js";
 import { recordPersistFailure, recordPersistSuccess } from "./persistenceHealth.js";
 import { assertProtectedJsonWritable, readProtectedJsonFile, writeProtectedJsonFile } from "./protectedJson.js";
 
@@ -106,6 +107,7 @@ function load(): void {
 }
 
 function save(): void {
+  writeDevTaskFeed([...tasksByKey.values()].flat());
   try {
     const file = filePath();
     mkdirSync(path.dirname(file), { recursive: true });

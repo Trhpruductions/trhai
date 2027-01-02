@@ -1386,9 +1386,9 @@
    ],
    "acceptance": "Escape pauses and resumes the fight, with a test.",
    "testing": "The owner's sentence on the real model.",
-   "status": "Backlog",
+   "status": "Blocked",
    "verification": "",
-   "notes": "Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured. 2027-01-02, real model, on a copy of CatfightUE: a one-line log in a new class and in the 370-line fighter both built and passed (the first only after a fix for the shape it was sent in). Nothing larger has been measured.",
+   "notes": "Measured 2026-12-30 to 2027-01-02 on the models that fit this card. They do add a function or a few lines, and that builds and passes. They cannot add a pause to CATFIGHT: on a copy with the pause taken out, the 7B coder and then Qwen3 8B both failed after two repairs, and the app said so and offered undo. Escape does pause the real game, with a test, but your app did not write it. Waits for a bigger model (a card with more memory) or your say to stop trying.",
    "estimate": 60
   },
   {
@@ -2014,8 +2014,8 @@
    ],
    "acceptance": "The board shows a real task as it runs.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Backlog",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2027-01-02: a board served with the test workspace showed a real change task while it ran and when it finished, with its steps and results; tests cover the copy and its erasure. The app writes the copy only once a board asks for it (node scripts/work-board-serve.mjs <port> <folder> <workspace>). Your installed app needs the next release to write it.",
    "estimate": 60
   },
   {
