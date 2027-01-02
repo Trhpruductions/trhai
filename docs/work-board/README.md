@@ -4,7 +4,7 @@
 
 129 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 17 · Completed: 129. Updated 2027-01-02.
 
-Estimated working time left: about 22 h 31 m, of which 2 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 22 h 14 m, of which 2 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -1564,7 +1564,7 @@ With less than 9 GB to spare the app only compiles the changed files, so a chang
 - Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
 - Tested by: The app's own check on the VEILFALL copy.
 - Verification: not yet
-- Time: estimated 45 m, under a minute counted.
+- Time: estimated 45 m, 17 m counted.
 
 #### 146. Older graphics cards get an engine they can run (Testing)
 

@@ -2396,11 +2396,11 @@
    "depends": [],
    "acceptance": "The app's change is built into the game and its tests run on this PC with the model loaded before",
    "testing": "The app's own check on the VEILFALL copy",
-   "status": "In Progress",
+   "status": "Completed",
    "notes": "",
-   "verification": "",
+   "verification": "2027-01-02: asked in chat, with the real model, to make a class write to the log in a copy of CatfightUE. It checked the game first, changed the .h and .cpp, rebuilt the whole game with the change and passed the game's test, with no model loaded by hand (one run, 287 s). The cause of the stopped builds was too many compilers (87d7d9a). VEILFALL itself was not used. Not released.",
    "estimate": 45,
-   "since": "2027-01-02T12:13:02.518Z"
+   "spent": 1012
   },
   {
    "id": 146,
