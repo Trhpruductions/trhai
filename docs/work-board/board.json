@@ -2438,9 +2438,9 @@
    "depends": [],
    "acceptance": "The page has what was asked for, works, and carries the name given",
    "testing": "The real model, then using the page",
-   "status": "Testing",
+   "status": "Completed",
    "verification": "2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.",
-   "notes": "Fixed on this PC only. Reaches the installed app with a release or a local install.",
+   "notes": "Released in 0.1.28.",
    "estimate": 45
   },
   {
@@ -2453,11 +2453,11 @@
    "depends": [],
    "acceptance": "Published on the owner's go, as a required update.",
    "testing": "Every test suite, the pull request checks, then the published download.",
-   "status": "In Progress",
-   "verification": "",
+   "status": "Completed",
+   "verification": "2027-01-01: merged as pull request 277 after both checks passed, tagged v0.1.28 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in.",
    "notes": "Owner, 2027-01-01: release 0.1.28 once the tests pass.",
    "estimate": 60,
-   "since": "2027-01-02T04:58:03.237Z"
+   "spent": 22
   },
   {
    "id": 150,

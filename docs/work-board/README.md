@@ -2,13 +2,13 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-116 of 150 tasks completed. Backlog: 6 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 24 · Completed: 116. Updated 2027-01-02.
+118 of 150 tasks completed. Backlog: 6 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 23 · Completed: 118. Updated 2027-01-02.
 
-Estimated working time left: about 30 h 09 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 28 h 24 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 7 of 8 | 0 | 1 | 0 |
+| Priority 0: Know the system | 8 of 8 | 0 | 0 | 0 |
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
@@ -16,7 +16,7 @@ Estimated working time left: about 30 h 09 m, of which 2 h 40 m is checking befo
 | Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
 | Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
-| Releases and your decisions | 2 of 4 | 1 | 0 | 1 |
+| Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
 | App look and screens (built, being checked) | 57 of 79 | 19 | 1 | 0 |
@@ -109,14 +109,14 @@ Test 2 in the installed app: "add a search box … filters the todos" ran add_ta
 - Verification: 2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).
 - Time: estimated 40 m, 1 h 43 m counted.
 
-#### 149. Release 0.1.28: a website asked for is a website (In Progress)
+#### 149. Release 0.1.28: a website asked for is a website (Completed)
 
 Version, release note, checks, publish.
 
 - Priority: Critical. Category: Release. Depends on: nothing.
 - Accepted when: Published on the owner's go, as a required update..
 - Tested by: Every test suite, the pull request checks, then the published download..
-- Verification: not yet
+- Verification: 2027-01-01: merged as pull request 277 after both checks passed, tagged v0.1.28 and published with Setup, Portable, latest.yml and checksums; the latest download answers without signing in.
 - Time: estimated 1 h 00 m, under a minute counted.
 - Notes: Owner, 2027-01-01: release 0.1.28 once the tests pass.
 
@@ -494,7 +494,7 @@ Built and held on this PC.
 - Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app updated to 0.1.26 and answered healthy at 09:32 on 2026-12-31.
 - Time: estimated 20 m, 15 m counted.
 
-#### 148. A website asked for in chat is written as a website, named as asked (Testing)
+#### 148. A website asked for in chat is written as a website, named as asked (Completed)
 
 In 0.1.27 a coffee shop website became a data-entry form with sections called Ones, Shops and Sents, was named In A New Project Called, and reported 25 of 25 checks passed.
 
@@ -503,7 +503,7 @@ In 0.1.27 a coffee shop website became a data-entry form with sections called On
 - Tested by: The real model, then using the page.
 - Verification: 2027-01-01: three builds of three on the 7B coder had the menu with prices, opening hours, form and thank-you; one was used in the browser.
 - Time: estimated 45 m.
-- Notes: Fixed on this PC only. Reaches the installed app with a release or a local install.
+- Notes: Released in 0.1.28.
 
 ### CATFIGHT game built so far
 
