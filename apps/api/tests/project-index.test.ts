@@ -138,3 +138,20 @@ test("changing what is there, or asking for one more of it, is not asking for wh
     assert.ok(answer.assistantMessage.includes(title), answer.assistantMessage);
   }
 });
+
+test("asked what is in a project, the model is shown its real files and told to answer from them", async () => {
+  put("asked-app/package.json", JSON.stringify({ name: "asked-app" }));
+  put("asked-app/till.js", "exports.invoiceTotal = (lines) => lines.length;\n");
+  let shown = "";
+  const engine = await fakeEngine({ models: ["qwen3:4b"], reply: (request) => { shown ||= JSON.stringify(request.messages); return says("It totals an invoice."); } });
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    await runAssistantOrchestrator({ mode: "general", sessionId: "index-asked", userMessage: "What is in the asked-app folder and what does it do?" });
+    assert.match(shown, /===== asked-app\/till\.js =====/);
+    assert.match(shown, /Answer from these files\./);
+    assert.doesNotMatch(shown, /Make the change in these files/);
+  } finally {
+    delete process.env.TRHAI_ENGINE_URL;
+    await engine.close();
+  }
+});

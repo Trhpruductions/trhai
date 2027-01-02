@@ -593,7 +593,7 @@ const makingWord = /\b(?:make|create|generate|produce|record|need|want|save|expo
 const sayingVerbs = /\b(?:read|say|speak|narrate|voice|record|dictate)\b/i;
 const intoAnAudioFile = new RegExp(`\\b(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?(?:(?:audio|sound|voice|speech)\\s+(?:file|recording|clip)s?|speech|audio|${speechFileFormat})\\b`, "i");
 const somethingToSay = /\b(?:this|the|my|that|these|following|above|below|it)\b[^.?!\n]{0,40}\b(?:text|words?|story|script|poem|article|essay|message|note|document|paragraphs?|speech|reply|answer|summary|transcript|lines?)\b/i;
-const anAudioVersion = /\b(?:make|create|generate|produce|record)\s+(?:me\s+)?(?:an?\s+)?(?:audio|voice|speech|spoken)\s*(?:file|recording|clip|version)?\s+(?:of|from|for|with|reading|saying)\b/i;
+const anAudioVersion = /\b(?:make|create|generate|produce|record)\s+(?:me\s+)?(?:an?\s+)?(?:audio|voice|speech|spoken)\s*(?:file|recording|clip|version)?\s+(?:of|from|for|with|reading|saying|that\s+(?:says|reads|goes))\b/i;
 
 // "Turn this into an audio file: The meeting moved to Friday." names no kind of text; the words are simply given after it.
 const theWordsFollow = new RegExp(`\\b(?:turn|convert|make|put|save|export)\\s+(?:this|that|these|the\\s+following)\\s+(?:into|to|as|in)\\s+(?:an?\\s+|the\\s+)?(?:(?:audio|sound|voice|speech)\\s+(?:file|recording|clip)s?|speech|audio|${speechFileFormat})\\b[^.?!\\n:"]{0,40}[:"]\\s*\\S`, "i");
@@ -1301,6 +1301,11 @@ function targetFor(kind: ActionKind, original: string, text: string, hasFileTarg
 
 /** The senses of "task" that are not the Tasks screen's list: a program, the system's, the assistant's own. */
 const notTheList = /\bto-?dos?\s+(?:list\s+)?(?:app|apps|application|applications|website|program|tracker)\b|\b(?:task\s*(?:manager|scheduler|bar|tracker|trackers|app|apps|application|applications|runner|queue|board)|scheduled\s+tasks?|background\s+tasks?|agent\s+tasks?|running\s+tasks?|cron\s+tasks?)\b/i;
+/**
+ * A folder or app named for what it does ("todo-list-app", "task_tracker_site", "the todo-list folder").
+ * That is a project, not the list: asked what was in todo-list-app, the app read the to-do list instead.
+ */
+const namedForTasks = /\b[a-z0-9]+(?:[-_][a-z0-9]+)*[-_](?:app|apps|site|web|website|project|game|tracker)\b|\b(?:to-?dos?|tasks?)(?:[-_]list)?(?=\s+(?:folder|directory)\b)/gi;
 /** A question about what a thing is, which names the list without being about the user's. */
 const asksWhatItIs = /\b(?:explain|define|what\s+(?:is|are)\s+(?:a|an|the\s+difference)|meaning\s+of|how\s+(?:do|should|can)\s+(?:i|you|one|people)\s+(?:prioriti[sz]e|manage|organi[sz]e))\b/i;
 const listWords = /\b(?:to-?dos?|to-?do\s+list|task\s+list|tasks?|checklist|chores?|errands?|my\s+list|things\s+to\s+do|something\s+to\s+do|to\s+do\s+list|(?:have|need|got)\s+to\s+do|left\s+to\s+do)\b/i;
@@ -1490,7 +1495,7 @@ const sayingItIsDone = /\bi(?:'ve|\s+have)?\s+(?:done|finished|completed)\b[^.?!
  * neither is a question about what a to-do list is.
  */
 export function wantsTodo(message: string): boolean {
-  const text = message ?? "";
+  const text = (message ?? "").replace(namedForTasks, "project");
   if (notTheList.test(text) || asksWhatItIs.test(text)) return false;
   // "Remind me at 3 pm to call the bank", "remind me to call the bank in an hour": for a moment, so a schedule.
   if (/\bremind\s+me\b/i.test(text) && reminderMoment.test(text)) return false;
@@ -1511,7 +1516,21 @@ export function wantsTodo(message: string): boolean {
 export function asksToChangeAProject(message: string, folders: readonly string[]): string | null {
   const text = (message ?? "").trim();
   const ordered = /(?:^|[.:!?,\n]\s*|\b(?:and|then|also)\s+)(?:(?:please|now)\s+)?(?:(?:can|could|will|would) you\s+(?:please\s+)?)?(?:add|fix|change|implement|update|make|remove|refactor|rename|improve|finish)\b(?!\s+(?:sure|a note|a reminder|a task|an event))/i;
-  if (!ordered.test(text)) return null;
+  return ordered.test(text) ? projectNamedIn(text, folders) : null;
+}
+
+/** A question about what is in a project or how it works, which only its files can answer. */
+export function asksAboutAProject(message: string, folders: readonly string[]): string | null {
+  const text = (message ?? "").trim();
+  const asks = /\b(?:what(?:'s|\s+is|\s+are|\s+does|\s+do)|how\s+(?:does|do|is)|explain|describe|tell\s+me\s+about|summari[sz]e|review|which\s+files?|(?:look|read)\s+(?:at|through|in|over))\b/i;
+  return asks.test(text) ? projectNamedIn(text, folders) : null;
+}
+
+/**
+ * The workspace project a message names, or null. A project is named when its folder's name has a
+ * separator in it, or is called a project, folder, app or game: "documents" is not named by "add this to my documents".
+ */
+export function projectNamedIn(text: string, folders: readonly string[]): string | null {
   const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
   const said = words(text);
   const named = folders.filter((folder) => {

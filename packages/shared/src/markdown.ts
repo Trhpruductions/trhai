@@ -25,7 +25,8 @@ export type Block =
   | { kind: "paragraph"; children: Inline[] }
   | { kind: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { kind: "code"; language: string | null; text: string }
-  | { kind: "list"; ordered: boolean; items: Inline[][] }
+  /** `start` is the first number of a numbered list that does not begin at 1. A line break inside an item is a "\n" in its text. */
+  | { kind: "list"; ordered: boolean; items: Inline[][]; start?: number }
   | { kind: "quote"; children: Inline[] }
   | { kind: "rule" }
   | { kind: "table"; align: TableAlign[]; header: Inline[][]; rows: Inline[][][] };
@@ -156,6 +157,8 @@ const letterOrDigit = /[\p{L}\p{N}]/u;
 const orderedItem = /^(\d+)[.)]\s+(.*)$/;
 const unorderedItem = /^[-*+]\s+(.*)$/;
 const headingLine = /^(#{1,6})\s+(.*)$/;
+/** A line set in under a list item, which is more of that item. A marker or a fence set in is its own thing. */
+const detailLine = /^(?: {2,}|\t)\s*(?![-*+]\s|\d+[.)]\s|```)\S/;
 const ruleLine = /^\s*([-*_])\s*(\1\s*){2,}$/;
 const tableSeparator = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 
@@ -297,21 +300,28 @@ export function parseMarkdown(source: string): Block[] {
     if (ordered || unordered) {
       flushParagraph();
       const isOrdered = Boolean(ordered);
-      const items: Inline[][] = [];
+      const items: string[] = [];
 
       while (index < lines.length) {
+        if (items.length > 0 && detailLine.test(lines[index]) && !startsTable(lines[index], lines[index + 1])) {
+          items[items.length - 1] += `\n${lines[index].trim()}`;
+          index += 1;
+          continue;
+        }
         const current = lines[index].trim();
         const nextOrdered = orderedItem.exec(current);
         const nextUnordered = unorderedItem.exec(current);
         // A list ends when the marker style changes, so "1. a" followed by
         // "- b" is two lists rather than one with a wrong number on it.
-        if (isOrdered && nextOrdered) items.push(parseInline(nextOrdered[2]));
-        else if (!isOrdered && nextUnordered) items.push(parseInline(nextUnordered[1]));
+        if (isOrdered && nextOrdered) items.push(nextOrdered[2]);
+        else if (!isOrdered && nextUnordered) items.push(nextUnordered[1]);
         else break;
         index += 1;
       }
 
-      blocks.push({ kind: "list", ordered: isOrdered, items });
+      // Numbering that goes on after a list of bullets or a code block is not numbering that starts again.
+      const first = ordered ? Number(ordered[1]) : 1;
+      blocks.push({ kind: "list", ordered: isOrdered, items: items.map(parseInline), ...(first !== 1 ? { start: first } : {}) });
       continue;
     }
 

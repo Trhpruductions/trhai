@@ -28,6 +28,8 @@ export type UnrealProject = {
   association: string;
   editorTarget: string | null;
   tests: string[];
+  /** Those of them marked for the editor only, which a running game cannot find. */
+  editorTests: string[];
 };
 
 /** `shortOfMemory` is the spare, in GB, at which a run was stopped to spare the programs that are open. */
@@ -140,17 +142,21 @@ function sourceFiles(dir: string, depth = 8): string[] {
  * declares NonNullRHI needs a graphics card; these run without one, so it is
  * left out rather than reported as a failure.
  */
-function automationTests(dir: string): string[] {
+function automationTests(dir: string): { tests: string[]; editorTests: string[] } {
   const found: string[] = [];
+  const editorOnly: string[] = [];
   for (const file of sourceFiles(path.join(dir, "Source"))) {
     const text = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
     for (const [, name, flags] of text.matchAll(testDeclaration)) {
       // The name goes on Unreal's command line, where these would start another command.
       if (/[;,+"%]/.test(name) || flags.includes("NonNullRHI")) continue;
-      if (!found.includes(name)) found.push(name);
+      if (found.includes(name)) continue;
+      found.push(name);
+      // VEILFALL's tests are editor tests: started as a game, Unreal said "No automation tests matched".
+      if (/EditorContext/.test(flags) && !/ClientContext|ApplicationContextMask/.test(flags)) editorOnly.push(name);
     }
   }
-  return found.sort();
+  return { tests: found.sort(), editorTests: editorOnly.sort() };
 }
 
 /** The Unreal project in a folder, or null when it is not one. */
@@ -177,7 +183,7 @@ export function unrealProject(dir: string): UnrealProject | null {
   } catch {
     // No Source folder: a Blueprint project, with nothing to compile.
   }
-  return { dir, file: path.join(dir, file), name: file.replace(/\.uproject$/i, ""), association, editorTarget: target, tests: automationTests(dir) };
+  return { dir, file: path.join(dir, file), name: file.replace(/\.uproject$/i, ""), association, editorTarget: target, ...automationTests(dir) };
 }
 
 function registryValue(key: string, value: string): string | null {
@@ -310,35 +316,46 @@ export async function testUnreal(dir: string): Promise<UnrealTestResult> {
   if (!build.ok) return build.memory ? compileOnly(project, engine, build.problem) : { ran: true, built: false, problem: build.problem, lines: build.lines };
   if (project.tests.length === 0) return { ran: true, built: true, passed: [], failed: [], errors: [], timedOut: false };
 
-  const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-unreal-"));
-  const log = path.join(folder, "tests.log");
-  try {
-    const result = await runner.run(
-      path.join(engine, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe"),
-      [`"${project.file}"`, "-game", ...headless,
-        `-ExecCmds="Automation RunTests ${project.tests.join("+")}"`, "-testexit=\"Automation Test Queue Empty\"", `-abslog="${log}"`],
-      { cwd: project.dir, timeoutMs: testTimeoutMs });
-    if (result.shortOfMemory !== undefined) return { ran: false, reason: stoppedShort(result.shortOfMemory) };
-    const text = existsSync(log) ? readFileSync(log, "utf8") : result.output;
-    const passed: string[] = [];
-    const failed: string[] = [];
-    for (const [, outcome, name] of text.matchAll(/Test Completed\. Result=\{([^}]*)\} Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
-      (/^(?:Success|Passed)$/i.test(outcome) ? passed : failed).push(name);
+  const passed: string[] = [];
+  const failed: string[] = [];
+  const errors: string[] = [];
+  let timedOut = false;
+  // One start of the engine for those that run in a game, one for those that only the editor knows.
+  const passes = [
+    { names: project.tests.filter((name) => !project.editorTests.includes(name)), as: ["-game"] },
+    { names: project.editorTests, as: [] }
+  ].filter((pass) => pass.names.length > 0);
+  for (const pass of passes) {
+    const folder = mkdtempSync(path.join(os.tmpdir(), "trhai-unreal-"));
+    const log = path.join(folder, "tests.log");
+    try {
+      const result = await runner.run(
+        path.join(engine, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe"),
+        [`"${project.file}"`, ...pass.as, ...headless,
+          `-ExecCmds="Automation RunTests ${pass.names.join("+")}"`, "-testexit=\"Automation Test Queue Empty\"", `-abslog="${log}"`],
+        { cwd: project.dir, timeoutMs: testTimeoutMs });
+      if (result.shortOfMemory !== undefined) return { ran: false, reason: stoppedShort(result.shortOfMemory) };
+      timedOut ||= result.timedOut;
+      const text = existsSync(log) ? readFileSync(log, "utf8") : result.output;
+      const before = passed.length + failed.length;
+      for (const [, outcome, name] of text.matchAll(/Test Completed\. Result=\{([^}]*)\} Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
+        (/^(?:Success|Passed)$/i.test(outcome) ? passed : failed).push(name);
+      }
+      const said = lastLines(text, 4000)
+        .filter((line) => /LogAutomationController: Error:|Fatal error/i.test(line))
+        .map((line) => line.replace(/^\[[^\]]*\]\[[^\]]*\]/, ""));
+      // A test that was started and never finished is the one that hung or crashed: name it.
+      for (const [, name] of text.matchAll(/Test Started\. Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
+        if (!passed.includes(name) && !failed.includes(name)) failed.push(`${name} (started and never finished)`);
+      }
+      // Nothing reported is not a pass: say what the engine said instead.
+      if (passed.length + failed.length === before && said.length === 0) said.push(...lastLines(text, 6));
+      errors.push(...said);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
     }
-    const errors = lastLines(text, 4000)
-      .filter((line) => /LogAutomationController: Error:|Fatal error/i.test(line))
-      .map((line) => line.replace(/^\[[^\]]*\]\[[^\]]*\]/, ""))
-      .slice(0, 8);
-    // A test that was started and never finished is the one that hung or crashed: name it.
-    for (const [, name] of text.matchAll(/Test Started\. Name=\{[^}]*\} Path=\{([^}]*)\}/g)) {
-      if (!passed.includes(name) && !failed.includes(name)) failed.push(`${name} (started and never finished)`);
-    }
-    // Nothing reported is not a pass: say what the engine said instead.
-    if (passed.length + failed.length === 0 && errors.length === 0) errors.push(...lastLines(text, 6));
-    return { ran: true, built: true, passed, failed, errors, timedOut: result.timedOut };
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
   }
+  return { ran: true, built: true, passed, failed, errors: errors.slice(0, 8), timedOut };
 }
 
 const games = new Map<string, GameProcess & { log: string }>();

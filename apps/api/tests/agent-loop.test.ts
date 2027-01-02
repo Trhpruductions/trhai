@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { armCommands, commandsArmed, disarmCommands } from "../src/services/commandRunner.js";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -2739,6 +2739,8 @@ test("a refused first attempt does not leak under the confirmation it led to", a
  * the check reads the file - so these tests stay fast and need no free port.
  */
 function makeCheckedApp(name: string): string {
+  // Its checks are its own code, so they run only with machine access on.
+  if (!commandsArmed()) { armCommands(); armedForApp = true; }
   const dir = path.join(testWorkspace, name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ type: "commonjs" }), "utf8");
@@ -2755,6 +2757,9 @@ function makeCheckedApp(name: string): string {
   );
   return dir;
 }
+
+let armedForApp = false;
+afterEach(() => { if (armedForApp) { disarmCommands(); armedForApp = false; } });
 
 type Sent = { messages?: Array<{ role: string; content: string }> };
 

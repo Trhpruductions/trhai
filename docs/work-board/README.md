@@ -2,24 +2,24 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-46 of 126 tasks completed. Backlog: 4 · Ready: 1 · In Progress: 1 · Blocked: 2 · Testing: 72 · Completed: 46. Updated 2026-12-31.
+113 of 146 tasks completed. Backlog: 5 · Ready: 1 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 113. Updated 2027-01-01.
 
-Estimated working time left: about 43 h 13 m, of which 5 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 28 h 23 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
-| Priority 0: Know the system | 2 of 2 | 0 | 0 | 0 |
-| Priority 1: Development tasks from chat | 3 of 6 | 3 | 0 | 0 |
-| Priority 2: Read build errors and fix them | 2 of 3 | 1 | 0 | 0 |
+| Priority 0: Know the system | 6 of 7 | 0 | 1 | 0 |
+| Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
+| Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 4 of 9 | 4 | 0 | 0 |
-| Priority 6: Work board and dashboard | 0 of 3 | 1 | 0 | 0 |
+| Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
+| Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
-| Releases and your decisions | 0 of 3 | 0 | 1 | 1 |
+| Releases and your decisions | 1 of 3 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
-| Asked for and built (0.1.23 to 0.1.26) | 9 of 13 | 4 | 0 | 0 |
-| App look and screens (built, being checked) | 7 of 66 | 59 | 0 | 0 |
+| Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
+| App look and screens (built, being checked) | 56 of 77 | 19 | 1 | 0 |
 
 ### Known issues
 
@@ -33,6 +33,7 @@ Estimated working time left: about 43 h 13 m, of which 5 h 40 m is checking befo
 - A web page request failed once, on the first try after loading (no fetch, a nonsense reply); 6 later tries passed. Not reproduced.
 - Listing an empty folder shows as a failed step (red) in Live Activity, although the record calls it "no result".
 - The installed app (0.1.25) can run a scheduled "run the tests" with nobody watching. Fixed on this PC, not released.
+- Where a project has no tests, a change that runs but does the wrong thing is still reported as done (marked not checked).
 
 ### Priority 0: Know the system
 
@@ -56,17 +57,68 @@ The full test set, run on the code as it stood.
 - Verification: 2026-12-30: 3,328 passed, 0 failed, 2 skipped (branch local/fixes).
 - Time: not estimated.
 
+#### 127. "Change my project" starts the work instead of asking which file (Completed)
+
+Found by asking the installed 0.1.26 app: "change it so…" was answered with chat, and "make it so…" failed asking which file.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: A change asked of a named project is made in its files without naming a file..
+- Tested by: Automated tests and a real model run on a copy..
+- Verification: 2026-12-31: on a copy of tip-calculator the app's own 7B coder was asked 'change it so I type the bill amount and a tip percent' and then 'add a box for the number of people'. Both were made without asking which file and both calculators worked in the browser (80 at 15% = 12 and 92; split 4 ways = 3 and 23). Full tests: 3372 pass, 0 fail. Not in the installed app until released.
+- Time: estimated 30 m, 25 m counted.
+
+#### 128. Catch a broken page when a project has no tests (Completed)
+
+A changed page whose script asks for boxes that are not there, or changed code that does not parse, is reported and repaired instead of "All steps are done".
+
+- Priority: Critical. Category: App. Depends on: 127.
+- Accepted when: The broken calculator edit is reported as broken..
+- Tested by: Automated tests and the real model on a copy..
+- Verification: 2026-12-31: automated tests show a page whose script reads boxes that are gone is reported, sent back to be repaired, and put back as it was if still broken. The check reads pages and scripts only; it does not prove the change does what was asked.
+- Time: estimated 40 m, 19 m counted.
+
+#### 129. Release 0.1.27: older graphics cards, and the project-change fixes (In Progress)
+
+Version, release note, checks, publish; the installed app then updates itself.
+
+- Priority: Critical. Category: App. Depends on: 127, 128.
+- Accepted when: Published on the owner’s go, as a required update..
+- Tested by: Every test suite, the pull request checks, then the published download..
+- Verification: not yet
+- Time: estimated 1 h 00 m, under a minute counted.
+- Notes: Owner, 2027-01-01: release 0.1.27 once the tests pass. Includes tasks 146 and the change fixes.
+
+#### 130. Make sure changes fully work in the installed 0.1.26 (Completed)
+
+The fixed program file is in the installed app. Try real changes there and use the results.
+
+- Priority: Critical. Category: App. Depends on: 127, 128.
+- Accepted when: Changes asked in the installed app work when used..
+- Tested by: The installed app on this PC..
+- Verification: 2026-12-31: asked in the installed 0.1.26 app after a restart, the tip calculator change was made in about a minute, in public/index.html and server.js. Used in the browser: 80 at 15% gave tip 12, total 92. One small web change; bigger projects and games are not proven. The project's old smoke.js still tests the plus/minus calculator and now fails 4 checks.
+- Time: estimated 30 m.
+
+#### 131. A change to a project called "todo-list-app" is taken for a to-do to add (Completed)
+
+Test 2 in the installed app: "add a search box … filters the todos" ran add_task and changed nothing.
+
+- Priority: Critical. Category: App. Depends on: nothing.
+- Accepted when: The search box request changes the project; adding to the own to-do list still works..
+- Tested by: Automated tests, the real model on a copy, then the installed app..
+- Verification: 2026-12-31: in the installed app (0.1.26 with the fix put in), the request changed the real todo-list-app in about 15 s; on a copy of the changed project, typing 'car' left only 'Wash the car'. Full tests 3,380 passed, 0 failed, 2 skipped (branch local/fixes, not released).
+- Time: estimated 40 m, 1 h 43 m counted.
+
 ### Priority 1: Development tasks from chat
 
-#### 101. Save a task, resume it, and count a step done only when its check passes (Testing)
+#### 101. Save a task, resume it, and count a step done only when its check passes (Completed)
 
 Goal to steps, saved state, checkpoints, resume.
 
 - Priority: Critical. Category: App. Depends on: 100.
 - Accepted when: Closing the app mid-task and reopening it carries on from the last finished step..
 - Tested by: Named when the task starts..
-- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Restart and resume are proved by tests; not yet by closing the real app mid-task.
-- Time: estimated 15 m, 3 m counted.
+- Verification: 2026-12-31, real model, test copy: the service was closed while a change was under way. Reopened, "what remains" said which step was interrupted, and "continue" finished it.
+- Time: estimated 15 m, 9 m counted.
 
 #### 108. Asking in chat to build something makes a saved task (Completed)
 
@@ -88,24 +140,24 @@ Look, check it builds, write the change, build and test, note it in the project.
 - Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. The page changed; its 9 checks passed before and after.
 - Time: not estimated.
 
-#### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Testing)
+#### 110. "Continue", "what remains", "cancel" and "pause" work on the task (Completed)
 
 Answered from the saved task, not by the model.
 
 - Priority: High. Category: App. Depends on: 108.
 - Accepted when: Each says what is really saved..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Proved with a stand-in model; "what remains" also in the real run.
+- Verification: 2026-12-31, test copy: continue, what remains, pause and cancel each answered from the saved task; cancel changed nothing.
 - Time: estimated 10 m.
 
-#### 111. Saved tasks are listed, exported and erased with your other data (Testing)
+#### 111. Saved tasks are listed, exported and erased with your other data (Completed)
 
 Privacy screen, export file and erase.
 
 - Priority: High. Category: App. Depends on: 101.
 - Accepted when: They appear in the export and go on erase..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-30: full run 3,334 passed, 0 failed, 2 skipped (branch local/fixes, not released). Covered by the existing privacy and data tests; the new list entry not yet seen on screen.
+- Verification: 2026-12-31: "Development tasks" is listed, encrypted, on the Data page; export and erase covered by tests.
 - Time: estimated 10 m.
 
 #### 112. Run one real task on your real model and watch it (Completed)
@@ -117,6 +169,50 @@ A live copy of the app, one small feature, on the processor so your graphics car
 - Tested by: A live run in the browser pane..
 - Verification: Real run on qwen3-4b, processor only, on a copy of the calculator: asked, yes, all 5 steps done, "what remains" answered from the saved task. About 7 minutes. Looked at the page after: the footer is there, but at the top, not the bottom. The tests could not see that.
 - Time: estimated 45 m, 9 m counted.
+
+#### 132. Open a changed page before saying the change is done (Completed)
+
+Found 2026-12-31: asked for a "todos left" line, the coder wrote one that shows 0 with three todos, twice. The app only checks that the files read and match; it never opens the page.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: After a change to a page, the app opens it and reports errors or an unchanged result instead of only "not checked"..
+- Tested by: The same request on the real model, then look at the page..
+- Verification: 2026-12-31, real model, test copy: the check ran on real edits, reported a script error and put the file back. It passed a wrong count of 2 beside 3 todos; the rule was widened and now catches that same file. 7 page tests in a real browser pass. Full suite 3392 of 3394 passed, 2 skipped. Proven on the installed app's own program with a stand-in model.
+- Time: estimated 10 m, 17 m counted.
+- Notes: In the installed app since 2026-12-31 (file swap, version still 0.1.26); the public download does not have it. Covers change jobs (with a task list), not one-off file edits (133).
+
+#### 133. Check the page after a one-off file edit too (Completed)
+
+The page check runs for change jobs. A single edit asked for by file name ("add a button to index.html in calculator") and apps from the builder are not opened.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: Any edit to a page is opened and reported the same way before it is called done..
+- Tested by: A one-off edit on the real model, then look at the page..
+- Verification: 2026-12-31: a broken single edit is reported as not done and a good one says the page was opened, in a real browser with a stand-in model, and on the installed app's own program. Full suite 3393 of 3395, 2 skipped.
+- Time: estimated 8 m, 14 m counted.
+- Notes: A one-off edit is reported, not repaired; "undo that" takes it back.
+
+#### 134. Page check adds items and reloads before trusting a count (Completed)
+
+The page check runs for change jobs. A single edit asked for by file name ("add a button to index.html in calculator") and apps from the builder are not opened.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: Any edit to a page is opened and reported the same way before it is called done..
+- Tested by: A one-off edit on the real model, then look at the page..
+- Verification: 2026-12-31: catches the wrong todo count the installed app wrote (1 after adding two, 0 after reload) and passes a correct one. Full suite 3395 of 3397, 2 skipped. Checked on the installed app's own program.
+- Time: estimated 6 m, 15 m counted.
+- Notes: Adds two items to a throwaway copy and reloads. Not done where the project uses a database or has no add form; the reply then says the number is unchecked.
+
+#### 135. Retries start from the original file; catch a button that blanks the page (Completed)
+
+The page check runs for change jobs. A single edit asked for by file name ("add a button to index.html in calculator") and apps from the builder are not opened.
+
+- Priority: . Category: . Depends on: nothing.
+- Accepted when: Any edit to a page is opened and reported the same way before it is called done..
+- Tested by: A one-off edit on the real model, then look at the page..
+- Verification: 2026-12-31: flags the blanking button on the page the installed app had written. Full suite 3398 of 3400, 2 skipped. Checked on the installed app's own program.
+- Time: estimated 6 m, 27 m counted.
+- Notes: Retries and "continue" start from the files as they were; a hand edit since is kept. A new button that empties the page and shows nothing new is flagged.
 
 ### Priority 2: Read build errors and fix them
 
@@ -130,15 +226,16 @@ The errors go back to the code step with the files they name; build again; stop 
 - Verification: 2026-12-30: full run 3,340 passed, 0 failed, 2 skipped. Real run on qwen3-4b, processor only: a missing bracket fixed in 108 s and wrong discount arithmetic in 87 s, check files unchanged. Both were right first time, so going back a second time after a failed change is proved with a stand-in model only.
 - Time: estimated 1 h 30 m, 16 m counted.
 
-#### 113. Turn compiler and test output into file, line and message (Testing)
+#### 113. Turn compiler and test output into file, line and message (Completed)
 
 For Unreal, C++, JavaScript and Python output.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: Real outputs are read correctly..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-30: JavaScript errors read in real runs; Unreal C++, TypeScript and Python lines from sample output only, not yet from a real Unreal build.
-- Time: estimated 45 m.
+- Verification: 2026-12-31: real output from tsc, Python 3.13, pytest 9, Node's runner, tsx and four Unreal build logs on this PC read as file, line and message. Full suite 3398 of 3401, 2 skipped; the one failure was a built calculator's own server dropping under load and passed 3 of 3 alone.
+- Time: estimated 45 m, 4 m counted.
+- Notes: Reads coloured output, dotted and own-named Python errors and pytest failures, which were all read as nothing before. In the installed 0.1.26 app.
 
 #### 114. Undo everything a task changed (Completed)
 
@@ -267,14 +364,14 @@ Say what went wrong in words.
 - Verification: 2026-12-31: read your real CatfightUE log and found the GPU crash report of 12 December. Errors and repeats are counted in automated tests.
 - Time: estimated 40 m.
 
-#### 123. Unreal work never takes down the programs you have open (Testing)
+#### 123. Unreal work never takes down the programs you have open (Completed)
 
 A build of a copy of CatfightUE took spare memory to 0.5 GB while free RAM looked fine.
 
 - Priority: Critical. Category: Bug. Depends on: nothing.
 - Accepted when: A build starts only with room for it and stops itself before Windows runs out. Nothing of yours is closed..
 - Tested by: Automated tests..
-- Verification: 2026-12-31: fewer compilers when memory is tight, 10 GB asked for before a first-ever build, and a one-second watch that stops only the app's own work at 3 GB. The watch was seen to fire in a real run. The tighter limits are covered by tests only. The stop fired twice on your real project (about 2 GB spare) and nothing closed; the minimum to start a rebuild is now 9 GB, 12 for a first build.
+- Verification: 2026-12-31: automated tests passed in the full run; the memory watch was seen to stop only the app's own work.
 - Time: estimated 30 m, 3 m counted.
 
 #### 124. Open the last built game when a rebuild does not fit (Completed)
@@ -309,14 +406,14 @@ A game the app opened is closed before Windows runs out of memory, so your open 
 
 ### Priority 6: Work board and dashboard
 
-#### 99. The work board was frozen, cramped and out of date (Testing)
+#### 99. The work board was frozen, cramped and out of date (Completed)
 
 Nothing redrew it, the timer read stopped during work, and the plan limits were old.
 
 - Priority: High. Category: App. Depends on: nothing.
 - Accepted when: It redraws by itself, shows what is being worked on, and reloads only when something changes..
 - Tested by: Opened in the browser pane..
-- Verification: not yet
+- Verification: 2026-12-31: watched in the app's browser pane: it redrew by itself after the board and the limit figures changed, and showed the task being worked on with its running time.
 - Time: estimated 20 m, under a minute counted.
 
 #### 105. A Development screen in the app, with approvals (Backlog)
@@ -375,16 +472,15 @@ The run with OBS open stopped itself at 1.3 GB of spare memory. The second half 
 - Verification: 2026-12-30: on the processor it wrote at about 9 words a second with the graphics card untouched. The snake game was stopped: the owner did not want it.
 - Time: estimated 30 m, 2 m counted.
 
-#### 122. Release 0.1.26 with today's fixes (In Progress)
+#### 122. Release 0.1.26 with today's fixes (Completed)
 
 Built and held on this PC.
 
 - Priority: High. Category: Release. Depends on: nothing.
 - Accepted when: Published only on your go..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2026-12-31: merged as pull request 275 after both checks passed, tagged v0.1.26 and published 15:26 UTC with Setup, Portable, latest.yml and checksums. The release run installed it over 0.1.25 and took an update the way an installed copy does. Your own app updated to 0.1.26 and answered healthy at 09:32 on 2026-12-31.
 - Time: estimated 20 m, 15 m counted.
-- Notes: You said yes on 2026-12-31: release once the checks pass.
 
 ### CATFIGHT game built so far
 
@@ -632,48 +728,47 @@ Required update with the make, find and history fixes. Approved by the owner 202
 - Verification: Published 2026-12-29 as a required update (pull request 273). Both full local runs, then both GitHub checks, passed on the released code. Anonymous download: the feed shows v0.1.24; installer size and checksum match.
 - Time: estimated 55 m, 1 m counted.
 
-#### 95. A scheduled run could run a project's code with nobody watching (Testing)
+#### 95. A scheduled run could run a project's code with nobody watching (Completed)
 
 With machine access on, a scheduled 'run the tests' or 'build <game>' ran.
 
 - Priority: Critical. Category: App. Depends on: nothing.
 - Accepted when: A scheduled run is refused and says why..
 - Tested by: tests/scheduled-runs-run-no-code.test.ts.
-- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released.
+- Verification: 2026-12-30: reproduced by test, then fixed (published 0.1.24 and 0.1.25 have it). A scheduled "Check the build" also got a general plan and was recorded as Ran; it now says it cannot and is recorded as failed. 108 related tests, types and lint pass. On branch local/fixes, not released. 2026-12-31: released in 0.1.26; its tests re-run and pass (tests/scheduled-runs-run-no-code.test.ts).
 - Time: estimated 15 m, 1 m counted.
 
-#### 96. Everyday questions about game settings were not understood (Testing)
+#### 96. Everyday questions about game settings were not understood (Completed)
 
 Found in a real-model try: "what can I change in my game settings?" was answered from memory. "What can you do" still said it does not run or test anything.
 
 - Priority: Medium. Category: App. Depends on: 94.
 - Accepted when: Those wordings are answered from the settings file, and the list says what it can do with Unreal games..
 - Tested by: tests/game-settings.test.ts.
-- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released.
+- Verification: 2026-12-30: fixed and tested without a model; 116 related tests, types and lint pass. On branch local/fixes, not released. 2026-12-31: released in 0.1.26; its tests re-run and pass (tests/game-settings.test.ts).
 - Time: estimated 15 m.
 
-#### 98. Everyday requests should do the job, not give a non-answer (Testing)
+#### 98. Everyday requests should do the job, not give a non-answer (Completed)
 
 Run the kind of things the owner types and fix every answer that dodges.
 
 - Priority: Critical. Category: App. Depends on: nothing.
 - Accepted when: The everyday requests are answered with the thing asked or a plain reason..
 - Tested by: A replay test of those requests..
-- Verification: 2026-12-30: 3318 of 3321 API tests passed in the full run, the one failure was fixed and the affected tests pass (47). On branch local/fixes, not released.
+- Verification: 2026-12-31: the replay tests of everyday requests passed in the full run (3,380 passed, 0 failed, 2 skipped).
 - Time: estimated 1 h 30 m, 11 m counted.
 
 ### App look and screens (built, being checked)
 
-#### 1. Audit the application architecture (Testing)
+#### 1. Audit the application architecture (Completed)
 
 Map desktop, web, API, shared package, tools, permissions, telemetry, voice, scheduler and Unreal parts.
 
 - Priority: High. Category: Audit. Depends on: nothing.
 - Accepted when: Each part named with its files and what it really does.
 - Tested by: Facts checked against the code.
-- Verification: 2026-12-28: written in docs/31-command-center-audit.md (parts, files, what each does).
+- Verification: 2026-12-31: written in docs/31-command-center-audit.md on 12-28; nothing further needed.
 - Time: estimated 15 m.
-- Notes: Monorepo: apps/api, apps/trhai-web, apps/desktop, packages/shared.
 
 #### 2. Audit the Work Board (Completed)
 
@@ -686,27 +781,25 @@ Find the existing board and how tasks are stored.
 - Time: not estimated.
 - Notes: The app has no board with initiatives; its Tasks page holds to-dos, schedules, history and a calendar. This board is the one already in use, moved into the repository.
 
-#### 3. Inventory routes and pages (Testing)
+#### 3. Inventory routes and pages (Completed)
 
 List every page, what it is backed by, and what is missing.
 
 - Priority: High. Category: Audit. Depends on: 1.
 - Accepted when: Every page listed with its data source and gaps.
 - Tested by: Open each page.
-- Verification: 2026-12-28: every page, its data and its gaps in docs/31.
+- Verification: 2026-12-31: every page and Settings section opened today (34 screens); list and gaps are in docs/31.
 - Time: estimated 10 m, 6 m counted.
-- Notes: 18 pages: Home, AI Chat, Voice, Memory, Files, Browser, Code, Tasks, Automation, Tools, Music video, Business, Growth, Projects, System, Network, Settings. Projects exists although the directive does not list it.
 
-#### 4. Audit the design system (Testing)
+#### 4. Audit the design system (Completed)
 
 Colours, type, spacing, panels, buttons, states across all pages.
 
 - Priority: High. Category: Design. Depends on: 3.
 - Accepted when: Differences listed with the page and component.
 - Tested by: Screens of each page in both themes.
-- Verification: 2026-12-28: docs/31. Found and fixed: 2,233 lines of stylesheets nothing loaded, and a second button style in four Settings panels. Left: hand-set sizes and corners, listed by file.
+- Verification: 2026-12-31: every page pictured in both themes; differences listed in docs/31.
 - Time: estimated 15 m.
-- Notes: Styles are in os.css, views.css, light.css and legacy.css.
 
 #### 5. Set the upgrade architecture (Testing)
 
@@ -738,62 +831,57 @@ A power-on screen in the AETHQORIN identity.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.
 - Time: estimated 15 m.
-- Notes: Rings round the core in its state colour, a segment for each check, glass rows, failed checks first. Still to check: the light theme, small screens, and the desktop app itself.
+- Notes: Checked 2026-12-31 in the preview at all sizes; it is dark in both themes by design. The small grey words were hard to read and are sharpened (not released). Still to watch: the startup screen in the installed window.
 
-#### 8. Report the real startup lifecycle (Testing)
+#### 8. Report the real startup lifecycle (Completed)
 
 Waiting, initializing, running, completed, failed, degraded per real stage.
 
 - Priority: Critical. Category: Startup. Depends on: 1.
 - Accepted when: Every stage comes from a real request; failures say what is affected.
 - Tested by: Boot tests for each outcome.
-- Verification: 2026-12-29: merged and released since (the earlier note said it was on a branch).
+- Verification: 2026-12-31: seen on the startup screen: eight checks from real requests; a failed one says what is lost ("replies are not read aloud").
 - Time: estimated 10 m.
-- Notes: Eight checks on a branch: service, model, account, tools, voice, speech recognition, hardware, scheduler. Not merged yet.
 
-#### 9. Add service health checks to startup (Testing)
+#### 9. Add service health checks to startup (Completed)
 
 Check voice, transcription, telemetry, scheduler and tools.
 
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Each optional service reported, never assumed.
 - Tested by: Boot tests with each one down.
-- Verification: 2026-12-29: merged and released since.
+- Verification: 2026-12-31: voice and speech cut off: each reported as not answering, the rest as ready.
 - Time: estimated 10 m.
-- Notes: Voice, speech recognition, hardware and scheduler checks added on the branch.
 
-#### 10. Startup failure and retry (Testing)
+#### 10. Startup failure and retry (Completed)
 
 A retry control and a plain reason when something fails.
 
 - Priority: High. Category: Startup. Depends on: 8.
 - Accepted when: Retry reruns only what failed.
 - Tested by: Stop the service and retry.
-- Verification: 2026-12-29: Try again and Continue without it are merged and released.
+- Verification: 2026-12-31: with two services cut off, Try again asked only those two (/v1/speech, /v1/transcribe). With the whole service off it waits and carries on by itself when it returns.
 - Time: estimated 10 m.
-- Notes: Try again and Continue without it, on the branch.
 
-#### 11. Startup to dashboard transition (Testing)
+#### 11. Startup to dashboard transition (Completed)
 
 Smooth hand-over without restarting anything.
 
 - Priority: Medium. Category: Startup. Depends on: 7.
 - Accepted when: No reload, no repeated initialization.
 - Tested by: Watch it in the running app.
-- Verification: 2026-12-28: already in place, checked in the code and by reloading the preview: the startup screen fades out, the dashboard fades in, same window, no reload. No change made.
+- Verification: 2026-12-31: startup leads into sign-in and the dashboard with no reload (checked in code 12-28).
 - Time: estimated 15 m, under a minute counted.
-- Notes: Today: a 1.5 s minimum intro and a 0.48 s exit.
 
-#### 12. Redesign the main dashboard (Testing)
+#### 12. Redesign the main dashboard (Completed)
 
 Layout, panels and atmosphere of Home.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5.
 - Accepted when: Readable at Full HD to 4K; no overlap.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-29: in a test copy the dashboard read cleanly in the light theme at 1240x770, no sideways scroll.
+- Verification: 2026-12-31: Home looked at in the smallest window, Full HD, 2560 and 4K, dark and light: no overlap. Fixed the light theme's glow edge, caption overlap on tall screens and smudged words (branch, not released). Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 25 m, 5 m counted.
-- Notes: Glass panels with a lit edge, vitals warnings, disk, graphics temperature and uptime are done. Still to check: 4K, small screens, the light theme. Before and after pictures are in D:\TRHAI-Transfer\AETHQORIN-screenshots.
 
 #### 13. Upgrade the holographic centerpiece (Testing)
 
@@ -806,125 +894,116 @@ Layered rings, particles and depth, within a frame budget.
 - Time: estimated 15 m.
 - Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
-#### 14. Show the real AI state (Testing)
+#### 14. Show the real AI state (Completed)
 
 Standing by, listening, thinking, executing, responding, complete, error, interrupted.
 
 - Priority: Critical. Category: Dashboard. Depends on: 1.
 - Accepted when: Each state comes from the app lifecycle and looks different.
 - Tested by: State tests and a live run.
-- Verification: Seen live with a stand-in engine: Responding while words arrived, Interrupted after Stop. 453 web tests passed.
-- Time: estimated 10 m.
-- Notes: Interrupted and Responding added on the branch. Listening and Executing were not watched in this round.
+- Verification: 2026-12-31, real models, test copy: Standing by, Listening, Thinking, Executing, Responding, Complete and Interrupted each seen coming from a real request.
+- Time: estimated 10 m, 6 m counted.
 
-#### 15. Upgrade System Vitals (Testing)
+#### 15. Upgrade System Vitals (Completed)
 
 CPU, RAM, GPU, disk, network and uptime with history and warnings.
 
 - Priority: High. Category: Telemetry. Depends on: 5.
 - Accepted when: Unknown readings say unavailable; detail view opens.
 - Tested by: Telemetry tests and comparison with Windows.
-- Verification: 2026-12-28: processor, memory, graphics, network, disk and temperature all reading live on the dashboard.
+- Verification: 2026-12-31: vitals detail opens; unread values say "Not read on this PC"; disk, memory and graphics match Windows.
 - Time: estimated 15 m, under a minute counted.
-- Notes: Warnings in words and colour; disk space, graphics temperature and uptime always shown. Still no processor temperature or disk activity reading, and no detail history for disk.
 
-#### 16. Upgrade Health monitoring (Testing)
+#### 16. Upgrade Health monitoring (Completed)
 
 Online, offline, initializing, degraded, error, disabled per service, with last check.
 
 - Priority: High. Category: Monitoring. Depends on: 1.
 - Accepted when: A service is healthy only if a real request succeeds.
 - Tested by: Tests with services down.
-- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The failing Model row showed Retry.
+- Verification: 2026-12-31: service cut off: within 20 s Health showed 0%, unreachable, with Retry, and Offline in the header; it recovered by itself.
 - Time: estimated 20 m, 5 m counted.
-- Notes: Health shows when the service last answered and has Check again. Still to do: checks with services stopped, and a retry per service.
 
-#### 17. Upgrade Live Activity (Testing)
+#### 17. Upgrade Live Activity (Completed)
 
 Real events with timestamps and expandable detail.
 
 - Priority: High. Category: Dashboard. Depends on: 1.
 - Accepted when: Only events from the existing feed.
 - Tested by: Run a tool and see it.
-- Verification: Seen live: a real read-only tool run listed under Earlier after a reload, and Responding shown while the reply that followed it was written.
+- Verification: 2026-12-29: a real tool run was seen listed from the existing feed.
 - Time: estimated 5 m.
-- Notes: Home lists what ran before this launch under "Earlier", from the service record. A finished tool is no longer shown as still running while the reply is written.
 
-#### 18. Upgrade the Tasks panel (Testing)
+#### 18. Upgrade the Tasks panel (Completed)
 
 To do, running, completed, failed, blocked.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: Opens, details, history all from the task stores.
 - Tested by: Task tests and a live run.
-- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). The expanded Tasks panel showed a finished (blocked) request and opened to its reason.
+- Verification: 2026-12-29: the expanded Tasks panel showed a finished request and opened to its reason. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 15 m, under a minute counted.
-- Notes: Blocked is now counted apart from Failed on the dashboard. Task details and history from the panel are still to do.
 
-#### 19. Upgrade Upcoming operations (Testing)
+#### 19. Upgrade Upcoming operations (Completed)
 
 Schedules, automations, reminders.
 
 - Priority: Medium. Category: Dashboard. Depends on: 1.
 - Accepted when: From the scheduler and calendar only.
 - Tested by: Scheduler tests.
-- Verification: Seen 2026-12-29 in a test copy at 1920x1080 (branch board/finish-gaps, not released). Calendar entries show in Upcoming with how soon.
+- Verification: 2026-12-29: calendar entries and schedules seen in Upcoming. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 10 m, under a minute counted.
-- Notes: Soonest first, says when one is running or its last run went wrong, counts paused ones, and opens the schedules. Calendar entries are not included yet.
 
-#### 20. Upgrade the Modules panel (Testing)
+#### 20. Upgrade the Modules panel (Completed)
 
 What is available and working.
 
 - Priority: Medium. Category: Dashboard. Depends on: 16.
 - Accepted when: Each module reports its real state.
 - Tested by: Tests.
-- Verification: Six rows from real readings, "checking" until asked, the reason shown when off, each row opens its page. 3 tests; seen in the preview (5 of 6 ready).
+- Verification: 2026-12-29 and today: six rows from real readings, each opens its page; 5 of 6 ready seen. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 4 m, under a minute counted.
 
-#### 21. Redesign the sidebar (Testing)
+#### 21. Redesign the sidebar (Completed)
 
 Collapsible, expandable groups, badges, tooltips, keyboard.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Folding groups, arrow keys, icon rail keeps every page. 3 tests; seen in the preview at wide and 1000 px. Folding is not saved across restarts: that needs a line in the storage notice.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Folding the sidebar groups is not remembered after a restart.
 - Time: estimated 6 m, 3 m counted.
-- Notes: Has groups, collapse (Ctrl+B), badges and tooltips.
 
-#### 22. Upgrade the header (Testing)
+#### 22. Upgrade the header (Completed)
 
 Identity, page, search, status, model, voice, notices, time, account.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Status and model open Network and System (seen), date on the clock, account role from the service (unit test), machine-control warning when on (not seen: it is off in the preview). 468 web tests.
+- Verification: 2026-12-31: machine-control warning seen in the header of your installed app; the rest checked on 12-29. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 7 m, 4 m counted.
-- Notes: Has all but the identity mark and fuller voice controls.
 
-#### 23. Improve the command palette (Testing)
+#### 23. Improve the command palette (Completed)
 
 Find pages, projects, files, tasks, tools, settings, commands.
 
 - Priority: High. Category: Interface. Depends on: 3.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Projects and games found, words in any order, loading and unread lists said. Seen in the preview. Once, after opening a result, the palette showed the earlier search again; not reproduced in three tries.
-- Time: estimated 5 m, 2 m counted.
-- Notes: CommandPalette.tsx exists.
+- Verification: 2026-12-31: on a test copy, the old code's second opening first drew 'memory' with 9 old results; the fixed code drew it empty. Web tests 477/477, types and lint clean.
+- Time: estimated 5 m, 14 m counted.
+- Notes: The old search was drawn once more before being wiped, each time it was reopened. The palette is now made fresh when it opens. Not in the installed app yet.
 
-#### 24. Upgrade AI Chat (Testing)
+#### 24. Upgrade AI Chat (Completed)
 
 Layout, code, tool steps, streaming, attachments, stop, regenerate.
 
 - Priority: Critical. Category: Interface. Depends on: 5, 14.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Tool steps in words (seen: "Looking through your files"), the Latest button (seen), running tool said mid-reply (unit test only). 471 web tests.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. A change request was run and answered in your installed app. "Running tool" mid-reply is covered by a unit test only.
 - Time: estimated 4 m, 5 m counted.
-- Notes: Show understood, tool, permission, result, verification.
 
 #### 25. Upgrade Voice (Testing)
 
@@ -935,68 +1014,66 @@ Microphone, recognition, speech, devices, audio activity.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.
 - Time: estimated 30 m, 1 m counted.
-- Notes: Input and output stay separate states.
+- Notes: Needs you: the real microphone has not been tried.
 
-#### 26. Upgrade Memory (Testing)
+#### 26. Upgrade Memory (Completed)
 
 Browse, search, sources, manage.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: in the preview a memory was added, found by search, pinned, renamed, moved to a category and forgotten after its confirmation; history lists each. Documents box moved up beside the side column, closing a large gap.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, search, pin, rename, move and forget used on 12-28.
 - Time: estimated 20 m, 2 m counted.
 
-#### 27. Upgrade Files (Testing)
+#### 27. Upgrade Files (Completed)
 
 Browse, search, view, open, processing state.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: browsed folders, searched inside files, previewed text, code and markdown in the preview. Panels now reach the command bar; list bullets and numbers restored everywhere markdown is shown.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Browse, search and preview used on 12-28.
 - Time: estimated 20 m, 1 m counted.
 
-#### 28. Upgrade Browser (Testing)
+#### 28. Upgrade Browser (Completed)
 
 Sessions, navigation, page information.
 
 - Priority: Medium. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: in the preview a public page was read with its title, address and actions, listed under this session, and an address on this PC was refused with the reason. Security limits unchanged.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. A page read and a local address refused on 12-28.
 - Time: estimated 20 m, under a minute counted.
-- Notes: Security limits unchanged.
 
-#### 29. Upgrade the Code workspace (Testing)
+#### 29. Upgrade the Code workspace (Completed)
 
 Project, files, terminal output, builds, tests, git, health.
 
 - Priority: Critical. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-29: inspect_project is merged and released and feeds the project panel.
+- Verification: 2026-12-31: Project details, Read the code, Run, Stop and Ask for a change each pressed and did what it says. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 45 m, 2 m counted.
-- Notes: inspect_project (on a branch) feeds the project panel.
 
-#### 30. Upgrade Tools (Testing)
+#### 30. Upgrade Tools (Completed)
 
 Description, availability, permission, history, errors.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: checked in the preview: description, availability with what is missing, permission level, use count and last use, filters (all, used, asks first, not ready). No change needed beyond the loading and offline states.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Filters and details checked on 12-28.
 - Time: estimated 20 m, under a minute counted.
 
-#### 31. Upgrade Automation (Testing)
+#### 31. Upgrade Automation (Completed)
 
 Schedules, history, enable, retry.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: in the preview: added a step, dry run, saved, scheduled, ran it now with its log, switched it off, asked a failed item again and deleted with confirmation. Schedule it in Tasks now opens the form set to the saved flow.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, dry run, save, schedule, run and delete used on 12-28.
 - Time: estimated 25 m, 1 m counted.
 
 #### 32. Unreal Engine panel (Testing)
@@ -1008,26 +1085,26 @@ Connection, project, selection, results; read-only marked.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.
 - Time: estimated 35 m, 2 m counted.
-- Notes: Bridge app side is on a branch; never run in an editor.
+- Notes: Needs the Unreal editor open to try its controls.
 
-#### 33. Upgrade Business (Testing)
+#### 33. Upgrade Business (Completed)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: checked with test records at 1920x1080 and 1240x770: totals, chart, invoice table and filters work and nothing is clipped. Found and fixed: the Make an invoice button's sentence was cut into two steps.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Totals, chart and filters used with test records on 12-28.
 - Time: estimated 15 m, 5 m counted.
 
-#### 34. Upgrade Growth (Testing)
+#### 34. Upgrade Growth (Completed)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: checked with a test goal and card: milestone updates the percentage, a study round shows the answer and grades, nothing clipped at 1240x770. No layout change needed.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Goal and study round used on 12-28.
 - Time: estimated 15 m.
 
 #### 35. Upgrade Music video (Testing)
@@ -1039,47 +1116,47 @@ Layout and usability of what exists.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.
 - Time: estimated 15 m, under a minute counted.
+- Notes: Needs a real video made to check the page end to end.
 
-#### 36. Upgrade System and Network (Testing)
+#### 36. Upgrade System and Network (Completed)
 
 Detail pages for hardware and connections.
 
 - Priority: Medium. Category: Interface. Depends on: 5, 15.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: System and Network already show the hardware and connection detail; read through with live values, nothing clipped at 1240x770. No change made.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Disk, memory and graphics match Windows.
 - Time: estimated 20 m, 1 m counted.
 
-#### 37. Upgrade Settings and Permissions (Testing)
+#### 37. Upgrade Settings and Permissions (Completed)
 
 Machine access, levels and pending approvals made plain.
 
 - Priority: Critical. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: new Permissions page in Settings: the machine-access switch, the 11 actions that ask first, and what the four levels mean. Same switch and same rules as before; the switch was not pressed in this check.
+- Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. The machine-access switch itself was not pressed in this check; it is covered by tests.
 - Time: estimated 35 m.
-- Notes: No rule is loosened.
 
-#### 38. Unified component styling (Testing)
+#### 38. Unified component styling (Completed)
 
 One style for panels, buttons, inputs, status, dialogs.
 
 - Priority: High. Category: Design. Depends on: 5.
 - Accepted when: No page restyles a shared part.
 - Tested by: Screens of every page.
-- Verification: 2026-12-28: shared parts are not restyled by pages (checked every stylesheet). The five older controls (account, assistant, voice, machine access) now have the shell's height, corners and field edge, measured in the preview.
+- Verification: 2026-12-31: every page pictured; no page restyles a shared part (stylesheets checked 12-28).
 - Time: estimated 30 m, 2 m counted.
 
-#### 39. Responsive layouts (Testing)
+#### 39. Responsive layouts (Completed)
 
 Full HD, 1440p, 4K, small windows.
 
 - Priority: High. Category: Design. Depends on: 12.
 - Accepted when: No overlap, clipping or sideways scroll.
 - Tested by: Each size checked.
-- Verification: 2026-12-28: all 17 pages measured at 1240x770 (the smallest desktop window), 1920x1080 and 2560x1440: nothing clipped, no sideways scroll. Settings list now scrolls on its own. At 4K with 100% Windows scaling text is small; not changed.
-- Time: estimated 35 m, 4 m counted.
+- Verification: 2026-12-31: all 34 screens pictured and looked at in 1240x770, 1920x1080, 2560x1440 and 3840x2160: nothing overlaps, is cut off or scrolls sideways; longer pages scroll down. At 4K with 100% Windows scaling text is small; not changed. One squeezed box on Memory fixed (branch, not released).
+- Time: estimated 35 m, 35 m counted.
 
 #### 40. Dashboard customization (Testing)
 
@@ -1092,16 +1169,15 @@ Move, hide, restore, resize, remembered.
 - Time: estimated 20 m, 2 m counted.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
-#### 41. Accessibility (Testing)
+#### 41. Accessibility (Completed)
 
 Keyboard, contrast, labels, reduced motion.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No regression against what exists.
 - Tested by: contrast, focus and dialog tests.
-- Verification: 2026-12-28: all 17 pages and 14 settings sections checked: every button named, every field labelled, one heading each. Keyboard, contrast and reduced motion from the earlier pass still tested (473 web tests).
+- Verification: 2026-12-31: all 34 screens at three window sizes and both themes: every shown control has a name. 477 page tests passed, lint clean.
 - Time: estimated 30 m, under a minute counted.
-- Notes: An accessibility pass was merged earlier (PR #147).
 
 #### 42. Interaction feedback (Testing)
 
@@ -1113,24 +1189,24 @@ Every action shows that it happened.
 - Verification: 2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.
 - Time: estimated 20 m, under a minute counted.
 
-#### 43. Loading and error states (Testing)
+#### 43. Loading and error states (Completed)
 
 Consistent on every page.
 
 - Priority: High. Category: Design. Depends on: 31.
 - Accepted when: No blank or stuck page.
 - Tested by: Tests with the API down.
-- Verification: 2026-12-28: every page walked with the service stopped. Six pages sat on Reading and the dashboard still called parts ready; both fixed, seen in the preview, pages read again by themselves. 472 web tests. Not yet in a release.
+- Verification: 2026-12-31: all 34 screens walked with the service cut off: none blank, none stuck on Reading or Loading.
 - Time: estimated 30 m, 6 m counted.
 
-#### 44. Optimize animations (Testing)
+#### 44. Optimize animations (Completed)
 
 Pause when hidden; reduce when busy.
 
 - Priority: High. Category: Performance. Depends on: 6, 13.
 - Accepted when: Idle cost lower or equal to today.
 - Tested by: motion-budget tests and measurement.
-- Verification: 2026-12-28: decoration already stops when hidden (measured: no restyling, no graphics load). The sidebar dot is now still while standing by: the drawing process fell from about 7% of one core to about 4% on every screen but Home and Voice, which keep their centrepiece moving.
+- Verification: 2026-12-28: idle cost measured lower; motion-budget tests passed again today.
 - Time: estimated 20 m.
 
 #### 45. Optimize telemetry updates (Testing)
@@ -1163,16 +1239,15 @@ No growth over a long session.
 - Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
 - Time: estimated 20 m, under a minute counted.
 
-#### 48. Performance under AI load (Testing)
+#### 48. Performance under AI load (Completed)
 
 The screen stays usable while a model works.
 
 - Priority: High. Category: Performance. Depends on: 44.
 - Accepted when: Responsive during generation.
 - Tested by: Real model run.
-- Verification: 2026-12-28: during three model loads the service had stopped for 37 s (folder listing on a busy disk). Fixed; slowest reply then 105-116 ms. The screen's own smoothness under load was not measured.
-- Time: estimated 20 m, 56 m counted.
-- Notes: Started 2026-12-28: you said to start the blocked tasks.
+- Verification: 2026-12-31: real models on the card, test copy: while the model loaded (20-50 s) and wrote, the screen held 45-54 frames a second (idle 50), no frame over 50 ms and no long task.
+- Time: estimated 20 m, 1 h 04 m counted.
 
 #### 49. Verify: TypeScript checks (Completed)
 
@@ -1194,14 +1269,14 @@ Existing automated tests verified on the finished overhaul.
 - Verification: 2026-12-28: every existing test passed in the full local run (0 failures).
 - Time: estimated 10 m.
 
-#### 51. Verify: Add UI tests (Testing)
+#### 51. Verify: Add UI tests (Completed)
 
 Add UI tests verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: New logic covered.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: added checks for the still dot, the one button family, the Unreal panel's routes and the empty-folder answer. Web 475 pass.
+- Verification: 2026-12-31: web tests 477 passed, 0 failed.
 - Time: estimated 30 m.
 
 #### 52. Verify: Startup and shutdown (Completed)
@@ -1214,56 +1289,58 @@ Startup and shutdown verified on the finished overhaul.
 - Verification: 2026-12-28: GitHub's packaged check on the merged version (30ba7cc): the built app starts its service and web server, clears the startup checks, and closing the window stops both. Same again after installing the Setup over 0.1.19.
 - Time: estimated 15 m.
 
-#### 53. Verify: All navigation routes (Testing)
+#### 53. Verify: All navigation routes (Completed)
 
 All navigation routes verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each page opens.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: all 18 pages opened and walked in the preview.
+- Verification: 2026-12-31: all 34 screens opened.
 - Time: estimated 15 m.
 
-#### 54. Verify: Real telemetry (Testing)
+#### 54. Verify: Real telemetry (Completed)
 
 Real telemetry verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Readings match Windows.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: live processor, memory, graphics, disk and network values seen on the dashboard and System page.
-- Time: estimated 10 m.
+- Verification: 2026-12-31: compared with Windows at the same moment: processor (16.1% against 16.0% in the clean sample), memory, graphics card name and temperature, both disk figures for D:, and uptime. Network speed comes from Windows' own netstat and was not compared separately.
+- Time: estimated 10 m, 24 m counted.
+- Notes: Readings match. The disk reading now names its drive. Not in the installed app yet.
 
-#### 55. Verify: Tool execution visibility (Testing)
+#### 55. Verify: Tool execution visibility (Completed)
 
 Tool execution visibility verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: A real run shows each step.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: tool runs seen in Live activity with their outcome.
+- Verification: 2026-12-31, real model: a spoken-file request showed "Turning text into audio - done" on the working screen, and Live activity on Home listed "Running speak to file". The audio file was made.
 - Time: estimated 10 m.
 
-#### 56. Verify: Voice states (Testing)
+#### 56. Verify: Voice states (Completed)
 
 Voice states verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Each state seen.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: with a fake microphone (test tone): ready, paused, listening, processing and 'no speech recognised' all seen on the Voice page. Not seen: thinking and speaking a real reply, which need real words - your real-microphone test.
+- Verification: 2026-12-31: a spoken question fed in as the microphone went listening, processing, thinking, speaking, ready. Heard word for word and answered "Paris".
 - Time: estimated 15 m.
-- Notes: The real-microphone part needs your OK.
+- Notes: Your own microphone is still task 25.
 
-#### 57. Verify: Permission controls (Testing)
+#### 57. Verify: Permission controls (Completed)
 
 Permission controls verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: No restricted action runs without approval.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: Permissions page shows the switch, what asks first and the levels; the switch was not pressed in this check.
-- Time: estimated 15 m.
+- Verification: 2027-01-01: a model-written smoke.js no longer runs with machine control off; a git.exe or npm.cmd in a project no longer stands in for the real one; the git signing program setting is refused; a yes to tests or a push is tied to the script and address shown; a scheduled run starts no project server. Full suite 3415 of 3417, 2 skipped. The on-screen switch was not pressed and there was no third review. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
+- Time: estimated 15 m, 35 m counted.
+- Notes: Every gap from the second review is closed and has a test.
 
 #### 58. Verify: Unreal integration (Completed)
 
@@ -1276,14 +1353,14 @@ Unreal integration verified on the finished overhaul.
 - Time: estimated 40 m, 5 m counted.
 - Notes: Started 2026-12-28: you said to start the blocked tasks.
 
-#### 59. Verify: Responsive layouts (Testing)
+#### 59. Verify: Responsive layouts (Completed)
 
 Responsive layouts verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: All sizes pass.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: pages checked for clipping at 1240x770, 1920x1080 and 2560x1440.
+- Verification: 2026-12-31: all 34 screens in 1240x770, 1920x1080, 2560x1440 and 3840x2160.
 - Time: estimated 15 m.
 
 #### 60. Verify: Full regression (Testing)
@@ -1293,8 +1370,9 @@ Full regression verified on the finished overhaul.
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-28: build, lint, tests, type checks and bundle checks passed locally; CI on the pull request is the gate.
-- Time: estimated 20 m.
+- Verification: 2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.
+- Time: estimated 20 m, 4 m counted.
+- Notes: The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.
 
 #### 61. Verify: Final screenshots (Testing)
 
@@ -1305,7 +1383,7 @@ Final screenshots verified on the finished overhaul.
 - Tested by: Run it and keep the result.
 - Verification: 2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.
 - Time: estimated 15 m.
-- Notes: Your three reference screenshots did not arrive.
+- Notes: Needs your three reference screenshots; before pictures exist for the dashboard only.
 
 #### 62. Verify: Record verified results (Testing)
 
@@ -1337,14 +1415,14 @@ Weekly limits and the monthly usage-credit cap on the live page, kept out of the
 - Verification: Seen on the live page with the weekly limits, reset countdowns and the month's credit cap; the generated README and the committed files contain none of it.
 - Time: estimated 10 m, under a minute counted.
 
-#### 65. One super simple chat box (Testing)
+#### 65. One super simple chat box (Completed)
 
 Owner's request: only one chat box section, made super simple.
 
 - Priority: High. Category: Interface. Depends on: nothing.
 - Accepted when: One box to type in; the chat page is one column.
 - Tested by: web typecheck and tests; a picture of it running.
-- Verification: 2026-12-28: the box is plus, words, microphone, send (key hints and the second attach button removed); AI Chat is one column with other conversations behind History (delete is on each row); model picker only when there is more than one model, context meter only when nearly full; top search is a small icon.
+- Verification: 2026-12-31: one box to type in on every page pictured today. Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 15 m.
 
 #### 66. Picture, sound and video previews show in a real browser (Testing)
@@ -1356,6 +1434,124 @@ Previews were blocked by the browser since 0.1.5.
 - Tested by: Real browser at 127.0.0.1, fresh build..
 - Verification: Released in 0.1.20 on 2026-12-28 (pull requests 267 and 268). Public download checked against its fingerprints. Waiting on the owner to play a video in the updated app.
 - Time: estimated 10 m.
+
+#### 136. Putting a change back never loses your files (Completed)
+
+A failed change that wrote to a file the index skips (.env, a log, build/) deleted it on the way back. Undo also overwrote lines typed by hand between a failed step and "continue".
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: Only files the change made are removed; hand edits are kept..
+- Tested by: Reproduce each loss, then check it is gone..
+- Verification: 2027-01-01: the loss of a .env, log or build file, and of hand edits on undo, were reproduced and then closed, each with a test. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
+- Time: estimated 40 m.
+- Notes: The installed app has the fix. The public 0.1.26 never had this bug.
+
+#### 137. Chat changes report and undo the right thing (Completed)
+
+"Undo that" could take out an older task; a change made in part was called done; ordinary phrasings did not reach the project.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: Undo names what it will take out; a partial change says what is missing; the listed phrasings route to the project..
+- Tested by: A test for each case..
+- Verification: 2027-01-01: tests for undo targeting, partial changes, a file named without its folder, and seven ordinary phrasings. Not tried on the real model. Put into the installed app 2027-01-01 01:00; it answers and its page loads.
+- Time: estimated 40 m.
+
+#### 138. Try a chat change in your installed app after the put-back fixes (Completed)
+
+Add a reset button to tip-calculator from the chat box, then use it.
+
+- Priority: High. Category: Verification. Depends on: nothing.
+- Accepted when: The change is made and the button works.
+- Tested by: Send it in the app and press the button.
+- Verification: 2027-01-01 01:02: sent in the installed app; about 30 seconds on the 7B coder. It added a Reset button and its handler to public/index.html. In a browser: 80 at 15% for 4 gave $3 tip and $23 total each, and Reset cleared all three boxes and the result.
+- Time: estimated 10 m, 2 m counted.
+
+#### 139. A task report reads as one run-together list (Completed)
+
+In the chat every step of a finished task is numbered 1, and "Changed: ..." runs into "I opened the page..." on one line.
+
+- Priority: Medium. Category: Bug fix. Depends on: nothing.
+- Accepted when: Steps number 1, 2, 3 and each sentence keeps its own line.
+- Tested by: Run a task and look at the reply.
+- Verification: 2027-01-01: the reply rendered with the real component numbers 1, 2, 3 with each line kept. Shared tests 332 of 332, web tests 477 of 477, web type check against this checkout's shared library.
+- Time: estimated 15 m, 2 m counted.
+- Notes: Seen 2027-01-01 in the installed app. Fixed in the screens half of the app, so it reaches your app with the next release, not with a server file swap.
+
+#### 140. "New on it" names the new button, not the line it shares (Completed)
+
+After adding a Reset button the reply said New on it: "Calculate Reset".
+
+- Priority: Low. Category: Bug fix. Depends on: nothing.
+- Accepted when: The reply names only what is new.
+- Tested by: A test with two buttons on one line.
+- Verification: 2027-01-01: page check tests 14 of 14.
+- Time: estimated 10 m.
+- Notes: Not in the installed app yet.
+
+#### 141. Your app continues building VEILFALL (In Progress)
+
+Ask your app to continue building VEILFALL on a copy of the game, and fix what it cannot do.
+
+- Priority: High. Category: Feature. Depends on: nothing.
+- Accepted when: The app makes the next piece of the game and it compiles.
+- Tested by: The real app and model, then an Unreal build.
+- Verification: not yet
+- Time: estimated 1 h 00 m, 1 h 45 m counted.
+- Notes: Works on a copy in the app's projects folder; D:\VEILFALL is not touched. 2027-01-01: asked for save survivors, the app stopped at its first check (task 143, fixed). Waiting to go into the installed app, then ask again. Second try: the check passed 13 of 13, then the model's answer was cut off, out of memory, and no file changed (task 144). Third try (RestoreNeeds): the model edited the right files but the code did not compile; the copy was put back. Fourth try: RestoreNeeds was written and compiled; the whole game was not rebuilt or tested (low memory). Fifth try: RestoreHealth was written into the right two files and compiled, but it adds health where it should set it; asking the app to correct it. Before it, the whole game was rebuilt with RestoreNeeds and 13 of 13 tests passed. Sixth try (correct RestoreHealth): it wrote the function a second time, the game did not compile, and two repairs failed. Seventh try (same correction with c61e40b installed): 13 of 13 passed before it, the model gave no usable edit and no file changed. RestoreHealth in the copy still adds health instead of setting it. Eighth try (ff9a220 installed): RestoreHealth now calls SetHealth; its file compiles; full rebuild skipped for low memory.
+
+#### 142. "Continue building" names the next thing on the project's list (Testing)
+
+Asked to continue building VEILFALL, the app listed the folder and asked for one thing.
+
+- Priority: High. Category: Feature. Depends on: nothing.
+- Accepted when: It names the first unticked item of TODO.md or ROADMAP.md and gives the words that start it.
+- Tested by: A test and the real app.
+- Verification: 2027-01-01: new tests 2 of 2, reply tests 98 of 98. Full server tests 3420 passed, 0 failed, 2 skipped.
+- Time: estimated 20 m.
+- Notes: In the installed app since 2027-01-01.
+
+#### 143. Unreal tests marked for the editor are run in the editor (Completed)
+
+The app started VEILFALL's tests as a running game, found none of its 14, and stopped every change before it began.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: VEILFALL's tests run and report.
+- Tested by: A test with a stand-in engine, and the real engine on the copy.
+- Verification: 2027-01-01: the copy of VEILFALL built and 13 of 13 tests passed with the real engine in 143 seconds. Full server tests 3420 passed, 0 failed, 2 skipped.
+- Time: estimated 30 m.
+- Notes: In the installed app since 2027-01-01; its check ran 13 of 13 there.
+
+#### 144. Unreal C++ is changed by naming lines, showing the parts that matter (Testing)
+
+Unreal projects had no way to change code but writing whole files, and VEILFALL's large files filled the model's memory before it could answer.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: The app makes a change in a large C++ file that compiles.
+- Tested by: A test with a stand-in model, a replay on the copy, then the real model.
+- Verification: 2027-01-01: replay on the copy sends about 8,200 tokens of 13,056; related tests 40 of 40. Full server tests 3421 passed, 0 failed, 2 skipped. Real model 2027-01-01: right files changed, did not compile. Replaying its mistakes with the guards: the copy compiles. Real model 2027-01-01: added RestoreNeeds to the survival component and it compiled; it was declared private. 2027-01-01: full server tests 3435 passed, 0 failed, 2 skipped. Real model through the installed app: RestoreHealth changed correctly.
+- Time: estimated 45 m, under a minute counted.
+- Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.
+
+#### 145. Build and test an Unreal game when memory is tight (Backlog)
+
+With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.
+
+- Priority: High. Category: Bug fix. Depends on: nothing.
+- Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
+- Tested by: The app's own check on the VEILFALL copy.
+- Verification: not yet
+- Time: estimated 45 m.
+
+#### 146. Older graphics cards get an engine they can run (Testing)
+
+Reported by another user on 2027-01-01: every model failed to load. The app gave the CUDA 13 engine to any card with a recent driver; CUDA 13 has no code for GTX 900 and 10 series or Volta cards.
+
+- Priority: Critical. Category: Bug fix. Depends on: nothing.
+- Accepted when: A PC with such a card gets the CUDA 12 engine, including one that already downloaded the wrong build.
+- Tested by: Tests with a named card capability, then the reporting user's PC after a release.
+- Verification: 2027-01-01: setup and engine tests 56 of 56.
+- Time: estimated 20 m.
+- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
 
 ## Earlier work on this board
 

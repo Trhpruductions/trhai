@@ -113,10 +113,13 @@ const neverAsk = { GCM_INTERACTIVE: "never", GIT_ASKPASS: "echo", SSH_ASKPASS: "
  * Push the current branch to its remote under the same name, then ask the remote what it holds.
  * The caller has already had the person's yes (level 4); this is the push itself.
  */
-export async function gitPush(repo: Repository, options: { remote?: string } = {}): Promise<{ ok: boolean; content: string }> {
+export async function gitPush(repo: Repository, options: { remote?: string; address?: string } = {}): Promise<{ ok: boolean; content: string }> {
   const planned = await planPush(repo, options);
   if (!planned.ok) return planned;
   const { plan } = planned;
+  if (options.address && options.address !== plan.address) {
+    return { ok: false, content: `Nothing was pushed: the remote ${plan.remote} now points at ${plan.address}, not at ${options.address}, which is what was approved. Ask again to see the new address.` };
+  }
   const ref = `refs/heads/${plan.branch}`;
   const args = ["push", "--no-verify", "--recurse-submodules=no", ...(plan.upstream ? [] : ["--set-upstream"]), plan.remote, `${ref}:${ref}`];
   const run = await runGit(repo.top, args, { timeoutMs: 120_000, env: neverAsk });

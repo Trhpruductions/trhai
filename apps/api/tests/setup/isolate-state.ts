@@ -101,6 +101,10 @@ process.env.TRHAI_FIXED_DRIVES = "[]";
 // tests give it an environment of their own.
 process.env.TRHAI_GPU_PRIORITY = "normal";
 
+// A finished change opens its page in a browser nobody sees (pageOpen.ts). The tests of that turn it
+// on; the others do not start a browser for every small change they make.
+process.env.TRHAI_PAGE_BROWSER = "off";
+
 // The product's minimum age is 18 (legalFacts). The tests register accounts without an age
 // confirmation, and the age path has its own tests which set 18 and put null back, so the
 // tests start from no minimum age.

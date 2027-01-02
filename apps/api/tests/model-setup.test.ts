@@ -5,11 +5,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  cancelSetup, cudaRuntimePart, downloadVerified, engineArchives, engineParts, engineVariantFor, hardwareDefaults, llamaCppPart, modelCatalog, planSetup, readHardware,
+  cancelSetup, cudaRuntimePart, downloadVerified, engineArchives, engineBuild, engineParts, engineVariantFor, hardwareDefaults, llamaCppPart, modelCatalog, planSetup, readHardware,
   recommendedModel, recommendedVisionModel, removeModel, resetSetupForTests, SetupCancelled, setupJob, setupStatus, startSetup,
   type CatalogModel, type EngineVariant, type Hardware, type PinnedFile
 } from "../src/services/modelSetup.js";
 import { DownloadPace } from "../src/services/downloadPace.js";
+import { computeCapability } from "../src/services/cardSupport.js";
+import { enginePaths } from "../src/services/modelEngine.js";
 
 // First-run setup: what this PC gets, and that nothing reaches the engine's
 // folders unless it is whole and is what its makers published.
@@ -93,6 +95,9 @@ test("a PC with an 8 GB card keeps the defaults and gets the 7B coder but the 4B
   assert.equal(recommendedVisionModel(twelveGbCard), "qwen3-vl-8b-abliterated");
   assert.equal(engineVariantFor(bigPc), "cuda-13.4");
   assert.equal(engineVariantFor({ gpu: { ...bigPc.gpu!, driver: "551.86" } }), "cuda-12.4");
+  // A GTX 10-series card takes the 580 drivers, but CUDA 13 has no code for it.
+  assert.equal(engineVariantFor({ gpu: { ...bigPc.gpu!, driver: "581.80", computeCap: 6.1 } }), "cuda-12.4");
+  assert.equal(engineVariantFor({ gpu: { ...bigPc.gpu!, computeCap: 7.5 } }), "cuda-13.4");
   const sixteenGb: Hardware = { totalMemoryBytes: 16 * gib, cpuCores: 8, gpu: null };
   assert.equal(recommendedModel(sixteenGb, pair), "qwen2.5-coder-7b-abliterated", "16 GB of memory runs the 7B too");
   assert.equal(recommendedVisionModel(sixteenGb), "qwen3-vl-8b-abliterated");
@@ -506,4 +511,27 @@ test("the engine's parts are listed with their licences: llama.cpp, and NVIDIA's
   assert.deepEqual(engineParts(path.join(cpuDir, "llama-server.exe"), "cuda-13.4"), [llamaCppPart]);
   assert.deepEqual(engineParts(path.join(cudaDir, "llama-server.exe"), "cpu"), [llamaCppPart, cudaRuntimePart]);
   assert.deepEqual(engineParts(path.join(root, "gone", "llama-server.exe"), "cuda-13.4"), [llamaCppPart], "a folder that cannot be read lists only llama.cpp");
+});
+
+test("an engine the graphics card cannot run counts as not installed, so setup is offered again", () => {
+  const runtime = mkdtempSync(path.join(tmpdir(), "trhai-card-"));
+  const program = process.platform === "win32" ? "llama-server.exe" : "llama-server";
+  const install = (build: string): void => {
+    mkdirSync(path.join(runtime, "engine", build), { recursive: true });
+    writeFileSync(path.join(runtime, "engine", build, program), "");
+  };
+  const found = (computeCap: string): string | null => enginePaths({ TRHAI_RUNTIME_DIR: runtime, TRHAI_COMPUTE_CAP: computeCap }).build;
+
+  install(`${engineBuild}-cuda-13.4`);
+  assert.equal(found("8.9"), `${engineBuild}-cuda-13.4`);
+  assert.equal(found("6.1"), null);
+  install(`${engineBuild}-cuda-12.4`);
+  assert.equal(found("6.1"), `${engineBuild}-cuda-12.4`, "the build that was fetched for it is the one used");
+});
+
+test("the oldest card's capability is the one that counts", () => {
+  const answering = (stdout: string, status = 0) => (() => ({ status, stdout })) as unknown as Parameters<typeof computeCapability>[1];
+  assert.equal(computeCapability({}, answering("8.9\r\n6.1\r\n")), 6.1);
+  assert.equal(computeCapability({}, answering("Field \"compute_cap\" is not a valid field to query.", 2)), null);
+  assert.equal(computeCapability({ TRHAI_COMPUTE_CAP: "5.2" }, answering("8.9")), 5.2);
 });

@@ -96,3 +96,10 @@ test("a read-only Unreal inspection is routed as tool work, not as a quick quest
   }
   assert.equal(kind("How do I inspect an actor in Unreal?"), "quick");
 });
+
+test("a question about a project named outright goes to the coder, however short it is", () => {
+  for (const request of ["What is in the todo-list-app folder and what does it do?", "what does my shop-site do?", "what's in the stock_tracker project"]) {
+    assert.equal(taskKindFor(request).kind, "code", request);
+  }
+  assert.equal(taskKindFor("what is in a sandwich?").kind, "quick");
+});

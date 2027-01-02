@@ -81,6 +81,24 @@ export function releasePageToShow(text: string): string {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: "0.1.27",
+    date: "2027-01-01",
+    title: "Older graphics cards work again, and changes to your projects are safer",
+    required: true,
+    notes: [
+      "GTX 900 and 10 series graphics cards now get a model engine that runs on them. If every model failed to load, you will be shown set-up again after this update. Your models are kept.",
+      "When a model cannot load, the app now says why where it can tell, instead of saying it may still be starting.",
+      "Changes you ask for in chat to a small project are checked, and put back if they break the page.",
+      "Unreal projects: it can change C++ code, including lines that are already there, and refuses many changes that would not compile.",
+      "Undoing a change no longer loses files.",
+      "Errors from builds and tests are read more reliably.",
+      "Asked to continue building a project, it names the next thing on the project's own list.",
+      "With machine control off, a server you did not ask to run waits for your yes.",
+      "Fixed: numbered lists in replies, the command palette showing your last search, some hard-to-read screen text, and the Voice page while a reply's audio is being prepared.",
+      "The small models on this PC can still get a request wrong. Asking for a smaller piece often helps."
+    ]
+  },
+  {
     version: "0.1.26",
     date: "2026-12-31",
     title: "Ask for a change in chat, and it does the work",

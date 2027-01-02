@@ -4,9 +4,9 @@
 // the current status of the project" having opened nothing. The folders are on disk, so the answer is read from them,
 // with no model: what is there, and what to ask for next.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { workspaceRoot } from "./workspace.js";
+import { maxReadBytes, resolveInWorkspace, workspaceRoot } from "./workspace.js";
 
 const startsWork = /\b(?:(?:start|begin|continue|resume|keep|get)\s+(?:(?:working|to work)\s+on|building|developing)|work\s+on)\s+(?:(?:my|the|our)\s+)?([^.?!\n]{1,60})[.?!\s]*$/i;
 /** A change or a check named with it is work for the tools, not a look around. */
@@ -15,6 +15,9 @@ const plainWords = new Set(["game", "project", "app", "website", "site", "folder
 const hidden = new Set(["node_modules", ".git", ".vs", "Binaries", "Intermediate", "DerivedDataCache", "Saved"]);
 const maxProjects = 4;
 const maxEntries = 14;
+/** Where a project keeps what is left to do, first one with something open wins. */
+const listFiles = ["TODO.md", "docs/TODO.md", "ROADMAP.md", "docs/ROADMAP.md"];
+const openItem = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.+?)\s*$/;
 
 const bare = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
@@ -40,6 +43,33 @@ function describe(name: string): string {
   return `- ${name} (${kind}): ${shown.length > 0 ? `${shown.join(", ")}${more}` : "empty"}`;
 }
 
+/** What the project's own to-do list still has open, unticked boxes in the order written. */
+function openOnList(name: string): { file: string; items: string[] } | null {
+  for (const file of listFiles) {
+    const full = resolveInWorkspace(`${name}/${file}`);
+    if (!full) continue;
+    let items: string[] = [];
+    try {
+      if (statSync(full).size > maxReadBytes) continue;
+      items = readFileSync(full, "utf8").split(/\r?\n/).flatMap((line) => openItem.exec(line)?.[1] ?? []);
+    } catch { continue; }
+    if (items.length > 0) return { file, items };
+  }
+  return null;
+}
+
+/** The first open item, and the words that make it a task. Nothing is done until they are sent. */
+function nextStep(name: string, list: { file: string; items: string[] }): string {
+  const [next, ...later] = list.items;
+  const item = next.length > 300 ? `${next.slice(0, 300).replace(/\s+\S*$/, "")}...` : next;
+  return [
+    `Next on ${name}'s list (${list.file}): ${item}`,
+    later.length > 0 ? `After that: ${later.slice(0, 2).map((line) => line.split(":")[0]).join("; ")}${later.length > 2 ? `, and ${later.length - 2} more` : ""}.` : null,
+    "",
+    `To have me try it, say: "in ${name}, implement ${item.replace(/[.\s]+$/, "")}"`
+  ].filter((line): line is string => line !== null).join("\n");
+}
+
 /** The answer to a request to start on a project that is here, or null when it is not one. */
 export function startOnProjectReply(message: string): string | null {
   const text = (message ?? "").trim();
@@ -62,13 +92,14 @@ export function startOnProjectReply(message: string): string | null {
   const listed = found.map((name) => ({ name, line: describe(name) }));
   const unreal = listed.some((project) => project.line.includes("Unreal Engine project"));
   const example = (listed.find((project) => !project.line.includes("Unreal Engine project")) ?? listed[0]).name;
+  const list = found.length === 1 ? openOnList(found[0]) : null;
   return [
     `Nothing is changed yet. I looked in your workspace and found ${found.length === 1 ? "this" : "these"}:`,
     "",
     ...listed.map((project) => project.line),
     "",
     /\bfrom\s+scratch\b/i.test(text) ? "I cannot write a whole game in one go: the AI that fits this PC is too small for that. What is here I can work on." : null,
-    `I work one change at a time. Name the folder and one thing, for example: "open ${example} and add a pause screen".`,
+    list ? nextStep(found[0], list) : `I work one change at a time. Name the folder and one thing, for example: "open ${example} and add a pause screen".`,
     unreal ? "For an Unreal game I can also build and test it, open it, and change its settings: try \"what can I change in my game?\" I can edit its C++ and config files, but I cannot work inside the Unreal editor, so Blueprints, levels and art are out of my reach." : null
   ].filter((line): line is string => line !== null).join("\n");
 }

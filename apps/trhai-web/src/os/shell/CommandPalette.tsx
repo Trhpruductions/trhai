@@ -56,7 +56,16 @@ type Found = {
   conversations: ConversationRow[];
 };
 
+/**
+ * Made when it opens and gone when it closes, so nothing typed or found last time can show again.
+ * Kept alive while closed, it wiped itself only after it had already been drawn once.
+ */
 export function CommandPalette() {
+  const { paletteOpen } = useNav();
+  return paletteOpen ? <OpenPalette /> : null;
+}
+
+function OpenPalette() {
   const { paletteOpen, setPaletteOpen, go, slim, setSlim, setNoticesOpen } = useNav();
   const { tasks, schedules } = useSystem();
   const assistant = useAssistantState();
@@ -72,7 +81,7 @@ export function CommandPalette() {
   const [tools, setTools] = useState<ToolRow[]>([]);
   const [projects, setProjects] = useState<ProjectsOverview>({ projects: [], games: [] });
   // Still reading, and how many lists did not come back, for the line under the results.
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(true);
   const [unread, setUnread] = useState(0);
   const [found, setFound] = useState<Found | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -80,15 +89,8 @@ export function CommandPalette() {
   // Modal for the keyboard and the screen reader alike: the page behind is inert while it is open.
   const dialog = useDialogFocus<HTMLDivElement>(paletteOpen, () => setPaletteOpen(false));
 
-  // Fresh each time it opens - the palette searches what is saved now.
+  // Read as it opens - the palette searches what is saved now.
   useEffect(() => {
-    if (!paletteOpen) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new search starts empty
-    setQuery("");
-    setSelected(0);
-    setFound(null);
-    setReading(true);
-    setUnread(0);
     window.setTimeout(() => field.current?.focus(), 0);
     const id = encodeURIComponent(sessionId());
     let cancelled = false;
@@ -114,7 +116,7 @@ export function CommandPalette() {
       if (toolResult.ok) setTools(toolResult.data.tools);
     });
     return () => { cancelled = true; };
-  }, [paletteOpen]);
+  }, []);
 
   // What was said in conversations, and every file in the workspace by name
   // and by its lines: searched by the API a moment after typing stops. A
@@ -274,8 +276,6 @@ export function CommandPalette() {
   useEffect(() => {
     list.current?.querySelector(`[data-index="${pick}"]`)?.scrollIntoView({ block: "nearest" });
   }, [pick]);
-
-  if (!paletteOpen) return null;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") { event.preventDefault(); setSelected((pick + 1) % Math.max(1, shown.length)); }

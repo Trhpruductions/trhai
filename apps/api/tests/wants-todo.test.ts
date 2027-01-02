@@ -49,6 +49,25 @@ test("a task app, the Task Manager, the assistant's own work and a plain questio
   }
 });
 
+test("a project folder named for tasks is not the list, though the list can still be told about it", () => {
+  for (const request of [
+    "What is in the todo-list-app folder and what does it do?",
+    "show me the files in todo_app",
+    "open task-tracker-site and read the code",
+    "what's in the todo-list folder?",
+    "which files are left in my to-do-app?"
+  ]) {
+    assert.equal(wantsTodo(request), false, request);
+  }
+  for (const request of [
+    "add 'test the todo-list-app' to my to-do list",
+    "what's on my to-do-list?",
+    "remind me to finish the todo-list-app"
+  ]) {
+    assert.equal(wantsTodo(request), true, request);
+  }
+});
+
 test("a reminder that says when is for that moment - a schedule - and one that does not is a task", () => {
   for (const request of [
     "remind me to call the bank at 3 pm",

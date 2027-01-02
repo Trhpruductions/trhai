@@ -3,12 +3,15 @@
 // A step is done only when what it did can be seen to have worked: a build that compiled, tests that
 // passed. Anything else is a failure with its reason, and the task waits there.
 
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { buildErrors, missingPackage, repairNote } from "./buildErrors.js";
 import { createUnrealClass } from "./unrealClass.js";
 import { readUnrealLog } from "./unrealLog.js";
-import { notBuiltWords } from "./unrealProject.js";
+import { notBuiltWords, unrealProject } from "./unrealProject.js";
+import { pageProblems } from "./pageCheck.js";
+import { rememberingWhatWasThere } from "./putBack.js";
+import { checkPage, serverScript } from "./pageOpen.js";
 import {
   addRepair, finishDevStep, getDevTask, maxRepairs, nextDevStep, repairsMade, startDevStep,
   type DevStep, type DevTask
@@ -16,7 +19,8 @@ import {
 import { detectProject } from "./projectDetect.js";
 import { addItem, noteCheck, readProjectRecord, writeProjectRecord } from "./projectRecord.js";
 import { indexProject, matchFiles } from "./projectIndex.js";
-import { noteChangesOf, takeSnapshot } from "./taskSnapshot.js";
+import { noteChangesOf, putBackForRetry, putBackUnfinished, rememberForRetry, snapshotBefore, takeSnapshot } from "./taskSnapshot.js";
+import { earlierTry } from "./wholeFileChange.js";
 import { changedChecks, readChecks, restoreChecks } from "./testGuard.js";
 import { describeTestRun, detectTestCommand, runProjectTests } from "./testRunner.js";
 import { workspaceRoot } from "./workspace.js";
@@ -27,6 +31,8 @@ export type StepOutcome = {
   files?: string[];
   /** A failed check that changing the code could put right: what to tell whoever changes it. */
   problem?: string;
+  /** Parts of a change that could not be written, so the change is not whole. */
+  unmade?: string[];
 };
 
 /** Makes the change a task is for. It is the caller's, because writing code takes the model. */
@@ -37,6 +43,8 @@ export type DevRunOptions = {
   onStep?: (step: DevStep) => void;
   /** The turn's Stop: no further step is started. */
   cancel?: AbortSignal;
+  /** Commands may run without their own yes, so a server the change wrote may be started to check it. */
+  machineAccess?: boolean;
 };
 
 /** The folder a task works on: one folder of the workspace, never a path that leads elsewhere. */
@@ -46,7 +54,7 @@ function projectFolder(project: string): string | null {
   return existsSync(folder) ? folder : null;
 }
 
-async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise<StepOutcome> {
+async function doStep(task: DevTask, step: DevStep, change?: DevChange, mayRun = false): Promise<StepOutcome> {
   if (task.fresh && !task.undone && task.project === path.basename(task.project)) mkdirSync(path.join(workspaceRoot(), task.project), { recursive: true });
   const folder = projectFolder(task.project);
   if (!folder) return { ok: false, result: `There is no folder called ${task.project} in the workspace any more.` };
@@ -117,7 +125,7 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     };
     const checked = task.steps.some((candidate) => candidate.kind === "test");
     const compiledOnly = task.steps.some((candidate) => candidate.result?.includes(notBuiltWords));
-    const caveat = !checked ? " (not checked: nothing here can build or test it)" : compiledOnly ? " (compiles; not built into the game or tested)" : "";
+    const caveat = !checked ? " (made; not tested, as nothing here can build or test it)" : compiledOnly ? " (compiles; not built into the game or tested)" : "";
     const added = addItem(record, "done", `${today}: ${task.goal}${caveat}`, today);
     if ("refused" in added) return { ok: true, result: added.refused };
     record.updated = today;
@@ -133,9 +141,11 @@ async function doStep(task: DevTask, step: DevStep, change?: DevChange): Promise
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, result: `A copy of ${task.project} as it is now could not be kept (${reason}), so nothing was changed.` };
   }
+  const half = putBackUnfinished(task.id, folder);
   const { scaffold } = step;
   if (scaffold) return noteChangesOf(task.id, folder, async () => writeClass(task.project, folder, scaffold));
-  return noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, change!));
+  const outcome = await noteChangesOf(task.id, folder, () => changeKeepingChecks(task, step, folder, keepingItWorking(folder, change!, mayRun)));
+  return half.length === 0 ? outcome : { ...outcome, result: `The last try was cut off partway, so what it had half done to ${half.join(", ")} was put back first.\n${outcome.result}` };
 }
 
 function writeClass(project: string, folder: string, wanted: NonNullable<DevStep["scaffold"]>): StepOutcome {
@@ -162,6 +172,100 @@ function loggedProblem(folder: string): string {
   ].join("\n").slice(0, 2000);
 }
 
+/**
+ * A change that breaks the pages or scripts goes back to be repaired, twice at most. One that is
+ * still broken is taken back out: a project that worked before is not left not working. A page is
+ * also opened and looked at; what only looks wrong on it is left in place and not called done.
+ */
+function keepingItWorking(folder: string, change: DevChange, mayRun: boolean): DevChange {
+  return async (task, step) => {
+    if (unrealProject(folder)) return change(task, step);
+    // Where there are tests, they say whether the code runs, and their failures come back with more to go
+    // on. What they seldom see is a page and its script falling out of step.
+    const tested = detectTestCommand(folder).ok;
+    const problems = () => pageProblems(folder).filter((problem) => !tested || !problem.key.startsWith("parse:"));
+    // Another go at a change that failed its check starts from before it, not on top of it.
+    putBackForRetry(task.id, step.id, folder);
+    const before = new Set(problems().map((problem) => problem.key));
+    const was = new Map(indexProject(folder).map((file) => [file.relative, readFileSync(path.join(folder, file.relative))]));
+    // The index leaves out .env, logs, lock files, build folders and more, so it cannot say what is new.
+    const earlier = rememberingWhatWasThere(folder, was);
+    const outcome = await change(task, step);
+    if (!outcome.ok || outcome.files?.length === 0) return outcome;
+    const files = new Set(outcome.files ?? []);
+    const inProject = (file: string) => file.slice(task.project.length + 1);
+    const contents = (file: string): Buffer | null => existsSync(path.join(folder, inProject(file))) ? readFileSync(path.join(folder, inProject(file))) : null;
+    const restore = () => earlier.putBack([...files].map(inProject));
+    const broken = () => problems().filter((problem) => !before.has(problem.key)).map((problem) => `- ${problem.text}`);
+    // What reading the files finds first; only files that read are worth opening.
+    const examine = async () => {
+      const read = broken();
+      if (read.length > 0) return { wrong: read, doubts: [] as string[], note: "" };
+      // A server the project had before is one the person said yes to; one this change wrote is not.
+      const was = snapshotBefore(task.id);
+      const page = await checkPage(was, folder, { mayRun: mayRun || (existsSync(was) && serverScript(was) !== null) });
+      return { wrong: page.broken.map((problem) => `- ${problem}`), doubts: page.doubts.map((doubt) => `- ${doubt}`), note: page.note };
+    };
+    // The parts the latest try could not write count against it as much as what the page shows.
+    let unmade = outcome.unmade ?? [];
+    let seen = await examine();
+    for (let attempt = 0; attempt < 2 && seen.wrong.length + seen.doubts.length + unmade.length > 0; attempt += 1) {
+      // Each try is made on the files as they were: built on the last one, a small model writes its
+      // button and script in a second time beside the first.
+      const tried = [...files].map((file) => [file, contents(file)] as const);
+      restore();
+      const again = await change(task, {
+        ...step, repair: true,
+        problem: `${earlierTry}, so the files are as they were before it. Make the whole change, without these faults:\n${[...seen.wrong, ...seen.doubts, ...unmade].join("\n")}`
+      });
+      const made = (again.files ?? []).some((file) => !(contents(file)?.equals(was.get(inProject(file)) ?? Buffer.alloc(0)) ?? false));
+      if (!again.ok || !made) {
+        // Nothing came of it: the last try is what there is to report on.
+        restore();
+        for (const [file, content] of tried) if (content) writeFileSync(path.join(folder, inProject(file)), content);
+        break;
+      }
+      // The very same change again: a third try would get it a third time.
+      const repeated = (again.files ?? []).every((file) => files.has(file))
+        && tried.every(([file, content]) => content === null ? contents(file) === null : contents(file)?.equals(content) === true);
+      files.clear();
+      for (const file of again.files ?? []) files.add(file);
+      if (repeated) break;
+      unmade = again.unmade ?? [];
+      seen = await examine();
+    }
+    const { wrong } = seen;
+    const changed = `Changed: ${[...files].join(", ")}`;
+    if (wrong.length === 0 && seen.doubts.length === 0 && unmade.length === 0) return { ...outcome, files: [...files], result: seen.note ? `${changed}\n${seen.note}` : changed };
+    if (wrong.length === 0) {
+      const known = new Map<string, Buffer>();
+      const changedFiles = [...files].map(inProject).filter((file) => {
+        const content = earlier.of(file);
+        if (content) known.set(file, content);
+        return content !== undefined;
+      });
+      rememberForRetry(task.id, step.id, folder, known, changedFiles);
+      return {
+        ok: false,
+        files: [...files],
+        result: [
+          changed,
+          ...(seen.doubts.length > 0 ? ["I opened the page and something looks wrong:", ...seen.doubts] : []),
+          ...(unmade.length > 0 ? ["Part of it was not made:", ...unmade] : []),
+          `So I am not calling this done. The change is still there: say "continue" for another go from how it was before, or "undo the task" to take it out.`
+        ].join("\n")
+      };
+    }
+    restore();
+    earlier.forget();
+    return {
+      ok: false,
+      files: [],
+      result: `It changed ${[...files].join(", ")}, but that broke ${task.project}:\n${wrong.join("\n")}\nI put it back as it was.`
+    };
+  };
+}
+
 async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string, change: DevChange): Promise<StepOutcome> {
   // Unless tests are what was asked for, the ones already there are left as they are.
   if (/\b(?:tests?|specs?)\b/i.test(task.goal)) return change(task, step);
@@ -178,7 +282,7 @@ async function changeKeepingChecks(task: DevTask, step: DevStep, folder: string,
 }
 
 /** Runs the next step of a task that has had its yes. Null when there is none to run. */
-export async function runNextDevStep(key: string, id: string, change?: DevChange): Promise<(StepOutcome & { step: DevStep }) | null> {
+export async function runNextDevStep(key: string, id: string, change?: DevChange, mayRun = false): Promise<(StepOutcome & { step: DevStep }) | null> {
   const task = getDevTask(key, id);
   const next = task && nextDevStep(task);
   if (!task || !next) return null;
@@ -186,7 +290,7 @@ export async function runNextDevStep(key: string, id: string, change?: DevChange
   if (!step) return null;
   let outcome: StepOutcome;
   try {
-    outcome = await doStep(task, step, change);
+    outcome = await doStep(task, step, change, mayRun);
   } catch (error) {
     outcome = { ok: false, result: `It stopped with an error: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -204,7 +308,7 @@ export async function runDevTask(key: string, id: string, options: DevRunOptions
     const next = task && nextDevStep(task);
     if (!task || task.state !== "ready" || !next || options.cancel?.aborted) return task;
     options.onStep?.(next);
-    const outcome = await runNextDevStep(key, id, options.change);
+    const outcome = await runNextDevStep(key, id, options.change, options.machineAccess);
     if (!outcome) return getDevTask(key, id);
     // A failed check after a change goes back to the code, a limited number of times.
     if (!outcome.ok && !(outcome.problem && options.change && addRepair(key, id, outcome.step.id, outcome.problem))) return getDevTask(key, id);

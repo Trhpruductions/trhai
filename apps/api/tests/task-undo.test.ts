@@ -9,7 +9,7 @@ import { armCommandsFor, disarmCommands } from "../src/services/commandRunner.js
 import { listDevTasks } from "../src/services/devTaskStore.js";
 import { backupsHeld, eraseBackups } from "../src/services/fileBackups.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
-import { noteChangesOf, restoreSnapshot, takeSnapshot } from "../src/services/taskSnapshot.js";
+import { noteChangesOf, putBackUnfinished, restoreSnapshot, takeSnapshot } from "../src/services/taskSnapshot.js";
 import { workspaceRoot } from "../src/services/workspace.js";
 import { fakeEngine } from "./helpers/fakeEngine.js";
 
@@ -56,6 +56,44 @@ test("a step that fails half way still leaves a way back", async () => {
   }));
   restoreSnapshot("task-half", folder, "implement a thing", new Date().toISOString());
   assert.equal(read("half-app/a.js"), "one\n");
+});
+
+/** Runs a step as far as its writes and no further, as when the app is closed during it. */
+const cutOff = (id: string, folder: string, writes: () => void) => new Promise<void>((written) => {
+  void noteChangesOf(id, folder, () => {
+    writes();
+    written();
+    return new Promise<never>(() => {});
+  });
+});
+
+test("what a cut-off step had half done is put back before it is tried again", async () => {
+  put("cut-app/a.js", "one\n");
+  put("cut-app/b.js", "two\n");
+  const folder = path.join(root, "cut-app");
+  takeSnapshot("task-cut", "cut-app", folder);
+  await noteChangesOf("task-cut", folder, async () => put("cut-app/a.js", "one, from the step that finished\n"));
+  await cutOff("task-cut", folder, () => {
+    put("cut-app/a.js", "one, half\n");
+    put("cut-app/b.js", "two, half\n");
+    put("cut-app/new.js", "half\n");
+  });
+  assert.deepEqual(putBackUnfinished("task-cut", folder).sort(), ["a.js", "b.js", "new.js"]);
+  assert.equal(read("cut-app/a.js"), "one, from the step that finished\n");
+  assert.equal(read("cut-app/b.js"), "two\n");
+  assert.ok(!there("cut-app/new.js"));
+  assert.deepEqual(putBackUnfinished("task-cut", folder), []);
+  restoreSnapshot("task-cut", folder, "implement a thing", new Date().toISOString());
+  assert.equal(read("cut-app/a.js"), "one\n");
+});
+
+test("undo takes back what a cut-off step had written", async () => {
+  put("cut-undo-app/a.js", "one\n");
+  const folder = path.join(root, "cut-undo-app");
+  takeSnapshot("task-cut-undo", "cut-undo-app", folder);
+  await cutOff("task-cut-undo", folder, () => put("cut-undo-app/a.js", "half\n"));
+  restoreSnapshot("task-cut-undo", folder, "implement a thing", new Date().toISOString());
+  assert.equal(read("cut-undo-app/a.js"), "one\n");
 });
 
 const says = (content: string) => ({ message: { content } });

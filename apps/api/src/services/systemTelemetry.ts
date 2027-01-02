@@ -289,7 +289,8 @@ export async function readDisk(path: string = process.cwd()): Promise<Reading> {
     const used = total - available;
     return {
       fraction: Math.min(1, Math.max(0, used / total)),
-      detail: formatPair(used, total),
+      // Which drive, where drives have letters: a PC with two of them has two answers.
+      detail: `${/^[a-z]:/i.test(path) ? `${path.slice(0, 2).toUpperCase()} ` : ""}${formatPair(used, total)}`,
       unavailable: null
     };
   } catch {

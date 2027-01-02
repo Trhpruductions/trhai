@@ -151,6 +151,8 @@ export function describePendingAction(pending: PendingConfirmation): {
         : { verb: "Forget this saved memory", target: argument("fact") };
     case "delete_document":
       return { verb: "Delete this document", target: argument("title") };
+    case "run_app":
+      return { verb: "Run this project's code", target: argument("project") };
     // Which older memory goes, and what stays in its place.
     case "replace_memory": {
       const older = Array.isArray(pending.arguments?.older)
@@ -174,13 +176,13 @@ export function describePendingAction(pending: PendingConfirmation): {
     }
     // Commits leaving the PC: the project and the remote it names, so a yes is to this push and nothing else.
     case "git_push":
-      return { verb: "Push this project's commits to its remote", target: `${argument("repository") || "the project in hand"}${argument("remote") ? ` (${argument("remote")})` : ""}` };
+      return { verb: "Push this project's commits to its remote", target: `${argument("repository") || "the project in hand"}${argument("remote") ? ` (${argument("remote")})` : ""}${argument("address") ? ` to ${argument("address")}` : ""}` };
     // What will be built and where, so a yes is to that task and nothing else.
     case "dev_task":
       return { verb: "Start this development task", target: `${argument("goal")} in ${argument("project")}` };
     // The folder and the exact command, so a yes is to that command and nothing else.
     case "run_tests":
-      return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}` };
+      return { verb: "Run this project's tests", target: `${argument("command")} in ${argument("project")}${argument("script") ? `, which runs ${argument("script")}` : ""}` };
     // The database and the exact SQL: a yes is to these statements on this file and nothing else.
     // On a server no copy is kept first, and that is said before the yes, not after.
     case "change_database":

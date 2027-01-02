@@ -486,6 +486,10 @@ export type GenerationRequest = {
    * instructions rather than fighting those.
    */
   rawPrompt?: string;
+  /** Lower than the engine's own for code, where the likeliest word is the right one. */
+  temperature?: number;
+  /** A JSON Schema the reply must be written to. */
+  schema?: object;
 };
 
 export type GenerationResult =
@@ -556,6 +560,9 @@ export async function generate(
         // when the model's window is full, which is the limit that matters
         // for a whole application written in one go.
         messages: [{ role: "user", content: request.rawPrompt ?? buildPrompt(request) }],
+        ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+        // The engine holds the reply to this shape as it is written, so it cannot be otherwise.
+        ...(request.schema ? { response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: request.schema } } } : {}),
         stream: false
       }),
       signal: deadlineOrStop(config.timeoutMs, cancel)

@@ -92,6 +92,10 @@
   padding-bottom: 24px;
 }
 .gate-booting .gate-boot .gate-wordmark { margin-top: 0; font-size: clamp(24px, calc(30 * var(--u)), 40px); }
+/* These small words sit on the brightest rings of the artwork: a tight shadow and a lighter grey. */
+.gate-booting .gate-boot .gate-tagline, .gate-booting .gate-boot .gate-progress-meta, .gate-booting .gate-boot .gate-foot {
+  color: var(--g-mut); text-shadow: 0 0 2px #000, 0 1px 6px #000, 0 0 14px rgba(0, 0, 0, 0.9);
+}
 
 /* Eight checks have to fit under the globe: a short window gets tighter rows, and scrolls rather than cuts off. */
 .gate-booting .gate-boot { max-height: calc(100vh - (50vh + 59 * var(--u))); overflow-y: auto; scrollbar-width: thin; }

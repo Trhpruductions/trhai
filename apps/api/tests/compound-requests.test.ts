@@ -5,6 +5,7 @@ import path from "node:path";
 import { runAgent } from "../src/services/agentLoop.js";
 import { runAssistantOrchestrator } from "../src/services/orchestrator.js";
 import { asksToChangeAProject } from "../src/services/actionIntent.js";
+import { devRequest } from "../src/services/devRequest.js";
 import { asksWhatItChanged, noteTurn, resetTurns, whatItChanged } from "../src/services/changeReport.js";
 import { recordChange } from "../src/services/changeJournal.js";
 import { projectBrief } from "../src/services/projectBrief.js";
@@ -193,3 +194,31 @@ test("an edit that misses is answered with the code it meant to rewrite", () => 
   assert.equal(codeItRewrites("def move(self):\n    self.x += 1\n\nprint(1)\n", "def move(self):\n    pass"), "def move(self):\n    self.x += 1");
 });
 
+
+// Both asked of the installed 0.1.26 app on 2026-12-31. It answered the first with chat and the
+// second with "Which file do you mean?", and changed nothing.
+test("a change asked of a named project is work on it, with no file named", async () => {
+  project("tip-calculator");
+  const folders = { all: ["tip-calculator", "catfight-game"], unreal: [] };
+  for (const message of [
+    "In my tip-calculator project, change it so I type the bill amount and a tip percent, and it shows the tip and the total.",
+    "change my tip calculator so it shows the total",
+    "update the tip calculator to show the total",
+    "modify the colour of the button in my tip calculator"
+  ]) {
+    assert.equal(devRequest(message, folders)?.verb, "change", message);
+  }
+  for (const message of ["change my password", "update me on the news", "what can I change in my tip calculator?", "change the voice to female"]) {
+    assert.equal(devRequest(message, folders), null, message);
+  }
+
+  const engine = await fakeEngine({ reply: [{ message: { content: "Here is the code you need." } }] });
+  try {
+    const config: LocalModelConfig = { baseUrl: engine.baseUrl, model: "llama3.2", modelFromEnv: true, timeoutMs: 4000 };
+    const result = await runAgent(config, "Change the tip-calculator project: make it so it shows the tip and the total.", { memories: [], knowledge: [] });
+    assert.doesNotMatch(result.ok ? result.text : result.reason, /Which file do you mean/);
+    assert.ok(engine.chats.length > 1, "it was told to change a file before anything was accepted");
+  } finally {
+    engine.server.close();
+  }
+});

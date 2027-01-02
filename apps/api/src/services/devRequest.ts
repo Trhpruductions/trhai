@@ -7,7 +7,7 @@
 
 import { mentionsScheduling, wantsTodo } from "./actionIntent.js";
 
-export type DevVerb = "implement" | "make" | "fix";
+export type DevVerb = "implement" | "make" | "fix" | "change";
 
 export type DevRequest = {
   /** "make" is kept as said: "make the jump higher" is not "implement the jump higher". */
@@ -21,7 +21,7 @@ export type DevRequest = {
 const lead = String.raw`^(?:(?:hey|ok|okay|so|now)[, ]+)?(?:please\s+)?`
   + String.raw`(?:(?:can|could|will|would) you\s+(?:please\s+)?|i (?:want|need)(?: you)? to\s+|i(?:'d| would) like (?:you )?to\s+|let'?s\s+)?`
   + String.raw`(?:(?:start|begin)\s+)?`;
-const verbs = "(build|building|add|adding|create|creating|implement|implementing|make|making|develop|developing|fix|fixing)";
+const verbs = "(build|building|add|adding|create|creating|implement|implementing|make|making|develop|developing|fix|fixing|change|changing|update|updating|modify|modifying)";
 const joins = /\s+(?:for|to|in|into|on|inside)\s+/gi;
 
 /** "add a pause menu to my catfight game": the verb, and everything after it. */
@@ -29,8 +29,11 @@ const thingFirst = new RegExp(`${lead}${verbs}\\s+([^\\n]+?)\\s*[.?!]*$`, "i");
 /** "in catfight, add a pause menu" */
 const projectFirst = new RegExp(`^(?:in|for|on)\\s+([^,\\n]{2,50}),\\s*${lead.slice(1)}${verbs}\\s+(.+?)\\s*[.?!]*$`, "i");
 
+/** "change my tip calculator so it shows the tip": the project comes straight after the verb. */
+const projectNext = new RegExp(`${lead}(change|changing|update|updating|modify|modifying)\\s+((?:my|the|our)\\s+[^,\\n]{2,50}?)\\s+((?:so|to)\\s+[^\\n]+?)\\s*[.?!]*$`, "i");
+
 /** Things the app already does another way, or that are not code in a project. */
-const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b/i;
+const notCode = /^(?:(?:a|an|the|some|this|that|my)\s+)?(?:new\s+|empty\s+)?(?:note|reminder|task|to-?do|event|entry|memory|file|folder|directory|picture|image|logo|video|song|music|document|spreadsheet|presentation|slides?|zip|backup|copy|commit|branch|release)\b(?!\s+(?:toggle|button|counter|box|list|field|bar|menu|player|screen|page|panel|picker|input|form|icon|option|setting|switch|slider|search|filter|viewer|gallery|upload|editor|feature)\b)/i;
 /** Words that say nothing about which project: "my catfight game" is "catfight". */
 const kind = /\s+(?:game|project|app|folder|website|site)$/i;
 /** Endings a folder's name has that people leave out: "CatfightUE", "catfight-game". */
@@ -62,7 +65,8 @@ export function projectsNamed(target: string, folders: ProjectFolders): string[]
   }
   // "my todo list" is the person's own list, not the folder todo-list-app, so leaving the ending off
   // only finds a folder when the name is one word.
-  if (/\s/.test(short)) return [];
+  // "my todo list project" is not the list: it says it is a project.
+  if (/\s/.test(short) && !/\sproject$/i.test(said)) return [];
   return here.filter((folder) => names.includes(bare(folder).replace(folderEnding, ""))).sort();
 }
 
@@ -73,6 +77,11 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
     const candidates = projectsNamed(inProject[1], folders);
     return candidates.length > 0 ? { verb: inProject[2], feature: inProject[3], candidates } : null;
   }
+  const next = projectNext.exec(text);
+  if (next) {
+    const candidates = projectsNamed(next[2], folders);
+    if (candidates.length > 0) return { verb: next[1], feature: `it ${next[3]}`, candidates };
+  }
   const first = thingFirst.exec(text);
   if (!first) return null;
   const [, verb, rest] = first;
@@ -80,6 +89,15 @@ function splitRequest(text: string, folders: ProjectFolders): { verb: string; fe
   for (const join of [...rest.matchAll(joins)].reverse()) {
     const candidates = projectsNamed(rest.slice(join.index + join[0].length), folders);
     if (candidates.length > 0) return { verb, feature: rest.slice(0, join.index), candidates };
+  }
+  // "add a line to todo-list-app that says how many are left": the folder's name, with more said after it.
+  // Only a name with a separator in it, which cannot be an ordinary word of the sentence - written out, or
+  // with spaces for its separators ("my tip calculator"), and then all of it: "my todo list" is not todo-list-app.
+  for (const folder of folders.all.filter((name) => /[-_]/.test(name) && !/backup/i.test(name))) {
+    const named = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[-_]/g, "[-_ ]");
+    const middle = new RegExp(`^(.+?)\\s+(?:for|to|in|into|on|inside)\\s+(?:(?:my|the|our)\\s+)?${named}(?:\\s+(?:app|project|folder))?`
+      + `(?:\\s*,\\s*(.+)|\\s+((?:that|which|so|showing|saying|where|with|to)\\b.+))$`, "i").exec(rest);
+    if (middle) return { verb, feature: `${middle[1]} ${middle[2] ?? middle[3]}`, candidates: [folder] };
   }
   return null;
 }
@@ -101,12 +119,24 @@ export function newProjectRequest(message: string): { name: string; purpose: str
   return name.length >= 2 && purpose.length >= 5 ? { name, purpose } : null;
 }
 
+/**
+ * A project pointed at so there is no mistaking it: its folder's name written out ("todo-list-app"),
+ * or called a project. "add a search box that filters the todos" in one of those is about its code,
+ * whatever words it shares with the person's own to-do list.
+ */
+function namesAProjectOutright(text: string, folders: ProjectFolders): boolean {
+  const said = text.toLowerCase();
+  if (folders.all.some((folder) => /[-_]/.test(folder) && new RegExp(`(?<![\\w-])${folder.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(said))) return true;
+  const called = /\b(?:in|for|on|to)\s+(?:my|the|our)\s+([\w -]{2,40}?)\s+project\b/i.exec(text);
+  return called !== null && projectsNamed(`${called[1]} project`, folders).length > 0;
+}
+
 export function devRequest(message: string, folders: ProjectFolders): DevRequest | null {
   const text = (message ?? "").trim();
   if (!text || text.length > 600 || text.includes("```")) return null;
-  // A file named is an exact edit, which the model makes directly.
-  if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text)) return null;
-  if (wantsTodo(text) || mentionsScheduling(text)) return null;
+  // A file named is an exact edit, which the model makes directly. "e.g." is not a file.
+  if (/[\w-]+\.(?:[a-z]{1,4}|uproject|html)\b/i.test(text.replace(/\b(?:e\.g|i\.e)\b\.?/gi, " "))) return null;
+  if (!namesAProjectOutright(text, folders) && (wantsTodo(text) || mentionsScheduling(text))) return null;
 
   const found = splitRequest(text, folders);
   if (!found) return null;
@@ -114,5 +144,6 @@ export function devRequest(message: string, folders: ProjectFolders): DevRequest
   const feature = found.feature.trim();
   if (/^(?:it|that|this|them|sure)$/i.test(feature) || notCode.test(feature)) return null;
   const { candidates } = found;
-  return { verb: /^fix/i.test(found.verb) ? "fix" : /^mak/i.test(found.verb) ? "make" : "implement", feature, candidates };
+  const verb = /^fix/i.test(found.verb) ? "fix" : /^mak/i.test(found.verb) ? "make" : /^(?:chang|updat|modif)/i.test(found.verb) ? "change" : "implement";
+  return { verb, feature, candidates };
 }

@@ -10,7 +10,7 @@ import { backupsRoot } from "./fileBackups.js";
 import { projectRecordFile, readProjectRecord, writeProjectRecord, type ProjectCheck } from "./projectRecord.js";
 
 /** What a build or a package manager makes: not the person's work, and far too much to copy. */
-const skippedFolders = new Set(["node_modules", ".git", "Binaries", "Intermediate", "Saved", "DerivedDataCache", "Content", "dist", "build", "out", ".next", ".cache", "vendor", "coverage", "__pycache__"]);
+export const skippedFolders = new Set(["node_modules", ".git", "Binaries", "Intermediate", "Saved", "DerivedDataCache", "Content", "dist", "build", "out", ".next", ".cache", "vendor", "coverage", "__pycache__"]);
 const maxFileBytes = 5_000_000;
 const maxTotalBytes = 100_000_000;
 const maxFiles = 3000;
@@ -26,11 +26,18 @@ type Manifest = {
   changed: Record<string, { before: string | null; after: string | null }>;
   /** The last result the project had before anything was changed. */
   check?: ProjectCheck;
+  /** What each file held when the step now running began. Still here afterwards only if it was cut off. */
+  running?: Record<string, string>;
+  /** Files the person changed between the task's steps: taking the task back out must not lose that. */
+  byHand?: Record<string, true>;
 };
 
 export const snapshotsRoot = (): string => path.join(backupsRoot(), "tasks");
 const snapshotFolder = (id: string): string => path.join(snapshotsRoot(), id.replace(/[^\w-]/g, ""));
 const manifestFile = (id: string): string => path.join(snapshotFolder(id), "manifest.json");
+
+/** Where the project's files are kept as they were before the task. */
+export const snapshotBefore = (id: string): string => path.join(snapshotFolder(id), "before");
 
 /** Every file of the project with what it holds; a big one by its size and time, which is enough to see a change. */
 function scan(folder: string): Map<string, { hash: string; size: number }> {
@@ -91,6 +98,36 @@ function prune(now: number): void {
  * Keeps the project as it is, once for a task: the first copy, from before it touched anything, is
  * the one to go back to. Throws when it cannot, and then nothing is to be changed.
  */
+const retryNote = (id: string, stepId: number): string => path.join(snapshotFolder(id), `retry-${stepId}.json`);
+const hashOrNone = (file: string): string | null => existsSync(file) ? createHash("sha256").update(readFileSync(file)).digest("hex") : null;
+
+/** A step left a change that failed its check: remembers what was there before it, for another go. */
+export function rememberForRetry(id: string, stepId: number, folder: string, was: Map<string, Buffer>, changed: string[]): void {
+  const files = changed.map((relative) => ({
+    relative, before: was.get(relative)?.toString("base64") ?? null, left: hashOrNone(path.join(folder, relative))
+  }));
+  mkdirSync(snapshotFolder(id), { recursive: true });
+  writeFileSync(retryNote(id, stepId), JSON.stringify(files), "utf8");
+}
+
+/**
+ * Takes a failed try back out before the next one, so it is not built on. Only where nothing has
+ * touched the files since: an edit made by hand is kept, and the try with it.
+ */
+export function putBackForRetry(id: string, stepId: number, folder: string): string[] {
+  const note = retryNote(id, stepId);
+  if (!existsSync(note)) return [];
+  const files = JSON.parse(readFileSync(note, "utf8")) as { relative: string; before: string | null; left: string | null }[];
+  rmSync(note, { force: true });
+  if (files.some((file) => hashOrNone(path.join(folder, file.relative)) !== file.left)) return [];
+  for (const file of files) {
+    const target = path.join(folder, file.relative);
+    if (file.before === null) rmSync(target, { force: true });
+    else writeFileSync(target, Buffer.from(file.before, "base64"));
+  }
+  return files.map((file) => file.relative);
+}
+
 export function takeSnapshot(id: string, project: string, folder: string): void {
   if (readManifest(id)) return;
   const files: Record<string, string> = {};
@@ -110,23 +147,72 @@ export function takeSnapshot(id: string, project: string, folder: string): void 
   prune(Date.now());
 }
 
+/** Notes each file that differs from what it was when a step began. */
+function noteSince(manifest: Manifest, folder: string, was: Record<string, string>): string[] {
+  const now = scan(folder);
+  const differing: string[] = [];
+  for (const relative of new Set([...Object.keys(was), ...now.keys()])) {
+    const after = now.get(relative)?.hash ?? null;
+    if ((was[relative] ?? null) === after) continue;
+    manifest.changed[relative] = { before: manifest.files[relative] ?? null, after };
+    differing.push(relative);
+  }
+  return differing;
+}
+
 /** Runs one step that changes the project, and notes what it changed, however the step ends. */
 export async function noteChangesOf<T>(id: string, folder: string, step: () => Promise<T>): Promise<T> {
-  const was = scan(folder);
+  const was = Object.fromEntries([...scan(folder)].map(([relative, info]) => [relative, info.hash]));
+  const started = readManifest(id);
+  if (started) {
+    // Written down first: a step the app is closed during never gets to say what it changed.
+    rmSync(path.join(snapshotFolder(id), "step"), { recursive: true, force: true });
+    for (const [relative, hash] of Object.entries(was)) {
+      // What an earlier step changed is not in the first copy, so it is kept here.
+      if (hash !== started.files[relative] && !hash.startsWith("big:")) copyInto(path.join(folder, relative), path.join(snapshotFolder(id), "step", relative));
+    }
+    // What differs from how the task last left it was changed by someone else.
+    for (const relative of new Set([...Object.keys(started.files), ...Object.keys(started.changed), ...Object.keys(was)])) {
+      const left = relative in started.changed ? started.changed[relative].after : started.files[relative] ?? null;
+      if ((was[relative] ?? null) !== left) started.byHand = { ...started.byHand, [relative]: true };
+    }
+    writeManifest(id, { ...started, running: was });
+  }
   try {
     return await step();
   } finally {
     const manifest = readManifest(id);
     if (manifest) {
-      const now = scan(folder);
-      for (const relative of new Set([...was.keys(), ...now.keys()])) {
-        const after = now.get(relative)?.hash ?? null;
-        if ((was.get(relative)?.hash ?? null) === after) continue;
-        manifest.changed[relative] = { before: manifest.files[relative] ?? null, after };
-      }
+      noteSince(manifest, folder, was);
+      delete manifest.running;
       writeManifest(id, manifest);
     }
   }
+}
+
+/**
+ * Puts back what a step had half done when it was cut off, so the next try starts from where that
+ * one did. The half-done files are kept beside the snapshot. Returns the files put back.
+ */
+export function putBackUnfinished(id: string, folder: string): string[] {
+  const manifest = readManifest(id);
+  const was = manifest?.running;
+  if (!manifest || !was) return [];
+  const back: string[] = [];
+  for (const relative of noteSince(manifest, folder, was)) {
+    const target = path.join(folder, relative);
+    const hash = was[relative];
+    const kept = path.join(snapshotFolder(id), hash === manifest.files[relative] ? "before" : "step", relative);
+    if (hash !== undefined && !existsSync(kept)) continue;
+    if (existsSync(target)) copyInto(target, path.join(snapshotFolder(id), "cut-off", relative));
+    if (hash === undefined) rmSync(target, { force: true });
+    else copyInto(kept, target);
+    manifest.changed[relative] = { before: manifest.files[relative] ?? null, after: hash ?? null };
+    back.push(relative);
+  }
+  delete manifest.running;
+  writeManifest(id, manifest);
+  return back;
 }
 
 /** The files a task changed and has not put back, from its folder. */
@@ -140,6 +226,9 @@ export type Restored = { restored: string[]; removed: string[]; left: string[] }
 export function restoreSnapshot(id: string, folder: string, goal: string, since: string): Restored | null {
   const manifest = readManifest(id);
   if (!manifest) return null;
+  // What a cut-off step changed was never noted, and is the task's too.
+  if (manifest.running) noteSince(manifest, folder, manifest.running);
+  delete manifest.running;
   const result: Restored = { restored: [], removed: [], left: [] };
   const now = scan(folder);
   for (const [relative, change] of Object.entries(manifest.changed)) {
@@ -148,7 +237,7 @@ export function restoreSnapshot(id: string, folder: string, goal: string, since:
     const target = path.join(folder, relative);
     const kept = path.join(snapshotFolder(id), "before", relative);
     // Changed again since, or too big to have been copied: not ours to overwrite.
-    if (current !== change.after || (change.before !== null && !existsSync(kept))) {
+    if (current !== change.after || manifest.byHand?.[relative] || (change.before !== null && !existsSync(kept))) {
       result.left.push(relative);
       continue;
     }
@@ -170,6 +259,7 @@ export function restoreSnapshot(id: string, folder: string, goal: string, since:
     if (record.at >= since && reversed.has(path.resolve(record.path).toLowerCase())) removeChangeRecord(record.id);
   }
   manifest.changed = {};
+  delete manifest.byHand;
   writeManifest(id, manifest);
   return result;
 }

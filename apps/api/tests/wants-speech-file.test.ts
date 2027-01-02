@@ -20,6 +20,8 @@ test("asking for text to be read out into an audio file is recognised", () => {
     "create an audiobook from this chapter",
     "say this as an mp3 in Amy's voice",
     "record the following message as an audio file",
+    "Make an audio file that says: The build passed and the game is ready to test.",
+    "make me a voice clip that says happy birthday",
     "narrate these lines into a flac"
   ]) {
     assert.equal(wantsSpeechFile(request), true, request);

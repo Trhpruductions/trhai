@@ -9,6 +9,7 @@ import { unrealClassRequest, type UnrealClassRequest } from "./unrealClass.js";
 import { devRequest, newProjectRequest, projectsNamed, type DevVerb, type ProjectFolders } from "./devRequest.js";
 import { alreadyThere, indexProject, type AlreadyThere } from "./projectIndex.js";
 import { devTaskReport, runDevTask, type DevChange } from "./devRunner.js";
+import { needsItsServer, openedWords } from "./pageOpen.js";
 import {
   approveDevTask, createDevTask, getDevTask, listDevTasks, markDevTaskUndone, openDevTask, stopDevTask,
   type DevStepKind, type DevTask
@@ -62,14 +63,27 @@ const undoThatWords = new RegExp(`${politeStart}(?:undo|revert|take back)(?: (?:
 const stillChanged = (sessionId: string): DevTask | null =>
   [...listDevTasks(sessionId)].reverse().find((task) => !task.undone && changedByTask(task.id).length > 0) ?? null;
 
-/** "Undo that" right after a task means the task, unless some other file has been written since. */
-function meantByUndoThat(sessionId: string, now: number): DevTask | null {
-  const task = stillChanged(sessionId);
-  if (!task || now - Date.parse(task.updatedAt) >= recent) return null;
+/** Whether the last file written was none of the task's: a one-off change made after it. */
+function writtenSince(task: DevTask): boolean {
   const last = readChangeJournal().at(-1);
-  if (!last || last.at < task.createdAt) return task;
+  if (!last || last.at < task.createdAt) return false;
   const ours = new Set(changedByTask(task.id).map((file) => path.resolve(workspaceRoot(), task.project, file).toLowerCase()));
-  return ours.has(path.resolve(last.path).toLowerCase()) ? task : null;
+  return !ours.has(path.resolve(last.path).toLowerCase());
+}
+
+/**
+ * "Undo that" right after a task means the task, unless some other file has been written since. It
+ * never means an older task than the last one that ran: a string says so.
+ */
+function meantByUndoThat(sessionId: string, now: number): DevTask | string | null {
+  const task = stillChanged(sessionId);
+  if (!task || now - Date.parse(task.updatedAt) >= recent || writtenSince(task)) return null;
+  const tasks = listDevTasks(sessionId);
+  const later = tasks.slice(tasks.findIndex((entry) => entry.id === task.id) + 1).reverse()
+    .find((entry) => entry.steps.some((step) => step.kind === "change" && step.state !== "waiting"));
+  return later
+    ? `The last task, "${later.goal}", left nothing changed, so there is nothing of it to undo. To take out "${task.goal}" as well, say "undo the task".`
+    : task;
 }
 
 function undo(context: DevChatContext, task: DevTask): DevChatAnswer {
@@ -83,7 +97,7 @@ function undo(context: DevChatContext, task: DevTask): DevChatAnswer {
     done.restored.length + done.removed.length > 0 ? `Undone: ${task.goal} (${task.project}).` : null,
     done.restored.length > 0 ? `Put back as it was: ${done.restored.join(", ")}.` : null,
     done.removed.length > 0 ? `Taken out, because the task made it: ${done.removed.join(", ")}.` : null,
-    done.left.length > 0 ? `Left as it is, because it changed again after the task: ${done.left.join(", ")}.` : null
+    done.left.length > 0 ? `Left as it is, because it was changed again, outside this task: ${done.left.join(", ")}.` : null
   ];
   return say(lines.filter(Boolean).join("\n") || "There was nothing left to put back.", done.restored.length + done.removed.length > 0 ? "dev-task" : "failed");
 }
@@ -114,14 +128,17 @@ export async function answerDevTask(context: DevChatContext): Promise<DevChatAns
   const open = openDevTask(sessionId);
   const held = getPendingConfirmation(sessionId);
 
-  if (undoTaskWords.test(text)) {
+  // "the changes you just made" is the latest change, as "that" is; naming the task means the task.
+  const namesTask = /\btask\b/i.test(text);
+  if (undoTaskWords.test(text) && (namesTask || !/\bjust\b/i.test(text))) {
     const task = stillChanged(sessionId);
-    if (task) return undo(context, task);
+    if (task) return !namesTask && writtenSince(task) ? null : undo(context, task);
     return listDevTasks(sessionId).length > 0 ? say("No development task has changes left to undo.") : null;
   }
-  if (undoThatWords.test(text)) {
-    const task = meantByUndoThat(sessionId, now);
-    if (task) return undo(context, task);
+  if (undoThatWords.test(text) || undoTaskWords.test(text)) {
+    const meant = meantByUndoThat(sessionId, now);
+    if (typeof meant === "string") return say(meant);
+    if (meant) return undo(context, meant);
   }
 
   if (open && cancelWords.test(text)) {
@@ -205,7 +222,9 @@ function start(context: DevChatContext, verb: DevVerb, feature: string, project:
   ];
   // Building a second one of something is worse than asking, so this asks even with machine access on.
   const found = asksForANewThing(verb, feature) ? alreadyThere(indexProject(path.join(workspaceRoot(), project)), feature) : null;
-  return begin(context, { goal, project, steps }, Boolean(found) || (checkable && !context.machineAccess), found);
+  // Checking the page of a project with a server of its own means starting that server.
+  const runs = checkable || needsItsServer(path.join(workspaceRoot(), project));
+  return begin(context, { goal, project, steps }, Boolean(found) || (runs && !context.machineAccess), found);
 }
 
 function startNew(context: DevChatContext, name: string, purpose: string): Promise<DevChatAnswer> | DevChatAnswer {
@@ -261,6 +280,8 @@ function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | n
       ? `It makes the folder ${task.project}, writes the files in it and runs their check, which runs the new code on this PC. Say yes to start, or no to leave it.`
       : detectTestCommand(path.join(workspaceRoot(), task.project)).ok
       ? "It edits files in the project and runs its build and tests, which run the project's own code on this PC and can take several minutes. Say yes to start, or no to leave it."
+      : needsItsServer(path.join(workspaceRoot(), task.project))
+      ? "It edits files in the project, then starts its server to open the page and check it, which runs the project's own code on this PC. Say yes to start, or no to leave it."
       : "It edits files in the project. Say yes to start, or no to leave it.",
     found ? "If that is what you meant, say no. Say yes to build it anyway." : null
   ];
@@ -270,6 +291,7 @@ function askForYes(context: DevChatContext, task: DevTask, replaced: DevTask | n
 async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> {
   const task = await runDevTask(context.sessionId, id, {
     change: context.change,
+    machineAccess: context.machineAccess,
     ...(context.cancel ? { cancel: context.cancel } : {}),
     onStep: (step) => context.onProgress?.(`${step.title}...\n`)
   });
@@ -283,7 +305,11 @@ async function run(context: DevChatContext, id: string): Promise<DevChatAnswer> 
       ? "\nThe changed code compiles, but the game has not been rebuilt, so none of this is in it yet. Build it when more memory is free."
     : last.steps.some((step) => step.kind === "test")
       ? "\nThe build and tests passing does not show that it looks or behaves as you meant. Open it and check."
-      : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
+      : last.steps.some((step) => step.result?.includes(`${openedWords}:`))
+        ? "\nNothing in this project tests it. Opening the page shows it loads, not that it does what you asked. Try it yourself."
+      : last.steps.some((step) => step.files?.some((file) => /\.(?:html?|m?js|cjs|json)$/i.test(file)))
+        ? "\nNothing in this project tests it, so it is NOT checked that it does what you asked. I did check that its pages and scripts still read and match each other. Open it and try it."
+        : "\nNothing in this project can build or test it, so the change is made but NOT checked.";
   const back = changedByTask(last.id).length > 0 && !/undo the task/.test(devTaskReport(last))
     ? `\nSay "undo the task" to put ${last.project} back as it was before.`
     : "";

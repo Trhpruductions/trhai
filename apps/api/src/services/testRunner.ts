@@ -120,6 +120,19 @@ const count = (text: string, pattern: RegExp): number | null => {
 };
 
 /**
+ * What `npm test` runs in this folder, in package.json's own words, its pre and post scripts
+ * included. A yes is to these: the command's name stays the same when they are rewritten.
+ */
+export function testScripts(dir: string): string {
+  try {
+    const scripts = (JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")) as { scripts?: Record<string, unknown> }).scripts ?? {};
+    return ["pretest", "test", "posttest"].filter((name) => typeof scripts[name] === "string").map((name) => `${name}: ${scripts[name] as string}`).join("; ");
+  } catch {
+    return "";
+  }
+}
+
+/**
  * The runner's own summary, read back: node's test runner (spec and TAP),
  * Jest, Vitest, Mocha, pytest, and the ok/FAIL lines of a built app's
  * smoke.js. Null when none of them said anything countable.

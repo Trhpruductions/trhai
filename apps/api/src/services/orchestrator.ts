@@ -17,6 +17,7 @@ import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
 import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { commandsArmed } from "./commandRunner.js";
+import { checkTurnPages } from "./turnPageCheck.js";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { asksForMoreThanTests, asksToRunTests } from "./testRunner.js";
@@ -47,6 +48,8 @@ import { describeOpened, parseOpenRequest } from "./openSiteRequest.js";
 import { openInBrowser, type OpenResult } from "./openInBrowser.js";
 import { getResumableTask, recordTask, updateTask } from "./taskStore.js";
 import { firstLine, planReport, planSteps, stepSucceeded, type StepOutcome } from "./workPlan.js";
+import { changeWholeFiles, earlierTry } from "./wholeFileChange.js";
+import { readChangeJournal } from "./changeJournal.js";
 import { goneAfterStep, goneItemsNote, missingAfterStep, missingFilesNote, watchingStep } from "./stepWorld.js";
 import { archiveIfInterrupted, recordFinishedTask, runTrackedTask, stepsSince } from "./taskHistory.js";
 import {
@@ -89,6 +92,9 @@ import { declinesTheTask, insistOnTheTask } from "./declines.js";
 import { recordModelDecline } from "./modelUsage.js";
 import type { ProjectRecall } from "./projectRecall.js";
 import type { CategoryMemories } from "./memoryByCategory.js";
+
+/** Worth another try only where something may yet change: not after an install is needed, or a load has failed. */
+const tryAgain = (reason: string): string => /\binstall\b|could not be loaded by the model engine/i.test(reason) ? "" : " Try again in a moment; the model may still be starting.";
 
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
@@ -284,6 +290,19 @@ function keepLongRequest(message: string): string {
 }
 
 export async function runAssistantOrchestrator(
+  input: OrchestratorInput
+): Promise<OrchestratorResult> {
+  // A step of a task or of a plan is checked by the turn it belongs to.
+  if (input.developmentStep || input.partOfPlan) return recordedTurn(input);
+  const since = new Date().toISOString();
+  const result = await recordedTurn(input);
+  // A project's own server is not started by a run nobody is watching.
+  const pages = await checkTurnPages(since, commandsArmed() && !input.unattended);
+  if (!pages) return result;
+  return { ...result, assistantMessage: [pages.warning, result.assistantMessage, pages.note].filter(Boolean).join("\n\n") };
+}
+
+async function recordedTurn(
   input: OrchestratorInput
 ): Promise<OrchestratorResult> {
   const sessionId = input.sessionId;
@@ -947,7 +966,7 @@ async function answerTurn(
     // what happened instead, with the reason the model could not take it, and make no plan in its
     // place. "Unavailable" is also every installed model having come back with nothing at all.
     if (!attempt.ok && attempt.kind === "unavailable" && isPlan && modelReply.planTaskType === "generic" && !asksForAPlan(effectiveMessage)) {
-      const again = /\binstall\b/i.test(attempt.reason) ? "" : " Try again in a moment; the model may still be starting.";
+      const again = tryAgain(attempt.reason);
       const text = `I couldn't answer that just now. ${attempt.reason} Nothing was changed, and I did not make a plan in its place.${again}`;
       return {
         model: "memory",
@@ -968,7 +987,7 @@ async function answerTurn(
     // Say what happened, with the reason the model could not take it, and keep the offer to
     // remember what the person tells it.
     if (!attempt.ok && attempt.kind === "unavailable" && modelReply.strategy === "no-answer") {
-      const again = /\binstall\b/i.test(attempt.reason) ? "" : " Try again in a moment; the model may still be starting.";
+      const again = tryAgain(attempt.reason);
       const text = `I couldn't answer that just now. ${attempt.reason} Nothing saved on this PC answers it either - tell me and I'll keep it.${again}`;
       return {
         model: "memory",
@@ -1161,7 +1180,7 @@ async function resolveDevTask(input: OrchestratorInput, approving: PendingConfir
     approving,
     folders: { all: workspaceFolders(), unreal },
     activeProject: activeProject(sessionId),
-    machineAccess: commandsArmed(),
+    machineAccess: commandsArmed() && !input.unattended,
     mayStart: gameSettingRequest(input.userMessage, games, activeProject(sessionId)) === null,
     otherWorkAt: getResumableTask(sessionId)?.updatedAt ?? null,
     change: devChange(input),
@@ -1188,10 +1207,11 @@ function devChange(input: OrchestratorInput): DevChange {
     // A small model writing a whole file back runs out of room, so with the failing lines in hand it
     // is told to change only those. Said in the notes: in the request, the word "edit" was read as an
     // order about this PC, the tools for that were offered too, and the request no longer fitted.
+    const afresh = step.problem?.startsWith(earlierTry) ?? false;
     const notes = step.problem
-      ? `${step.problem}\n\nUse edit_file to replace only the lines that are wrong. Never write out a whole file that is already there.`
+      ? `${step.problem}\n\nUse edit_file to ${afresh ? "change a file that is already there" : "replace only the lines that are wrong"}. Never write out a whole file that is already there.`
       : undefined;
-    const request = step.repair
+    const request = step.repair && !afresh
       ? `Change the ${task.project} project. You were asked to ${task.goal}, and now the build or tests fail. `
         + "Fix the code so they pass. Do not change the tests."
       : task.fresh
@@ -1200,7 +1220,14 @@ function devChange(input: OrchestratorInput): DevChange {
           + "small check file that exits with an error when the project does not work."
         : `Change the ${task.project} project: ${task.goal}. `
           + "Read the files you need, then write the change into the project's own files."
-          + (step.problem ? " Do not change the tests. This is what fails now." : "");
+          + (step.problem && !afresh ? " Do not change the tests. This is what fails now." : "");
+    // A small project is changed by its whole files first: see wholeFileChange.ts.
+    const whole = task.fresh ? null : await wholeChange(input, task.project, task.goal, step.problem);
+    if (whole) {
+      if (whole.files.length > 0) noteProjectTouched(input.sessionId, path.join(workspaceRoot(), whole.files[0]));
+      return whole;
+    }
+    const recorded = new Set(readChangeJournal().map((record) => record.id));
     const { result, files } = await watchingStep(() => answerWithLocalModel(
       {
         ...input, userMessage: request, history: [], onToken: undefined, onReset: undefined,
@@ -1211,7 +1238,12 @@ function devChange(input: OrchestratorInput): DevChange {
     const changed = files
       .map((file) => resolveInWorkspace(file.path) ?? path.resolve(file.path))
       .filter((file) => file.startsWith(folder))
-      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"));
+      .map((file) => path.relative(workspaceRoot(), file).split(path.sep).join("/"))
+      // Written back word for word as it was is not a change.
+      .filter((file) => {
+        const writes = readChangeJournal().filter((record) => !recorded.has(record.id) && path.resolve(record.path) === path.resolve(workspaceRoot(), file));
+        return writes.length === 0 || writes[0].kind === "move" || writes[0].beforeHash !== writes[writes.length - 1].afterHash;
+      });
     // Wanting to run the tests itself needs no yes of its own: the next step runs them.
     const testsItself = result.ok && changed.length > 0 && ["run_tests", "run_command", "run_app"].includes(result.awaitingConfirmation?.tool ?? "");
     if (result.ok && result.awaitingConfirmation && !testsItself) {
@@ -1222,9 +1254,33 @@ function devChange(input: OrchestratorInput): DevChange {
       return { ok: false, files: changed, result: `It wants to ${verb.toLowerCase()} (${target}), which needs its own yes. Answer that, then say "continue".` };
     }
     if (!result.ok) return { ok: false, files: changed, result: result.reason };
+    // A repair that wrote a file back as it was still counts as a try: the tests say whether it worked.
+    if (changed.length === 0 && step.repair && files.length > 0) return { ok: true, files: [], result: "It wrote the file back as it was, so nothing changed." };
     if (changed.length === 0) return { ok: false, result: `No file in ${task.project} was changed. It answered: ${firstLine(result.text, 300)}` };
     return { ok: true, files: changed, result: `Changed: ${changed.join(", ")}` };
   };
+}
+
+async function wholeChange(input: OrchestratorInput, project: string, goal: string, problem?: string) {
+  const config = withChosenModel(readLocalModelConfig(), input.model);
+  const availability = await checkAvailability(config);
+  if (!availability.available) return null;
+  const [model] = modelOrderFor("code", availability.installedModels, {
+    hardware: knownHardware(),
+    loaded: availability.loadedModels ?? [],
+    pinned: pinnedModel(config, availability.installedModels),
+    busy: cardRecentlyBusy()
+  });
+  if (!model) return null;
+  if (input.sessionId) setActivity(input.sessionId, "write_file");
+  try {
+    return await changeWholeFiles({
+      config: { ...config, model }, project, goal,
+      ...(problem ? { problem } : {}), ...(input.cancel ? { cancel: input.cancel } : {})
+    });
+  } finally {
+    if (input.sessionId) clearRunningTool(input.sessionId);
+  }
 }
 
 /** The workspace folders that hold an Unreal project. */
@@ -1290,7 +1346,8 @@ async function resolveUnrealGame(input: OrchestratorInput, effectiveMessage: str
   if (asked.action === "build") return startProjectTests(sessionId, context, effectiveMessage, asked.project);
   const result = await runTool(
     { name: "run_app", arguments: { project: asked.project } },
-    { ...context, request: effectiveMessage, launchApp: input.launchApp }
+    // These words were read as asking to run that game, so they are the yes.
+    { ...context, request: effectiveMessage, launchApp: input.launchApp, confirmedActions: new Set(["run_app"]) }
   );
   return deterministicResult(effectiveMessage, result.content, result.ok ? "game" : "failed");
 }

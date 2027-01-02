@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync,
 import os from "node:os";
 import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
+import { computeCapability, runsCuda13 } from "./cardSupport.js";
 import { setEngineKey } from "./engineKey.js";
+import { loadFailureReason, logTail } from "./loadFailure.js";
 import { recordModelLoad } from "./modelUsage.js";
 import { politeOnCard } from "./gpuPriority.js";
 import { lowerPriority } from "./politeProcess.js";
@@ -259,8 +261,11 @@ export type EnginePaths = {
   build: string | null;
 };
 
-/** The newest engine release in the engine folder, by its build number. */
-function findEngine(engineDir: string): { exe: string; build: string } | null {
+/**
+ * The newest engine release in the engine folder, by its build number. A build the card cannot run
+ * counts as none, so that setup is offered again and fetches one it can (cardSupport.ts).
+ */
+function findEngine(engineDir: string, env: NodeJS.ProcessEnv): { exe: string; build: string } | null {
   const program = process.platform === "win32" ? "llama-server.exe" : "llama-server";
   let builds: string[];
   try {
@@ -271,7 +276,7 @@ function findEngine(engineDir: string): { exe: string; build: string } | null {
   const number = (name: string) => Number(/\d+/.exec(name)?.[0] ?? 0);
   for (const build of builds.sort((a, b) => number(b) - number(a))) {
     const exe = path.join(engineDir, build, program);
-    if (existsSync(exe)) return { exe, build };
+    if (existsSync(exe) && (!/-cuda-13/.test(build) || runsCuda13(computeCapability(env)))) return { exe, build };
   }
   return null;
 }
@@ -281,7 +286,7 @@ export function enginePaths(env: NodeJS.ProcessEnv = process.env): EnginePaths {
   const named = env.TRHAI_ENGINE_EXE?.trim();
   const engine = named && existsSync(named)
     ? { exe: named, build: path.basename(path.dirname(named)) }
-    : findEngine(path.join(root, "engine"));
+    : findEngine(path.join(root, "engine"), env);
   // An engine on a port of its own - a second copy of the app, a test - keeps
   // files of its own, so neither it nor the usual one writes over the other's.
   const port = enginePort(env);
@@ -742,7 +747,9 @@ export async function loadEngineModel(
         if (requested && model.failed && (sawLoading || ++failedPolls >= 2)) {
           loadsBegun.delete(key);
           recordModelLoad(name, { ok: false });
-          return { ok: false, reason: `${name} could not be loaded by the model engine. Its log is ${enginePaths().logFile}.` };
+          const logFile = enginePaths().logFile;
+          const why = loadFailureReason(logTail(logFile), model.id);
+          return { ok: false, reason: `${name} could not be loaded by the model engine. ${why ? `${why} ` : ""}Its log is ${logFile}.` };
         }
         const response = await fetchImpl(`${baseUrl}/models/load`, {
           method: "POST",

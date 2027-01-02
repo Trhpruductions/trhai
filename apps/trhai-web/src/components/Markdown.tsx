@@ -91,7 +91,7 @@ function BlockNode({ block }: { block: Block }) {
       <li key={index}><InlineNodes nodes={item} /></li>
     ));
     return block.ordered
-      ? <ol className="md-list">{items}</ol>
+      ? <ol className="md-list" start={block.start}>{items}</ol>
       : <ul className="md-list">{items}</ul>;
   }
 
