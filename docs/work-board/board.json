@@ -1051,9 +1051,9 @@
    "depends": [],
    "acceptance": "Build, lint, typecheck, tests, packaged check",
    "testing": "Run it and keep the result",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.",
-   "verification": "2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.",
+   "verification": "2027-01-02: the 0.1.29 release ran all of it on GitHub and passed: build, lint, type check, all tests (pull request 278, verify job), then the packaged check - the installer built, the packaged app started, installed over the published release and took an update (packaged job, and release run 53288974037).",
    "estimate": 20,
    "spent": 220
   },
@@ -1755,8 +1755,9 @@
    ],
    "acceptance": "Everything on it comes from saved tasks.",
    "testing": "Named when the task starts.",
-   "status": "Backlog",
-   "estimate": 120
+   "status": "Completed",
+   "estimate": 120,
+   "verification": "2027-01-02: a Development tasks panel on the Code screen, from the saved tasks only: request, project, each step, its files and result, and what waits for you. Seen running in a test copy; the button puts the answer in the one chat box. Service test and web tests pass. Not released."
   },
   {
    "id": 106,

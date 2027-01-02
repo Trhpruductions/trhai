@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-125 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 20 · Completed: 125. Updated 2027-01-02.
+128 of 153 tasks completed. Backlog: 4 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 18 · Completed: 128. Updated 2027-01-02.
 
-Estimated working time left: about 25 h 49 m, of which 2 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 22 h 31 m, of which 2 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -14,12 +14,12 @@ Estimated working time left: about 25 h 49 m, of which 2 h 20 m is checking befo
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
 | Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
-| Priority 6: Work board and dashboard | 1 of 3 | 0 | 0 | 0 |
+| Priority 6: Work board and dashboard | 2 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 63 of 82 | 17 | 1 | 0 |
+| App look and screens (built, being checked) | 65 of 82 | 15 | 1 | 0 |
 
 ### Known issues
 
@@ -364,7 +364,7 @@ From a template, added to the game and built.
 - Accepted when: The game compiles with it..
 - Tested by: Automated tests, then a run you can watch..
 - Verification: 2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.
-- Time: estimated 45 m, 18 m counted.
+- Time: estimated 45 m, 46 m counted.
 
 #### 120. Read the Unreal log after a build or a run (Completed)
 
@@ -428,14 +428,14 @@ Nothing redrew it, the timer read stopped during work, and the plan limits were 
 - Verification: 2026-12-31: watched in the app's browser pane: it redrew by itself after the board and the limit figures changed, and showed the task being worked on with its running time.
 - Time: estimated 20 m, under a minute counted.
 
-#### 105. A Development screen in the app, with approvals (Backlog)
+#### 105. A Development screen in the app, with approvals (Completed)
 
 Active project, request, step, files, build, tests, errors and what is waiting for you.
 
 - Priority: Medium. Category: App. Depends on: 109.
 - Accepted when: Everything on it comes from saved tasks..
 - Tested by: Named when the task starts..
-- Verification: not yet
+- Verification: 2027-01-02: a Development tasks panel on the Code screen, from the saved tasks only: request, project, each step, its files and result, and what waits for you. Seen running in a test copy; the button puts the answer in the one chat box. Service test and web tests pass. Not released.
 - Time: estimated 2 h 00 m.
 
 #### 121. Your app's own development tasks shown live on this board (Backlog)
@@ -1131,14 +1131,14 @@ Layout and usability of what exists.
 - Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Goal and study round used on 12-28.
 - Time: estimated 15 m.
 
-#### 35. Upgrade Music video (Testing)
+#### 35. Upgrade Music video (Completed)
 
 Layout and usability of what exists.
 
 - Priority: Low. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-28: Make the video and Try 20 seconds now stay in reach at small window sizes; title and artist hints no longer cut off. A real video was not made in this check.
+- Verification: 2027-01-02: on the Music video screen of a test copy, a 40 second song was uploaded, the video was made at 1080p (20 MB) and played; title and artist read from the song; it said honestly that no words could be heard. A second run with pasted lyrics showed them on a 720p video. Nothing in the layout needed changing.
 - Time: estimated 15 m, under a minute counted.
 - Notes: Needs a real video made to check the page end to end.
 
@@ -1387,14 +1387,14 @@ Responsive layouts verified on the finished overhaul.
 - Verification: 2026-12-31: all 34 screens in 1240x770, 1920x1080, 2560x1440 and 3840x2160.
 - Time: estimated 15 m.
 
-#### 60. Verify: Full regression (Testing)
+#### 60. Verify: Full regression (Completed)
 
 Full regression verified on the finished overhaul.
 
 - Priority: High. Category: Verification. Depends on: nothing.
 - Accepted when: Build, lint, typecheck, tests, packaged check.
 - Tested by: Run it and keep the result.
-- Verification: 2026-12-31: shared, web (with --webpack), service and desktop builds pass; the built-services check passes 6 of 6 on spare ports. Packaging stopped at the linked node_modules of this checkout. Service tests 3403 of 3405.
+- Verification: 2027-01-02: the 0.1.29 release ran all of it on GitHub and passed: build, lint, type check, all tests (pull request 278, verify job), then the packaged check - the installer built, the packaged app started, installed over the published release and took an update (packaged job, and release run 53288974037).
 - Time: estimated 20 m, 4 m counted.
 - Notes: The production build of all four parts works and the built services start. Still to do: the packaged window, which needs your app closed (same ports) and a checkout without linked libraries.
 
