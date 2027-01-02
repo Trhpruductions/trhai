@@ -283,9 +283,18 @@ const cases: Case[] = [
     task: false
   },
   {
+    // A file asked to be summarized outright is read with no tool call, so there is no task.
+    doing: "the model taking notes on a long file named outright",
+    sessionId: "stop-summarize-named-file",
+    turn: { message: "summarize the file report.txt" },
+    prepare: async () => { writeFileSync(path.join(workspace, "report.txt"), longReport); },
+    waitingOn: { model: chatModel, streamed: false },
+    task: false
+  },
+  {
     doing: "the model taking notes on a long file for summarize_document",
     sessionId: "stop-summarize-document",
-    turn: { message: "summarize the file report.txt" },
+    turn: { message: "read report.txt and summarise it" },
     toolCall: { name: "summarize_document", arguments: { path: "report.txt" } },
     prepare: async () => { writeFileSync(path.join(workspace, "report.txt"), longReport); },
     waitingOn: { model: chatModel, streamed: false },
