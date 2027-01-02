@@ -2,7 +2,7 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-128 of 153 tasks completed. Backlog: 4 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 18 · Completed: 128. Updated 2027-01-02.
+129 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 17 · Completed: 129. Updated 2027-01-02.
 
 Estimated working time left: about 22 h 31 m, of which 2 h 00 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
@@ -13,13 +13,13 @@ Estimated working time left: about 22 h 31 m, of which 2 h 00 m is checking befo
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
-| Priority 5: Unreal Engine development | 5 of 9 | 3 | 0 | 0 |
+| Priority 5: Unreal Engine development | 6 of 9 | 2 | 0 | 0 |
 | Priority 6: Work board and dashboard | 2 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 65 of 82 | 15 | 1 | 0 |
+| App look and screens (built, being checked) | 65 of 82 | 15 | 2 | 0 |
 
 ### Known issues
 
@@ -356,15 +356,15 @@ Separate from the read-only bridge. Blueprints, levels and assets only as far as
 - Verification: not yet
 - Time: estimated 3 h 00 m.
 
-#### 119. Create an Unreal C++ class from chat (Testing)
+#### 119. Create an Unreal C++ class from chat (Completed)
 
 From a template, added to the game and built.
 
 - Priority: High. Category: App. Depends on: 102.
 - Accepted when: The game compiles with it..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: 2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.
-- Time: estimated 45 m, 46 m counted.
+- Verification: 2027-01-02: asked in chat for a HealthPickup class in a copy of CatfightUE; it wrote the .h and .cpp and they compiled. Then the whole game was built with the new class in it and linked, and the game's own test Catfight.Arena.PlayableRound passed. The first tries were stopped for memory: too many compilers were started (fixed, 87d7d9a). Not released.
+- Time: estimated 45 m, 1 h 01 m counted.
 
 #### 120. Read the Unreal log after a build or a run (Completed)
 
@@ -1556,7 +1556,7 @@ Unreal projects had no way to change code but writing whole files, and VEILFALL'
 - Time: estimated 45 m, under a minute counted.
 - Notes: In the installed app since 2027-01-01, with the placement guards and the public-section fix. Not yet proven on a large C++ file or built into the game and tested. The second-copy refusal (c61e40b) is installed too. The model adds small new functions; it has not yet managed to change an existing line. 2027-01-01: fixed how existing lines are changed (ff9a220), installed, and proven on the real model. RestoreHealth sent through the app: it now calls SetHealth; the changed file compiles; the whole game was not rebuilt by the app (low memory). On the model, over repeated tries: a number change 4 of 4, a condition change 4 of 4, RestoreHealth 2 of 4 with the other 2 refused and nothing written.
 
-#### 145. Build and test an Unreal game when memory is tight (Backlog)
+#### 145. Build and test an Unreal game when memory is tight (In Progress)
 
 With less than 9 GB to spare the app only compiles the changed files, so a change to VEILFALL is not tested.
 
@@ -1564,7 +1564,7 @@ With less than 9 GB to spare the app only compiles the changed files, so a chang
 - Accepted when: The app's change is built into the game and its tests run on this PC with the model loaded before.
 - Tested by: The app's own check on the VEILFALL copy.
 - Verification: not yet
-- Time: estimated 45 m.
+- Time: estimated 45 m, under a minute counted.
 
 #### 146. Older graphics cards get an engine they can run (Testing)
 

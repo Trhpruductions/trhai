@@ -1979,11 +1979,10 @@
    ],
    "acceptance": "The game compiles with it.",
    "testing": "Automated tests, then a run you can watch.",
-   "status": "Testing",
-   "verification": "2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.",
+   "status": "Completed",
+   "verification": "2027-01-02: asked in chat for a HealthPickup class in a copy of CatfightUE; it wrote the .h and .cpp and they compiled. Then the whole game was built with the new class in it and linked, and the game's own test Catfight.Arena.PlayableRound passed. The first tries were stopped for memory: too many compilers were started (fixed, 87d7d9a). Not released.",
    "estimate": 45,
-   "spent": 2495,
-   "since": "2027-01-02T11:53:22.046Z"
+   "spent": 3675
   },
   {
    "id": 120,
@@ -2397,10 +2396,11 @@
    "depends": [],
    "acceptance": "The app's change is built into the game and its tests run on this PC with the model loaded before",
    "testing": "The app's own check on the VEILFALL copy",
-   "status": "Backlog",
+   "status": "In Progress",
    "notes": "",
    "verification": "",
-   "estimate": 45
+   "estimate": 45,
+   "since": "2027-01-02T12:13:02.518Z"
   },
   {
    "id": 146,
