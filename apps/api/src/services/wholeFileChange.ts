@@ -319,6 +319,23 @@ function newBody(lines: string[], at: number, code: string[]): { at: number; cou
 }
 
 /**
+ * A whole body sent "after" a function's name line, which the app's model did both times it was asked
+ * on 2027-01-02 to add a log line. What it means is the new body, and it is taken as that only when
+ * every line the old body had is still in it, so nothing can be lost.
+ */
+function bodyKeeping(lines: string[], at: number, code: string[]): { at: number; count: number; code: string[] } | null {
+  if (!firstOf(code).startsWith("{") || firstOf([...code].reverse()) !== "}" || depthAt(code, code.length) !== 0) return null;
+  const span = functionSpan(lines, at);
+  if (span === null || lines[at].includes("{")) return null;
+  let open = at;
+  while (!lines[open].includes("{")) open += 1;
+  const sent = new Set(code.map((line) => line.trim()));
+  const old = lines.slice(open + 1, at + span - 1).map((line) => line.trim()).filter(Boolean);
+  // A body with nothing in it gives no sign the block was meant for it, so that is still refused.
+  return old.length > 0 && old.every((line) => sent.has(line)) ? { at: open, count: at + span - open, code: asIndented(lines[open], code) } : null;
+}
+
+/**
  * Where statements added "after" a line that opens a block belong: first inside it. Put above the
  * function, as new functions are, they would be outside any function.
  */
@@ -423,6 +440,11 @@ export function applyEdit(text: string, edit: Edit): { text: string } | { why: s
   if (cpp) code = withoutNewOverride(header, edit.where === "instead of" ? lines[start] : null, code);
   if (cpp && edit.where !== "instead of" && loneCondition.test([...code].reverse().find((line) => line.trim()) ?? "")) {
     return { why: 'a condition on its own would take the line after it: replace the old condition, "instead of" it' };
+  }
+  const kept = cpp && !header && edit.where === "after" && wanted.length === 1 ? bodyKeeping(lines, at[0], code) : null;
+  if (kept) {
+    lines.splice(kept.at, kept.count, ...kept.code);
+    return { text: lines.join("\n") };
   }
   if (edit.where === "instead of") {
     const spoilt = header ? spoils(lines, start, code) : null;

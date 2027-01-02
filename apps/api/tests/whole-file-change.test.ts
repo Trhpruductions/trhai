@@ -431,3 +431,11 @@ test("a line that uses another function's names is not put into this one", () =>
   assert.ok("text" in into("T.cpp", two, "before", "SetHealth(MaxHealth);", "const float Amount = 1.f;"), "one it declares itself is its own");
   assert.ok("text" in applyEdit(two, { path: "T.cpp", where: "before", line: "SetHealth(MaxHealth);", code: "Log(Amount);", members: "class UHealth\n{\n\tfloat Amount = 0.f;\n};\n" }), "the class's own is known everywhere");
 });
+
+test("a whole body sent after a function's name becomes its body, unless a line would be lost", () => {
+  const text = '#include "Pickup.h"\n\nvoid APickup::BeginPlay()\n{\n\tSuper::BeginPlay();\n}\n';
+  const edit = { path: "Source/Game/Pickup.cpp", where: "after" as const, line: "void APickup::BeginPlay()", code: '{\n\tSuper::BeginPlay();\n\tUE_LOG(LogTemp, Log, TEXT("ready"));\n}' };
+  assert.deepEqual(applyEdit(text, edit), { text: '#include "Pickup.h"\n\nvoid APickup::BeginPlay()\n{\n\tSuper::BeginPlay();\n\tUE_LOG(LogTemp, Log, TEXT("ready"));\n}\n' });
+  const losing = applyEdit(text, { ...edit, code: '{\n\tUE_LOG(LogTemp, Log, TEXT("ready"));\n}' });
+  assert.ok("why" in losing, "the call to the parent would be gone");
+});
