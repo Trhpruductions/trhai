@@ -93,6 +93,9 @@ import { recordModelDecline } from "./modelUsage.js";
 import type { ProjectRecall } from "./projectRecall.js";
 import type { CategoryMemories } from "./memoryByCategory.js";
 
+/** Worth another try only where something may yet change: not after an install is needed, or a load has failed. */
+const tryAgain = (reason: string): string => /\binstall\b|could not be loaded by the model engine/i.test(reason) ? "" : " Try again in a moment; the model may still be starting.";
+
 export type OrchestratorInput = {
   mode: "general" | "build" | "code" | "debug" | "research" | "plan" | "coding" | "business" | "creator";
   userMessage: string;
@@ -963,7 +966,7 @@ async function answerTurn(
     // what happened instead, with the reason the model could not take it, and make no plan in its
     // place. "Unavailable" is also every installed model having come back with nothing at all.
     if (!attempt.ok && attempt.kind === "unavailable" && isPlan && modelReply.planTaskType === "generic" && !asksForAPlan(effectiveMessage)) {
-      const again = /\binstall\b/i.test(attempt.reason) ? "" : " Try again in a moment; the model may still be starting.";
+      const again = tryAgain(attempt.reason);
       const text = `I couldn't answer that just now. ${attempt.reason} Nothing was changed, and I did not make a plan in its place.${again}`;
       return {
         model: "memory",
@@ -984,7 +987,7 @@ async function answerTurn(
     // Say what happened, with the reason the model could not take it, and keep the offer to
     // remember what the person tells it.
     if (!attempt.ok && attempt.kind === "unavailable" && modelReply.strategy === "no-answer") {
-      const again = /\binstall\b/i.test(attempt.reason) ? "" : " Try again in a moment; the model may still be starting.";
+      const again = tryAgain(attempt.reason);
       const text = `I couldn't answer that just now. ${attempt.reason} Nothing saved on this PC answers it either - tell me and I'll keep it.${again}`;
       return {
         model: "memory",

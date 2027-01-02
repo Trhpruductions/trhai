@@ -6,6 +6,7 @@ import path from "node:path";
 import { engineFetch } from "./engineFetch.js";
 import { computeCapability, runsCuda13 } from "./cardSupport.js";
 import { setEngineKey } from "./engineKey.js";
+import { loadFailureReason, logTail } from "./loadFailure.js";
 import { recordModelLoad } from "./modelUsage.js";
 import { politeOnCard } from "./gpuPriority.js";
 import { lowerPriority } from "./politeProcess.js";
@@ -746,7 +747,9 @@ export async function loadEngineModel(
         if (requested && model.failed && (sawLoading || ++failedPolls >= 2)) {
           loadsBegun.delete(key);
           recordModelLoad(name, { ok: false });
-          return { ok: false, reason: `${name} could not be loaded by the model engine. Its log is ${enginePaths().logFile}.` };
+          const logFile = enginePaths().logFile;
+          const why = loadFailureReason(logTail(logFile), model.id);
+          return { ok: false, reason: `${name} could not be loaded by the model engine. ${why ? `${why} ` : ""}Its log is ${logFile}.` };
         }
         const response = await fetchImpl(`${baseUrl}/models/load`, {
           method: "POST",
