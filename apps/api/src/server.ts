@@ -1,4 +1,5 @@
 import { changeScheduleFromRequest, type RequestedScheduleChange } from "./services/scheduleChange.js";
+import { listDevTasks } from "./services/devTaskStore.js";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -2290,6 +2291,13 @@ export function createApp(options: AppOptions = {}) {
   // The work that has finished, newest first, each with the steps it took.
   // Its own route rather than part of the one above, which every screen
   // polls every few seconds and which should stay one task long.
+  // What the Development panel shows: the saved tasks themselves, the newest first.
+  app.get("/v1/dev-tasks", (req, res) => {
+    const key = requireSessionId(req.query?.sessionId, res, req);
+    if (!key) return;
+    res.json({ data: { tasks: listDevTasks(key).reverse().slice(0, 20) }, traceId: "trace-local" });
+  });
+
   app.get("/v1/agent-tasks/history", (req, res) => {
     const key = requireSessionId(req.query?.sessionId, res, req);
     if (!key) return;

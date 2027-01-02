@@ -11,6 +11,7 @@ import { useNav } from "../state/nav";
 import { useNotify } from "../state/notify";
 import "./views.css";
 import { UnrealPanel } from "./UnrealPanel";
+import { DevTasksPanel } from "./DevTasksPanel";
 import { Waiting } from "../ui/Waiting";
 import { useSystem } from "../state/system";
 
@@ -274,6 +275,8 @@ export function CodeView() {
               </div>
             </section>
           ) : null}
+
+          <DevTasksPanel />
 
           <section className="os-panel" aria-label="Apps AETHQORIN has built">
             <header className="os-panel-head">
