@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-134 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 13 · Completed: 134. Updated 2027-01-02.
+139 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 8 · Completed: 139. Updated 2027-01-02.
 
-Estimated working time left: about 19 h 48 m, of which 1 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 18 h 07 m, of which 1 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Estimated working time left: about 19 h 48 m, of which 1 h 40 m is checking befo
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 69 of 82 | 12 | 1 | 0 |
+| App look and screens (built, being checked) | 74 of 82 | 7 | 1 | 0 |
 
 ### Known issues
 
@@ -835,14 +835,14 @@ Decide the shared tokens and components the redesign builds on.
 - Verification: 2027-01-02: the tokens and shared parts are the last section of docs/31. Checked against the Tasks, Files and Settings pages: no hand-set colours or inline styles, and only the shared button family.
 - Time: estimated 15 m.
 
-#### 6. Find performance bottlenecks (Testing)
+#### 6. Find performance bottlenecks (Completed)
 
 Measure what the interface costs while idle and while busy.
 
 - Priority: Medium. Category: Performance. Depends on: 1.
 - Accepted when: Numbers for CPU, GPU and memory per screen.
 - Tested by: Measured on this PC at below-normal priority.
-- Verification: 2026-12-28, built app, 1920x1080, hidden Edge, RTX 4060 Ti: idle drawing process 6-7% of one core on most screens before, about 4% after; Home 10.7% to 9.1%, Voice 8.1% to 6.9%; hidden 0.3%; page memory 4.7 to 6.4 MB. Graphics load 2-15%, too noisy to compare.
+- Verification: 2027-01-02: built app, 1920x1080, hidden Edge on the RTX 4060 Ti, 10 s a screen, test data, no model. Main thread 1.2-2.7% on every screen, 0.2% hidden; page memory 4.7-6.4 MB. Graphics load: Home 34%, Voice 31%, other screens 3-24% (this counter is rough), hidden 0. Nothing stands out but the moving core on Home and Voice.
 - Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
@@ -907,14 +907,14 @@ Layout, panels and atmosphere of Home.
 - Verification: 2026-12-31: Home looked at in the smallest window, Full HD, 2560 and 4K, dark and light: no overlap. Fixed the light theme's glow edge, caption overlap on tall screens and smudged words (branch, not released). Web tests 477 passed, lint clean, source type-checks.
 - Time: estimated 25 m, 5 m counted.
 
-#### 13. Upgrade the holographic centerpiece (Testing)
+#### 13. Upgrade the holographic centerpiece (Completed)
 
 Layered rings, particles and depth, within a frame budget.
 
 - Priority: Critical. Category: Dashboard. Depends on: 5, 6.
 - Accepted when: Looks richer without costing more than it does now.
 - Tested by: Frame-rate and motion-budget tests.
-- Verification: Seen live standing by, responding and interrupted; motion-budget and background-pause tests passed.
+- Verification: 2027-01-02: 60 frames a second, steady (worst 1%: 16.8 ms), on Home, Voice and Chat in a visible Edge window at 1600x900; frame-rate and motion-budget tests pass in the web tests. Not measured in the app's own window.
 - Time: estimated 15 m.
 - Notes: A tick ring, arcs and two orbits round the core, coloured by state. They only rotate, carry no filter and pause behind another program. Frame rate on the real window has not been measured.
 
@@ -1182,14 +1182,14 @@ Full HD, 1440p, 4K, small windows.
 - Verification: 2026-12-31: all 34 screens pictured and looked at in 1240x770, 1920x1080, 2560x1440 and 3840x2160: nothing overlaps, is cut off or scrolls sideways; longer pages scroll down. At 4K with 100% Windows scaling text is small; not changed. One squeezed box on Memory fixed (branch, not released).
 - Time: estimated 35 m, 35 m counted.
 
-#### 40. Dashboard customization (Testing)
+#### 40. Dashboard customization (Completed)
 
 Move, hide, restore, resize, remembered.
 
 - Priority: Medium. Category: Design. Depends on: 12.
 - Accepted when: Preferences survive a restart.
 - Tested by: home-layout tests.
-- Verification: 2026-12-28: move, pin, hide, restore and show more/less already existed; side panel width (narrow, normal, wide) added, 330 to 422 px seen at 1920. Saved with the layout when remembering is allowed (round trip unit-tested; the preview had it off, and Customize now says so).
+- Verification: 2027-01-02: on the built app in a test browser: chose to remember, set wide side panels and hid a widget, closed the browser and opened it again; both were as left. Free resizing does not exist.
 - Time: estimated 20 m, 2 m counted.
 - Notes: Move, pin, hide and expand exist; free resizing does not.
 
@@ -1243,24 +1243,24 @@ No repeated polling.
 - Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service. 2027-01-02: every repeating timer in the interface listed; the machine readings come from one place, the rest are each page's own data and stop when hidden or closed.
 - Time: estimated 15 m.
 
-#### 46. Reduce rendering (Testing)
+#### 46. Reduce rendering (Completed)
 
 Panels redraw only when their data changes.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Fewer redraws when idle.
 - Tested by: Profiler.
-- Verification: 2026-12-28: measured idle: 15 of 16 screens except Home and Voice restyle 0 to 0.3 times a second (was 60). Panels change only when their readings do.
+- Verification: 2027-01-02: measured again on the built app: 14 of 16 screens redraw styles 0 to 0.3 times a second; Home and Voice 60 for the moving core (they were all 60 before); nothing while hidden.
 - Time: estimated 20 m.
 
-#### 47. Memory efficiency (Testing)
+#### 47. Memory efficiency (Completed)
 
 No growth over a long session.
 
 - Priority: Medium. Category: Performance. Depends on: 6.
 - Accepted when: Flat memory over an hour.
 - Tested by: Measured.
-- Verification: 2026-12-28: one hour in the built app with a hidden browser, going round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts 865 to 886, listeners 417 to 421. No chats or voice during the hour (stand-in model).
+- Verification: 2026-12-28: one hour in the built app, round seven pages every five minutes: page memory 5.2 MB at the start, 6.0-6.1 MB from minute 35 to 60; page parts and listeners flat. 2027-01-02: 4.7-6.4 MB across all screens. Not measured with chats running.
 - Time: estimated 20 m, under a minute counted.
 
 #### 48. Performance under AI load (Completed)
