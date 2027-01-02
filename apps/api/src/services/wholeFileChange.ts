@@ -331,8 +331,10 @@ function bodyKeeping(lines: string[], at: number, code: string[]): { at: number;
   while (!lines[open].includes("{")) open += 1;
   const sent = new Set(code.map((line) => line.trim()));
   const old = lines.slice(open + 1, at + span - 1).map((line) => line.trim()).filter(Boolean);
-  // A body with nothing in it gives no sign the block was meant for it, so that is still refused.
-  return old.length > 0 && old.every((line) => sent.has(line)) ? { at: open, count: at + span - open, code: asIndented(lines[open], code) } : null;
+  // A body with nothing in it gives no sign the block was meant for it, and one that adds nothing
+  // is no change, so both are still refused.
+  const adds = [...sent].some((line) => line && line !== "{" && line !== "}" && !old.includes(line));
+  return old.length > 0 && adds && old.every((line) => sent.has(line)) ? { at: open, count: at + span - open, code: asIndented(lines[open], code) } : null;
 }
 
 /**
