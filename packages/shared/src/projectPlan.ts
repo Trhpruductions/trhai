@@ -652,8 +652,11 @@ const containerConnectives = new Set(["to", "for", "that", "which", "where"]);
 /** A name the request gives outright: "a new project called trial-coffee", "a game named Star Run". */
 const givenName = /\b(?:app|application|web ?site|site|web ?page|page|project|folder|game|tool|program|bot|shop|store|cafe|business|company)\s+(?:called|named)\s+["'`]?([A-Za-z0-9][A-Za-z0-9 _-]*)/i;
 
+/** After any other noun, only a capitalised name is one: "a photographer called Lena", not "is called back". */
+const properName = /\b(?:called|named)\s+["'`]?([A-Z][A-Za-z0-9_-]*(?: [A-Z][A-Za-z0-9_-]*)*)/;
+
 export function deriveTitle(request: string): string {
-  const named = givenName.exec(request)?.[1].trim().split(/[\s_-]+/) ?? [];
+  const named = (givenName.exec(request) ?? properName.exec(request))?.[1].trim().split(/[\s_-]+/) ?? [];
   const end = named.findIndex((word, at) => at > 0 && titleClauseWords.has(word.toLowerCase()));
   const name = named.slice(0, end < 0 ? maxTitleWords : Math.min(end, maxTitleWords));
   if (name.length > 0) return name.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");

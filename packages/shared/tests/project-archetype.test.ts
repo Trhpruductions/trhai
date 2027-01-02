@@ -131,6 +131,7 @@ test("a name given outright is the name", () => {
   assert.equal(deriveTitle(coffee), "Trial Coffee");
   assert.equal(deriveTitle("build a game called Star Run where you dodge rocks"), "Star Run");
   assert.equal(deriveTitle("make a website for a shop named \"Bean There\" with a menu"), "Bean There");
+  assert.equal(deriveTitle("build me a portfolio website for a photographer called Lena with a gallery"), "Lena");
   // "called" that is not giving a name changes nothing.
   assert.equal(deriveTitle("an app that reminds me when a customer is called back"), "Reminds Me When A Customer");
 });
