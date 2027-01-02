@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-139 of 153 tasks completed. Backlog: 3 · Ready: 0 · In Progress: 1 · Blocked: 2 · Testing: 8 · Completed: 139. Updated 2027-01-02.
+142 of 153 tasks completed. Backlog: 1 · Ready: 0 · In Progress: 1 · Blocked: 3 · Testing: 6 · Completed: 142. Updated 2027-01-02.
 
-Estimated working time left: about 18 h 07 m, of which 1 h 20 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 14 h 09 m, of which 1 h 00 m is checking before pull requests. 6 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -12,14 +12,14 @@ Estimated working time left: about 18 h 07 m, of which 1 h 20 m is checking befo
 | Priority 1: Development tasks from chat | 10 of 10 | 0 | 0 | 0 |
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
-| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 0 |
+| Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 1 |
 | Priority 5: Unreal Engine development | 7 of 9 | 1 | 0 | 0 |
-| Priority 6: Work board and dashboard | 2 of 3 | 0 | 0 | 0 |
+| Priority 6: Work board and dashboard | 3 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 74 of 82 | 7 | 1 | 0 |
+| App look and screens (built, being checked) | 76 of 82 | 5 | 1 | 0 |
 
 ### Known issues
 
@@ -293,7 +293,7 @@ So the next step, and tomorrow, know the last result.
 
 ### Priority 4: Write and change code safely
 
-#### 82. The models on this PC cannot write a large change in one go (Backlog)
+#### 82. The models on this PC cannot write a large change in one go (Blocked)
 
 Smaller steps, the right files and error repair are how to find out how far they get.
 
@@ -302,7 +302,7 @@ Smaller steps, the right files and error repair are how to find out how far they
 - Tested by: The owner's sentence on the real model..
 - Verification: not yet
 - Time: estimated 1 h 00 m.
-- Notes: Partly addressed 2026-12-30: tasks find the right files, may change several, repair failures and can be undone. How large a change the small model manages is still unmeasured. 2027-01-02, real model, on a copy of CatfightUE: a one-line log in a new class and in the 370-line fighter both built and passed (the first only after a fix for the shape it was sent in). Nothing larger has been measured.
+- Notes: Measured 2026-12-30 to 2027-01-02 on the models that fit this card. They do add a function or a few lines, and that builds and passes. They cannot add a pause to CATFIGHT: on a copy with the pause taken out, the 7B coder and then Qwen3 8B both failed after two repairs, and the app said so and offered undo. Escape does pause the real game, with a test, but your app did not write it. Waits for a bigger model (a card with more memory) or your say to stop trying.
 
 #### 117. Rename and move files, and keep a copy before a big change (Completed)
 
@@ -438,14 +438,14 @@ Active project, request, step, files, build, tests, errors and what is waiting f
 - Verification: 2027-01-02: a Development tasks panel on the Code screen, from the saved tasks only: request, project, each step, its files and result, and what waits for you. Seen running in a test copy; the button puts the answer in the one chat box. Service test and web tests pass. Not released.
 - Time: estimated 2 h 00 m.
 
-#### 121. Your app's own development tasks shown live on this board (Backlog)
+#### 121. Your app's own development tasks shown live on this board (Completed)
 
 Steps, changed files, build and test results from the saved task.
 
 - Priority: High. Category: App. Depends on: 109.
 - Accepted when: The board shows a real task as it runs..
 - Tested by: Automated tests, then a run you can watch..
-- Verification: not yet
+- Verification: 2027-01-02: a board served with the test workspace showed a real change task while it ran and when it finished, with its steps and results; tests cover the copy and its erasure. The app writes the copy only once a board asks for it (node scripts/work-board-serve.mjs <port> <folder> <workspace>). Your installed app needs the next release to write it.
 - Time: estimated 1 h 00 m.
 
 ### Priority 7: Prove it on CATFIGHT
@@ -846,14 +846,14 @@ Measure what the interface costs while idle and while busy.
 - Time: estimated 25 m, 17 m counted.
 - Notes: Existing guards: motion-budget and frame-rate tests.
 
-#### 7. Redesign the startup screen (Testing)
+#### 7. Redesign the startup screen (Completed)
 
 A power-on screen in the AETHQORIN identity.
 
 - Priority: Critical. Category: Startup. Depends on: 5.
 - Accepted when: New screen at all window sizes, both themes, reduced motion respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: Seen live at 1920x1080 with two checks cut off: failed screen, Try again, then on to sign-in. 455 web tests passed.
+- Verification: 2026-12-31: seen live at all window sizes (dark in both themes by design), failed screen and Try again included. Released in 0.1.27 and later. 2027-01-02: 478 web tests pass. Not watched again in the installed window.
 - Time: estimated 15 m.
 - Notes: Checked 2026-12-31 in the preview at all sizes; it is dark in both themes by design. The small grey words were hard to read and are sharpened (not released). Still to watch: the startup screen in the installed window.
 
@@ -1038,7 +1038,7 @@ Microphone, recognition, speech, devices, audio activity.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
 - Verification: 2026-12-28: microphone and speaker choice, recognition, speech, input level, hold to talk and interrupt all present. Page columns balanced (talking settings moved under the orb). Real microphone use not tried.
 - Time: estimated 30 m, 1 m counted.
-- Notes: Needs you: the real microphone has not been tried.
+- Notes: Needs you: try the real microphone on the Voice screen. Everything else on it is there.
 
 #### 26. Upgrade Memory (Completed)
 
@@ -1203,14 +1203,14 @@ Keyboard, contrast, labels, reduced motion.
 - Verification: 2026-12-31: all 34 screens at three window sizes and both themes: every shown control has a name. 477 page tests passed, lint clean.
 - Time: estimated 30 m, under a minute counted.
 
-#### 42. Interaction feedback (Testing)
+#### 42. Interaction feedback (Completed)
 
 Every action shows that it happened.
 
 - Priority: Medium. Category: Design. Depends on: 31.
 - Accepted when: No silent buttons.
 - Tested by: Manual pass.
-- Verification: 2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.
+- Verification: 2027-01-02: every button on all 16 screens pressed by script on the built app (test copy), with every write made to fail. Five were silent or unclear and are fixed: Speak on Home and the chat box (now says why the microphone failed), Retry on a health row, and Refresh on Business, Growth and Projects. The rest changed something or said what failed. Not released.
 - Time: estimated 20 m, under a minute counted.
 
 #### 43. Loading and error states (Completed)
@@ -1407,7 +1407,7 @@ Final screenshots verified on the finished overhaul.
 - Tested by: Run it and keep the result.
 - Verification: 2026-12-28: after pictures of 16 pages saved in D:/TRHAI-Transfer/AETHQORIN-screenshots/after-2026-12-28 (stand-in model, test data). Before pictures exist for the dashboard only; your three reference screenshots never arrived.
 - Time: estimated 15 m.
-- Notes: Needs your three reference screenshots; before pictures exist for the dashboard only.
+- Notes: Needs you: your three reference screenshots never arrived. After-pictures of 16 screens are saved.
 
 #### 62. Verify: Record verified results (Testing)
 
@@ -1575,7 +1575,7 @@ Reported by another user on 2027-01-01: every model failed to load. The app gave
 - Tested by: Tests with a named card capability, then the reporting user's PC after a release.
 - Verification: 2027-01-01: setup and engine tests 56 of 56.
 - Time: estimated 20 m.
-- Notes: Fixed locally. Not yet confirmed that the reporting user's card is one of these: their card name or engine.log is needed. Reaches other users only with a release. Failed loads now also say why.
+- Notes: Needs you: the other user's graphics card name, or their engine.log. The fix is released since 0.1.27.
 
 #### 147. Steady the privacy test that failed once on GitHub (Completed)
 

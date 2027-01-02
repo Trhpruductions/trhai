@@ -761,9 +761,9 @@
    ],
    "acceptance": "No silent buttons",
    "testing": "Manual pass",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: every write action checked. Four failed silently (to-do tick and delete, calendar delete, the machine-access switch) and a network check that could not run read as no internet; all say so now. No button without an action found. Old name TRHAI removed from screen text. Failure paths are not all exercised in the preview.",
+   "verification": "2027-01-02: every button on all 16 screens pressed by script on the built app (test copy), with every write made to fail. Five were silent or unclear and are fixed: Speak on Home and the chat box (now says why the microphone failed), Retry on a health row, and Refresh on Business, Growth and Projects. The rest changed something or said what failed. Not released.",
    "estimate": 20,
    "spent": 54
   },
