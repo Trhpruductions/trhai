@@ -190,7 +190,9 @@ export const piperVoices: PiperVoiceDef[] = [
   },
   {
     id: "en_GB-cori-high", label: "Cori",
-    license: { name: "Public domain (LibriVox recordings)", url: "https://librivox.org/pages/public-domain/", commercialUse: true },
+    // The voice's own card says what it was recorded from and that it is public domain. LibriVox's
+    // page about it stopped a release on 2027-01-02 by not answering.
+    license: { name: "Public domain (LibriVox recordings)", url: "https://huggingface.co/rhasspy/piper-voices/blob/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/en/en_GB/cori/high/MODEL_CARD", commercialUse: true },
     files: voiceFiles(piperVoicesRepo, piperVoiceCommit, "en/en_GB/cori/high/", "en_GB-cori-high", "en_GB-cori-high",
       [114_219_352, "470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903"],
       [4_963, "9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec"])
