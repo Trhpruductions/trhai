@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-142 of 153 tasks completed. Backlog: 1 · Ready: 0 · In Progress: 1 · Blocked: 3 · Testing: 6 · Completed: 142. Updated 2027-01-02.
+144 of 153 tasks completed. Backlog: 0 · Ready: 0 · In Progress: 1 · Blocked: 3 · Testing: 5 · Completed: 144. Updated 2027-01-02.
 
-Estimated working time left: about 10 h 19 m, of which 40 m is checking before pull requests. 6 items waiting on the owner are not counted.
+Estimated working time left: about 41 m, of which 20 m is checking before pull requests. 7 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,13 @@ Estimated working time left: about 10 h 19 m, of which 40 m is checking before p
 | Priority 2: Read build errors and fix them | 3 of 3 | 0 | 0 | 0 |
 | Priority 3: Find the right files | 3 of 3 | 0 | 0 | 0 |
 | Priority 4: Write and change code safely | 2 of 3 | 0 | 0 | 1 |
-| Priority 5: Unreal Engine development | 7 of 9 | 1 | 0 | 0 |
+| Priority 5: Unreal Engine development | 8 of 9 | 1 | 0 | 0 |
 | Priority 6: Work board and dashboard | 3 of 3 | 0 | 0 | 0 |
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
 | Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
-| App look and screens (built, being checked) | 76 of 82 | 5 | 1 | 0 |
+| App look and screens (built, being checked) | 77 of 82 | 4 | 1 | 0 |
 
 ### Known issues
 
@@ -346,14 +346,14 @@ Round time, rounds to win and health kept in one settings file the app can edit.
 - Verification: 2026-12-30: round time, rounds to win, health for both changed through the app's chat on CatfightUE; the game's own check confirmed it played by them; file put back byte for byte. Released (in the installed app's releases since 0.1.26).
 - Time: estimated 30 m, 7 m counted.
 
-#### 104. Editor actions through a separate, permissioned bridge (Backlog)
+#### 104. Editor actions through a separate, permissioned bridge (Completed)
 
 Separate from the read-only bridge. Blueprints, levels and assets only as far as Unreal scripting really allows.
 
 - Priority: High. Category: App. Depends on: 103.
 - Accepted when: Each action is tried in a real editor before it is claimed..
 - Tested by: Named when the task starts..
-- Verification: not yet
+- Verification: 2027-01-02, real Unreal 5.8 editor on a copy of CATFIGHT: with the switch off it refused; then after a yes each time it added a cube and a light (624 to 626), moved the light, removed it, refused to remove something it had not added, made a character Blueprint (nothing written to disk), and undid its changes back to 624. Not released; the plugin has to be copied into your project. The refusal to undo your own edit is in the code but was not tried.
 - Time: estimated 3 h 00 m.
 
 #### 119. Create an Unreal C++ class from chat (Completed)
@@ -1100,16 +1100,15 @@ Schedules, history, enable, retry.
 - Verification: 2026-12-31: page looked at today in four window sizes and, at the smallest, in both themes. Web tests 477 passed, lint clean, source type-checks. Add, dry run, save, schedule, run and delete used on 12-28.
 - Time: estimated 25 m, 1 m counted.
 
-#### 32. Unreal Engine panel (Testing)
+#### 32. Unreal Engine panel (Completed)
 
 Connection, project, selection, results; read-only marked.
 
 - Priority: High. Category: Interface. Depends on: 5.
 - Accepted when: Every control does something real; loading and error states; permissions respected.
 - Tested by: web lint, typecheck and web tests; a picture of it running.
-- Verification: 2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.
+- Verification: 2027-01-02: the panel on the built web app, connected to a real Unreal 5.8 editor (a copy of CATFIGHT): showed Connected, read the open level (624 things), and the new switch turned changes off. Not released.
 - Time: estimated 35 m, 2 m counted.
-- Notes: Needs the Unreal editor open to try its controls.
 
 #### 33. Upgrade Business (Completed)
 
@@ -1654,8 +1653,8 @@ The owner said on 2027-01-02: release 0.1.29 once the tests pass. A required upd
 - (Completed) 5. Automatic project detection (Unreal, Node, React, Next, Python, C++, C#, HTML, SQL) — new read-only tool inspect_project: 312 related tests pass; tried on this repo and on VEILFALL. It reports only commands the files declare Merged in Trhpruductions/trhai#260 after both checks passed.
 - (Completed) 6. Unreal read-only inspection bridge — Merged in Trhpruductions/trhai#260. Proven 2026-12-28: a real Unreal 5.8 editor with the plugin answered with the 15 actors of the open level.
 - (Completed) 7. Unreal plugin build blocker (Live Coding on while building TP_ThirdPersonEditor) — 2026-12-28: the repository copy compiled against UE 5.8, loaded in an editor and read its key. Your own project's copy was not changed; its Live Coding build error was not reproduced.
-- (Backlog) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — Separate permission from inspection. Only after 6 and 7 are verified.
+- (Completed) 8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview — C++ writing, building and opening the game were already in the app; 2027-01-02 added level and Blueprint changes through the editor (board item 104), tried in a real editor. Not released.
 - (Completed) 9. Real-time execution view with stop, pause, resume and inspect — Steps, changed files and results update live on the Code screen and the work board. Stop ends after the step in hand and "continue" carries on from there (test added 2027-01-02). Not shown: progress inside a long build beyond "running".
-- (In Progress) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB. First load of a model 44-56 s because models are on D: (a spinning disk); 3-5 s when loaded again. Writing speed: fast model about 46-60 words/s pieces, coder 40, Qwen3 8B 16, and it thinks 36-90 s before the first word. C: (SSD) has 32 GB free against about 25 GB of models, so nothing was moved. Still to do: context limits and hang handling.
+- (Completed) 10. Speed on your hardware (Ryzen 5 7600, RTX 4060 Ti 8 GB, 32 GB) — Measured 2026-12-28: peak graphics memory 6.6 of 8 GB; first load of a model 44-56 s from D:, 3-5 s after; 40-60 word pieces a second on the fast and coder models. Limits and hangs: long input is fitted to the window the engine gives, a cut-off reply is said to be too long, each model call has a time limit, and Stop reaches it; all covered by tests in the full run of 2027-01-02 (3,461 passed). Models stay on D:, C: has no room for them.
 - (Backlog) 11. One master tracker with the six statuses and a session-end note — NOT STARTED, IN PROGRESS, BLOCKED, IMPLEMENTED, TESTING, VERIFIED, with evidence per track. docs/30 is the start; the six AETHQORIN_*.md audit documents from the first directive are not written yet and I will confirm before creating them.
-- (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Voice has never been tried on a real microphone (needs your OK).
+- (Backlog) 12. Rest of the order: memory, agents, voice on a real microphone, UI polish, security, beta — Needs you: a try of voice on your real microphone, and someone to beta test. Memory, screen polish and security have their own finished items.

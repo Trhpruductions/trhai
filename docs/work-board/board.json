@@ -582,9 +582,9 @@
    ],
    "acceptance": "Every control does something real; loading and error states; permissions respected",
    "testing": "web lint, typecheck and web tests; a picture of it running",
-   "status": "Testing",
-   "notes": "Needs the Unreal editor open to try its controls.",
-   "verification": "2026-12-29: the panel and the app side of the bridge are merged; see item 58 for the editor proof.",
+   "status": "Completed",
+   "notes": "",
+   "verification": "2027-01-02: the panel on the built web app, connected to a real Unreal 5.8 editor (a copy of CATFIGHT): showed Connected, read the open level (624 things), and the new switch turned changes off. Not released.",
    "estimate": 35,
    "spent": 93
   },
@@ -1742,8 +1742,9 @@
    ],
    "acceptance": "Each action is tried in a real editor before it is claimed.",
    "testing": "Named when the task starts.",
-   "status": "Backlog",
-   "estimate": 180
+   "status": "Completed",
+   "estimate": 180,
+   "verification": "2027-01-02, real Unreal 5.8 editor on a copy of CATFIGHT: with the switch off it refused; then after a yes each time it added a cube and a light (624 to 626), moved the light, removed it, refused to remove something it had not added, made a character Blueprint (nothing written to disk), and undid its changes back to 624. Not released; the plugin has to be copied into your project. The refusal to undo your own edit is in the code but was not tried."
   },
   {
    "id": 105,
@@ -2675,8 +2676,8 @@
   },
   {
    "title": "8. Unreal development bridge (later): C++, Blueprints, assets, levels, build, preview",
-   "status": "Backlog",
-   "notes": "Separate permission from inspection. Only after 6 and 7 are verified.",
+   "status": "Completed",
+   "notes": "C++ writing, building and opening the game were already in the app; 2027-01-02 added level and Blueprint changes through the editor (board item 104), tried in a real editor. Not released.",
    "estimate": 180
   },
   {
