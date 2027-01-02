@@ -2636,8 +2636,8 @@
   },
   {
    "title": "1. Tool calling end to end: prove each of the 12 steps with a real model",
-   "status": "Testing",
-   "notes": "2026-12-28 on real models: calculate, days, write file, add task, inspect project, project note, package, fetch web page, speak to file and transcribe each ran and were checked against what happened; a blocked command and Unreal with nothing connected did not claim success. Not walked through step by step against your 12-step list.",
+   "status": "Completed",
+   "notes": "Walked through your 12 steps. 2027-01-02, real model: \"Build me a calculator app\" ran build_app, which wrote it, passed 9 of 9 checks, started it and opened the page (it multiplies and refuses to divide by zero). A missing file came back to the model as an error and it said so. \"Run the tests\" ran 9 of 9. Fix-and-test-again (steps 9 to 11) was seen on change tasks, not on this build. It built directly, without the planning tool.",
    "estimate": 60
   },
   {
@@ -2652,8 +2652,8 @@
   },
   {
    "title": "4. build_app made a full workflow: inspect, edit, install, build, test, fix, rebuild, report",
-   "status": "Backlog",
-   "notes": "next: use the detector to build and test YOUR existing projects",
+   "status": "Completed",
+   "notes": "Inspect, edit, check, build, test, repair up to twice, check again and report run on your existing projects (CATFIGHT, the stopwatch, the calculator). Installing a missing package is held for your yes and said so, with a test added 2027-01-02.",
    "estimate": 60
   },
   {
@@ -2681,8 +2681,8 @@
   },
   {
    "title": "9. Real-time execution view with stop, pause, resume and inspect",
-   "status": "Backlog",
-   "notes": "Today: live step words and activity from real events. To check: pause/resume, files being changed, command and build progress. No invented percentages.",
+   "status": "Completed",
+   "notes": "Steps, changed files and results update live on the Code screen and the work board. Stop ends after the step in hand and \"continue\" carries on from there (test added 2027-01-02). Not shown: progress inside a long build beyond \"running\".",
    "estimate": 90
   },
   {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { approveDevTask, createDevTask, getDevTask, reloadDevTasksFromDisk } from "../src/services/devTaskStore.js";
 import { devTaskReport, runDevTask, runNextDevStep } from "../src/services/devRunner.js";
@@ -68,4 +68,14 @@ test("Stop pauses a task between steps, and running it again carries on from the
   const after = await runDevTask("paused", id);
   assert.equal(after?.state, "done", devTaskReport(after!));
   assert.equal(after?.steps[0].tries, 1, "what was done is not done again");
+});
+
+test("a project whose package is not installed is said so, and nothing is installed without a yes", async () => {
+  put("bare-app/package.json", JSON.stringify({ name: "bare-app", dependencies: { "no-such-package-zz": "1.0.0" }, scripts: { test: "node check.js" } }));
+  put("bare-app/check.js", 'require("no-such-package-zz");');
+  const id = task("bare", "bare-app");
+  const after = await runDevTask("bare", id);
+  assert.match(after?.steps[1].result ?? "", /A package it needs, no-such-package-zz, is not installed\. I do not install packages without your yes\./);
+  assert.notEqual(after?.state, "done");
+  assert.equal(existsSync(path.join(root, "bare-app/node_modules")), false);
 });
