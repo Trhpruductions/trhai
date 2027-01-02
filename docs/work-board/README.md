@@ -2,9 +2,9 @@
 
 ## AETHQORIN: a local AI development environment that really builds things
 
-118 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 26 · Completed: 118. Updated 2027-01-02.
+121 of 153 tasks completed. Backlog: 5 · Ready: 0 · In Progress: 2 · Blocked: 2 · Testing: 23 · Completed: 121. Updated 2027-01-02.
 
-Estimated working time left: about 29 h 59 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
+Estimated working time left: about 29 h 14 m, of which 2 h 40 m is checking before pull requests. 2 items waiting on the owner are not counted.
 
 | Milestone | Completed | Testing | In progress | Blocked |
 | --- | --- | --- | --- | --- |
@@ -18,8 +18,8 @@ Estimated working time left: about 29 h 59 m, of which 2 h 40 m is checking befo
 | Priority 7: Prove it on CATFIGHT | 0 of 1 | 0 | 0 | 1 |
 | Releases and your decisions | 3 of 4 | 0 | 0 | 1 |
 | CATFIGHT game built so far | 14 of 14 | 0 | 0 | 0 |
-| Asked for and built (0.1.23 to 0.1.26) | 12 of 13 | 1 | 0 | 0 |
-| App look and screens (built, being checked) | 57 of 82 | 22 | 2 | 0 |
+| Asked for and built (0.1.23 to 0.1.26) | 13 of 13 | 0 | 0 | 0 |
+| App look and screens (built, being checked) | 59 of 82 | 20 | 2 | 0 |
 
 ### Known issues
 
@@ -701,15 +701,16 @@ The model made one up, with a fake phone number.
 - Verification: 2026-12-29, isolated copy: the owner's wording gave the built-in list.
 - Time: not estimated.
 
-#### 72. A brief too long to read at once is kept, with a way on (Testing)
+#### 72. A brief too long to read at once is kept, with a way on (Completed)
 
 A very long paste must not end in a template or be lost.
 
 - Priority: High. Category: Assistant. Depends on: nothing.
 - Accepted when: Saved in the workspace and the reply says how to go through it..
 - Tested by: history-replays test with a stand-in engine; then the real model..
-- Verification: Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.
-- Time: estimated 15 m.
+- Verification: 2027-01-02, real model through the chat route: a 10,600 and a 42,000 character directive were both saved with a way on, and "summarize briefs/..." gave a correct summary. Before the fix the big one got "I could not complete that", the other "Which file do you mean?", and the summary stopped at "I will now read the file". Tests: 29 of 29 for briefs and summaries.
+- Time: estimated 15 m, 7 m counted.
+- Notes: On this PC only; reaches your app with the next release.
 
 #### 73. Underscores in names are not turned into italics (Completed)
 
@@ -824,14 +825,14 @@ Colours, type, spacing, panels, buttons, states across all pages.
 - Verification: 2026-12-31: every page pictured in both themes; differences listed in docs/31.
 - Time: estimated 15 m.
 
-#### 5. Set the upgrade architecture (Testing)
+#### 5. Set the upgrade architecture (Completed)
 
 Decide the shared tokens and components the redesign builds on.
 
 - Priority: High. Category: Design. Depends on: 4.
 - Accepted when: One written set of tokens and shared parts.
 - Tested by: Review against three pages.
-- Verification: 2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.
+- Verification: 2027-01-02: the tokens and shared parts are the last section of docs/31. Checked against the Tasks, Files and Settings pages: no hand-set colours or inline styles, and only the shared button family.
 - Time: estimated 15 m.
 
 #### 6. Find performance bottlenecks (Testing)
@@ -1232,14 +1233,14 @@ Pause when hidden; reduce when busy.
 - Verification: 2026-12-28: idle cost measured lower; motion-budget tests passed again today.
 - Time: estimated 20 m.
 
-#### 45. Optimize telemetry updates (Testing)
+#### 45. Optimize telemetry updates (Completed)
 
 No repeated polling.
 
 - Priority: Medium. Category: Performance. Depends on: 6, 15.
 - Accepted when: One source feeds every panel.
 - Tested by: Request count measured.
-- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.
+- Verification: 2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service. 2027-01-02: every repeating timer in the interface listed; the machine readings come from one place, the rest are each page's own data and stop when hidden or closed.
 - Time: estimated 15 m.
 
 #### 46. Reduce rendering (Testing)

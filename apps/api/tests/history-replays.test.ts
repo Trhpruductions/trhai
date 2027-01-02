@@ -66,6 +66,52 @@ test("a brief too long for the model to take in is saved, and there is a way on"
   }
 });
 
+// On 2027-01-02, on the real model, a directive worded as orders got "I could not complete that" when
+// it was too long to read, and "Which file do you mean?" when it was read: neither kept it.
+for (const [name, reply] of [
+  ["too long to read", () => ({ status: 400, body: { error: { code: 400, message: "request exceeds the available context size", type: "exceed_context_size_error" } } })],
+  ["read and not acted on", () => ({ message: { content: "Sure. I will get started on that." } })]
+] as const) {
+  test(`a brief worded as orders and ${name} is saved`, async () => {
+    const { fakeEngine } = await import("./helpers/fakeEngine.js");
+    const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+    const engine = await fakeEngine({ models: ["qwen3-vl-4b-abliterated"], reply: reply as never });
+    const previous = process.env.TRHAI_ENGINE_URL;
+    process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+    try {
+      const section = "1. THE FILE VIEWER\nReview everything about the file viewer. Every control must do something real.\nTest the file viewer at small and large window sizes. Keep what already works and do not replace a working part to make it look new.\n\n";
+      const brief = `MASTER DIRECTIVE\n\nFinish the whole application properly. Read all of this before you start, work in order, and do not stop early.\n\n${section.repeat(40)}`;
+      const result = await runAssistantOrchestrator({ userMessage: brief, sessionId: `orders-${name}`, history: [], memoryContext: [], mode: "general" } as never);
+      const saved = /saved as (briefs\/brief-[\d-]+\.md)/.exec(result.assistantMessage);
+      assert.ok(saved, result.assistantMessage);
+      assert.equal(readFileSync(path.join(root, saved[1]), "utf8").trim(), brief.trim());
+      assert.doesNotMatch(result.assistantMessage, /Which (?:file|folder)/);
+    } finally {
+      if (previous === undefined) delete process.env.TRHAI_ENGINE_URL; else process.env.TRHAI_ENGINE_URL = previous;
+      await engine.close();
+    }
+  });
+}
+
+// The step a saved brief is answered with has to work: on 2027-01-02 the model said it would read the
+// file and did not.
+test("\"summarize briefs/...\" reads the file in the workspace", async () => {
+  const { fakeEngine } = await import("./helpers/fakeEngine.js");
+  const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");
+  mkdirSync(path.join(root, "briefs"), { recursive: true });
+  writeFileSync(path.join(root, "briefs/brief-arena.md"), "The arena needs a pause menu and a round timer.");
+  const engine = await fakeEngine({ models: ["qwen3-vl-4b-abliterated"], reply: () => ({ message: { content: "- A pause menu and a round timer." } }) });
+  const previous = process.env.TRHAI_ENGINE_URL;
+  process.env.TRHAI_ENGINE_URL = engine.baseUrl;
+  try {
+    const result = await runAssistantOrchestrator({ userMessage: "summarize briefs/brief-arena.md", sessionId: "summarize-brief", history: [], memoryContext: [], mode: "general", generateText: async (prompt: string) => { assert.match(prompt, /round timer/); return { ok: true, text: "- A pause menu and a round timer." }; } } as never);
+    assert.match(result.assistantMessage, /pause menu and a round timer/, result.assistantMessage);
+  } finally {
+    if (previous === undefined) delete process.env.TRHAI_ENGINE_URL; else process.env.TRHAI_ENGINE_URL = previous;
+    await engine.close();
+  }
+});
+
 test("a brief whose answer runs past the length limit is saved too", async () => {
   const { fakeEngine } = await import("./helpers/fakeEngine.js");
   const { runAssistantOrchestrator } = await import("../src/services/orchestrator.js");

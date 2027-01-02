@@ -100,9 +100,9 @@
    ],
    "acceptance": "One written set of tokens and shared parts",
    "testing": "Review against three pages",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: the shared tokens and parts, and the order of what is left, are the last section of docs/31.",
+   "verification": "2027-01-02: the tokens and shared parts are the last section of docs/31. Checked against the Tasks, Files and Settings pages: no hand-set colours or inline styles, and only the shared button family.",
    "estimate": 15
   },
   {
@@ -815,9 +815,9 @@
    ],
    "acceptance": "One source feeds every panel",
    "testing": "Request count measured",
-   "status": "Testing",
+   "status": "Completed",
    "notes": "",
-   "verification": "2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service.",
+   "verification": "2026-12-28: the main readings already paused when hidden; the last four repeating reads now pause too. Idle dashboard: about 34 small requests a minute to the local service. 2027-01-02: every repeating timer in the interface listed; the machine readings come from one place, the rest are each page's own data and stop when hidden or closed.",
    "estimate": 15
   },
   {
@@ -1229,9 +1229,11 @@
    "depends": [],
    "acceptance": "Saved in the workspace and the reply says how to go through it.",
    "testing": "history-replays test with a stand-in engine; then the real model.",
-   "status": "Testing",
-   "verification": "Tests with a stand-in model, both ways a brief can fail (refused as too long; answer past the limit). On the real model the last try was before the second fix.",
-   "estimate": 15
+   "status": "Completed",
+   "verification": "2027-01-02, real model through the chat route: a 10,600 and a 42,000 character directive were both saved with a way on, and \"summarize briefs/...\" gave a correct summary. Before the fix the big one got \"I could not complete that\", the other \"Which file do you mean?\", and the summary stopped at \"I will now read the file\". Tests: 29 of 29 for briefs and summaries.",
+   "estimate": 15,
+   "notes": "On this PC only; reaches your app with the next release.",
+   "spent": 395
   },
   {
    "id": 73,

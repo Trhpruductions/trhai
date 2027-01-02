@@ -15,7 +15,7 @@ import type { BusinessAccess } from "./businessTools.js";
 import type { GrowthAccess } from "./growthTools.js";
 import type { readTelemetry } from "./systemTelemetry.js";
 import type { UnrealInspectionRequest, UnrealInspectionOutcome } from "./unrealInspectionQueue.js";
-import { resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
+import { readWorkspaceFile, resolveInWorkspace, workspaceRoot, writeWorkspaceFile } from "./workspace.js";
 import { commandsArmed } from "./commandRunner.js";
 import { checkTurnPages } from "./turnPageCheck.js";
 import { readdirSync } from "node:fs";
@@ -912,7 +912,8 @@ async function answerTurn(
       };
     }
 
-    if (!generated && !deterministicBuild && failedIntent.action) {
+    // A long brief reads as an order too, and goes on to where it is kept.
+    if (!generated && !deterministicBuild && failedIntent.action && effectiveMessage.length <= longRequest) {
       const text = "I could not complete that. The local model did not manage to carry it out - "
         + "nothing was changed. Try again, or say the file or command in full.";
       return {
@@ -1013,7 +1014,8 @@ async function answerTurn(
         : null;
       // A long brief the model could not act on is kept, with a next step, rather than ending at "nothing was done".
       const briefNotTaken = effectiveMessage.length > longRequest
-        && (generated.actionAudit?.outcome === "no-tool-failure" || generated.text === nothingWasStarted);
+        // Nor with "which file do you mean?": a brief of pages was not a question about one file.
+        && (["no-tool-failure", "clarified"].includes(generated.actionAudit?.outcome ?? "") || generated.text === nothingWasStarted);
       const kept = briefNotTaken ? keepLongRequest(effectiveMessage) : "";
       const text = heldMessage ?? (kept ? `That is more than I can act on in one go, so nothing was started.${kept}` : generated.text);
       return {
@@ -1576,6 +1578,19 @@ function summaryFocus(asked: string): string {
 }
 
 /**
+ * "summarize briefs/brief.md", which is what a brief too long to act on is answered with: a text
+ * file in the workspace, asked for outright and for nothing else. The model, left to it, said it
+ * would read the file and stopped.
+ */
+function fileToSummarize(asked: string): { title: string; body: string } | null {
+  const named = /^\W*(?:(?:can|could|will) you |please )?(?:summari[sz]e|sum up|(?:give|tell) me (?:a |the )?(?:summary|gist|key points|main points) (?:of|from|in))\s+(?:the (?:file |brief )?)?["'`]?([\w./\\ -]+?\.(?:md|txt|log|csv|json|html?|[cm]?[jt]sx?|py|ya?ml))["'`]?(?:\s+(?:for me|please|focus(?:ing)? on [^\n]+))?[\s.?!]*$/i.exec(asked)?.[1];
+  if (!named) return null;
+  const read = readWorkspaceFile(named);
+  if (!read.ok || !read.content.trim()) return null;
+  return { title: read.truncated ? `${named} (the first 100,000 characters)` : named, body: read.content };
+}
+
+/**
  * "summarize the Harbor Town Handbook" - a saved document, named outright,
  * read in full and summarized without leaving the reading to the model.
  *
@@ -1586,7 +1601,7 @@ function summaryFocus(asked: string): string {
  */
 async function resolveDocumentSummary(input: OrchestratorInput, asked: string): Promise<OrchestratorResult | null> {
   if (!input.generateText || !wantsASummary(asked)) return null;
-  const document = documentNamedIn(asked, input.documents ?? []);
+  const document = documentNamedIn(asked, input.documents ?? []) ?? fileToSummarize(asked);
   if (!document) return null;
   if (input.sessionId) setActivity(input.sessionId, "summarize_document");
   const written = await summarizeDocument(document.title, document.body,
