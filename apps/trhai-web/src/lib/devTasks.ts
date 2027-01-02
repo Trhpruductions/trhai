@@ -22,10 +22,15 @@ export function devTaskState(task: ShownDevTask): { words: string; tone: "" | "o
   return task.steps.some((step) => step.state === "running") ? { words: "Working", tone: "accent" } : { words: "Not finished", tone: "warn" };
 }
 
-/** What can be said about it now, in the words the chat understands. Null while it is working, and once it is closed. */
-export function devTaskAsk(task: ShownDevTask): { say: string; label: string } | null {
+const hasChanges = (task: ShownDevTask): boolean => !task.undone && task.steps.some((step) => step.files?.length);
+
+/**
+ * What can be said about it now, in the words the chat understands. `newestFirst` is every saved task:
+ * only one is ever open, and "undo the task" means the newest one with changes, so no other is offered it.
+ */
+export function devTaskAsk(task: ShownDevTask, newestFirst: ShownDevTask[]): { say: string; label: string } | null {
   if (task.state === "waiting-for-yes") return { say: "yes", label: "Answer in chat" };
   if (task.state === "ready") return task.steps.some((step) => step.state === "running") ? null : { say: "continue", label: "Continue in chat" };
-  if (task.state === "done" && !task.undone && task.steps.some((step) => step.files?.length)) return { say: "undo the task", label: "Undo in chat" };
+  if (newestFirst.find(hasChanges)?.id === task.id) return { say: "undo the task", label: "Undo in chat" };
   return null;
 }

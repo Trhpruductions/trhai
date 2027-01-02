@@ -46,7 +46,7 @@ export function DevTasksPanel() {
         <ul className="os-app-list">
           {tasks.map((task) => {
             const state = devTaskState(task);
-            const ask = devTaskAsk(task);
+            const ask = devTaskAsk(task, tasks);
             return (
               <li key={task.id} className="os-app">
                 <div className="os-app-head">

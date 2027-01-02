@@ -1981,7 +1981,8 @@
    "status": "Testing",
    "verification": "2026-12-31: automated tests pass (request, build before and after, undo). All 13 class shapes compiled with no warnings of their own, one file at a time in a copy of CatfightUE. Not yet done: a whole game build and link with a new class in it, which did not fit in memory.",
    "estimate": 45,
-   "spent": 1052
+   "spent": 1052,
+   "since": "2027-01-02T11:29:18.930Z"
   },
   {
    "id": 120,
